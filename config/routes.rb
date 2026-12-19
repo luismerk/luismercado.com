@@ -11,12 +11,12 @@ Rails.application.routes.draw do
       delete "logout", to: "sessions#destroy", as: :logout
       get "api/me", to: "dashboard#me", as: :me
       root "dashboard#index"
-      get "*path", to: "dashboard#index", constraints: html_page
+      get "*path", to: "dashboard#index", constraints: ->(request) { apa_host.call(request) && html_page.call(request) }
     end
   end
 
   constraints ->(request) { !apa_host.call(request) } do
     root "pages#home"
-    get "*path", to: "pages#home", constraints: html_page
+    get "*path", to: "pages#home", constraints: ->(request) { !apa_host.call(request) && html_page.call(request) }
   end
 end

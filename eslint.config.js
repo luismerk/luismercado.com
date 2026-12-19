@@ -7,6 +7,7 @@ export default [
     ignores: [
       'app/assets/builds/**',
       'public/assets/**',
+      'public/vite*/**',
     ],
   },
   {

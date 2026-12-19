@@ -53,6 +53,11 @@ class ApaFoundationTest < ActionDispatch::IntegrationTest
     get "/physics"
     assert_response :success
     assert_select "#root"
+    get "/login"
+    assert_response :success
+    assert_select "#root"
+    get "/api/me"
+    assert_response :not_found
     post "/login"
     assert_response :not_found
   end
