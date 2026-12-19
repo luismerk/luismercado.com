@@ -1,7 +1,9 @@
 module Apa
   class InvitationsController < BaseController
     skip_before_action :require_authentication
-    before_action -> { response.headers["Referrer-Policy"] = "no-referrer" }
+    # Keep cross-origin referrers private without forcing an opaque Origin on
+    # same-origin HTML form POSTs. Rails must still verify the CSRF token and Origin.
+    before_action -> { response.headers["Referrer-Policy"] = "same-origin" }
     rate_limit to: 10, within: 3.minutes, only: :create,
       store: ActiveSupport::Cache::MemoryStore.new,
       with: -> { render plain: "Too many activation attempts. Try again later.", status: :too_many_requests }
