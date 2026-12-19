@@ -28,7 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install PostgreSQL headers
-        run: sudo apt-get update && sudo apt-get install -y libpq-dev
+        run: sudo apt-get update && sudo apt-get install -y libpq-dev nginx
+      - name: Verify shared NGINX POST throttling
+        run: bash script/test_apa_nginx_limit.sh
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: 3.4.13

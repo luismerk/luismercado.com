@@ -14,7 +14,7 @@ bin/rails apa:create_user
 npm run dev
 ```
 
-Open http://apa.localhost:3000 (or the port printed by Rails). If your resolver does not resolve it, add `127.0.0.1 apa.localhost` to your local hosts file. Existing public frontend: http://localhost:3000. Vite stays on the existing port 3036. `APA_HOST` overrides the exact hostname (no port). The first account is provisioned interactively; there is no public signup or email reset. Passwords are at least 12 characters and subject to bcrypt's byte limit. Login cookies are encrypted, host-only, secure in production and backed by revocable, expiring database sessions. Use `bin/rails apa:prune_sessions` periodically. Login throttling is per application process; production edge/global throttling is a rollout requirement.
+Open http://apa.localhost:3000 (or the port printed by Rails). If your resolver does not resolve it, add `127.0.0.1 apa.localhost` to your local hosts file. Existing public frontend: http://localhost:3000. Vite stays on the existing port 3036. `APA_HOST` overrides the exact hostname (no port). The first account is provisioned interactively; there is no public signup or email reset. Passwords are at least 12 characters and subject to bcrypt's byte limit. Login cookies are encrypted, host-only, secure in production and backed by revocable, expiring database sessions. Use `bin/rails apa:prune_sessions` periodically. Rails login throttling is per application process. Production also has a shared NGINX POST throttle across Puma workers on the single instance.
 
 Development uses `DEV_DATABASE_URL` when set, otherwise the local database. Testing uses `TEST_DATABASE_URL` or an isolated local database. Production uses `DATABASE_URL` (Neon). Never point a test database at live data. No credentials belong in this public repository.
 
@@ -26,14 +26,54 @@ npm run lint
 bin/vite build
 ```
 
-## Production rollout checklist (not performed by this branch)
+## Production rollout checklist
 
-0. PR #5 is merged and deployed to Ruby 3.4.13; the existing public site was confirmed working. This branch incorporates that runtime and Ubuntu 26.04 CI. Main automatically deploys; complete the remaining gates before merging Phase 1.
-1. Create a Neon project in a region close to the EB environment. Set a TLS-enabled PostgreSQL connection URL and `APA_HOST=apa.luismercado.com` in EB environment variables; use an existing strong Rails secret key across all instances. Confirm native pg/bcrypt availability on the target architecture and install libpq headers if using source gems.
-2. Before rolling out this release, run the included additive migrations once from a controlled environment (with the new code, production environment, correct secrets and a direct Neon URL for migrations). Do not run migrations from every EB instance. Ensure database connectivity, provision the first user using the interactive task, and verify migration status. The deploy workflow intentionally does not automatically migrate or provision infrastructure.
-3. Create a CloudFront distribution for the APA hostname using a certificate in us-east-1 and the existing ALB as HTTPS origin. Forward the viewer host, cookies, query strings and necessary headers; allow POST/DELETE; disable caching of app HTML/API/login/logout, and only cache fingerprinted static assets. Use HTTPS viewer redirect and zero error cache TTLs for private paths.
-4. Verify the ALB origin TLS certificate covers the forwarded hostname, and configure origin access restrictions and host authorization after confirming existing public DNS/ALB health checks. The existing production `assume_ssl` and `force_ssl` configuration relies on a trusted proxy. Do not expose internal origin or trust arbitrary forwarded headers.
-5. Confirm `/up` returns success at the ALB health endpoint; confirm public-site deep links and asset cache are unaffected. Add DNS alias/CNAME only after validation.
-6. Test login/logout, CSRF, no-store caching, no public-site fallback, and expiration through CloudFront. Review production rate limiting at the edge before allowing traffic.
+### Already configured (December 19, 2026)
+
+- Ruby 3.4.13, Rails 8.1.4.1, single-instance Elastic Beanstalk on AL2023 in us-east-1; deployment timeout 30 minutes.
+- Neon project `luismercado`, database `apa_production`, also in us-east-1. The app's connection is stored in an encrypted SSM parameter referenced by the EB environment. `APA_HOST=apa.luismercado.com` is set.
+- One existing CloudFront distribution for both sites, using the existing ACM wildcard certificate. The default behavior disables caching, forwards viewer headers (including Host), cookies and query strings, allows POST/DELETE, and redirects viewer HTTP to HTTPS.
+- The origin is `origin.luismercado.com` (DNS to EB), HTTPS-only on port 443, using an automatically renewed Let's Encrypt certificate on NGINX. The instance security group accepts HTTPS from the AWS CloudFront origin-facing prefix list; public port 80 was removed. Verify that this restriction survives an environment rebuild and keep certificate expiry monitored.
+- Route 53 A and AAAA aliases for `apa.luismercado.com` point to the existing distribution. Until Phase 1 is deployed, the subdomain renders the public app.
+
+### Before merging PR #3
+
+Main automatically deploys. Run the additive Rails migrations once from a trusted local checkout of the current feature branch. Obtain the **direct**, TLS-enabled connection string for the intended Neon branch and database `apa_production` from the Neon console, using the app's database owner/role. Do not use a pooled URL for migrations or commit the URL. Test on an isolated branch first, not live data. Provision the captain account interactively.
+
+```bash
+git fetch origin
+git switch feature/apa-foundation
+git pull --ff-only
+bundle install
+# In bash, enter the direct Neon URL without echoing it or storing it in history:
+(
+  set -e
+  read -rsp 'Direct production DATABASE_URL: ' DATABASE_URL; echo
+  export DATABASE_URL RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1
+  ruby -ruri -e '
+    begin
+      url = URI.parse(ENV.fetch("DATABASE_URL"))
+      tls = URI.decode_www_form(url.query.to_s).to_h["sslmode"]
+      abort "Expected direct Neon apa_production URL with TLS" unless
+        %w[postgres postgresql].include?(url.scheme) &&
+        url.host&.end_with?(".neon.tech") && !url.host.include?("-pooler") &&
+        url.path == "/apa_production" && %w[require verify-ca verify-full].include?(tls)
+    rescue
+      abort "Invalid database URL"
+    end
+  '
+  bin/rails db:migrate
+  bin/rails db:migrate:status
+  bin/rails apa:create_user
+)
+```
+
+Use a direct connection with `sslmode=require` or stronger. The dummy Rails secret is only for these one-off local tasks, never for serving production traffic. Confirm both migrations show up and that account creation succeeds. No production password should be sent in chat or logged in CI. The deployment workflow intentionally does not automatically migrate or provision users. Verify pg/bcrypt resolve on AL2023 when EB bundles dependencies.
+
+### After deploying
+
+- Verify `/up` and both public-site and APA routes. Confirm the APA root redirects to login and does not render the public fallback. Check login/logout, CSRF, API authentication, secure host-only cookies, session expiration, and no-store responses through CloudFront.
+- Confirm NGINX shared POST throttling returns HTTP 429 when its budget is exhausted (30 requests per minute sustained, burst 10). GET/HEAD, including the public site, remain unaffected. The only legitimate POST route currently is APA login; all POSTs share a budget intentionally so arbitrary forwarded Host/IP headers cannot evade it. This works across workers on the single-instance topology, but is not a distributed per-client WAF. Revisit before scaling or introducing other POST routes; a flood can temporarily exhaust the shared login budget. Rails retains its existing per-process throttle. Consider WAF per-client rate limits, protected logging and audit alerts if traffic warrants them; no new paid service is introduced by this change.
+- Confirm direct-origin HTTP and HTTPS are not publicly reachable outside the allowed network; verify error response caching does not expose private content. Review log redaction and keep secrets out of logs.
 
 Phase 2 adds team/roster/match management; the dashboard deliberately uses empty states rather than invented statistics. No APA integration is performed.
