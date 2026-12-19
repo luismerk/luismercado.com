@@ -31,8 +31,15 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libpq-dev
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: 3.3.10
-          bundler-cache: true
+          ruby-version: 4.0.10
+          bundler: '4.0.20'
+          bundler-cache: false
+      - name: Resolve Ruby 4 and Rails upgrade lockfile
+        run: |
+          bundle _4.0.20_ update rails puma --ruby --bundler=4.0.20
+          echo 'BEGIN_GENERATED_LOCKFILE'
+          cat Gemfile.lock
+          echo 'END_GENERATED_LOCKFILE'
       - uses: actions/setup-node@v4
         with:
           node-version: 20

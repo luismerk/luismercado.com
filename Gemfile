@@ -1,8 +1,8 @@
 source 'https://rubygems.org'
 
-ruby '3.3.10'
-gem 'rails', '~> 8.0'
-gem 'puma', '~> 6.0'
+ruby '4.0.10'
+gem 'rails', '~> 8.1.4', '>= 8.1.4.1'
+gem 'puma', '~> 8.2', '>= 8.2.0'
 gem 'foreman'
 gem "vite_rails", "~> 3.0.17"
 gem 'pg', '~> 1.6', '>= 1.6.3'
