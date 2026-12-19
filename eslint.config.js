@@ -30,6 +30,7 @@ export default [
         varsIgnorePattern: '^(BrowserRouter|App|Routes|Route|Navigation|Home|Placeholder|NavLink)$'
       }],
       'react/react-in-jsx-scope': 'off',
+      'react/jsx-uses-vars': 'error',
     },
   },
 ];

@@ -24,3 +24,7 @@ gem install foreman
 npm run dev
 
 ```
+
+## APA Captain Dashboard
+
+See [APA Foundation](docs/apa_foundation.md) for PostgreSQL setup, local host routing, authentication, tests, and production rollout requirements.
