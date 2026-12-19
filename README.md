@@ -2,7 +2,7 @@
 Rails 8 + React 19 site deployed to AWS Elastic Beanstalk with GitHub Actions CI/CD, HTTPS, and CloudFront.
 
 ## Features
-- Ruby 3.3 + Rails 8
+- Ruby 3.4.13 + Rails 8.1.4.1
 - React 19 + React Router 7
 - Responsive CSS
 - Elastic Beanstalk production-ready
@@ -11,19 +11,21 @@ Rails 8 + React 19 site deployed to AWS Elastic Beanstalk with GitHub Actions CI
 
 ## Initial Setup
 ```
-rbenv install 3.3.10
+rbenv install 3.4.13
 rbenv shell --unset
-rbenv shell 3.3.10
-rbenv global 3.3.10
+rbenv local 3.4.13
 
+gem install bundler -v 2.6.9
 bundle install
-npm install
+npm ci
 
 gem install foreman
 
 npm run dev
 
 ```
+
+See [Ruby/Rails rollout](docs/ruby_rails_upgrade.md) before deploying the runtime upgrade.
 
 ## APA Captain Dashboard
 
