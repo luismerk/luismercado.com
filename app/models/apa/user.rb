@@ -1,0 +1,22 @@
+require "uri"
+
+module Apa
+  class User < ApplicationRecord
+    enum :role, { member: "member", admin: "admin" }, validate: true
+    has_secure_password
+    has_many :login_sessions, dependent: :destroy
+
+    normalizes :email_address, with: ->(email) { email.strip.downcase }
+    validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
+    validates :password, length: { minimum: 12 }, if: -> { password.present? }
+
+    # Password changes revoke existing sessions.
+    after_update :revoke_sessions, if: :saved_change_to_password_digest?
+
+    private
+
+    def revoke_sessions
+      login_sessions.delete_all
+    end
+  end
+end

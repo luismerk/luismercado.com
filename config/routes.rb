@@ -1,7 +1,24 @@
 Rails.application.routes.draw do
-  root 'pages#home'
-  # Catch-all for React Router, but only after assets are served
-  get "*path", to: "pages#home", constraints: ->(req) do
-    !req.path.start_with?("/assets")
+  apa_host = ->(request) { request.host == ENV.fetch("APA_HOST", Rails.env.production? ? "apa.luismercado.com" : "apa.localhost") }
+  html_page = ->(request) { request.format.html? && !request.path.match?(%r{\A/(api|assets|vite(?:-dev|-test)?)(/|$)}) }
+
+  get "/up", to: "rails/health#show"
+
+  constraints apa_host do
+    scope module: :apa, as: :apa do
+      get "activate", to: "invitations#new", as: :activate
+      post "activate", to: "invitations#create"
+      get "login", to: "sessions#new", as: :login
+      post "login", to: "sessions#create"
+      delete "logout", to: "sessions#destroy", as: :logout
+      get "api/me", to: "dashboard#me", as: :me
+      root "dashboard#index"
+      get "*path", to: "dashboard#index", constraints: ->(request) { apa_host.call(request) && html_page.call(request) }
+    end
+  end
+
+  constraints ->(request) { !apa_host.call(request) } do
+    root "pages#home"
+    get "*path", to: "pages#home", constraints: ->(request) { !apa_host.call(request) && html_page.call(request) }
   end
 end

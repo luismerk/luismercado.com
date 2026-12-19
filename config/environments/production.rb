@@ -8,6 +8,7 @@ Rails.application.configure do
 
   # Eager load code on boot for better performance and memory savings (ignored by Rake tasks).
   config.eager_load = true
+  config.active_record.dump_schema_after_migration = false
 
   # Full error reports are disabled.
   config.consider_all_requests_local = false

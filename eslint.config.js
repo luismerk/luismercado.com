@@ -7,6 +7,7 @@ export default [
     ignores: [
       'app/assets/builds/**',
       'public/assets/**',
+      'public/vite*/**',
     ],
   },
   {
@@ -30,6 +31,7 @@ export default [
         varsIgnorePattern: '^(BrowserRouter|App|Routes|Route|Navigation|Home|Placeholder|NavLink)$'
       }],
       'react/react-in-jsx-scope': 'off',
+      'react/jsx-uses-vars': 'error',
     },
   },
 ];
