@@ -32,14 +32,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: 3.4.13
-          bundler: '2.6.9'
-          bundler-cache: false
-      - name: Resolve Ruby 3.4 lockfile
-        run: |
-          bundle _2.6.9_ update rails puma --ruby --bundler=2.6.9
-          echo 'BEGIN_GENERATED_LOCKFILE'
-          cat Gemfile.lock
-          echo 'END_GENERATED_LOCKFILE'
+          bundler-cache: true
       - uses: actions/setup-node@v4
         with:
           node-version: 20

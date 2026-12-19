@@ -227,7 +227,7 @@ DEPENDENCIES
   vite_rails (~> 3.0.17)
 
 RUBY VERSION
-  ruby 4.0.10
+   ruby 3.4.13p195
 
 BUNDLED WITH
-  4.0.20
+   2.6.9
