@@ -7,7 +7,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
 
     steps:
       - name: Checkout code
@@ -19,7 +19,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: 3.3.10
+          ruby-version: 3.4.13
           bundler-cache: true
 
       # --------------------
@@ -32,7 +32,7 @@ jobs:
           cache: npm
 
       - name: Install JS dependencies
-        run: npm install
+        run: npm ci
 
       # --------------------
       # Build assets
@@ -50,7 +50,8 @@ jobs:
             -x "*.git*" \
             -x "log/*" \
             -x "tmp/*" \
-            -x "node_modules/*"
+            -x "node_modules/*" \
+            -x ".env*" "config/*.key" ".bundle/*"
 
       # --------------------
       # Deploy to EB
