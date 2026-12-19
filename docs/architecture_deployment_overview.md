@@ -17,7 +17,7 @@ If you have ever seen React’s dreaded **“preamble not detected”** error an
 
 ### Backend
 - Ruby on Rails
-- Ruby 3.3+
+- Ruby 3.4.13 / Rails 8.1.4.1 (requires EB Ruby 3.4 platform before deployment)
 - Deployed on AWS Elastic Beanstalk
 
 ### Frontend

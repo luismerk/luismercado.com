@@ -1,0 +1,42 @@
+name: Runtime CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    env:
+      RAILS_ENV: production
+      SECRET_KEY_BASE_DUMMY: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.4.13
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: bin/vite build
+      - run: bin/rails zeitwerk:check
+      - name: Verify Puma startup and public routes on both listeners
+        run: |
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /var/run/puma
+          PORT=8080 WEB_CONCURRENCY=1 bundle exec puma -C config/puma.rb > "$RUNNER_TEMP/puma.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/puma.log"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8080/ > /dev/null
+          curl --fail --silent http://127.0.0.1:8080/about > /dev/null
+          curl --fail --silent --unix-socket /var/run/puma/my_app.sock http://localhost/ > /dev/null
