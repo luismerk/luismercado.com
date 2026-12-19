@@ -44,14 +44,8 @@ jobs:
       # --------------------
       # Package app
       # --------------------
-      - name: Zip application
-        run: |
-          zip -r deploy.zip . \
-            -x "*.git*" \
-            -x "log/*" \
-            -x "tmp/*" \
-            -x "node_modules/*" \
-            -x ".env*" "config/*.key" ".bundle/*"
+      - name: Package and verify application
+        run: bash bin/package-deploy
 
       # --------------------
       # Deploy to EB

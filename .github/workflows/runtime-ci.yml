@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: bin/vite build
+      - name: Verify deployment package
+        run: bash bin/package-deploy
       - run: bin/rails zeitwerk:check
       - name: Verify Puma startup and public routes on both listeners
         run: |
