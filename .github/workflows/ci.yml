@@ -32,14 +32,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: 4.0.10
-          bundler: '4.0.20'
-          bundler-cache: false
-      - name: Resolve Ruby 4 and Rails upgrade lockfile
-        run: |
-          bundle _4.0.20_ update rails puma --ruby --bundler=4.0.20
-          echo 'BEGIN_GENERATED_LOCKFILE'
-          cat Gemfile.lock
-          echo 'END_GENERATED_LOCKFILE'
+          bundler-cache: true
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -52,3 +45,16 @@ jobs:
       - run: bin/rails db:migrate
       - run: bin/rails test
       - run: bin/rails zeitwerk:check
+      - name: Verify Puma startup and both listeners
+        run: |
+          sudo install -d -o "$(id -u)" -g "$(id -g)" /var/run/puma
+          PORT=8080 WEB_CONCURRENCY=1 bundle exec puma -C config/puma.rb > "$RUNNER_TEMP/puma.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/puma.log"' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/up > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8080/up > /dev/null
+          curl --fail --silent --unix-socket /var/run/puma/my_app.sock http://localhost/up > /dev/null
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: apa.localhost' http://127.0.0.1:8080/)" = 302
