@@ -42,6 +42,22 @@ module Apa
       assert_equal :invited, BootstrapAdmin.call(email: @email, delivery: @delivery)
     end
 
+    test "deployment continues after delivery error but retains no pending invitation" do
+      warnings = []
+      failing = ->(**) { raise InvitationDelivery::DeliveryError, "SES test error" }
+      assert_equal :delivery_failed, BootstrapAdmin.call_on_deploy(email: @email, delivery: failing, report: warnings.method(:push))
+      assert_includes warnings.first, "Retry apa:bootstrap_admin"
+      assert_not Invitation.exists?(email_address: @email)
+      assert_equal :invited, BootstrapAdmin.call(email: @email, delivery: @delivery)
+    end
+
+    test "deployment does not swallow unexpected database or configuration errors" do
+      assert_raises(ActiveRecord::ConnectionNotEstablished) do
+        BootstrapAdmin.call_on_deploy(email: @email, delivery: ->(**) { raise ActiveRecord::ConnectionNotEstablished })
+      end
+      assert_raises(BootstrapAdmin::ConfigurationError) { BootstrapAdmin.call_on_deploy(email: "") }
+    end
+
     test "never promotes an existing member" do
       user = User.create!(email_address: @email, password: "long-password-123")
       assert_raises(BootstrapAdmin::ConfigurationError) { BootstrapAdmin.call(email: @email, delivery: @delivery) }

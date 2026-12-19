@@ -4,4 +4,10 @@ namespace :apa do
     result = Apa::BootstrapAdmin.call(email: ENV["APA_BOOTSTRAP_ADMIN_EMAIL"])
     puts "APA bootstrap: #{result}"
   end
+
+  desc "Attempt initial administrator invitation without aborting a healthy deployment on email errors"
+  task bootstrap_admin_on_deploy: :environment do
+    result = Apa::BootstrapAdmin.call_on_deploy(email: ENV["APA_BOOTSTRAP_ADMIN_EMAIL"])
+    puts "APA bootstrap: #{result}"
+  end
 end

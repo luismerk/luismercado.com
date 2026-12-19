@@ -5,6 +5,15 @@ module Apa
   class BootstrapAdmin
     class ConfigurationError < StandardError; end
 
+    # Only expected email delivery errors are recoverable during deployment.
+    # The transaction in call has already rolled back when this rescue runs.
+    def self.call_on_deploy(email:, delivery: InvitationDelivery, report: ->(message) { warn(message) })
+      call(email: email, delivery: delivery)
+    rescue InvitationDelivery::DeliveryError => error
+      report.call("APA administrator invitation not sent: #{error.message}. Retry apa:bootstrap_admin after correcting SES delivery.")
+      :delivery_failed
+    end
+
     def self.call(email:, delivery: InvitationDelivery)
       email = email.to_s.strip.downcase
       raise ConfigurationError, "Set APA_BOOTSTRAP_ADMIN_EMAIL to a valid email" unless URI::MailTo::EMAIL_REGEXP.match?(email)

@@ -1,14 +1,15 @@
 require "open3"
 require "json"
 require "uri"
+require "tempfile"
 
 module Apa
   class InvitationDelivery
     class DeliveryError < StandardError; end
 
-    def self.call(email:, token:)
-      sender = ENV.fetch("APA_INVITATION_FROM_EMAIL")
-      host = ENV.fetch("APA_HOST")
+    def self.call(email:, token:, runner: Open3.method(:capture3))
+      sender = ENV["APA_INVITATION_FROM_EMAIL"].to_s
+      host = ENV["APA_HOST"].to_s
       raise DeliveryError, "Invalid invitation configuration" unless URI::MailTo::EMAIL_REGEXP.match?(sender) &&
         host.match?(/\A[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/)
 
@@ -21,13 +22,45 @@ module Apa
           Body: { Text: { Data: "Your administrator invitation:\n\n#{link}\n\nThis single-use link expires in 24 hours. Open it to choose your password. If you did not expect this email, ignore it.", Charset: "UTF-8" } }
         } }
       }
-      # Use the instance IAM role; pass the sensitive payload via stdin, not argv or logs.
-      _stdout, _stderr, status = Open3.capture3("aws", "sesv2", "send-email",
-        "--region", ENV.fetch("APA_SES_REGION", "us-east-1"), "--no-cli-pager",
-        "--cli-input-json", "file:///dev/stdin", stdin_data: JSON.generate(payload))
-      raise DeliveryError, "SES invitation delivery failed; check identity verification and instance permissions" unless status.success?
+      # Use a private temporary payload file instead of /dev/stdin, whose
+      # availability can depend on the execution environment. Never place the
+      # activation token in argv or logs. Tempfile removes the file on exit.
+      Tempfile.create(["apa-invitation-", ".json"], binmode: true) do |file|
+        file.write(JSON.generate(payload))
+        file.flush
+        _stdout, stderr, status = runner.call(
+          { "AWS_PAGER" => "", "AWS_CLI_AUTO_PROMPT" => "off", "AWS_MAX_ATTEMPTS" => "2" },
+          "aws", "sesv2", "send-email",
+          "--region", ENV.fetch("APA_SES_REGION", "us-east-1"), "--no-cli-pager",
+          "--cli-connect-timeout", "10", "--cli-read-timeout", "20",
+          "--cli-input-json", "file://#{file.path}"
+        )
+        unless status.success?
+          raise DeliveryError, "SES invitation delivery failed (#{failure_category(stderr, status.exitstatus)})"
+        end
+      end
     rescue Errno::ENOENT
       raise DeliveryError, "AWS CLI unavailable for invitation delivery"
+    rescue IOError, SystemCallError
+      raise DeliveryError, "Unable to execute AWS CLI or prepare invitation payload"
     end
+
+    # Log only pre-defined diagnostic categories. AWS CLI errors may include
+    # the full JSON payload, addresses, or other sensitive data.
+    def self.failure_category(stderr, exit_status)
+      code = stderr[/An error occurred \(([A-Za-z0-9]+)\) when calling the SendEmail operation/, 1]
+      allowed = %w[AccessDenied AccessDeniedException MessageRejected MailFromDomainNotVerifiedException
+        AccountSuspendedException SendingPausedException BadRequestException NotFoundException
+        TooManyRequestsException LimitExceededException InvalidClientTokenId ExpiredTokenException
+        UnrecognizedClientException SignatureDoesNotMatch]
+      return code if allowed.include?(code)
+      return "credentials unavailable" if stderr.match?(/Unable to locate credentials|NoCredentialProviders|Error loading credentials/i)
+      return "CLI payload rejected" if stderr.match?(/Error parsing parameter|Unable to load paramfile|Invalid JSON|Parameter validation failed/i)
+      return "CLI incompatible" if stderr.match?(/Unknown options|Invalid choice/i)
+      return "SES endpoint connection failed" if stderr.match?(/Could not connect|Connect timeout|Read timeout|SSL validation failed/i)
+
+      "unclassified CLI failure, exit #{exit_status || 'signal'}"
+    end
+    private_class_method :failure_category
   end
 end
