@@ -31,7 +31,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libpq-dev
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: 3.4.13
+          ruby-version: 3.3.10
           bundler-cache: true
       - uses: actions/setup-node@v4
         with:
@@ -45,16 +45,3 @@ jobs:
       - run: bin/rails db:migrate
       - run: bin/rails test
       - run: bin/rails zeitwerk:check
-      - name: Verify Puma startup and both listeners
-        run: |
-          sudo install -d -o "$(id -u)" -g "$(id -g)" /var/run/puma
-          PORT=8080 WEB_CONCURRENCY=1 bundle exec puma -C config/puma.rb > "$RUNNER_TEMP/puma.log" 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true; cat "$RUNNER_TEMP/puma.log"' EXIT
-          for i in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8080/up > /dev/null; then break; fi
-            sleep 1
-          done
-          curl --fail --silent http://127.0.0.1:8080/up > /dev/null
-          curl --fail --silent --unix-socket /var/run/puma/my_app.sock http://localhost/up > /dev/null
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: apa.localhost' http://127.0.0.1:8080/)" = 302

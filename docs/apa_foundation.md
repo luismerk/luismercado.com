@@ -4,7 +4,7 @@ One Rails application and Vite build, with independent host-based routing, layou
 
 ## Local development
 
-From your repository checkout, use Ruby 3.4.13 (Bundler 2.6.9) and Node 20 (matching CI). Install PostgreSQL locally (or use a dedicated Neon development database) and ensure your local PostgreSQL role can create databases.
+From your repository checkout, use Ruby 3.3.10 and Node 20 (matching CI). Install PostgreSQL locally (or use a dedicated Neon development database) and ensure your local PostgreSQL role can create databases.
 
 ```sh
 bundle install
@@ -28,7 +28,8 @@ bin/vite build
 
 ## Production rollout checklist (not performed by this branch)
 
-0. Before merging (main deploys automatically), plan and test an Elastic Beanstalk Ruby 3.4 AL2023 platform upgrade. AWS platform 4.15.8 provides Ruby 3.4.13, RubyGems 3.6.9 and Puma 8.2.0; verify the actual environment platform and stage the transition safely. Do not deploy the Ruby 3.4 release onto a Ruby 3.3 environment. No AWS infrastructure changes are made by this branch.
+0. Runtime upgrades are tracked independently in #4 / #5. This branch currently uses the existing Ruby 3.3.10 / Rails 8.1.1 baseline. Deploy and verify #5 first, then merge/rebase updated main into this branch, reconcile the Gemfile and lockfile and rerun CI before merging. Main automatically deploys; do not deploy Phase 1 with an incompatible EB runtime.
+
 1. Create a Neon project in a region close to the EB environment. Set a TLS-enabled PostgreSQL connection URL and `APA_HOST=apa.luismercado.com` in EB environment variables; use an existing strong Rails secret key across all instances. Confirm native pg/bcrypt availability on the target architecture and install libpq headers if using source gems.
 2. Before rolling out this release, run the included additive migrations once from a controlled environment (with the new code, production environment, correct secrets and a direct Neon URL for migrations). Do not run migrations from every EB instance. Ensure database connectivity, provision the first user using the interactive task, and verify migration status. The deploy workflow intentionally does not automatically migrate or provision infrastructure.
 3. Create a CloudFront distribution for the APA hostname using a certificate in us-east-1 and the existing ALB as HTTPS origin. Forward the viewer host, cookies, query strings and necessary headers; allow POST/DELETE; disable caching of app HTML/API/login/logout, and only cache fingerprinted static assets. Use HTTPS viewer redirect and zero error cache TTLs for private paths.
