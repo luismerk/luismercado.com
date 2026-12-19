@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# Build-time dependencies are installed on the GitHub runner; Elastic Beanstalk
+# installs the locked production gems on Amazon Linux instead.
+rm -f deploy.zip
+zip -rq deploy.zip . \
+  -x "*.git*" "log/*" "tmp/*" "node_modules/*" \
+     ".env*" "config/*.key" ".bundle/*" \
+     "vendor/bundle" "vendor/bundle/*" "deploy.zip"
+
+unzip -tq deploy.zip
+entries="$(unzip -Z1 deploy.zip)"
+if grep -Eq '^vendor/bundle(/|$)' <<< "$entries"; then
+  echo "ERROR: deployment archive contains runner-installed Ruby gems" >&2
+  exit 1
+fi
+for required in Gemfile Gemfile.lock Procfile; do
+  if ! grep -Fxq "$required" <<< "$entries"; then
+    echo "ERROR: deployment archive missing $required" >&2
+    exit 1
+  fi
+done
