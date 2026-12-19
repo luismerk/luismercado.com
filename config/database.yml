@@ -1,3 +1,4 @@
+<% require "json"; require "uri" %>
 default: &default
   adapter: postgresql
   encoding: unicode
@@ -14,5 +15,6 @@ test:
 
 production:
   <<: *default
-  url: <%= ENV["DATABASE_URL"] %>
+  url: <%= ENV["DATABASE_URL"].to_json %>
+  password: <%= ENV["DATABASE_URL"]&.match(%r{\Apostgres(?:ql)?://[^:/?\#@]+:([^/?\#@]+)@})&.then { |match| URI::DEFAULT_PARSER.unescape(match[1]) }.to_json %>
   database: luismercado_production
