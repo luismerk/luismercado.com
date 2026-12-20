@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -63,10 +63,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000300) do
     t.integer "opponent_defensive_shots", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "player_name", limit: 80, null: false
+    t.string "opponent_name", limit: 80, null: false
     t.index ["practice_match_id", "game_number"], name: "index_apa_practice_games_on_practice_match_id_and_game_number", unique: true
     t.index ["practice_match_id"], name: "index_apa_practice_games_on_practice_match_id"
     t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying::text, 'opponent'::character varying::text]))", name: "apa_practice_game_result"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_game_counts"
+    t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0 AND length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_game_players_present"
   end
 
   create_table "apa_practice_matches", force: :cascade do |t|
@@ -82,11 +85,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000300) do
     t.integer "revision", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "player_name", limit: 80, default: "Me", null: false
     t.index ["user_id", "played_on"], name: "index_apa_practice_matches_on_user_id_and_played_on"
     t.index ["user_id"], name: "index_apa_practice_matches_on_user_id"
     t.check_constraint "NOT manually_finished OR player_race_to IS NULL", name: "apa_practice_manual_finish"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_match_counts"
     t.check_constraint "length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_opponent_present"
+    t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0", name: "apa_practice_player_present"
     t.check_constraint "player_race_to IS NULL AND opponent_race_to IS NULL OR player_race_to IS NOT NULL AND opponent_race_to IS NOT NULL AND player_race_to >= 1 AND player_race_to <= 99 AND opponent_race_to >= 1 AND opponent_race_to <= 99", name: "apa_practice_valid_race"
   end
 
@@ -150,6 +155,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000300) do
     t.string "password_digest", null: false
     t.string "role", default: "member", null: false
     t.datetime "updated_at", null: false
+    t.string "practice_display_name", limit: 80, default: "Me", null: false
     t.index ["email_address"], name: "index_apa_users_on_email_address", unique: true
     t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_users_valid_role"
   end
