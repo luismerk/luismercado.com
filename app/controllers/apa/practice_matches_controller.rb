@@ -75,8 +75,9 @@ module Apa
 
     def serialize(match)
       match.as_json(only: %i[id player_name opponent_name game_type race_unit point_order played_on player_race_to opponent_race_to revision manually_finished track_scratches] + PracticeMatch::LIVE_COUNTERS).merge(
+        breaker: match.finished? ? nil : match.current_breaker, can_choose_breaker: !match.finished? && match.draft_empty? && match.automatic_breaker.nil?,
         scores: match.scores, points: match.points, race_scores: match.race_scores, finished: match.finished?, mixed_players: match.mixed_players?, winner: match.winner,
-        games: match.practice_games.map { |game| game.as_json(only: %i[id game_number winner player_name opponent_name point_order finish_reason] + PracticeMatch::LIVE_COUNTERS) }
+        games: match.practice_games.map { |game| game.as_json(only: %i[id game_number winner player_name opponent_name point_order finish_reason breaker] + PracticeMatch::LIVE_COUNTERS) }
       )
     end
   end

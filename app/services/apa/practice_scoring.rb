@@ -54,16 +54,24 @@ module Apa
         action = input["action"]
         data = input.except("revision", "action")
         case action
+        when "choose_breaker"
+          require_active!
+          self.class.invalid!("Choose the breaker before recording any scoring.") unless @match.draft_empty?
+          self.class.invalid!("The previous game winner breaks when still playing.") if @match.automatic_breaker
+          self.class.invalid!("Choose either player or leave the breaker unspecified.") unless data.keys == ["breaker"] && [nil, "player", "opponent"].include?(data["breaker"])
+          @match.breaker_override = data["breaker"]
         when "count"
           require_active!
           self.class.invalid!("Invalid counter change.") unless data.keys.sort == %w[counter delta] && LIVE_COUNTERS.include?(data["counter"]) && [-1, 1].include?(data["delta"]) && data["delta"].is_a?(Integer)
           counter = data["counter"]
           self.class.invalid!("Scratch tracking is disabled for this match.") if SCRATCHES.include?(counter) && !@match.track_scratches?
+          @match.breaker_override = @match.current_breaker if @match.draft_empty?
           @match[counter] += data["delta"]
         when "point"
           require_active!
           self.class.invalid!("Ball points are available only in 9-ball.") unless @match.nine_ball?
           self.class.invalid!("Invalid point change.") unless data.keys.sort == %w[delta side] && %w[player opponent].include?(data["side"]) && [-1, 1].include?(data["delta"]) && data["delta"].is_a?(Integer)
+          @match.breaker_override = @match.current_breaker if @match.draft_empty?
           digit = data["side"] == "player" ? "1" : "2"
           if data["delta"] == 1
             self.class.invalid!("All eight regular balls have been recorded. Record the 9-ball to finish the rack.") if @match.point_order.length >= 8
@@ -83,14 +91,16 @@ module Apa
             scratches[loser_scratch_key(data["winner"])] += 1
           end
           order = @match.nine_ball? ? @match.point_order + (data["winner"] == "player" ? "11" : "22") : ""
-          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason))
+          breaker = @match.current_breaker
+          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason, "breaker" => breaker))
+          @match.breaker_override = nil
           @match.assign_attributes(LIVE_COUNTERS.index_with(0))
           @match.point_order = ""
         when "change_players"
           require_active!
           self.class.invalid!("Player changes are allowed only in open-ended sessions.") unless @match.open_ended?
           self.class.invalid!("Change players between games, or clear the current game counters first.") unless @match.draft_empty?
-          @match.assign_attributes(self.class.names(data))
+          assign_metadata(self.class.names(data))
         when "finish"
           require_active!
           empty_payload!(data)
@@ -106,6 +116,7 @@ module Apa
           game = @match.practice_games.last
           self.class.invalid!("No game to undo.") unless game
           @match.assign_attributes(game.attributes.slice(*COUNTERS, *NAMES))
+          @match.breaker_override = game.breaker
           @match.track_scratches = !game.player_scratches.nil?
           @match.assign_attributes(@match.track_scratches? ? game.attributes.slice(*SCRATCHES) : SCRATCHES.index_with(0))
           # Restore the state before the final shot so recording it again doesn't double count.
@@ -118,6 +129,7 @@ module Apa
           game_fields += ["point_order"] if @match.nine_ball?
           game_fields += SCRATCHES if data.keys.intersect?(SCRATCHES)
           game_fields += ["finish_reason"] if data.key?("finish_reason")
+          game_fields += ["breaker"] if data.key?("breaker")
           # Names are optional for legacy editing clients, but must be provided together.
           editing_names = data.keys.intersect?(NAMES)
           validate_winner!(data, editing_names ? game_fields + NAMES : game_fields)
@@ -128,6 +140,7 @@ module Apa
             values = data.values_at(*SCRATCHES)
             self.class.invalid!("Enter both scratch counts (0 to 10,000) or leave both unknown.") unless values.all?(&:nil?) || values.all? { |value| value.is_a?(Integer) && value.between?(0, 10_000) }
           end
+          self.class.invalid!("Choose a valid breaker.") if data.key?("breaker") && ![nil, "player", "opponent"].include?(data["breaker"])
           attributes = data.except("game_id")
           attributes.merge!(self.class.names(data.slice(*NAMES))) if editing_names
           game = @match.practice_games.find(data["game_id"])
@@ -138,6 +151,11 @@ module Apa
             order = attributes["point_order"]
             self.class.invalid!("Record at most eight regular balls in scoring order.") unless order.is_a?(String) && order.match?(/\A[12]{0,8}\z/)
             attributes["point_order"] = order + (data["winner"] == "player" ? "11" : "22")
+          end
+          # Do not rewrite actual historical breakers when correcting earlier outcomes.
+          # A future rack with no scoring uses the corrected last winner.
+          if @match.draft_empty? && game.id == @match.practice_games.last.id && @match.breaker_override == @match.automatic_breaker
+            @match.breaker_override = nil
           end
           game.update!(attributes)
         when "edit_match"
@@ -155,7 +173,7 @@ module Apa
               NAMES.any? { |name| @match[name] != metadata[name] }
             self.class.invalid!("Players cannot be changed in a fixed race after games have been recorded.")
           end
-          @match.assign_attributes(metadata)
+          assign_metadata(metadata)
           @match.manually_finished = false unless @match.open_ended?
         when "delete"
           empty_payload!(data)
@@ -165,6 +183,9 @@ module Apa
           self.class.invalid!("Unknown practice action.")
         end
         @match.practice_games.reset
+        if %w[count point].include?(action) && @match.draft_empty? && @match.breaker_override == @match.automatic_breaker
+          @match.breaker_override = nil
+        end
         if !@match.open_ended? && @match.practice_games.any? { |game| NAMES.any? { |name| !game[name].casecmp?(@match[name]) } }
           self.class.invalid!("A fixed race must have the same two players in the same slots for every game.")
         end
@@ -176,6 +197,16 @@ module Apa
     end
 
     private
+
+    def assign_metadata(metadata)
+      changing_names = NAMES.any? { |key| metadata.key?(key) && !@match[key].casecmp?(metadata[key]) }
+      if changing_names
+        # The previous winner will be re-evaluated in the new lineup. A manual
+        # selection is specific to the old lineup and must be chosen again.
+        @match.breaker_override = nil
+      end
+      @match.assign_attributes(metadata)
+    end
 
     def loser_scratch_key(winner)
       winner == "player" ? "opponent_scratches" : "player_scratches"

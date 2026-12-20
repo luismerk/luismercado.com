@@ -7,6 +7,7 @@ module Apa
     validates :player_name, :opponent_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
     validates :game_number, numericality: { only_integer: true, greater_than: 0 }
     validates :winner, inclusion: { in: %w[player opponent] }
+    validates :breaker, inclusion: { in: %w[player opponent] }, allow_nil: true
     validate :valid_point_order
     validates(*PracticeMatch::COUNTERS, numericality: { only_integer: true, in: 0..10_000 })
     validates(*PracticeMatch::SCRATCH_COUNTERS, numericality: { only_integer: true, in: 0..10_000 }, allow_nil: true)

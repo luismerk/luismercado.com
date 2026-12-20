@@ -281,6 +281,85 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     assert_equal "11", match["games"].last["point_order"]
   end
 
+  test "lag winner persists and the previous rack winner breaks in both disciplines" do
+    login
+    %w[eight_ball nine_ball].each do |type|
+      match = create_match(game_type: type, race_unit: "racks")
+      assert match["can_choose_breaker"]
+      assert_nil match["breaker"]
+      change(match, "choose_breaker", breaker: "invalid", expected: :unprocessable_entity)
+      match = change(match, "choose_breaker", breaker: "opponent")
+      assert_equal "opponent", match["breaker"]
+      get @path
+      assert_equal match, response.parsed_body["matches"].find { |item| item["id"] == match["id"] }
+      match = change(match, "count", counter: "innings", delta: 1)
+      assert_not match["can_choose_breaker"]
+      change(match, "choose_breaker", breaker: "player", expected: :unprocessable_entity)
+      match = change(match, "win", winner: "player")
+      assert_equal "opponent", match["games"].last["breaker"]
+      assert_equal "player", match["breaker"]
+      assert_not match["can_choose_breaker"]
+      change(match, "choose_breaker", breaker: "opponent", expected: :unprocessable_entity)
+      match = change(match, "win", winner: "opponent")
+      assert_equal "player", match["games"].last["breaker"]
+      assert_equal "opponent", match["breaker"]
+      match = change(match, "undo")
+      assert_equal "player", match["breaker"]
+      match = change(match, "win", winner: "opponent")
+      assert_equal "player", match["games"].last["breaker"]
+    end
+  end
+
+  test "rotation follows the winner across slots or requests a manual breaker" do
+    login
+    match = create_match(player_name: "First player", opponent_name: "Second player")
+    match = change(match, "choose_breaker", breaker: "player")
+    match = change(match, "win", winner: "player")
+    match = change(match, "change_players", player_name: "Third player", opponent_name: "First player")
+    assert_equal "opponent", match["breaker"]
+    assert_not match["can_choose_breaker"]
+    match = change(match, "win", winner: "opponent")
+    assert_equal "opponent", match["games"].last["breaker"]
+    match = change(match, "change_players", player_name: "Third player", opponent_name: "Fourth player")
+    assert_nil match["breaker"]
+    assert match["can_choose_breaker"]
+    match = change(match, "choose_breaker", breaker: "opponent")
+    match = change(match, "win", winner: "player")
+    assert_equal "opponent", match["games"].last["breaker"]
+    assert_equal "player", match["breaker"]
+    assert_equal ["player", "opponent", "opponent"], match["games"].map { |game| game["breaker"] }
+  end
+
+  test "editing winner updates the next breaker without rewriting history or an active rack" do
+    login
+    match = create_match
+    match = change(match, "choose_breaker", breaker: "player")
+    match = change(match, "win", winner: "opponent")
+    edit = { game_id: match["games"].last["id"], winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0 }
+    match = change(match, "edit_game", **edit)
+    assert_equal "player", match["breaker"]
+    assert_equal "player", match["games"].first["breaker"]
+    match = change(match, "count", counter: "innings", delta: 1)
+    match = change(match, "edit_game", **edit.merge(winner: "opponent", breaker: "opponent"))
+    assert_equal "opponent", match["games"].first["breaker"]
+    assert_equal "player", match["breaker"]
+    match = change(match, "win", winner: "opponent")
+    assert_equal "player", match["games"].last["breaker"]
+    assert_equal "opponent", match["breaker"]
+    change(match, "edit_game", **edit.merge(breaker: "invalid"), expected: :unprocessable_entity)
+  end
+
+  test "lag is optional and an unrecorded first breaker stays unknown" do
+    login
+    match = create_match(player_race_to: 1, opponent_race_to: 2)
+    match = change(match, "win", winner: "player")
+    assert match["finished"]
+    assert_nil match["breaker"]
+    assert_nil match["games"].first["breaker"]
+    assert_not match["can_choose_breaker"]
+    change(match, "choose_breaker", breaker: "player", expected: :unprocessable_entity)
+  end
+
   private
 
   def metadata(**overrides)
