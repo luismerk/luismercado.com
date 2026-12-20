@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
+import TemporaryRosterPreview from "./TemporaryRosterPreview";
 
-export default function TemporaryConnection({ onSelectTeam, draftHasPlayers }) {
+export default function TemporaryConnection({ onSelectTeam, draftHasPlayers, rosterEnabled, onRosterPreview }) {
   const tokenField = useRef(null);
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -89,6 +90,7 @@ export default function TemporaryConnection({ onSelectTeam, draftHasPlayers }) {
           )}
         </div>
       )}
+      {rosterEnabled && teams !== null && <TemporaryRosterPreview teams={teams} onRosterPreview={onRosterPreview} draftHasPlayers={draftHasPlayers} />}
     </section>
   );
 }

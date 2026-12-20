@@ -5,7 +5,7 @@ const skillLevels = [2, 3, 4, 5, 6, 7];
 const maxPlayers = 8;
 const emptyPlayer = (id) => ({ id, name: "", skill_level: "" });
 
-export default function TeamScreen({ temporaryConnection }) {
+export default function TeamScreen({ temporaryConnection, temporaryRoster }) {
   const nextId = useRef(2);
   const [teamName, setTeamName] = useState("");
   const [players, setPlayers] = useState([emptyPlayer(1)]);
@@ -27,6 +27,21 @@ export default function TeamScreen({ temporaryConnection }) {
     setTeamName(name);
     clearPreview();
     setImportError("");
+  }
+
+  function useLiveRoster(roster) {
+    if (draftHasPlayers || importing || loading) return;
+    setTeamName(roster.team_name);
+    setPlayers(roster.players.map((player) => ({
+      id: nextId.current++,
+      name: player.name,
+      skill_level: player.skill_level == null ? "" : String(player.skill_level)
+    })));
+    setPreview(roster);
+    setPastedRows("");
+    setImportConfirmed(false);
+    setImportError("");
+    setError("");
   }
 
   function resetDraft() {
@@ -147,7 +162,7 @@ export default function TeamScreen({ temporaryConnection }) {
   return (
     <>
       <h1>Team</h1>
-      {temporaryConnection && <TemporaryConnection onSelectTeam={chooseTeam} draftHasPlayers={draftHasPlayers || importing || loading} />}
+      {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} onRosterPreview={useLiveRoster} onSelectTeam={chooseTeam} draftHasPlayers={draftHasPlayers || importing || loading} />}
       <section className="apa-card">
         <h2>Import roster rows</h2>
         <p>Paste your authorized roster from a spreadsheet: player name, then an optional skill level in the next column. No APA player data is fetched or saved.</p>
@@ -210,7 +225,7 @@ export default function TeamScreen({ temporaryConnection }) {
       {preview && (
         <section className="apa-card apa-roster-preview" aria-live="polite">
           <h2>{preview.team_name}</h2>
-          <p className="apa-muted">Manual preview · Not saved · {preview.players.length} players</p>
+          <p className="apa-muted">{preview.source === "apa_temporary" ? "Temporary APA preview" : "Manual preview"} · Not saved · {preview.players.length} players</p>
           {preview.players.length < 5 && <p className="apa-muted">Draft roster is not yet complete for regular 8-ball team play.</p>}
           <ul>
             {preview.players.map((player, index) => (

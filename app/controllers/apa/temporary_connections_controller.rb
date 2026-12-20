@@ -2,6 +2,7 @@ module Apa
   class TemporaryConnectionsController < BaseController
     wrap_parameters false
     before_action :require_temporary_connection
+    before_action :require_roster_preview, only: :roster
     rate_limit to: 3, within: 1.minute, by: -> { current_user.id },
       store: ActiveSupport::Cache::MemoryStore.new,
       with: -> { render json: { error: "Wait before making another temporary connection." }, status: :too_many_requests }
@@ -27,7 +28,38 @@ module Apa
       render json: { error: error.message }, status: :bad_gateway
     end
 
+    def roster
+      unless request.media_type == "application/json"
+        return render json: { error: "Send a JSON request." }, status: :unsupported_media_type
+      end
+
+      input = request.request_parameters
+      unless request.query_parameters.empty? && input.keys.sort == %w[confirmed roster temporary_token] &&
+          input["confirmed"] == true && input["roster"].is_a?(Hash) && input["roster"].keys == ["team_id"]
+        return render json: { error: "Confirm authorized roster access and select your team." }, status: :unprocessable_entity
+      end
+
+      snapshot = TemporaryConnection.new.fetch_roster(token: input["temporary_token"], team_id: input["roster"]["team_id"])
+      render json: { roster: snapshot.to_h, saved: false }
+    rescue TemporaryConnection::Disabled => error
+      render json: { error: error.message }, status: :not_found
+    rescue TemporaryConnection::ForbiddenTeam => error
+      render json: { error: error.message }, status: :forbidden
+    rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken => error
+      render json: { error: error.message }, status: :unprocessable_entity
+    rescue TemporaryConnection::Throttled => error
+      render json: { error: error.message }, status: :too_many_requests
+    rescue TemporaryConnection::UnexpectedResponse, TemporaryConnection::Unavailable => error
+      render json: { error: error.message }, status: :bad_gateway
+    end
+
     private
+
+    def require_roster_preview
+      unless TemporaryConnection.roster_enabled?
+        render json: { error: "Temporary APA roster preview is disabled." }, status: :not_found
+      end
+    end
 
     def require_temporary_connection
       return render json: { error: "Temporary APA connection is disabled." }, status: :not_found unless TemporaryConnection.enabled?
