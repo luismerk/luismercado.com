@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
+import PracticeScreen from "./PracticeScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
 
 const sections = [
@@ -10,7 +11,8 @@ const sections = [
   { path: "/matches", label: "Matches" },
   { path: "/lineups", label: "Lineups" },
   { path: "/stats", label: "Stats" },
-  { path: "/history", label: "History" }
+  { path: "/history", label: "History" },
+  { path: "/practice", label: "Practice" }
 ];
 
 function HomeScreen() {
@@ -59,6 +61,7 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
           <Route path="/team" element={<TeamScreen configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
+          <Route path="/practice" element={<PracticeScreen />} />
           {sections.filter(({ path }) => ["/matches", "/lineups"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>
