@@ -45,11 +45,14 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
     <div className="apa-shell">
       <header className="apa-header">
         <NavLink to="/" className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>Captain's Room</span></NavLink>
+        <div className="apa-header-actions">
+        <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">◐</button>
         <form action="/logout" method="post">
           <input type="hidden" name="_method" value="delete" />
           <input type="hidden" name="authenticity_token" value={csrf || ""} />
           <button className="apa-signout" type="submit">Sign out</button>
         </form>
+        </div>
       </header>
       <nav className="apa-nav" aria-label="Captain navigation">
         {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
