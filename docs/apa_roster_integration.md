@@ -1,0 +1,45 @@
+# APA roster integration foundation
+
+Issue #24 provides an application-owned, read-only roster contract while external API access remains under investigation in #17. It does not attempt to authenticate to, scrape, or call APA.
+
+## Current vertical slice
+
+- The Team screen accepts a manual draft roster (team display name and one to eight player names and skill levels).
+- `POST /api/roster/preview` is available only on the APA host with the existing authenticated session, CSRF and origin checks. It accepts JSON only; the entire roster request parameter is filtered from standard Rails request logs. The result is private/no-store.
+- `Apa::Rosters::ManualProvider#fetch_roster` returns an `Apa::Rosters::Snapshot` after validating and normalizing input.
+- The preview is transient and local to the current screen. It never writes to the database or an external service. Leaving the screen clears the draft. Do not enter real player details unless permitted to use them.
+- The open 8-ball format uses roster sizes of five to eight; draft previews may contain fewer than five to support assembling a new team. Skill levels 2–7 are accepted, or unknown (JSON null). A preview does not assert the roster's league eligibility. See [APA league organization](https://rules.poolplayers.com/league-structure/league-organization/) and [new players](https://rules.poolplayers.com/general-rules/new-players/).
+
+### Internal request and response (synthetic example)
+
+Request:
+
+```json
+{"roster":{"team_name":"Example Team","players":[{"name":"Player A","skill_level":3},{"name":"Player B","skill_level":null}]}}
+```
+
+Response:
+
+```json
+{"roster":{"source":"manual","format":"8-ball","team_name":"Example Team","players":[{"name":"Player A","skill_level":3},{"name":"Player B","skill_level":null}]},"saved":false}
+```
+
+This schema is **not** an APA API response shape. Unknown fields are rejected; there are no external identifiers, credentials, invented statistics, or persistent identities. Validation errors refer to fields or player positions, not their submitted values. Identical display names are allowed because names are not identifiers.
+
+## Next steps
+
+1. Await supported authentication or temporary read-only access (issue #17). Review actual sanitized response shapes, permissions, token expiry, pagination, rate limits and retention.
+2. Add an authorized server-side provider implementing the same `fetch_roster` boundary. Map external IDs and field types only after verification; do not assume the internal request is a remote endpoint.
+3. Design persisted team, player and membership models with owner/team-level authorization, unique source identifiers, timestamps and manual provenance. A saved manual roster must remain usable without a network connection to APA. Decide which fields are editable and how conflicting manual/synced values are resolved.
+4. Add on-demand, idempotent read-only synchronization after both permission and persistent schema are established. Keep source credentials separate from dashboard login; support expiry and revocation, and filter secrets from logs.
+5. Add matches, standings, statistics and lineup tools incrementally. No production data, database schema, or infrastructure changes are necessary to preview a roster.
+
+## Verification
+
+```sh
+RAILS_ENV=test bin/rails test test/services/apa/rosters_test.rb test/integration/apa_rosters_test.rb
+npm run lint
+RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
+```
+
+Use synthetic test data and an isolated database. Existing CI covers host and authentication isolation, application tests, Vite build, and deployment packaging.
