@@ -1,15 +1,74 @@
 const average = (total, count) => count ? total / count : null;
+export const SELF = "Me";
+export const opponentKey = name => name.trim().toLowerCase();
+const same = (a, b) => opponentKey(a) === opponentKey(b);
 
-export function practiceStatistics(matches) {
+export function playerNames(match, game = match) {
+  return [game.player_name ?? match.player_name ?? SELF, game.opponent_name ?? match.opponent_name];
+}
+
+export function participants(match) {
+  return [...new Map([playerNames(match), ...match.games.map(game => playerNames(match, game))].flat().map(name => [opponentKey(name), name])).values()];
+}
+
+export function gameOpponent(match, game, player) {
+  const [first, second] = playerNames(match, game);
+  if (same(first, player)) return second;
+  if (same(second, player)) return first;
+  return null;
+}
+
+export const pointCount = (order, digit) => [...(order || "")].filter(point => point === digit).length;
+
+export function playerPoints(match, name) {
+  return match.games.reduce((sum, game) => {
+    if (!gameOpponent(match, game, name)) return sum;
+    return sum + pointCount(game.point_order, same(playerNames(match, game)[0], name) ? "1" : "2");
+  }, 0);
+}
+
+export function playerWins(match, name) {
+  return match.games.filter(game => same(playerNames(match, game)[game.winner === "player" ? 0 : 1], name)).length;
+}
+
+export function practiceStatistics(matches, player = SELF, opponent = "") {
   const ordered = [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id);
-  const games = ordered.flatMap(match => match.games);
+  const games = ordered.flatMap(match => match.games.flatMap(game => {
+    const rival = gameOpponent(match, game, player);
+    if (!rival || (opponent && !same(rival, opponent))) return [];
+    const first = same(playerNames(match, game)[0], player);
+    return [{
+      ...game, game_type: match.game_type,
+      points_for: pointCount(game.point_order, first ? "1" : "2"),
+      points_against: pointCount(game.point_order, first ? "2" : "1"),
+      winner: (game.winner === "player") === first ? "player" : "opponent",
+      player_defensive_shots: first ? game.player_defensive_shots : game.opponent_defensive_shots,
+      opponent_defensive_shots: first ? game.opponent_defensive_shots : game.player_defensive_shots
+    }];
+  }));
+  const nineBall = games.filter(game => game.game_type === "nine_ball");
   const wins = games.filter(game => game.winner === "player");
   const losses = games.filter(game => game.winner === "opponent");
-  const completed = ordered.filter(match => match.finished);
-  const matchWins = completed.filter(match => match.winner === "player").length;
-  const matchLosses = completed.filter(match => match.winner === "opponent").length;
+  // A rotating open session has game results, not an individual match result.
+  const completed = ordered.filter(match => {
+    if (!match.finished || !match.games.length || match.mixed_players) return false;
+    const [first, second] = playerNames(match, match.games[0]);
+    const rival = gameOpponent(match, match.games[0], player);
+    return rival && (!opponent || same(rival, opponent)) &&
+      match.games.every(game => {
+        const [a, b] = playerNames(match, game);
+        return same(first, a) && same(second, b);
+      });
+  });
+  const matchResults = completed.map(match => {
+    if (match.winner === "tie") return "tie";
+    const first = same(playerNames(match, match.games[0])[0], player);
+    return (match.winner === "player") === first ? "player" : "opponent";
+  });
+  const matchWins = matchResults.filter(winner => winner === "player").length;
+  const matchLosses = matchResults.filter(winner => winner === "opponent").length;
   const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
-  const adjusted = (field) => games.reduce((total, game) => total + Math.max(0, game.innings - game[field]), 0);
+  const adjusted = field => games.reduce((total, game) => total + Math.max(0, game.innings - game[field]), 0);
   let streak = 0, longest = 0;
   games.forEach(game => {
     streak = game.winner === "player" ? streak + 1 : 0;
@@ -30,10 +89,10 @@ export function practiceStatistics(matches) {
     opponentDefense: sum(games, "opponent_defensive_shots"),
     playerDefenseRate: average(sum(games, "player_defensive_shots"), games.length),
     opponentDefenseRate: average(sum(games, "opponent_defensive_shots"), games.length),
+    nineBallGames: nineBall.length,
+    pointsFor: sum(nineBall, "points_for"),
+    pointsAgainst: sum(nineBall, "points_against"),
+    pointsPerRack: average(sum(nineBall, "points_for"), nineBall.length),
     longest
   };
-}
-
-export function opponentKey(name) {
-  return name.trim().toLowerCase();
 }

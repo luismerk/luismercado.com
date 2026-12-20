@@ -4,15 +4,35 @@ module Apa
     belongs_to :user
     has_many :practice_games, -> { order(:game_number) }, dependent: :destroy, inverse_of: :practice_match
 
-    normalizes :opponent_name, with: ->(name) { name.strip }
-    validates :opponent_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
+    PLAYER_NAMES = %w[player_name opponent_name].freeze
+    DEFAULT_PLAYER = "Me".freeze
+
+    normalizes :player_name, :opponent_name, with: ->(name) { name.strip }
+    validates :player_name, :opponent_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
     validates :played_on, presence: true
+    validates :game_type, inclusion: { in: %w[eight_ball nine_ball] }
+    validates :race_unit, inclusion: { in: %w[racks points] }
+    validates :point_order, format: { with: /\A[12]{0,8}\z/ }
+    validate :valid_discipline
     validates :player_race_to, :opponent_race_to, numericality: { only_integer: true, in: 1..99 }, allow_nil: true
     validates(*COUNTERS, numericality: { only_integer: true, in: 0..10_000 })
     validate :valid_race
 
     def open_ended?
       player_race_to.nil?
+    end
+
+    def nine_ball?
+      game_type == "nine_ball"
+    end
+
+    def points
+      order = practice_games.to_a.map(&:point_order).join
+      { player: order.count("1"), opponent: order.count("2") }
+    end
+
+    def race_scores
+      race_unit == "points" ? points : scores
     end
 
     def scores
@@ -22,6 +42,17 @@ module Apa
 
     def race_winner
       return if open_ended?
+      if race_unit == "points"
+        counts = Hash.new(0)
+        practice_games.to_a.each do |game|
+          game.point_order.each_char do |digit|
+            counts[digit] += 1
+            return "player" if digit == "1" && counts[digit] >= player_race_to
+            return "opponent" if digit == "2" && counts[digit] >= opponent_race_to
+          end
+        end
+        return
+      end
       score = scores
       return "player" if score[:player] >= player_race_to
       "opponent" if score[:opponent] >= opponent_race_to
@@ -31,30 +62,47 @@ module Apa
       manually_finished? || race_winner.present?
     end
 
+    def mixed_players?
+      practice_games.to_a.map { |game| [game.player_name.downcase, game.opponent_name.downcase] }.uniq.length > 1
+    end
+
     def winner
       return unless finished?
+      return if open_ended? && mixed_players?
       return race_winner unless open_ended?
-      score = scores
+      score = race_scores
       return "tie" if score[:player] == score[:opponent]
       score[:player] > score[:opponent] ? "player" : "opponent"
     end
 
     def draft_empty?
-      COUNTERS.all? { |key| self[key].zero? }
+      COUNTERS.all? { |key| self[key].zero? } && point_order.empty?
     end
 
     # A fixed race cannot contain games after either target was reached.
     def valid_game_sequence?
       return true if open_ended?
+      return false if mixed_players?
       counts = Hash.new(0)
       practice_games.to_a.each_with_index.all? do |game, index|
-        counts[game.winner] += 1
+        if race_unit == "points"
+          counts["player"] += game.point_order.count("1")
+          counts["opponent"] += game.point_order.count("2")
+        else
+          counts[game.winner] += 1
+        end
         index == practice_games.size - 1 ||
           (counts["player"] < player_race_to && counts["opponent"] < opponent_race_to)
       end
     end
 
     private
+
+    def valid_discipline
+      if !nine_ball? && (race_unit != "racks" || point_order.present?)
+        errors.add(:base, "8-ball uses rack scoring only.")
+      end
+    end
 
     def valid_race
       if player_race_to.nil? != opponent_race_to.nil?

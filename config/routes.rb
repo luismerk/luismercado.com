@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       post "login", to: "sessions#create"
       delete "logout", to: "sessions#destroy", as: :logout
       get "api/me", to: "dashboard#me", as: :me
+      patch "api/practice-preference", to: "practice_matches#update_preference"
       resources :practice_matches, path: "api/practice-matches", only: [:index, :create, :update]
       get "api/team-history", to: "team_history#index"
       post "api/team-history", to: "team_history#create"
