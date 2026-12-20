@@ -63,3 +63,7 @@
 .apa-history-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
 .apa-history-fields label { min-height: 2.7em; display: flex; align-items: end; }
 @media (max-width: 360px) { .apa-nav a { font-size: .76rem; padding-inline: 4px; } }
+
+.apa-lineup-player { border-top: 1px solid #344438 !important; margin-top: 16px !important; padding-top: 8px !important; }
+.apa-lineup-player legend { color: #c5dbcb; font-weight: 600; overflow-wrap: anywhere; }
+.apa-lineup-player .apa-confirm { margin-top: 6px; }
