@@ -106,7 +106,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   test "cannot see or mutate another user's practice records" do
     other = Apa::User.create!(email_address: "other-practice@example.test", password: "example-passphrase")
     other_match = other.practice_matches.create!(metadata)
-    other_game = other_match.practice_games.create!(game_number: 1, winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0)
+    other_game = other_match.practice_games.create!(player_name: "Me", opponent_name: "Example opponent", game_number: 1, winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0)
     login
     get @path
     assert_empty response.parsed_body["matches"]
@@ -115,6 +115,55 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     match = create_match
     change(match, "edit_game", game_id: other_game.id, winner: "opponent", innings: 1, player_defensive_shots: 0, opponent_defensive_shots: 0, expected: :not_found)
     assert_equal "player", other_game.reload.winner
+  end
+
+  test "configurable self name and two other players keep individual game identities" do
+    login
+    patch "/api/practice-preference", params: { practice_display_name: "Example self" }, as: :json
+    assert_response :success
+    assert_equal "Example self", @user.reload.practice_display_name
+    match = create_match(player_name: "Example self", opponent_name: "First rival")
+    assert_equal "Me", match["player_name"]
+    match = change(match, "win", winner: "player")
+    match = change(match, "change_players", player_name: "First rival", opponent_name: "Second rival")
+    assert_equal "Me", match["games"].first["player_name"]
+    assert_equal "First rival", match["games"].first["opponent_name"]
+    match = change(match, "count", counter: "opponent_defensive_shots", delta: 1)
+    change(match, "change_players", player_name: "Me", opponent_name: "Second rival", expected: :unprocessable_entity)
+    match = change(match, "win", winner: "opponent")
+    assert match["mixed_players"]
+    assert_equal "First rival", match["games"].last["player_name"]
+    assert_equal "Second rival", match["games"].last["opponent_name"]
+    assert_equal 1, match["games"].last["opponent_defensive_shots"]
+    match = change(match, "change_players", player_name: "Me", opponent_name: "First rival")
+    match = change(match, "undo")
+    assert_equal "First rival", match["player_name"]
+    assert_equal "Second rival", match["opponent_name"]
+    assert_equal 1, match["opponent_defensive_shots"]
+    match = change(match, "win", winner: "opponent")
+    match = change(match, "finish")
+    assert match["finished"]
+    assert_nil match["winner"]
+    get @path
+    assert_equal "Example self", response.parsed_body["practice_display_name"]
+    assert_equal match, response.parsed_body["matches"].first
+  end
+
+  test "fixed races reject player changes and mixed sessions cannot become fixed races" do
+    login
+    match = create_match(player_name: "First player", opponent_name: "Second player", player_race_to: 3, opponent_race_to: 3)
+    match = change(match, "win", winner: "player")
+    change(match, "change_players", player_name: "Third player", opponent_name: "Second player", expected: :unprocessable_entity)
+    change(match, "edit_match", **metadata(player_name: "Third player", opponent_name: "Second player", player_race_to: 3, opponent_race_to: 3), expected: :unprocessable_entity)
+    change(match, "edit_game", game_id: match["games"].first["id"], player_name: "Third player", opponent_name: "Second player", winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, expected: :unprocessable_entity)
+    match = create_match
+    match = change(match, "win", winner: "player")
+    match = change(match, "change_players", player_name: "Other player", opponent_name: "Example opponent")
+    match = change(match, "win", winner: "opponent")
+    change(match, "edit_match", **metadata(player_name: "Other player", player_race_to: 3, opponent_race_to: 3), expected: :unprocessable_entity)
+    change(match, "change_players", player_name: "Me", opponent_name: "me", expected: :unprocessable_entity)
+    patch "/api/practice-preference", params: { practice_display_name: "Other player" }, as: :json
+    assert_response :unprocessable_entity
   end
 
   private

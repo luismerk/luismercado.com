@@ -9,6 +9,9 @@ module Apa
 
     has_many :practice_matches, dependent: :destroy
 
+    normalizes :practice_display_name, with: ->(name) { name.strip }
+    validates :practice_display_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
+
     normalizes :email_address, with: ->(email) { email.strip.downcase }
     validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
     validates :password, length: { minimum: 12 }, if: -> { password.present? }

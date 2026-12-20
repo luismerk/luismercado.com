@@ -3,20 +3,31 @@ module Apa
     class Invalid < StandardError; end
     class Conflict < StandardError; end
 
-    METADATA = %w[opponent_name played_on player_race_to opponent_race_to].freeze
+    NAMES = PracticeMatch::PLAYER_NAMES
+    METADATA = (NAMES + %w[played_on player_race_to opponent_race_to]).freeze
     COUNTERS = PracticeMatch::COUNTERS.map(&:to_s).freeze
 
-    def self.metadata(input)
-      invalid!("Enter a name, date and race targets.") unless input.is_a?(Hash) && input.keys.sort == METADATA.sort
-      name, date, player, opponent = input.values_at(*METADATA)
-      invalid!("Enter a valid opponent name.") unless name.is_a?(String) && name.strip.length.between?(1, 80) && !name.match?(/[[:cntrl:]]/)
+    def self.names(input)
+      invalid!("Enter both player names.") unless input.is_a?(Hash) && input.keys.sort == NAMES.sort
+      invalid!("Enter valid player names.") unless input.values.all? { |name| name.is_a?(String) && name.strip.length.between?(1, 80) && !name.match?(/[[:cntrl:]]/) }
+      names = input.transform_values(&:strip)
+      invalid!("Choose two different players.") if names["player_name"].casecmp?(names["opponent_name"])
+      names
+    end
+
+    def self.metadata(input, default_player: PracticeMatch::DEFAULT_PLAYER)
+      # Keep older clients compatible while their cached page is replaced.
+      input = input.merge("player_name" => default_player) if input.is_a?(Hash) && !input.key?("player_name")
+      invalid!("Enter both names, date and race targets.") unless input.is_a?(Hash) && input.keys.sort == METADATA.sort
+      players = names(input.slice(*NAMES))
+      date, player, opponent = input.values_at("played_on", "player_race_to", "opponent_race_to")
       invalid!("Enter a valid date.") unless date.is_a?(String) && date.match?(/\A\d{4}-\d{2}-\d{2}\z/)
       parsed = Date.iso8601(date)
       invalid!("Enter a valid date.") unless parsed.year.between?(1900, 9999)
       unless (player.nil? && opponent.nil?) || [player, opponent].all? { |value| value.is_a?(Integer) && value.between?(1, 99) }
         invalid!("Set both race targets to 1–99 or leave both empty.")
       end
-      input.merge("played_on" => parsed)
+      input.merge(players).merge("played_on" => parsed)
     rescue Date::Error
       invalid!("Enter a valid date.")
     end
@@ -43,8 +54,13 @@ module Apa
         when "win"
           require_active!
           validate_winner!(data, %w[winner])
-          @match.practice_games.create!(@match.attributes.slice(*COUNTERS).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1))
+          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1))
           @match.assign_attributes(COUNTERS.index_with(0))
+        when "change_players"
+          require_active!
+          self.class.invalid!("Player changes are allowed only in open-ended sessions.") unless @match.open_ended?
+          self.class.invalid!("Change players between games, or clear the current game counters first.") unless @match.draft_empty?
+          @match.assign_attributes(self.class.names(data))
         when "finish"
           require_active!
           empty_payload!(data)
@@ -59,16 +75,33 @@ module Apa
           self.class.invalid!("Clear current game counters before undoing the last game.") unless @match.draft_empty?
           game = @match.practice_games.last
           self.class.invalid!("No game to undo.") unless game
-          @match.assign_attributes(game.attributes.slice(*COUNTERS))
+          @match.assign_attributes(game.attributes.slice(*COUNTERS, *NAMES))
           game.destroy!
           @match.manually_finished = false
         when "edit_game"
-          validate_winner!(data, COUNTERS + %w[winner game_id])
+          game_fields = COUNTERS + %w[winner game_id]
+          # Names are optional for legacy editing clients, but must be provided together.
+          editing_names = data.keys.intersect?(NAMES)
+          validate_winner!(data, editing_names ? game_fields + NAMES : game_fields)
           self.class.invalid!("Invalid game.") unless data["game_id"].is_a?(Integer)
           self.class.invalid!("Enter whole-number counts from 0 to 10,000.") unless COUNTERS.all? { |key| data[key].is_a?(Integer) && data[key].between?(0, 10_000) }
-          @match.practice_games.find(data["game_id"]).update!(data.except("game_id"))
+          attributes = data.except("game_id")
+          attributes.merge!(self.class.names(data.slice(*NAMES))) if editing_names
+          game = @match.practice_games.find(data["game_id"])
+          if editing_names && !@match.open_ended? && NAMES.any? { |name| game[name] != attributes[name] }
+            self.class.invalid!("Players cannot be changed in fixed-race games.")
+          end
+          game.update!(attributes)
         when "edit_match"
-          @match.assign_attributes(self.class.metadata(data))
+          metadata = self.class.metadata(data, default_player: @match.player_name)
+          if NAMES.any? { |name| @match[name] != metadata[name] } && !@match.draft_empty?
+            self.class.invalid!("Clear the current game counters before changing players.")
+          end
+          if @match.practice_games.exists? && (!@match.open_ended? || metadata["player_race_to"].present?) &&
+              NAMES.any? { |name| @match[name] != metadata[name] }
+            self.class.invalid!("Players cannot be changed in a fixed race after games have been recorded.")
+          end
+          @match.assign_attributes(metadata)
           @match.manually_finished = false unless @match.open_ended?
         when "delete"
           empty_payload!(data)
@@ -78,6 +111,9 @@ module Apa
           self.class.invalid!("Unknown practice action.")
         end
         @match.practice_games.reset
+        if !@match.open_ended? && @match.practice_games.any? { |game| NAMES.any? { |name| !game[name].casecmp?(@match[name]) } }
+          self.class.invalid!("A fixed race must have the same two players in the same slots for every game.")
+        end
         self.class.invalid!("A race cannot continue after either player reaches the target.") unless @match.valid_game_sequence?
         self.class.invalid!("Clear the current game counters before completing the match.") if @match.finished? && !@match.draft_empty?
         @match.revision += 1

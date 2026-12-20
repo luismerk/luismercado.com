@@ -4,8 +4,11 @@ module Apa
     belongs_to :user
     has_many :practice_games, -> { order(:game_number) }, dependent: :destroy, inverse_of: :practice_match
 
-    normalizes :opponent_name, with: ->(name) { name.strip }
-    validates :opponent_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
+    PLAYER_NAMES = %w[player_name opponent_name].freeze
+    DEFAULT_PLAYER = "Me".freeze
+
+    normalizes :player_name, :opponent_name, with: ->(name) { name.strip }
+    validates :player_name, :opponent_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
     validates :played_on, presence: true
     validates :player_race_to, :opponent_race_to, numericality: { only_integer: true, in: 1..99 }, allow_nil: true
     validates(*COUNTERS, numericality: { only_integer: true, in: 0..10_000 })
@@ -31,8 +34,13 @@ module Apa
       manually_finished? || race_winner.present?
     end
 
+    def mixed_players?
+      practice_games.to_a.map { |game| [game.player_name.downcase, game.opponent_name.downcase] }.uniq.length > 1
+    end
+
     def winner
       return unless finished?
+      return if open_ended? && mixed_players?
       return race_winner unless open_ended?
       score = scores
       return "tie" if score[:player] == score[:opponent]
@@ -46,6 +54,7 @@ module Apa
     # A fixed race cannot contain games after either target was reached.
     def valid_game_sequence?
       return true if open_ended?
+      return false if mixed_players?
       counts = Hash.new(0)
       practice_games.to_a.each_with_index.all? do |game, index|
         counts[game.winner] += 1

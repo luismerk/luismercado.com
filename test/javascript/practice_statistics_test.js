@@ -3,7 +3,7 @@ import test from "node:test";
 import { practiceStatistics, opponentKey } from "../../app/javascript/apa/practiceStatistics.js";
 
 const game = (winner, innings, player_defensive_shots, opponent_defensive_shots) =>
-  ({ winner, innings, player_defensive_shots, opponent_defensive_shots });
+  ({ winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
 
 test("computes completed game and match statistics, including ties and unfinished matches", () => {
   const stats = practiceStatistics([
@@ -35,4 +35,31 @@ test("empty data has undefined rates and name matching is case-insensitive", () 
   assert.equal(stats.matchWinRate, null);
   assert.equal(stats.longest, 0);
   assert.equal(opponentKey(" Example "), "example");
+});
+
+test("rotating sessions count each player's actual games in either slot, not slot totals", () => {
+  const match = { id: 1, played_on: "2026-12-20", finished: true, mixed_players: true, player_name: "Third", opponent_name: "Me", games: [
+    { ...game("player", 3, 1, 0), opponent_name: "First" },
+    { ...game("opponent", 5, 2, 3), player_name: "First", opponent_name: "Third" },
+    { ...game("opponent", 4, 2, 1), player_name: "Third", opponent_name: "Me" }
+  ] };
+  const stats = practiceStatistics([match], "Me");
+  assert.equal(stats.games, 2);
+  assert.equal(stats.wins, 2);
+  assert.equal(stats.playerDefense, 2);
+  assert.equal(stats.opponentDefense, 2);
+  assert.equal(stats.matches, 0);
+  assert.equal(practiceStatistics([match], "First").games, 2);
+  assert.equal(practiceStatistics([match], "Me", "Third").games, 1);
+  assert.equal(practiceStatistics([match], "Me", "Third").playerDefense, 1);
+});
+
+test("fixed race statistics use the actual player, including slot two", () => {
+  const match = { id: 1, played_on: "2026-12-20", finished: true, winner: "opponent", games: [
+    { ...game("opponent", 3, 1, 0), player_name: "First", opponent_name: "Me" }
+  ] };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.matchWins, 1);
+  assert.equal(stats.wins, 1);
+  assert.equal(stats.playerDefense, 0);
 });
