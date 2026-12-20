@@ -36,13 +36,17 @@ Paste one to eight rows from a spreadsheet (name in the first column; skill leve
 
 #32 implements a separate administrator-only, disabled-by-default live roster preview, specified in [the temporary connection runbook](apa_temporary_connection.md). The reported mapping is tested with synthetic data only. The manual import path remains available without any credentials or external service.
 
+## Own-team history
+
+See [own-team statistics](apa_own_team_statistics.md) for the owner-scoped, manual durable workflow.
+
 ## Next steps
 
 1. Await supported authentication or temporary read-only access (issue #17). Review actual sanitized response shapes, permissions, token expiry, pagination, rate limits and retention.
 2. Add an authorized server-side provider implementing the same `fetch_roster` boundary. Map external IDs and field types only after verification; do not assume the internal request is a remote endpoint.
 3. Design persisted team, player and membership models with owner/team-level authorization, unique source identifiers, timestamps and manual provenance. A saved manual roster must remain usable without a network connection to APA. Decide which fields are editable and how conflicting manual/synced values are resolved.
 4. Add on-demand, idempotent read-only synchronization after both permission and persistent schema are established. Keep source credentials separate from dashboard login; support expiry and revocation, and filter secrets from logs.
-5. Prioritize the captain's own team statistics and history once the response contracts and permitted retention are confirmed. Opponent or other-team lookups are deferred; if added later, they will be on demand and will not persist opponent data. Add lineup tools incrementally. No production data, database schema, or infrastructure changes are necessary to preview a roster.
+5. Prioritize the captain's own team statistics and history. Retrieve any other data, including opponent and division information, live on demand where useful and permitted; never persist opponent data. This is a persistence boundary, not a feature deferral. Add lineup tools incrementally. No production data, database schema, or infrastructure changes are necessary to preview a roster.
 
 ## Verification
 

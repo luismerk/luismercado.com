@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import TemporaryConnection from "./TemporaryConnection";
+import SaveOwnTeam from "./SaveOwnTeam";
 
 const skillLevels = [2, 3, 4, 5, 6, 7];
 const maxPlayers = 8;
@@ -232,6 +233,7 @@ export default function TeamScreen({ temporaryConnection, temporaryRoster }) {
               <li key={index}><span>{player.name}</span><strong>{player.skill_level == null ? "Unknown SL" : `SL ${player.skill_level}`}</strong></li>
             ))}
           </ul>
+          {preview.source === "manual" && <SaveOwnTeam roster={preview} />}
         </section>
       )}
     </>

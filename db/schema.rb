@@ -1,6 +1,17 @@
-# This file is auto-generated from the current state of the database.
-# Use the migrations to modify the database incrementally.
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000100) do
+  # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "apa_invitations", force: :cascade do |t|
@@ -14,7 +25,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
     t.datetime "updated_at", null: false
     t.index ["email_address"], name: "index_apa_invitations_on_email_address", unique: true
     t.index ["token_digest"], name: "index_apa_invitations_on_token_digest", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'admin'::character varying]::text[])", name: "apa_invitations_valid_role"
+    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_invitations_valid_role"
   end
 
   create_table "apa_login_sessions", force: :cascade do |t|
@@ -28,6 +39,55 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
     t.index ["user_id"], name: "index_apa_login_sessions_on_user_id"
   end
 
+  create_table "apa_player_stat_snapshots", force: :cascade do |t|
+    t.bigint "team_stat_snapshot_id", null: false
+    t.bigint "team_player_id", null: false
+    t.integer "skill_level"
+    t.integer "matches_played"
+    t.integer "matches_won"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["team_player_id"], name: "index_apa_player_stat_snapshots_on_team_player_id"
+    t.index ["team_stat_snapshot_id", "team_player_id"], name: "apa_player_stats_unique_player", unique: true
+    t.index ["team_stat_snapshot_id"], name: "apa_player_stats_on_snapshot"
+    t.check_constraint "matches_played IS NULL AND matches_won IS NULL OR matches_played IS NOT NULL AND matches_won IS NOT NULL AND matches_played >= 0 AND matches_played <= 10000 AND matches_won >= 0 AND matches_won <= matches_played", name: "apa_player_stats_valid_matches"
+    t.check_constraint "skill_level IS NULL OR skill_level >= 2 AND skill_level <= 7", name: "apa_player_stats_valid_skill"
+  end
+
+  create_table "apa_team_players", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.string "name", limit: 80, null: false
+    t.integer "skill_level"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["team_id"], name: "index_apa_team_players_on_team_id"
+    t.check_constraint "length(btrim(name::text)) > 0", name: "apa_team_players_nonempty_name"
+    t.check_constraint "skill_level IS NULL OR skill_level >= 2 AND skill_level <= 7", name: "apa_team_players_valid_skill"
+  end
+
+  create_table "apa_team_stat_snapshots", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.string "session_label", limit: 80, null: false
+    t.date "recorded_on", null: false
+    t.integer "session_points"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["team_id", "session_label", "recorded_on"], name: "apa_team_stats_unique_date", unique: true
+    t.index ["team_id"], name: "index_apa_team_stat_snapshots_on_team_id"
+    t.check_constraint "length(btrim(session_label::text)) > 0", name: "apa_team_stats_nonempty_session"
+    t.check_constraint "session_points IS NULL OR session_points >= 0 AND session_points <= 100000", name: "apa_team_stats_valid_points"
+  end
+
+  create_table "apa_teams", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "name", limit: 80, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "name"], name: "index_apa_teams_on_owner_id_and_name", unique: true
+    t.index ["owner_id"], name: "index_apa_teams_on_owner_id"
+    t.check_constraint "length(btrim(name::text)) > 0", name: "apa_teams_nonempty_name"
+  end
+
   create_table "apa_users", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email_address", null: false
@@ -35,8 +95,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000300) do
     t.string "role", default: "member", null: false
     t.datetime "updated_at", null: false
     t.index ["email_address"], name: "index_apa_users_on_email_address", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'admin'::character varying]::text[])", name: "apa_users_valid_role"
+    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_users_valid_role"
   end
 
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
+  add_foreign_key "apa_player_stat_snapshots", "apa_team_players", column: "team_player_id"
+  add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
+  add_foreign_key "apa_team_players", "apa_teams", column: "team_id"
+  add_foreign_key "apa_team_stat_snapshots", "apa_teams", column: "team_id"
+  add_foreign_key "apa_teams", "apa_users", column: "owner_id"
 end
