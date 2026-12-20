@@ -8,7 +8,8 @@ class ApaRosterPreviewTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in
-    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" }
+    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" },
+      headers: { "REMOTE_ADDR" => "192.0.2.#{@user.id % 250 + 1}" }
     assert_response :see_other
   end
 
@@ -80,6 +81,72 @@ class ApaRosterPreviewTest < ActionDispatch::IntegrationTest
       headers: { "Origin" => "https://untrusted.example", "X-CSRF-Token" => csrf }
     assert_response :unprocessable_entity
     post "/api/roster/preview", params: @parameters, as: :json,
+      headers: { "Origin" => origin, "X-CSRF-Token" => csrf }
+    assert_response :success
+  ensure
+    dashboard.allow_forgery_protection = previous_dashboard_protection if dashboard
+    if controller
+      controller.allow_forgery_protection = previous_protection
+      controller.forgery_protection_origin_check = previous_origin_check
+    end
+  end
+  test "import preview requires authentication and does not persist player data" do
+    params = { confirmed: true, roster: { team_name: "Example Team", pasted_rows: "Player A\t3\nPlayer B\t" } }
+    post "/api/roster/import-preview", params: params, as: :json
+    assert_response :unauthorized
+    sign_in
+    post "/api/roster/import-preview", params: params, as: :json
+    assert_response :success
+    assert_equal false, response.parsed_body["saved"]
+    assert_equal "manual", response.parsed_body["roster"]["source"]
+    assert_equal [{ "name" => "Player A", "skill_level" => 3 }, { "name" => "Player B", "skill_level" => nil }],
+      response.parsed_body["roster"]["players"]
+    assert_includes response.headers["Cache-Control"], "no-store"
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    assert_equal "[FILTERED]", filter.filter(params)[:roster]
+  end
+
+  test "import preview rejects unconfirmed, invalid, non-JSON and public-host requests" do
+    sign_in
+    params = { confirmed: true, roster: { team_name: "Example Team", pasted_rows: "Player A\t3" } }
+    post "/api/roster/import-preview", params: params.merge(confirmed: false), as: :json
+    assert_response :unprocessable_entity
+    post "/api/roster/import-preview", params: params.merge(roster: { team_name: "Team", pasted_rows: "P\t1" }), as: :json
+    assert_response :unprocessable_entity
+    post "/api/roster/import-preview?extra=1", params: params, as: :json
+    assert_response :unprocessable_entity
+    post "/api/roster/import-preview", params: params
+    assert_response :unsupported_media_type
+    get "/api/roster/import-preview"
+    assert_response :not_found
+    host! "luismercado.com"
+    post "/api/roster/import-preview", params: params, as: :json
+    assert_response :not_found
+  end
+
+  test "import preview rejects missing CSRF and mismatched origin" do
+    https!
+    sign_in
+    controller = Apa::RostersController
+    dashboard = Apa::DashboardController
+    previous_dashboard_protection = dashboard.allow_forgery_protection
+    previous_protection = controller.allow_forgery_protection
+    previous_origin_check = controller.forgery_protection_origin_check
+    dashboard.allow_forgery_protection = true
+    controller.allow_forgery_protection = true
+    controller.forgery_protection_origin_check = true
+
+    get "/team"
+    assert_response :success
+    csrf = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
+    origin = "https://#{ENV.fetch("APA_HOST")}"
+    params = { confirmed: true, roster: { team_name: "Team", pasted_rows: "Player A\t3" } }
+    post "/api/roster/import-preview", params: params, as: :json, headers: { "Origin" => origin }
+    assert_response :unprocessable_entity
+    post "/api/roster/import-preview", params: params, as: :json,
+      headers: { "Origin" => "https://untrusted.example", "X-CSRF-Token" => csrf }
+    assert_response :unprocessable_entity
+    post "/api/roster/import-preview", params: params, as: :json,
       headers: { "Origin" => origin, "X-CSRF-Token" => csrf }
     assert_response :success
   ensure
