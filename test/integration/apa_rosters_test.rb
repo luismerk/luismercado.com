@@ -57,17 +57,22 @@ class ApaRosterPreviewTest < ActionDispatch::IntegrationTest
   end
 
   test "preview preserves real CSRF and origin checks" do
+    https!
     sign_in
     controller = Apa::RostersController
+    dashboard = Apa::DashboardController
+    previous_dashboard_protection = dashboard.allow_forgery_protection
+    dashboard.allow_forgery_protection = true
     previous_protection = controller.allow_forgery_protection
     previous_origin_check = controller.forgery_protection_origin_check
     controller.allow_forgery_protection = true
     controller.forgery_protection_origin_check = true
 
-    https!
     get "/team"
     assert_response :success
-    csrf = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')["content"]
+    token = Nokogiri::HTML(response.body).at_css('meta[name="csrf-token"]')
+    assert token, "Dashboard should render a CSRF token when protection is enabled"
+    csrf = token["content"]
     origin = "https://#{ENV.fetch("APA_HOST")}"
     post "/api/roster/preview", params: @parameters, as: :json, headers: { "Origin" => origin }
     assert_response :unprocessable_entity
@@ -78,6 +83,7 @@ class ApaRosterPreviewTest < ActionDispatch::IntegrationTest
       headers: { "Origin" => origin, "X-CSRF-Token" => csrf }
     assert_response :success
   ensure
+    dashboard.allow_forgery_protection = previous_dashboard_protection if dashboard
     if controller
       controller.allow_forgery_protection = previous_protection
       controller.forgery_protection_origin_check = previous_origin_check
