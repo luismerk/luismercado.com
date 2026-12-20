@@ -2,7 +2,8 @@ require "test_helper"
 
 class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   setup do
-    @user = Apa::User.create!(email_address: "practice@example.test", password: "example-passphrase")
+    @test_number = self.class.runnable_methods.sort.index(name) + 1
+    @user = Apa::User.create!(email_address: "practice-#{@test_number}@example.test", password: "example-passphrase")
     host! ENV.fetch("APA_HOST")
     @path = "/api/practice-matches"
   end
@@ -287,7 +288,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   end
 
   def login
-    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.9.1" }
+    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.9.#{@test_number}" }
     assert_response :see_other
   end
 
