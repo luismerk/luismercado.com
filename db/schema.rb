@@ -65,7 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000300) do
     t.datetime "updated_at", null: false
     t.index ["practice_match_id", "game_number"], name: "index_apa_practice_games_on_practice_match_id_and_game_number", unique: true
     t.index ["practice_match_id"], name: "index_apa_practice_games_on_practice_match_id"
-    t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying, 'opponent'::character varying]::text[]))", name: "apa_practice_game_result"
+    t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying::text, 'opponent'::character varying::text]))", name: "apa_practice_game_result"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_game_counts"
   end
 
