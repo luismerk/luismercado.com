@@ -12,6 +12,8 @@ Rails.application.routes.draw do
       post "login", to: "sessions#create"
       delete "logout", to: "sessions#destroy", as: :logout
       get "api/me", to: "dashboard#me", as: :me
+      get "api/team-history", to: "team_history#index"
+      post "api/team-history", to: "team_history#create"
       get "api/teams", to: "teams#index"
       post "api/teams", to: "teams#create"
       get "api/teams/:team_id/statistics", to: "team_statistics#index"

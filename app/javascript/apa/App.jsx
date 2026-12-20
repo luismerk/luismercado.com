@@ -1,20 +1,23 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
+import TeamHistoryScreen from "./TeamHistoryScreen";
 
 const sections = [
   { path: "/", label: "Home" },
   { path: "/team", label: "Team" },
   { path: "/matches", label: "Matches" },
   { path: "/lineups", label: "Lineups" },
-  { path: "/stats", label: "Stats" }
+  { path: "/stats", label: "Stats" },
+  { path: "/history", label: "History" }
 ];
 
 function HomeScreen() {
   return (
     <>
       <h1>Captain's Room</h1>
-      <p className="apa-muted">Your 8-ball team, all in one place.</p>
+      <p className="apa-muted">Your 8-ball teams, all in one place.</p>
+      <section className="apa-card"><h2>Past sessions</h2><NavLink to="/history" className="apa-link">View team history</NavLink></section>
       <section className="apa-card apa-next">
         <h2>Next match</h2>
         <p>No matches scheduled yet.</p>
@@ -58,6 +61,7 @@ export default function App({ email, temporaryConnection, temporaryRoster }) {
           <Route path="/" element={<HomeScreen />} />
           <Route path="/team" element={<TeamScreen temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           <Route path="/stats" element={<StatsScreen />} />
+          <Route path="/history" element={<TeamHistoryScreen />} />
           {sections.filter(({ path }) => ["/matches", "/lineups"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>
