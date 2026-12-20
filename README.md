@@ -30,3 +30,5 @@ See [Ruby/Rails rollout](docs/ruby_rails_upgrade.md) before deploying the runtim
 ## APA Captain Dashboard
 
 See [APA Foundation](docs/apa_foundation.md) for PostgreSQL setup, local host routing, authentication, tests, and production rollout requirements.
+
+See [APA project history](docs/apa_project_history.md) for the implementation journey, architecture decisions, production incidents, fixes, and lessons learned through the first successful administrator login.
