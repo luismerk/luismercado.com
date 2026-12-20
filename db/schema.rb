@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000600) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -66,11 +66,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000500) do
     t.string "player_name", limit: 80, null: false
     t.string "opponent_name", limit: 80, null: false
     t.string "point_order", limit: 10, default: "", null: false
+    t.integer "player_scratches"
+    t.integer "opponent_scratches"
+    t.string "finish_reason"
     t.index ["practice_match_id", "game_number"], name: "index_apa_practice_games_on_practice_match_id_and_game_number", unique: true
     t.index ["practice_match_id"], name: "index_apa_practice_games_on_practice_match_id"
+    t.check_constraint "finish_reason IS NULL OR finish_reason::text = 'eight_made'::text OR finish_reason::text = 'eight_scratch'::text OR finish_reason::text = 'eight_wrong_pocket'::text OR finish_reason::text = 'eight_on_break'::text", name: "apa_practice_finish_reason"
+    t.check_constraint "finish_reason::text IS DISTINCT FROM 'eight_scratch'::text OR player_scratches IS NULL OR winner::text = 'player'::text AND opponent_scratches >= 1 OR winner::text = 'opponent'::text AND player_scratches >= 1", name: "apa_practice_terminal_scratch"
     t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying::text, 'opponent'::character varying::text]))", name: "apa_practice_game_result"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_game_counts"
     t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0 AND length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_game_players_present"
+    t.check_constraint "player_scratches IS NULL AND opponent_scratches IS NULL OR player_scratches IS NOT NULL AND opponent_scratches IS NOT NULL AND player_scratches >= 0 AND player_scratches <= 10000 AND opponent_scratches >= 0 AND opponent_scratches <= 10000", name: "apa_practice_game_scratches"
     t.check_constraint "point_order::text = ''::text OR point_order::text ~ '^[12]{0,8}(11|22)$'::text", name: "apa_practice_rack_point_order"
   end
 
@@ -91,6 +97,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000500) do
     t.string "game_type", default: "eight_ball", null: false
     t.string "race_unit", default: "racks", null: false
     t.string "point_order", limit: 8, default: "", null: false
+    t.boolean "track_scratches", default: false, null: false
+    t.integer "player_scratches", default: 0, null: false
+    t.integer "opponent_scratches", default: 0, null: false
     t.index ["user_id", "played_on"], name: "index_apa_practice_matches_on_user_id_and_played_on"
     t.index ["user_id"], name: "index_apa_practice_matches_on_user_id"
     t.check_constraint "NOT manually_finished OR player_race_to IS NULL", name: "apa_practice_manual_finish"
@@ -99,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000500) do
     t.check_constraint "length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_opponent_present"
     t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0", name: "apa_practice_player_present"
     t.check_constraint "player_race_to IS NULL AND opponent_race_to IS NULL OR player_race_to IS NOT NULL AND opponent_race_to IS NOT NULL AND player_race_to >= 1 AND player_race_to <= 99 AND opponent_race_to >= 1 AND opponent_race_to <= 99", name: "apa_practice_valid_race"
+    t.check_constraint "player_scratches >= 0 AND player_scratches <= 10000 AND opponent_scratches >= 0 AND opponent_scratches <= 10000 AND (track_scratches OR player_scratches = 0 AND opponent_scratches = 0)", name: "apa_practice_live_scratches"
     t.check_constraint "point_order::text ~ '^[12]{0,8}$'::text", name: "apa_practice_live_point_order"
   end
 
