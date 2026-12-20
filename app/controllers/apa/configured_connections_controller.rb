@@ -2,9 +2,8 @@ module Apa
   class ConfiguredConnectionsController < BaseController
     wrap_parameters false
     before_action :require_configured_access
-    rate_limit to: 3, within: 1.minute, by: -> { current_user.id },
-      store: ActiveSupport::Cache::MemoryStore.new,
-      with: -> { render json: { error: "Wait about one minute before refreshing APA data." }, status: :too_many_requests }
+    # Normal team navigation uses the shared NGINX POST budget. The
+    # temporary probe retains its own stricter limit.
 
     def teams
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
