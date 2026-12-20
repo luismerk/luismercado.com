@@ -20,6 +20,7 @@ module Apa
     validates(*LIVE_COUNTERS, numericality: { only_integer: true, in: 0..10_000 })
     validate :valid_race
     validate :valid_scratches
+    validates :breaker_override, inclusion: { in: %w[player opponent] }, allow_nil: true
 
     def open_ended?
       player_race_to.nil?
@@ -27,6 +28,19 @@ module Apa
 
     def nine_ball?
       game_type == "nine_ball"
+    end
+
+    # Match by player identity, not scorecard slot, because open sessions can rotate.
+    def automatic_breaker
+      last_game = practice_games.to_a.last
+      return unless last_game
+      name = last_game.winner == "player" ? last_game.player_name : last_game.opponent_name
+      return "player" if player_name.casecmp?(name)
+      "opponent" if opponent_name.casecmp?(name)
+    end
+
+    def current_breaker
+      breaker_override || automatic_breaker
     end
 
     def points

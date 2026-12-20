@@ -15,6 +15,7 @@ const raceLabel = match => disciplineLabel(match) + " · " + (match.player_race_
 const resultScore = match => match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent;
 const draftIsEmpty = match => [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order;
 const displayName = (name, selfName) => opponentKey(name) === opponentKey(SELF) ? selfName : name;
+const breakerLabel = (game, selfName) => game.breaker ? displayName(game.breaker === "player" ? game.player_name : game.opponent_name, selfName) : "—";
 const winnerLabel = (game, match, selfName) => displayName(playerNames(match, game)[game.winner === "player" ? 0 : 1], selfName);
 const matchTitle = (match, selfName) => participants(match).map(name => displayName(name, selfName)).join(" · ");
 const titleFor = (match, selfName) => !match.finished ? "In progress" : match.mixed_players ? "Session ended" : match.winner === "tie" ? "Tie" : winnerLabel({ ...match.games[0], winner: match.winner }, match, selfName) + " won";
@@ -112,6 +113,7 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }) {
   const [values, setValues] = useState(() => ({ ...Object.fromEntries([...counters, "winner"].map(key => [key, game[key]])), player_scratches: game.player_scratches ?? 0, opponent_scratches: game.opponent_scratches ?? 0 }));
   const [scratchRecorded, setScratchRecorded] = useState(game.player_scratches != null && game.opponent_scratches != null);
   const [finishReason, setFinishReason] = useState(game.finish_reason || "");
+  const [breaker, setBreaker] = useState(game.breaker || "");
   const minimum = key => finishReason === "eight_scratch" && key === (values.winner === "player" ? "opponent_scratches" : "player_scratches") ? 1 : 0;
   const [first, setFirst] = useState(displayName(game.player_name, selfName));
   const [second, setSecond] = useState(displayName(game.opponent_name, selfName));
@@ -119,7 +121,7 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }) {
   const [order, setOrder] = useState(nine ? game.point_order.slice(0, -2) : "");
   return <form onSubmit={e => {
     e.preventDefault();
-    onSave({ game_id: game.id, winner: values.winner, ...(match.player_race_to == null ? toNames(first, second, names, selfName) : {}), ...Object.fromEntries(counters.map(key => [key, Number(values[key])])), ...Object.fromEntries(scratchCounters.map(key => [key, scratchRecorded ? Number(values[key]) : null])), ...(nine ? { point_order: order } : { finish_reason: finishReason || null }) });
+    onSave({ game_id: game.id, winner: values.winner, breaker: breaker || null, ...(match.player_race_to == null ? toNames(first, second, names, selfName) : {}), ...Object.fromEntries(counters.map(key => [key, Number(values[key])])), ...Object.fromEntries(scratchCounters.map(key => [key, scratchRecorded ? Number(values[key]) : null])), ...(nine ? { point_order: order } : { finish_reason: finishReason || null }) });
   }} className="apa-roster-form apa-practice-form">
     <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={match.player_race_to != null || busy} />
     {nine && <div className="apa-roster-form">
@@ -135,6 +137,7 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }) {
       </div>
       <p>{first}: {pointCount(order, "1") + (values.winner === "player" ? 2 : 0)} pts · {second}: {pointCount(order, "2") + (values.winner === "opponent" ? 2 : 0)} pts</p>
     </div>}
+    <label>Breaker<select value={breaker} onChange={e => setBreaker(e.target.value)}><option value="">Not recorded</option><option value="player">{first || "Player 1"}</option><option value="opponent">{second || "Player 2"}</option></select></label>
     <label>Winner<select value={values.winner} onChange={e => setValues(old => ({ ...old, winner: e.target.value }))}>
       <option value="player">{first || "Player 1"}</option><option value="opponent">{second || "Player 2"}</option>
     </select></label>
@@ -192,6 +195,14 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
           {match.track_scratches && <p className="apa-muted">A scratch on the 8 adds one scratch to the losing player automatically. Do not count that final scratch separately.</p>}
         </div>}
         <h2>Game {match.games.length + 1}</h2>
+        {match.can_choose_breaker ? <div className="apa-roster-form">
+          <label>{match.games.length ? "Choose next breaker" : "Lag winner (first break)"}<select value={match.breaker || ""} disabled={busy} onChange={e => action("choose_breaker", { breaker: e.target.value || null })}>
+            <option value="">Not selected</option>
+            <option value="player">{displayName(match.player_name, selfName)}</option>
+            <option value="opponent">{displayName(match.opponent_name, selfName)}</option>
+          </select></label>
+          {match.breaker && <p><strong>{breakerLabel(match, selfName)} breaks first.</strong></p>}
+        </div> : <p><strong>{match.breaker ? breakerLabel(match, selfName) + " breaks first." : "Breaker not recorded."}</strong></p>}
         {nine && <>
           <div className="apa-practice-scoreboard">
             {[[match.player_name, "player", "1"], [match.opponent_name, "opponent", "2"]].map(([name, side, digit]) =>
@@ -224,8 +235,8 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
     <section className="apa-card">
       <h2>Game history</h2>
       {!match.games.length ? <p className="apa-muted">No completed games.</p> : <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Practice game history">
-        <table className="apa-stat-table"><thead><tr>{["Game", "Players", "Winner", ...(nine ? ["Points P1–P2"] : ["Finish"]), "Innings", "P1 def.", "P2 def.", ...(showScratches ? ["P1 scr.", "P2 scr."] : []), "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
-          {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{winnerLabel(game, match, selfName)}{game.finish_reason === "eight_scratch" && <span aria-label=" (opponent scratched on the 8)" title="Opponent scratched on the 8"> *</span>}{game.finish_reason === "eight_on_break" && <span aria-label=" (8 on the break)" title="8 on the break"> ★</span>}</td>{nine ? <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td> : <td>{finishLabels[game.finish_reason] || "—"}</td>}<td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td>{showScratches && <><td>{game.player_scratches ?? "—"}</td><td>{game.opponent_scratches ?? "—"}</td></>}<td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
+        <table className="apa-stat-table"><thead><tr>{["Game", "Players", "Breaker", "Winner", ...(nine ? ["Points P1–P2"] : ["Finish"]), "Innings", "P1 def.", "P2 def.", ...(showScratches ? ["P1 scr.", "P2 scr."] : []), "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
+          {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{breakerLabel(game, selfName)}</td><td>{winnerLabel(game, match, selfName)}{game.finish_reason === "eight_scratch" && <span aria-label=" (opponent scratched on the 8)" title="Opponent scratched on the 8"> *</span>}{game.finish_reason === "eight_on_break" && <span aria-label=" (8 on the break)" title="8 on the break"> ★</span>}</td>{nine ? <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td> : <td>{finishLabels[game.finish_reason] || "—"}</td>}<td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td>{showScratches && <><td>{game.player_scratches ?? "—"}</td><td>{game.opponent_scratches ?? "—"}</td></>}<td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
         </tbody></table></div>}
       {!nine && !!match.games.length && <p className="apa-muted">* Opponent scratched on the 8-ball · ★ 8-ball on the break</p>}
       {showScratches && <p className="apa-muted">— Scratch totals not recorded.</p>}
@@ -353,7 +364,7 @@ export default function PracticeScreen() {
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(filter))));
   return <>
     <h1>Practice Tracker</h1>
-    <p className="apa-muted">Your personal 8-ball practice, separate from league results.</p>
+    <p className="apa-muted">Your 8-ball and 9-ball practice, separate from league results.</p>
     {error && <div role="alert" className="apa-card apa-error">{error}<div className="apa-roster-actions"><button className="apa-secondary" disabled={busy} onClick={() => { setError(""); setReload(n => n + 1); }}>Reload saved data</button></div></div>}
     {matches == null ? (!error && <p>Loading practice matches…</p>) : active ? <MatchDetail key={active.id} match={active} names={names} selfName={selfName} busy={busy} mutate={(match, action, data) => save(api + "/" + match.id, "PATCH", { ...data, action, revision: match.revision })} onBack={() => { setSelected(null); setError(""); }} /> : <>
       <section className="apa-card"><h2>New practice match</h2>
