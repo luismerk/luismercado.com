@@ -64,6 +64,28 @@ class ApaConfiguredConnectionsTest < ActionDispatch::IntegrationTest
     assert_equal %w[CaptainOwnTeams CaptainOwnTeams CaptainOwnTeamRoster], @calls
   end
 
+  test "repeated team refreshes and roster selections do not share a three-request cooldown" do
+    sign_in(@owner)
+    4.times do
+      request_api
+      assert_response :success
+      request_api("/api/connected-teams/roster", { roster: { team_id: "12" } })
+      assert_response :success
+      assert_equal "apa_configured", response.parsed_body.dig("roster", "source")
+    end
+    assert_equal %w[CaptainOwnTeams CaptainOwnTeams CaptainOwnTeamRoster] * 4, @calls
+  end
+
+  test "configured connection still respects upstream rate limits" do
+    sign_in(@owner)
+    throttled = Apa::ConfiguredConnection.new(transport: ->(_request) { [429, ""] })
+    Apa::ConfiguredConnection.stub(:new, throttled) do
+      post "/api/connected-teams", params: {}, as: :json
+    end
+    assert_response :too_many_requests
+    assert_includes response.parsed_body["error"], "APA is rate limiting"
+  end
+
   test "no caller-selected credentials, queries or unowned team calls" do
     sign_in(@owner)
     request_api("/api/connected-teams", { temporary_token: "synthetic-untrusted" })

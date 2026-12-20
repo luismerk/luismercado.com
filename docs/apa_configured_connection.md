@@ -45,8 +45,11 @@ a team loads a roster if permitted. The configured connection requires no token
 prompts or test button. The separate temporary form is shown only when its
 existing flags and administrator checks allow it. No manual league-data forms
 or writes. Calls are authenticated same-origin JSON
-POSTs with CSRF, shared proxy throttling and bounded app request rates, no-store
-responses and fixed operations; roster requests re-check viewer membership
+POSTs with CSRF, shared proxy throttling (30 requests/minute with a burst of 10),
+no-store responses and fixed operations. The configured connection has no separate
+three-request-per-minute controller cooldown; normal team switching and reloads
+use the shared budget. Upstream rate limits are still respected, and the temporary
+probe retains its own stricter cooldown. Configured roster requests re-check viewer membership
 before retrieval. No caller-selected token, URL or query. Credentials stay on
 the server. Legacy saved records remain labeled and independent.
 
