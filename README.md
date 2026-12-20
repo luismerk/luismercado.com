@@ -32,3 +32,5 @@ See [Ruby/Rails rollout](docs/ruby_rails_upgrade.md) before deploying the runtim
 See [APA Foundation](docs/apa_foundation.md) for PostgreSQL setup, local host routing, authentication, tests, and production rollout requirements.
 
 See [APA project history](docs/apa_project_history.md) for the implementation journey, architecture decisions, production incidents, fixes, and lessons learned through the first successful administrator login.
+
+See [deployment memory and recovery](docs/deployment_memory.md) for build swap, deployment triggers, and recovery steps.
