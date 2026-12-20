@@ -17,7 +17,7 @@ if grep -Eq '^vendor/bundle(/|$)' <<< "$entries"; then
   echo "ERROR: deployment archive contains runner-installed Ruby gems" >&2
   exit 1
 fi
-for required in Gemfile Gemfile.lock Procfile .platform/hooks/prebuild/00_configure_build_memory.sh; do
+for required in Gemfile Gemfile.lock Procfile .platform/hooks/prebuild/00_configure_build_memory.sh .ebextensions/04_cloudwatch_logs.config; do
   if ! grep -Fxq "$required" <<< "$entries"; then
     echo "ERROR: deployment archive missing $required" >&2
     exit 1
