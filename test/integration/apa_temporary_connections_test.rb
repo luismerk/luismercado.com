@@ -21,7 +21,8 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in(user)
-    post "/login", params: { email_address: user.email_address, password: "example-passphrase" }
+    post "/login", params: { email_address: user.email_address, password: "example-passphrase" },
+      headers: { "REMOTE_ADDR" => "198.51.100.#{user.id % 250 + 1}" }
     assert_response :see_other
   end
 
@@ -76,6 +77,16 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
       post "/api/temporary-connection?extra=1", params: @parameters, as: :json
     end
     assert_response :unprocessable_entity
+  end
+
+  test "administrator requests are rate limited" do
+    sign_in(@admin)
+    3.times do
+      request_connection
+      assert_response :success
+    end
+    request_connection
+    assert_response :too_many_requests
   end
 
   test "public host and GET do not expose the connector" do

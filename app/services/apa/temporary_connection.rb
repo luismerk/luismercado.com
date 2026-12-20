@@ -79,7 +79,7 @@ module Apa
         raise InvalidToken, "Enter a valid short-lived APA bearer token."
       end
 
-      token = value.strip.sub(/\ABearer +/i, "")
+      token = value.strip.sub(/\ABearer(?: +|\z)/i, "")
       # RFC 6750 bearer token characters; reject whitespace and header injection.
       unless token.match?(%r{\A[A-Za-z0-9._~+/\-]+=*\z})
         raise InvalidToken, "Enter a valid short-lived APA bearer token."
