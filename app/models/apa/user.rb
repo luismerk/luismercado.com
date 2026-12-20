@@ -5,6 +5,7 @@ module Apa
     enum :role, { member: "member", admin: "admin" }, validate: true
     has_secure_password
     has_many :login_sessions, dependent: :destroy
+    has_many :teams, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
 
     normalizes :email_address, with: ->(email) { email.strip.downcase }
     validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
