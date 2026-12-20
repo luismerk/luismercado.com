@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       post "login", to: "sessions#create"
       delete "logout", to: "sessions#destroy", as: :logout
       get "api/me", to: "dashboard#me", as: :me
+      post "api/roster/preview", to: "rosters#preview"
       root "dashboard#index"
       get "*path", to: "dashboard#index", constraints: ->(request) { apa_host.call(request) && html_page.call(request) }
     end

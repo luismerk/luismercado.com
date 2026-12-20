@@ -1,4 +1,5 @@
 import { NavLink, Route, Routes } from "react-router-dom";
+import TeamScreen from "./TeamScreen";
 
 const sections = [
   { path: "/", label: "Home" },
@@ -16,7 +17,7 @@ function HomeScreen() {
       <section className="apa-card apa-next">
         <h2>Next match</h2>
         <p>No matches scheduled yet.</p>
-        <p className="apa-muted">Team setup and scheduling are coming in Phase 2.</p>
+        <p className="apa-muted">Set up a draft roster in Team; scheduling is coming later.</p>
       </section>
       <div className="apa-metrics">
         {[["Roster", "—"], ["Session points", "—"], ["Win rate", "—"]].map(([label, value]) => (
@@ -54,7 +55,8 @@ export default function App({ email }) {
         <p className="apa-account">Signed in as {email}</p>
         <Routes>
           <Route path="/" element={<HomeScreen />} />
-          {sections.slice(1).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+          <Route path="/team" element={<TeamScreen />} />
+          {sections.slice(2).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>
       </main>
