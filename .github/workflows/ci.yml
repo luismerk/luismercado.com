@@ -27,6 +27,8 @@ jobs:
       APA_HOST: apa.localhost
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Verify build memory provisioning
+        run: bash script/test_build_memory.sh
       - name: Install PostgreSQL headers
         run: sudo apt-get update && sudo apt-get install -y libpq-dev nginx
       - name: Verify shared NGINX POST throttling

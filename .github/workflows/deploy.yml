@@ -4,9 +4,20 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'AGENTS.md'
+  workflow_dispatch:
+
+# Never interrupt a running production deployment with another main push.
+concurrency:
+  group: production-elastic-beanstalk
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
 
     steps:
