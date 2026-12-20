@@ -23,11 +23,9 @@ export default function TeamScreen({ temporaryConnection, temporaryRoster, confi
     <>
       <h1>Teams</h1>
       {configuredConnection ? <ConnectedTeams /> : (
-        <>
-          <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>
-          {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} />}
-        </>
+        <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>
       )}
+      {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} />}
       {error && <p className="apa-error" role="alert">{error}</p>}
       {teams === null && !error && <p>Loading saved teams…</p>}
       {teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved teams yet.</p></section>}

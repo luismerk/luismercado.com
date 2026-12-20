@@ -158,4 +158,15 @@ class ApaConfiguredConnectionsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "private"
     assert_not_includes response.body, "synthetic-configured-token"
   end
+  test "configured and temporary connection flags remain independent for owner troubleshooting" do
+    sign_in(@owner)
+    ENV["APA_TEMPORARY_CONNECTION_ENABLED"] = "true"
+    ENV["APA_TEMPORARY_ROSTER_ENABLED"] = "true"
+    get "/team"
+    assert_select '#apa-root[data-configured-connection="true"][data-temporary-connection="true"][data-temporary-roster="true"]'
+    assert_not_includes response.body, "synthetic-configured-token"
+    ENV["APA_TEMPORARY_CONNECTION_ENABLED"] = "false"
+    get "/team"
+    assert_select '#apa-root[data-configured-connection="true"][data-temporary-connection="false"][data-temporary-roster="false"]'
+  end
 end
