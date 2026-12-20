@@ -21,7 +21,7 @@ function HomeScreen() {
       <section className="apa-card apa-next">
         <h2>Next match</h2>
         <p>No matches scheduled yet.</p>
-        <p className="apa-muted">Set up a draft roster in Team; scheduling is coming later.</p>
+        <p className="apa-muted">APA schedule synchronization is not connected yet.</p>
       </section>
       <div className="apa-metrics">
         {[["Roster", "—"], ["Session points", "—"], ["Win rate", "—"]].map(([label, value]) => (
