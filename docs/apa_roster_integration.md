@@ -1,6 +1,6 @@
 # APA roster integration foundation
 
-Issue #24 provides an application-owned, read-only roster contract while external API access remains under investigation in #17. It does not attempt to authenticate to, scrape, or call APA.
+Issue #24 provides an application-owned, read-only roster contract while external API access remains under investigation in #17. The manual provider does not authenticate to, scrape, or call APA. The separately gated [temporary connection probe](apa_temporary_connection.md) (#26) tests the community-reported team-list endpoint without modifying the manual provider.
 
 ## Current vertical slice
 
