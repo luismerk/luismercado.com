@@ -55,6 +55,9 @@ export default function App({ email, temporaryConnection, temporaryRoster }) {
           <button className="apa-signout" type="submit">Sign out</button>
         </form>
       </header>
+      <nav className="apa-nav" aria-label="Captain navigation">
+        {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
+      </nav>
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
         <Routes>
@@ -66,9 +69,6 @@ export default function App({ email, temporaryConnection, temporaryRoster }) {
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>
       </main>
-      <nav className="apa-nav" aria-label="Captain navigation">
-        {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
-      </nav>
     </div>
   );
 }

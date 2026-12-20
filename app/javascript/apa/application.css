@@ -9,15 +9,15 @@
 .apa-header { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 16px; border-bottom: 1px solid #344438; }
 .apa-brand { display: flex; gap: 10px; align-items: center; font-weight: 700; text-decoration: none; color: #fff !important; }
 .apa-ball { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #f2f8f4; color: #101714; font-weight: 900; border: 5px solid #2f8551; }
-.apa-main { padding: 20px 16px 105px; }
+.apa-main { padding: 20px 16px 30px; }
 .apa-account, .apa-muted { color: #abc4b2; font-size: .9rem; overflow-wrap: anywhere; }
 .apa-card { border: 1px solid #344438; border-radius: 14px; padding: 18px; background: #1b2820; margin: 16px 0; }
 .apa-next { background: #203d2a; }
 .apa-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .apa-metrics .apa-card { padding: 12px; margin: 0; }
 .apa-metrics strong { display: block; font-size: 1.5rem; }
-.apa-nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; background: #18241d; border-top: 1px solid #344438; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); }
-.apa-nav a { color: #abc4b2; text-decoration: none; padding: 12px 6px; font-size: .84rem; font-weight: 600; }
+.apa-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: #18241d; border-bottom: 1px solid #344438; padding: 4px; }
+.apa-nav a { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; color: #abc4b2; text-decoration: none; padding: 8px 2px; font-size: .84rem; font-weight: 600; text-align: center; border-bottom: 2px solid transparent; }
 .apa-nav a.active { color: #83e2a5; border-bottom: 2px solid #83e2a5; }
 .apa-login { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
 .apa-login-card { width: min(100%, 420px); padding: 26px; background: #1b2820; border: 1px solid #344438; border-radius: 18px; }
@@ -28,7 +28,6 @@
 .apa-login-form .apa-button { margin-top: 8px; }
 .apa-error { color: #ffb0ad; }
 .apa-body :focus-visible { outline: 3px solid #83e2a5; outline-offset: 3px; }
-@media (min-width: 700px) { .apa-nav { position: sticky; bottom: 0; border-radius: 12px; } .apa-main { padding-bottom: 30px; } }
 
 .apa-roster-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .apa-roster-form label { display: block; margin: 0 0 4px; font-size: .9rem; color: #c5dbcb; }
@@ -62,4 +61,4 @@
 
 .apa-history-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
 .apa-history-fields label { min-height: 2.7em; display: flex; align-items: end; }
-@media (max-width: 360px) { .apa-nav a { font-size: .76rem; padding-inline: 4px; } }
+@media (max-width: 360px) { .apa-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
