@@ -1,5 +1,7 @@
 # APA roster integration foundation
 
+**UI update (#45):** Manual roster entry, paste and copy-to-draft controls have been retired. The screen now displays legacy saved teams/rosters read-only, and the existing restricted temporary team-list probe and gated read-only roster preview retain their original scope. The older manual preview flows below describe the historical implementation; protected backend endpoints remain during transition, not exposed by the UI.
+
 Issue #24 provides an application-owned, read-only roster contract while external API access remains under investigation in #17. The manual provider does not authenticate to, scrape, or call APA. The separately gated [temporary connection probe](apa_temporary_connection.md) (#26/#29) successfully returned the owner's team list per the owner's live test. Phase 2.4 (#30) adds selection of an 8-ball team from that transient list and an import preview for operator-provided spreadsheet rows. This is not a live APA roster import; player access and retention remain subject to permission and separate review.
 
 ## Current vertical slice
