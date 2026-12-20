@@ -52,3 +52,13 @@ Main pushes containing application, configuration, or workflow changes still dep
 ## Verification and rollout
 
 Run `bash script/test_build_memory.sh` for mocked fresh provisioning, repeated invocation, recovery adoption, reboot reactivation, larger instances and unsafe/failure scenarios. CI also verifies the hook is included in the deployment archive. The first real deployment must confirm the existing managed swap is reused, Bundler uses one job, and no new OOM events occur. A real fresh-instance bootstrap should be verified during the next planned replacement or in an explicitly approved temporary environment, not by replacing the sole healthy production instance to test it.
+
+## CloudWatch deployment logs
+
+The source bundle requests native Elastic Beanstalk instance log streaming using [04_cloudwatch_logs.config](../.ebextensions/04_cloudwatch_logs.config), with seven-day retention and logs retained through environment termination until expiry. No additional agent or instance is installed by our application. CloudWatch charges may apply to ingestion, retention and queries; inspect usage before expanding log coverage. Native streaming includes platform and proxy logs; do not enable verbose application logging or collect secrets.
+
+Before rollout, verify the environment's effective `aws:elasticbeanstalk:cloudwatch:logs` options and the EC2 instance profile's CloudWatch Logs permissions; environment-applied settings override repository defaults. If an explicit conflicting option exists, review an environment configuration change separately. See [AWS log streaming setup](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.cloudwatchlogs.html).
+
+After an approved deployment, verify the expected version is Ready/Green, effective `StreamLogs=true`, seven-day retention, and recent events in `/aws/elasticbeanstalk/<environment-name>/var/log/eb-engine.log` in CloudWatch Logs (us-east-1). The Elastic Beanstalk Logs page also exposes streamed groups. Compare log timestamps while a deployment is Updating/Grey; diagnose the actual outstanding step rather than automatically retrying. The native stream may not include kernel OOM events or every hook log; use the existing SSH/SSM runbook where necessary. Restrict access to these logs and never copy sensitive content into GitHub.
+
+To stop ingestion, disable instance log streaming in the environment's Updates, monitoring, and logging configuration, then reconcile the source-controlled default. Existing data expires under the retention policy; do not delete logs without approval. Do not represent the configuration as live until verified in AWS.
