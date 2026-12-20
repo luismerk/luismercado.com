@@ -1,6 +1,8 @@
 module Apa
   class PracticeMatch < ApplicationRecord
     COUNTERS = %i[innings player_defensive_shots opponent_defensive_shots].freeze
+    SCRATCH_COUNTERS = %i[player_scratches opponent_scratches].freeze
+    LIVE_COUNTERS = (COUNTERS + SCRATCH_COUNTERS).freeze
     belongs_to :user
     has_many :practice_games, -> { order(:game_number) }, dependent: :destroy, inverse_of: :practice_match
 
@@ -15,8 +17,9 @@ module Apa
     validates :point_order, format: { with: /\A[12]{0,8}\z/ }
     validate :valid_discipline
     validates :player_race_to, :opponent_race_to, numericality: { only_integer: true, in: 1..99 }, allow_nil: true
-    validates(*COUNTERS, numericality: { only_integer: true, in: 0..10_000 })
+    validates(*LIVE_COUNTERS, numericality: { only_integer: true, in: 0..10_000 })
     validate :valid_race
+    validate :valid_scratches
 
     def open_ended?
       player_race_to.nil?
@@ -76,7 +79,7 @@ module Apa
     end
 
     def draft_empty?
-      COUNTERS.all? { |key| self[key].zero? } && point_order.empty?
+      LIVE_COUNTERS.all? { |key| self[key].zero? } && point_order.empty?
     end
 
     # A fixed race cannot contain games after either target was reached.
@@ -97,6 +100,12 @@ module Apa
     end
 
     private
+
+    def valid_scratches
+      if !track_scratches? && SCRATCH_COUNTERS.any? { |key| self[key].positive? }
+        errors.add(:base, "Enable scratch tracking before entering scratches.")
+      end
+    end
 
     def valid_discipline
       if !nine_ball? && (race_unit != "racks" || point_order.present?)

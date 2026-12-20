@@ -76,3 +76,21 @@ test("9-ball points are credited to the actual player, even in the second slot",
   assert.equal(stats.wins, 1);
   assert.equal(stats.matchLosses, 1);
 });
+
+test("scratch rates exclude untracked games and finishes follow the actual player", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
+    { ...game("player", 3, 0, 0), player_scratches: 0, opponent_scratches: 2, finish_reason: "eight_scratch" },
+    { ...game("player", 3, 0, 0), player_name: "Third", opponent_name: "Me", player_scratches: 1, opponent_scratches: 3, finish_reason: "eight_on_break" },
+    { ...game("opponent", 3, 0, 0), player_scratches: null, opponent_scratches: null }
+  ] };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.scratchGames, 2);
+  assert.equal(stats.playerScratches, 3);
+  assert.equal(stats.opponentScratches, 3);
+  assert.equal(stats.playerScratchRate, 1.5);
+  assert.equal(stats.finishKnown, 2);
+  assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_scratch"), { reason: "eight_scratch", wins: 1, losses: 0 });
+  assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_on_break"), { reason: "eight_on_break", wins: 0, losses: 1 });
+  assert.equal(practiceStatistics([match], "Me", "Third").playerScratches, 3);
+  assert.equal(practiceStatistics([]).playerScratchRate, null);
+});

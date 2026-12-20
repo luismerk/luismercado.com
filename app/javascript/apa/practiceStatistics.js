@@ -43,10 +43,19 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
       points_against: pointCount(game.point_order, first ? "2" : "1"),
       winner: (game.winner === "player") === first ? "player" : "opponent",
       player_defensive_shots: first ? game.player_defensive_shots : game.opponent_defensive_shots,
-      opponent_defensive_shots: first ? game.opponent_defensive_shots : game.player_defensive_shots
+      opponent_defensive_shots: first ? game.opponent_defensive_shots : game.player_defensive_shots,
+      player_scratches: first ? game.player_scratches : game.opponent_scratches,
+      opponent_scratches: first ? game.opponent_scratches : game.player_scratches
     }];
   }));
   const nineBall = games.filter(game => game.game_type === "nine_ball");
+  const scratchGames = games.filter(game => Number.isInteger(game.player_scratches) && Number.isInteger(game.opponent_scratches));
+  const eightBall = games.filter(game => game.game_type === "eight_ball");
+  const finishBreakdown = ["eight_made", "eight_scratch", "eight_wrong_pocket", "eight_on_break"].map(reason => ({
+    reason,
+    wins: eightBall.filter(game => game.finish_reason === reason && game.winner === "player").length,
+    losses: eightBall.filter(game => game.finish_reason === reason && game.winner === "opponent").length
+  }));
   const wins = games.filter(game => game.winner === "player");
   const losses = games.filter(game => game.winner === "opponent");
   // A rotating open session has game results, not an individual match result.
@@ -89,6 +98,14 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     opponentDefense: sum(games, "opponent_defensive_shots"),
     playerDefenseRate: average(sum(games, "player_defensive_shots"), games.length),
     opponentDefenseRate: average(sum(games, "opponent_defensive_shots"), games.length),
+    scratchGames: scratchGames.length,
+    playerScratches: sum(scratchGames, "player_scratches"),
+    opponentScratches: sum(scratchGames, "opponent_scratches"),
+    playerScratchRate: average(sum(scratchGames, "player_scratches"), scratchGames.length),
+    opponentScratchRate: average(sum(scratchGames, "opponent_scratches"), scratchGames.length),
+    eightBallGames: eightBall.length,
+    finishKnown: finishBreakdown.reduce((total, row) => total + row.wins + row.losses, 0),
+    finishBreakdown,
     nineBallGames: nineBall.length,
     pointsFor: sum(nineBall, "points_for"),
     pointsAgainst: sum(nineBall, "points_against"),

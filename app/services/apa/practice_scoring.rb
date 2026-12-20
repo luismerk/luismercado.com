@@ -4,8 +4,10 @@ module Apa
     class Conflict < StandardError; end
 
     NAMES = PracticeMatch::PLAYER_NAMES
-    METADATA = (NAMES + %w[played_on player_race_to opponent_race_to game_type race_unit]).freeze
+    METADATA = (NAMES + %w[played_on player_race_to opponent_race_to game_type race_unit track_scratches]).freeze
     COUNTERS = PracticeMatch::COUNTERS.map(&:to_s).freeze
+    SCRATCHES = PracticeMatch::SCRATCH_COUNTERS.map(&:to_s).freeze
+    LIVE_COUNTERS = (COUNTERS + SCRATCHES).freeze
 
     def self.names(input)
       invalid!("Enter both player names.") unless input.is_a?(Hash) && input.keys.sort == NAMES.sort
@@ -15,11 +17,11 @@ module Apa
       names
     end
 
-    def self.metadata(input, default_player: PracticeMatch::DEFAULT_PLAYER, default_type: "eight_ball", default_unit: "racks")
+    def self.metadata(input, default_player: PracticeMatch::DEFAULT_PLAYER, default_type: "eight_ball", default_unit: "racks", default_scratches: false)
       # Keep older clients compatible while their cached page is replaced.
       input = input.merge("player_name" => default_player) if input.is_a?(Hash) && !input.key?("player_name")
       if input.is_a?(Hash)
-        input = input.reverse_merge("game_type" => default_type, "race_unit" => default_unit)
+        input = input.reverse_merge("game_type" => default_type, "race_unit" => default_unit, "track_scratches" => default_scratches)
       end
       invalid!("Enter both names, date and race targets.") unless input.is_a?(Hash) && input.keys.sort == METADATA.sort
       players = names(input.slice(*NAMES))
@@ -32,6 +34,7 @@ module Apa
       end
       game_type, unit = input.values_at("game_type", "race_unit")
       invalid!("Choose a valid game and scoring format.") unless (game_type == "eight_ball" && unit == "racks") || (game_type == "nine_ball" && %w[racks points].include?(unit))
+      invalid!("Choose whether to track scratches.") unless [true, false].include?(input["track_scratches"])
       input.merge(players).merge("played_on" => parsed)
     rescue Date::Error
       invalid!("Enter a valid date.")
@@ -53,8 +56,9 @@ module Apa
         case action
         when "count"
           require_active!
-          self.class.invalid!("Invalid counter change.") unless data.keys.sort == %w[counter delta] && COUNTERS.include?(data["counter"]) && [-1, 1].include?(data["delta"]) && data["delta"].is_a?(Integer)
+          self.class.invalid!("Invalid counter change.") unless data.keys.sort == %w[counter delta] && LIVE_COUNTERS.include?(data["counter"]) && [-1, 1].include?(data["delta"]) && data["delta"].is_a?(Integer)
           counter = data["counter"]
+          self.class.invalid!("Scratch tracking is disabled for this match.") if SCRATCHES.include?(counter) && !@match.track_scratches?
           @match[counter] += data["delta"]
         when "point"
           require_active!
@@ -71,10 +75,16 @@ module Apa
           end
         when "win"
           require_active!
-          validate_winner!(data, %w[winner])
+          validate_winner!(data, data.key?("finish_reason") ? %w[winner finish_reason] : %w[winner])
+          reason = data["finish_reason"]
+          validate_finish_reason!(reason)
+          scratches = @match.track_scratches? ? @match.attributes.slice(*SCRATCHES) : SCRATCHES.index_with(nil)
+          if @match.track_scratches? && reason == "eight_scratch"
+            scratches[loser_scratch_key(data["winner"])] += 1
+          end
           order = @match.nine_ball? ? @match.point_order + (data["winner"] == "player" ? "11" : "22") : ""
-          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order))
-          @match.assign_attributes(COUNTERS.index_with(0))
+          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason))
+          @match.assign_attributes(LIVE_COUNTERS.index_with(0))
           @match.point_order = ""
         when "change_players"
           require_active!
@@ -96,17 +106,28 @@ module Apa
           game = @match.practice_games.last
           self.class.invalid!("No game to undo.") unless game
           @match.assign_attributes(game.attributes.slice(*COUNTERS, *NAMES))
+          @match.track_scratches = !game.player_scratches.nil?
+          @match.assign_attributes(@match.track_scratches? ? game.attributes.slice(*SCRATCHES) : SCRATCHES.index_with(0))
+          # Restore the state before the final shot so recording it again doesn't double count.
+          @match[loser_scratch_key(game.winner)] -= 1 if @match.track_scratches? && game.finish_reason == "eight_scratch"
           @match.point_order = @match.nine_ball? ? game.point_order[0...-2] : ""
           game.destroy!
           @match.manually_finished = false
         when "edit_game"
           game_fields = COUNTERS + %w[winner game_id]
           game_fields += ["point_order"] if @match.nine_ball?
+          game_fields += SCRATCHES if data.keys.intersect?(SCRATCHES)
+          game_fields += ["finish_reason"] if data.key?("finish_reason")
           # Names are optional for legacy editing clients, but must be provided together.
           editing_names = data.keys.intersect?(NAMES)
           validate_winner!(data, editing_names ? game_fields + NAMES : game_fields)
           self.class.invalid!("Invalid game.") unless data["game_id"].is_a?(Integer)
           self.class.invalid!("Enter whole-number counts from 0 to 10,000.") unless COUNTERS.all? { |key| data[key].is_a?(Integer) && data[key].between?(0, 10_000) }
+          validate_finish_reason!(data["finish_reason"]) if data.key?("finish_reason")
+          if data.keys.intersect?(SCRATCHES)
+            values = data.values_at(*SCRATCHES)
+            self.class.invalid!("Enter both scratch counts (0 to 10,000) or leave both unknown.") unless values.all?(&:nil?) || values.all? { |value| value.is_a?(Integer) && value.between?(0, 10_000) }
+          end
           attributes = data.except("game_id")
           attributes.merge!(self.class.names(data.slice(*NAMES))) if editing_names
           game = @match.practice_games.find(data["game_id"])
@@ -120,7 +141,10 @@ module Apa
           end
           game.update!(attributes)
         when "edit_match"
-          metadata = self.class.metadata(data, default_player: @match.player_name, default_type: @match.game_type, default_unit: @match.race_unit)
+          metadata = self.class.metadata(data, default_player: @match.player_name, default_type: @match.game_type, default_unit: @match.race_unit, default_scratches: @match.track_scratches?)
+          if metadata["track_scratches"] != @match.track_scratches? && !@match.draft_empty?
+            self.class.invalid!("Change scratch tracking between games, or clear the current game counters first.")
+          end
           if metadata["game_type"] != @match.game_type && (@match.practice_games.exists? || !@match.draft_empty?)
             self.class.invalid!("Choose the game type before recording any scoring.")
           end
@@ -152,6 +176,15 @@ module Apa
     end
 
     private
+
+    def loser_scratch_key(winner)
+      winner == "player" ? "opponent_scratches" : "player_scratches"
+    end
+
+    def validate_finish_reason!(reason)
+      return if reason.nil?
+      self.class.invalid!("Select a valid 8-ball finish reason.") unless !@match.nine_ball? && PracticeGame::FINISH_REASONS.include?(reason)
+    end
 
     def require_active!
       self.class.invalid!("This match is finished.") if @match.finished?

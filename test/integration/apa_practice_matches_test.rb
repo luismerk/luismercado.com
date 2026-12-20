@@ -2,7 +2,8 @@ require "test_helper"
 
 class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   setup do
-    @user = Apa::User.create!(email_address: "practice@example.test", password: "example-passphrase")
+    @test_number = self.class.runnable_methods.sort.index(name) + 1
+    @user = Apa::User.create!(email_address: "practice-#{@test_number}@example.test", password: "example-passphrase")
     host! ENV.fetch("APA_HOST")
     @path = "/api/practice-matches"
   end
@@ -221,6 +222,65 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     change(match, "edit_match", **metadata(game_type: "nine_ball", race_unit: "points"), expected: :unprocessable_entity)
   end
 
+  test "scratches persist for both players and a terminal scratch is counted once through undo" do
+    login
+    match = create_match(track_scratches: true)
+    assert match["track_scratches"]
+    match = change(match, "count", counter: "player_scratches", delta: 1)
+    match = change(match, "count", counter: "opponent_scratches", delta: 1)
+    get @path
+    assert_equal match, response.parsed_body["matches"].first
+    change(match, "edit_match", **metadata(track_scratches: false), expected: :unprocessable_entity)
+    change(match, "change_players", player_name: "New player", opponent_name: "Other player", expected: :unprocessable_entity)
+    match = change(match, "win", winner: "player", finish_reason: "eight_scratch")
+    game = match["games"].last
+    assert_equal [1, 2, "eight_scratch"], game.values_at("player_scratches", "opponent_scratches", "finish_reason")
+    assert_equal [0, 0], match.values_at("player_scratches", "opponent_scratches")
+    match = change(match, "undo")
+    assert_equal [1, 1], match.values_at("player_scratches", "opponent_scratches")
+    match = change(match, "win", winner: "player", finish_reason: "eight_scratch")
+    assert_equal 2, match["games"].last["opponent_scratches"]
+    match = change(match, "win", winner: "opponent", finish_reason: "eight_scratch")
+    assert_equal 1, match["games"].last["player_scratches"]
+    %w[eight_made eight_wrong_pocket eight_on_break].each do |reason|
+      match = change(match, "win", winner: "opponent", finish_reason: reason)
+      assert_equal [0, 0, reason], match["games"].last.values_at("player_scratches", "opponent_scratches", "finish_reason")
+    end
+  end
+
+  test "untracked scratch counts stay unknown and historical reasons and totals can be edited" do
+    login
+    match = create_match
+    assert_not match["track_scratches"]
+    change(match, "count", counter: "player_scratches", delta: 1, expected: :unprocessable_entity)
+    change(match, "win", winner: "player", finish_reason: "invalid", expected: :unprocessable_entity)
+    match = change(match, "win", winner: "opponent", finish_reason: "eight_scratch")
+    assert_equal [nil, nil, "eight_scratch"], match["games"].last.values_at("player_scratches", "opponent_scratches", "finish_reason")
+    match = change(match, "edit_match", **metadata(track_scratches: true))
+    match = change(match, "win", winner: "player", finish_reason: "eight_on_break")
+    assert_equal [0, 0], match["games"].last.values_at("player_scratches", "opponent_scratches")
+    edit = { game_id: match["games"].first["id"], winner: "opponent", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, finish_reason: "eight_scratch" }
+    change(match, "edit_game", **edit, player_scratches: 0, opponent_scratches: 0, expected: :unprocessable_entity)
+    change(match, "edit_game", **edit, player_scratches: 1, opponent_scratches: nil, expected: :unprocessable_entity)
+    match = change(match, "edit_game", **edit, player_scratches: 1, opponent_scratches: 0)
+    assert_equal 1, match["games"].first["player_scratches"]
+    match = change(match, "edit_game", **edit.merge(finish_reason: nil), player_scratches: nil, opponent_scratches: nil)
+    assert_nil match["games"].first["finish_reason"]
+    assert_nil match["games"].first["player_scratches"]
+    match = change(match, "edit_match", **metadata(track_scratches: false))
+    assert_equal 0, match["games"].last["player_scratches"]
+  end
+
+  test "9-ball supports scratches but not 8-ball finish reasons" do
+    login
+    match = create_match(game_type: "nine_ball", race_unit: "points", track_scratches: true)
+    match = change(match, "count", counter: "opponent_scratches", delta: 1)
+    change(match, "win", winner: "player", finish_reason: "eight_on_break", expected: :unprocessable_entity)
+    match = change(match, "win", winner: "player")
+    assert_equal [0, 1, nil], match["games"].last.values_at("player_scratches", "opponent_scratches", "finish_reason")
+    assert_equal "11", match["games"].last["point_order"]
+  end
+
   private
 
   def metadata(**overrides)
@@ -228,7 +288,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   end
 
   def login
-    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.9.1" }
+    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.9.#{@test_number}" }
     assert_response :see_other
   end
 
