@@ -11,7 +11,7 @@ descending and then local player IDs, not by expected wins.
 
 The browser can filter the calculated combinations by temporary availability
 and required players. No selections, opponent data, or credentials are saved.
-The planner uses recorded roster skill levels, not live APA stats; confirm
+Official roster synchronization is not yet connected; no manual roster entry is required or offered. The planner uses legacy saved roster skill levels when available, not live APA stats; confirm
 current skill levels, membership, eligibility, and local rules before using
 the results. It does not plan short-handed matches, forfeits, repeat players,
 tournament eligibility, or match order. No automatic prediction is claimed.

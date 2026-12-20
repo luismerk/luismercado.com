@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import TemporaryRosterPreview from "./TemporaryRosterPreview";
 
-export default function TemporaryConnection({ onSelectTeam, draftHasPlayers, rosterEnabled, onRosterPreview }) {
+export default function TemporaryConnection({ rosterEnabled }) {
   const tokenField = useRef(null);
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -74,23 +74,18 @@ export default function TemporaryConnection({ onSelectTeam, draftHasPlayers, ros
         <div className="apa-roster-preview" role="status">
           <h2>Connection successful</h2>
           <p className="apa-muted">Live team list · Not saved · {teams.length} teams</p>
-          {draftHasPlayers && <p>Clear the current roster draft before selecting a different team.</p>}
           {teams.length === 0 ? <p>No teams were returned.</p> : (
             <ul>
               {teams.map((team, index) => (
                 <li key={`${team.external_id}-${index}`}>
                   <div><span>{team.name}</span> <strong>{team.format === "EIGHT" ? "8-ball" : team.format || "Unknown format"}</strong></div>
-                  {team.format === "EIGHT" && (
-                    <button type="button" className="apa-secondary" disabled={draftHasPlayers}
-                      onClick={() => onSelectTeam(team.name)}>Use team</button>
-                  )}
                 </li>
               ))}
             </ul>
           )}
         </div>
       )}
-      {rosterEnabled && teams !== null && <TemporaryRosterPreview teams={teams} onRosterPreview={onRosterPreview} draftHasPlayers={draftHasPlayers} />}
+      {rosterEnabled && teams !== null && <TemporaryRosterPreview teams={teams} />}
     </section>
   );
 }

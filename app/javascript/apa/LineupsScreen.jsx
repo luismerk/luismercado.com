@@ -34,7 +34,7 @@ function TeamLineups({ teamId }) {
 
   if (error) return <section className="apa-card"><p className="apa-error" role="alert">{error}</p></section>;
   if (!data) return <p>Loading lineup combinations…</p>;
-  if (!data.team.players.length) return <section className="apa-card"><p>This team has no saved roster. <Link to="/team">View team setup</Link>.</p></section>;
+  if (!data.team.players.length) return <section className="apa-card"><p>This team has no saved roster. Official roster synchronization is not connected yet. <Link to="/team">View teams</Link>.</p></section>;
 
   const players = data.team.players;
   const playerById = new Map(players.map((player) => [player.id, player]));
@@ -106,10 +106,10 @@ export default function LineupsScreen() {
   return (
     <>
       <h1>Lineup planner</h1>
-      <p className="apa-muted">Full open 8-ball matches only: five distinct players, a maximum combined skill level of 23 and at most two SL 6–7 players. Confirm current skill levels and official match eligibility before playing. Selections are temporary.</p>
+      <p className="apa-muted">Full open 8-ball matches only: five distinct players, a maximum combined skill level of 23 and at most two SL 6–7 players. Uses previously saved roster levels, not live APA data. Confirm current skill levels and official match eligibility before playing. Selections are temporary.</p>
       {error && <p className="apa-error" role="alert">{error}</p>}
       {teams === null && !error && <p>Loading your teams…</p>}
-      {teams?.length === 0 && <section className="apa-card"><p>No saved teams yet.</p><Link to="/team">Set up a team</Link></section>}
+      {teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved teams yet.</p><Link to="/team">View teams</Link></section>}
       {teams?.length > 0 && (
         <>
           <section className="apa-card apa-roster-form">

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-export default function TemporaryRosterPreview({ teams, onRosterPreview, draftHasPlayers }) {
+export default function TemporaryRosterPreview({ teams }) {
   const tokenField = useRef(null);
   const [selectedId, setSelectedId] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -83,8 +83,6 @@ export default function TemporaryRosterPreview({ teams, onRosterPreview, draftHa
               <li key={index}><span>{player.name}</span><strong>{player.skill_level == null ? "Unknown SL" : `SL ${player.skill_level}`}</strong></li>
             ))}
           </ul>
-          <button type="button" className="apa-secondary" disabled={draftHasPlayers} onClick={() => onRosterPreview(roster)}>Use in roster draft</button>
-          {draftHasPlayers && <p className="apa-muted">Clear the existing draft before copying this roster.</p>}
         </div>
       )}
     </div>

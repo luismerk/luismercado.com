@@ -39,6 +39,10 @@ RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
 - [Application CI](.github/workflows/ci.yml) exercises PostgreSQL migrations, Rails tests, lint, Vite builds, NGINX throttling and Puma listeners. [Runtime CI](.github/workflows/runtime-ci.yml) additionally verifies packaging and public routes. Use `bash bin/package-deploy` when changing deployment packaging and `bash script/test_apa_nginx_limit.sh` when changing proxy rate limiting (requires NGINX).
 - Add regression tests for behavioral changes, particularly auth, host isolation, permission checks, request formats and migrations. Keep test data synthetic. State clearly which checks ran and which did not.
 
+## League data source of truth
+
+- Official APA data (teams, membership, rosters, skill levels, schedules, match results, standings and player/team history) must come from the verified authorized APA integration, not manual input screens. Do not add new manual league-data entry features. Existing legacy observations remain readable, clearly labeled, and must not be silently overwritten or relabeled as synced. Remove legacy write paths in a separate reviewed change once supported ingestion is available. Captain-specific availability, notes and lineup decisions may be entered in the app. Persist only relevant tracked-team/player history where permitted; unrelated data remains transient.
+
 ## Security and APA integration
 
 - APA is invite-only. Preserve server-side authorization, expiring/revocable database-backed sessions, host-only secure cookies, CSRF and Origin checks, shared POST throttling and private/no-store responses. Never disable these to fix a browser or proxy bug. Test public and private hosts.

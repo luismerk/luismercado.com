@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
+import DashboardTeamStats from "./DashboardTeamStats";
 import LineupsScreen from "./LineupsScreen";
 
 const sections = [
@@ -18,22 +19,15 @@ function HomeScreen() {
     <>
       <h1>Captain's Room</h1>
       <p className="apa-muted">Your 8-ball teams, all in one place.</p>
-      <section className="apa-card"><h2>Past sessions</h2><NavLink to="/history" className="apa-link">View team history</NavLink></section>
+      <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
       <section className="apa-card apa-next">
         <h2>Next match</h2>
-        <p>No matches scheduled yet.</p>
-        <p className="apa-muted">Set up a draft roster in Team; scheduling is coming later.</p>
+        <p>Schedule unavailable.</p>
+        <p className="apa-muted">APA schedule synchronization is not connected yet.</p>
       </section>
-      <div className="apa-metrics">
-        {[["Roster", "—"], ["Session points", "—"], ["Win rate", "—"]].map(([label, value]) => (
-          <section className="apa-card" key={label}>
-            <span className="apa-muted">{label}</span><strong>{value}</strong>
-          </section>
-        ))}
-      </div>
       <section className="apa-card">
         <h2>Team planning</h2>
-        <p>Select available players and plan five-player combinations within the skill limits.</p>
+        <p>Plan five-player combinations when a team roster is available.</p>
         <NavLink to="/lineups" className="apa-link">Plan lineups</NavLink>
       </section>
     </>
@@ -56,6 +50,9 @@ export default function App({ email, temporaryConnection, temporaryRoster }) {
           <button className="apa-signout" type="submit">Sign out</button>
         </form>
       </header>
+      <nav className="apa-nav" aria-label="Captain navigation">
+        {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
+      </nav>
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
         <Routes>
@@ -68,9 +65,6 @@ export default function App({ email, temporaryConnection, temporaryRoster }) {
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>
       </main>
-      <nav className="apa-nav" aria-label="Captain navigation">
-        {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
-      </nav>
     </div>
   );
 }
