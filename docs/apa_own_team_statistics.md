@@ -1,5 +1,7 @@
 # Own-team statistics (issue #34)
 
+**Current UI (issue #45):** Team, Stats and History display existing saved records read-only. The historical manual-entry workflow described below is retired from the UI; legacy authenticated backend endpoints remain during transition and are not called by these screens. The limited live team-list probe and separately gated read-only roster preview are unchanged in access scope. Automatic official APA synchronization is not implemented and unavailable data is not replaced with guesses or manual-entry forms.
+
 The first durable slice is app-owned and manual. An authenticated user can save their own authorized 8-ball roster from the manual preview, then use Stats to record cumulative session totals dated by observation. No APA network call or external identifier is required. The temporary live roster adapter remains disabled by default and does not save data. Do not transfer APA-derived data into durable storage unless authorized for retention.
 
 ## Schema
