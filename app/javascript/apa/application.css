@@ -16,6 +16,8 @@
 .apa-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .apa-metrics .apa-card { padding: 12px; margin: 0; }
 .apa-metrics strong { display: block; font-size: 1.5rem; }
+.apa-dashboard-stats .apa-metrics .apa-card { padding: 8px; }
+.apa-dashboard-stats .apa-metrics strong { font-size: clamp(1rem, 5vw, 1.5rem); overflow-wrap: anywhere; }
 .apa-nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: #18241d; border-bottom: 1px solid #344438; padding: 4px; }
 .apa-nav a { display: flex; align-items: center; justify-content: center; min-height: 44px; min-width: 0; color: #abc4b2; text-decoration: none; padding: 8px 2px; font-size: .84rem; font-weight: 600; text-align: center; border-bottom: 2px solid transparent; }
 .apa-nav a.active { color: #83e2a5; border-bottom: 2px solid #83e2a5; }
