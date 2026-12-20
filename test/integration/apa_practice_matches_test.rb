@@ -1,0 +1,142 @@
+require "test_helper"
+
+class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
+  setup do
+    @user = Apa::User.create!(email_address: "practice@example.test", password: "example-passphrase")
+    host! ENV.fetch("APA_HOST")
+    @path = "/api/practice-matches"
+  end
+
+  test "requires authentication and isolates the public host" do
+    get @path
+    assert_response :unauthorized
+    assert_includes response.headers["Cache-Control"], "no-store"
+    post @path, params: metadata, as: :json
+    assert_response :unauthorized
+    get "/practice"
+    assert_redirected_to "/login"
+    host! "luismercado.com"
+    get @path
+    assert_response :not_found
+    post @path, params: metadata, as: :json
+    assert_response :not_found
+  end
+
+  test "live scoring persists and asymmetric race automatically finishes" do
+    login
+    get "/practice"
+    assert_response :success
+    match = create_match(player_race_to: 2, opponent_race_to: 3)
+    match = change(match, "count", counter: "innings", delta: 1)
+    match = change(match, "count", counter: "player_defensive_shots", delta: 1)
+    match = change(match, "count", counter: "opponent_defensive_shots", delta: 1)
+    get @path
+    assert_equal match, response.parsed_body["matches"].first
+    match = change(match, "win", winner: "player")
+    assert_equal 1, match["games"].first["innings"]
+    assert_equal 1, match["games"].first["player_defensive_shots"]
+    assert_equal 1, match["games"].first["opponent_defensive_shots"]
+    assert_equal 0, match["innings"]
+    assert_not match["finished"]
+    match = change(match, "win", winner: "opponent")
+    match = change(match, "win", winner: "player")
+    assert match["finished"]
+    assert_equal "player", match["winner"]
+    assert_equal({ "player" => 2, "opponent" => 1 }, match["scores"])
+    change(match, "win", winner: "player", expected: :unprocessable_entity)
+    assert_equal 3, Apa::PracticeGame.count
+    match = change(match, "undo")
+    assert_not match["finished"]
+    assert_equal 2, match["games"].length
+  end
+
+  test "open-ended matches may tie, reopen, edit and delete" do
+    login
+    match = create_match
+    match = change(match, "win", winner: "player")
+    match = change(match, "win", winner: "opponent")
+    match = change(match, "finish")
+    assert_equal "tie", match["winner"]
+    match = change(match, "edit_game", game_id: match["games"].last["id"], winner: "player", innings: 6, player_defensive_shots: 2, opponent_defensive_shots: 1)
+    assert_equal "player", match["winner"]
+    match = change(match, "edit_match", **metadata(opponent_name: "Renamed opponent"))
+    assert_equal "Renamed opponent", match["opponent_name"]
+    match = change(match, "reopen")
+    assert_not match["finished"]
+    change(match, "delete")
+    assert_equal 0, @user.practice_matches.count
+    assert_equal 0, Apa::PracticeGame.count
+  end
+
+  test "race correction cannot put games after a winning target" do
+    login
+    match = create_match(player_race_to: 2, opponent_race_to: 2)
+    match = change(match, "win", winner: "opponent")
+    match = change(match, "win", winner: "player")
+    match = change(match, "win", winner: "player")
+    change(match, "edit_game", game_id: match["games"].first["id"], winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, expected: :unprocessable_entity)
+    get @path
+    assert_equal match, response.parsed_body["matches"].first
+    corrected = change(match, "edit_game", game_id: match["games"].last["id"], winner: "opponent", innings: 4, player_defensive_shots: 1, opponent_defensive_shots: 0)
+    assert_equal "opponent", corrected["winner"]
+  end
+
+  test "rejects invalid data, stale writes, and unfinished game on manual finish" do
+    login
+    post @path, params: metadata(player_race_to: 2), as: :json
+    assert_response :unprocessable_entity
+    post @path, params: metadata(played_on: "2026-02-31"), as: :json
+    assert_response :unprocessable_entity
+    post @path, params: metadata
+    assert_response :unsupported_media_type
+    match = create_match
+    change(match, "count", counter: "innings", delta: -1, expected: :unprocessable_entity)
+    change(match, "count", counter: "user_id", delta: 1, expected: :unprocessable_entity)
+    change(match, "finish", expected: :unprocessable_entity)
+    saved = change(match, "count", counter: "innings", delta: 1)
+    change(match, "win", winner: "player", expected: :conflict)
+    saved = change(saved, "win", winner: "player")
+    saved = change(saved, "count", counter: "innings", delta: 1)
+    change(saved, "finish", expected: :unprocessable_entity)
+    change(saved, "undo", expected: :unprocessable_entity)
+    get @path
+    assert_equal saved, response.parsed_body["matches"].first
+  end
+
+  test "cannot see or mutate another user's practice records" do
+    other = Apa::User.create!(email_address: "other-practice@example.test", password: "example-passphrase")
+    other_match = other.practice_matches.create!(metadata)
+    other_game = other_match.practice_games.create!(game_number: 1, winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0)
+    login
+    get @path
+    assert_empty response.parsed_body["matches"]
+    patch "#{@path}/#{other_match.id}", params: { action: "delete", revision: 0 }, as: :json
+    assert_response :not_found
+    match = create_match
+    change(match, "edit_game", game_id: other_game.id, winner: "opponent", innings: 1, player_defensive_shots: 0, opponent_defensive_shots: 0, expected: :not_found)
+    assert_equal "player", other_game.reload.winner
+  end
+
+  private
+
+  def metadata(**overrides)
+    { opponent_name: "Example opponent", played_on: "2026-12-19", player_race_to: nil, opponent_race_to: nil }.merge(overrides)
+  end
+
+  def login
+    post "/login", params: { email_address: @user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.9.1" }
+    assert_response :see_other
+  end
+
+  def create_match(**overrides)
+    post @path, params: metadata(**overrides), as: :json
+    assert_response :created
+    response.parsed_body.fetch("match")
+  end
+
+  def change(match, action, expected: :success, **data)
+    patch "#{@path}/#{match['id']}", params: data.merge(action: action, revision: match["revision"]), as: :json
+    assert_response expected
+    response.parsed_body["match"]
+  end
+end

@@ -64,3 +64,28 @@
 .apa-history-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
 .apa-history-fields label { min-height: 2.7em; display: flex; align-items: end; }
 @media (max-width: 360px) { .apa-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+.apa-nav { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@media (max-width: 520px) { .apa-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.apa-practice-form { display: grid; gap: 10px; margin-top: 12px; }
+.apa-practice-form label input, .apa-practice-form label select { display: block; margin-top: 4px; }
+.apa-practice-scoreboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 20px; }
+.apa-practice-scoreboard > div, .apa-practice-counter { display: grid; gap: 8px; text-align: center; border: 1px solid #587360; border-radius: 12px; padding: 12px; background: #18241d; overflow-wrap: anywhere; }
+.apa-practice-scoreboard strong, .apa-practice-counter strong { font-size: 2rem; font-variant-numeric: tabular-nums; }
+.apa-practice-scoreboard small { font-size: .9rem; color: #abc4b2; }
+.apa-practice-counter > div { display: flex; gap: 8px; }
+.apa-practice-counter button { flex: 1; font-size: 1.3rem; min-height: 52px; padding: 8px; }
+.apa-practice-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.apa-practice-metrics .apa-card { overflow-wrap: anywhere; }
+.apa-practice-metrics span { font-size: .85rem; color: #abc4b2; }
+.apa-practice-history { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #344438; }
+.apa-practice-history span { min-width: 0; overflow-wrap: anywhere; }
+.apa-practice-history small { display: block; color: #abc4b2; }
+.apa-practice-history button { flex-shrink: 0; }
+.apa-practice-trend { display: grid; gap: 4px; margin: 12px 0; font-size: .85rem; overflow-wrap: anywhere; }
+.apa-practice-bar { height: 8px; background: #101714; border-radius: 4px; overflow: hidden; }
+.apa-practice-bar > div { height: 100%; background: #83e2a5; }
+.apa-body button.apa-practice-danger { color: #ffb0ad; }
+.apa-practice-confirm { border: 1px solid #587360; padding: 12px; margin-top: 12px; border-radius: 8px; }
+.apa-practice-filters .apa-history-fields label { display: block; }
+@media (min-width: 600px) { .apa-practice-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

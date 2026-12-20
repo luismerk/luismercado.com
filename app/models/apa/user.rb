@@ -7,6 +7,8 @@ module Apa
     has_many :login_sessions, dependent: :destroy
     has_many :teams, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
 
+    has_many :practice_matches, dependent: :destroy
+
     normalizes :email_address, with: ->(email) { email.strip.downcase }
     validates :email_address, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
     validates :password, length: { minimum: 12 }, if: -> { password.present? }
