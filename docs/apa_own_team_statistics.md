@@ -24,3 +24,11 @@ A snapshot is a dated observation, not an individual match result. History is ap
 Persist the own-team history required by captain workflows; use live, on-demand API requests for data that does not need historical retention, including other teams, opponent rosters/stats and current division standings, when permitted. This is a persistence boundary, not a feature deferral. Keep APA-reported and manual observations explicitly distinguished. Future live own-team stats integration requires verified response contracts and permitted access/retention; no live calls are made by this slice.
 
 Additive migration runs via the existing Elastic Beanstalk deployment migration mechanism after owner-approved merge. Test against isolated PostgreSQL only. No new AWS or Neon services/settings.
+
+## Team session history
+
+The History view records team-level results for all teams the owner belonged to, whether captain or member. Select an existing saved team or create a history-only past team. For active teams save the roster first; adding a roster to a history-only record is not yet implemented. Session year and spring/summer/fall are unique per local team; repeated team names need future identity disambiguation.
+
+The additive `apa_team_session_results` table records year, season, optional points, team matches played/won/tied and division finishing rank. Losses and win rate are derived only when the necessary counts are known. One manual record per team/year/season; corrections and automated historical imports require follow-up. History is owner-scoped, private/no-store, filtered in logs and protected by CSRF. Existing player observations are unaffected; no data is populated automatically. Only use authorized data from Member Services. No opponent data, credentials or external IDs are stored.
+
+`GET /api/team-history` returns the owner's teams and recorded seasonal results. `POST /api/team-history` records a confirmed result or atomically creates a past team and result.

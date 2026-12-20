@@ -152,6 +152,7 @@ export default function StatsScreen() {
   return (
     <>
       <h1>Team statistics</h1>
+      <p><Link to="/history" className="apa-link">Compare team results across sessions</Link></p>
       {error && <section className="apa-card"><p className="apa-error" role="alert">{error}</p></section>}
       {teams === null && !error && <p>Loading your teams…</p>}
       {teams?.length === 0 && <section className="apa-card"><p>Save an authorized own-team roster to begin tracking statistics.</p><Link className="apa-link" to="/team">Set up team</Link></section>}
@@ -163,7 +164,7 @@ export default function StatsScreen() {
               {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
             </select>
           </section>
-          <TeamStats key={selectedTeam.id} team={selectedTeam} />
+          {selectedTeam.players.length > 0 ? <TeamStats key={selectedTeam.id} team={selectedTeam} /> : <section className="apa-card"><p>This past team has no saved player roster. <Link to="/history">View its team session results</Link>.</p></section>}
         </>
       )}
     </>
