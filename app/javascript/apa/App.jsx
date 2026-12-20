@@ -2,6 +2,7 @@ import { NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
+import DashboardTeamStats from "./DashboardTeamStats";
 
 const sections = [
   { path: "/", label: "Home" },
@@ -17,19 +18,12 @@ function HomeScreen() {
     <>
       <h1>Captain's Room</h1>
       <p className="apa-muted">Your 8-ball teams, all in one place.</p>
-      <section className="apa-card"><h2>Past sessions</h2><NavLink to="/history" className="apa-link">View team history</NavLink></section>
+      <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
       <section className="apa-card apa-next">
         <h2>Next match</h2>
-        <p>No matches scheduled yet.</p>
+        <p>Schedule unavailable.</p>
         <p className="apa-muted">APA schedule synchronization is not connected yet.</p>
       </section>
-      <div className="apa-metrics">
-        {[["Roster", "—"], ["Session points", "—"], ["Win rate", "—"]].map(([label, value]) => (
-          <section className="apa-card" key={label}>
-            <span className="apa-muted">{label}</span><strong>{value}</strong>
-          </section>
-        ))}
-      </div>
       <section className="apa-card">
         <h2>Team planning</h2>
         <p>Once your team is set up, see player availability and plan legal lineups here.</p>
