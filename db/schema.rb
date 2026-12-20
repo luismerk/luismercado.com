@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,11 +65,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000400) do
     t.datetime "updated_at", null: false
     t.string "player_name", limit: 80, null: false
     t.string "opponent_name", limit: 80, null: false
+    t.string "point_order", limit: 10, default: "", null: false
     t.index ["practice_match_id", "game_number"], name: "index_apa_practice_games_on_practice_match_id_and_game_number", unique: true
     t.index ["practice_match_id"], name: "index_apa_practice_games_on_practice_match_id"
     t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying::text, 'opponent'::character varying::text]))", name: "apa_practice_game_result"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_game_counts"
     t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0 AND length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_game_players_present"
+    t.check_constraint "point_order::text = ''::text OR point_order::text ~ '^[12]{0,8}(11|22)$'::text", name: "apa_practice_rack_point_order"
   end
 
   create_table "apa_practice_matches", force: :cascade do |t|
@@ -86,13 +88,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000400) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "player_name", limit: 80, default: "Me", null: false
+    t.string "game_type", default: "eight_ball", null: false
+    t.string "race_unit", default: "racks", null: false
+    t.string "point_order", limit: 8, default: "", null: false
     t.index ["user_id", "played_on"], name: "index_apa_practice_matches_on_user_id_and_played_on"
     t.index ["user_id"], name: "index_apa_practice_matches_on_user_id"
     t.check_constraint "NOT manually_finished OR player_race_to IS NULL", name: "apa_practice_manual_finish"
+    t.check_constraint "game_type::text = 'eight_ball'::text AND race_unit::text = 'racks'::text OR game_type::text = 'nine_ball'::text AND (race_unit::text = ANY (ARRAY['racks'::character varying, 'points'::character varying]::text[]))", name: "apa_practice_game_type"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_match_counts"
     t.check_constraint "length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_opponent_present"
     t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0", name: "apa_practice_player_present"
     t.check_constraint "player_race_to IS NULL AND opponent_race_to IS NULL OR player_race_to IS NOT NULL AND opponent_race_to IS NOT NULL AND player_race_to >= 1 AND player_race_to <= 99 AND opponent_race_to >= 1 AND opponent_race_to <= 99", name: "apa_practice_valid_race"
+    t.check_constraint "point_order::text ~ '^[12]{0,8}$'::text", name: "apa_practice_live_point_order"
   end
 
   create_table "apa_team_players", force: :cascade do |t|
