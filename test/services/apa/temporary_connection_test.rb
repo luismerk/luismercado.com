@@ -12,7 +12,7 @@ class ApaTemporaryConnectionTest < ActiveSupport::TestCase
     })
   end
 
-  test "fixed read-only query, correct bearer header, and minimal response" do
+  test "fixed read-only query, preserved bearer header, and minimal response" do
     payload = [{ "id" => 12, "name" => "Example Team", "division" => { "type" => "EIGHT" },
       "extra" => "ignore", "roster" => ["ignore"] }]
     service = client(status: 200, body: response(payload)) do |request|
@@ -34,6 +34,29 @@ class ApaTemporaryConnectionTest < ActiveSupport::TestCase
       service.fetch_teams(token: "Bearer synthetic.test-token")
   end
 
+  test "forwards raw and explicitly prefixed authorization values unchanged" do
+    ["synthetic.test-token", "Bearer synthetic.test-token", "bearer synthetic.test-token"].each do |value|
+      service = client(status: 200, body: response) do |request|
+        assert_equal value, request["Authorization"]
+      end
+      assert_equal 1, service.fetch_teams(token: value).size
+    end
+  end
+
+  test "distinguishes absent and non-member viewers without leaking data" do
+    absent = JSON.generate(data: { viewer: nil })
+    error = assert_raises(Apa::TemporaryConnection::UnexpectedResponse) do
+      client(status: 200, body: absent).fetch_teams(token: "synthetic")
+    end
+    assert_equal "APA returned no viewer account for this authorization value.", error.message
+
+    guest = JSON.generate(data: { viewer: { __typename: "private-type", id: "private-id" } })
+    error = assert_raises(Apa::TemporaryConnection::UnexpectedResponse) do
+      client(status: 200, body: guest).fetch_teams(token: "synthetic")
+    end
+    assert_equal "APA returned a viewer, but it was not a Member account.", error.message
+  end
+
   test "accepts explicit empty own-team list and single envelope" do
     body = JSON.generate(data: { viewer: { __typename: "Member", teams: [] } })
     assert_equal [], client(status: 200, body: body).fetch_teams(token: "synthetic")
@@ -41,7 +64,7 @@ class ApaTemporaryConnectionTest < ActiveSupport::TestCase
 
   test "invalid tokens never make a request" do
     service = Apa::TemporaryConnection.new(transport: ->(*) { flunk "Unexpected outbound request" })
-    [nil, "", "Bearer ", "not valid", "hello\r\nworld", "x" * 8193, 5].each do |token|
+    [nil, "", "Bearer ", "Bearer", " bearer synthetic", "synthetic ", "Basic synthetic", "synthetic\u212A", "not valid", "hello\r\nworld", "x" * 8193, 5].each do |token|
       assert_raises(Apa::TemporaryConnection::InvalidToken) { service.fetch_teams(token: token) }
     end
   end

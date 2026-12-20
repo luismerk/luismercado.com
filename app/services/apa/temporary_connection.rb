@@ -74,18 +74,16 @@ module Apa
     private
 
     def authorization_header(value)
-      unless value.is_a?(String) && value.bytesize.between?(1, MAX_TOKEN_BYTES) &&
-          !value.match?(/[[:cntrl:]]/)
-        raise InvalidToken, "Enter a valid short-lived APA bearer token."
+      # Accept raw token characters or an explicitly supplied Bearer prefix.
+      # Do not rewrite the provider's authorization format or allow other schemes,
+      # whitespace around the credential, header injection, or a bare prefix.
+      unless value.is_a?(String) && value.bytesize.between?(1, MAX_TOKEN_BYTES) && value.ascii_only? &&
+          value.match?(%r{\A(?:Bearer +)?[A-Za-z0-9._~+/\-]+=*\z}i) &&
+          !value.casecmp?("Bearer")
+        raise InvalidToken, "Enter a valid short-lived APA authorization token."
       end
 
-      token = value.strip.sub(/\ABearer(?: +|\z)/i, "")
-      # RFC 6750 bearer token characters; reject whitespace and header injection.
-      unless token.match?(%r{\A[A-Za-z0-9._~+/\-]+=*\z})
-        raise InvalidToken, "Enter a valid short-lived APA bearer token."
-      end
-
-      "Bearer #{token}"
+      value
     end
 
     def perform_request(request)
@@ -145,8 +143,12 @@ module Apa
 
       data = payload["data"]
       viewer = data.is_a?(Hash) && data["viewer"]
-      unless viewer.is_a?(Hash) && viewer["__typename"] == "Member"
-        raise UnexpectedResponse, "APA did not return a member account for this token."
+      unless viewer.is_a?(Hash)
+        raise UnexpectedResponse, "APA returned no viewer account for this authorization value."
+      end
+
+      unless viewer["__typename"] == "Member"
+        raise UnexpectedResponse, "APA returned a viewer, but it was not a Member account."
       end
 
       teams = viewer["teams"]
