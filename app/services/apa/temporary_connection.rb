@@ -9,6 +9,7 @@ module Apa
     class Error < StandardError; end
     class InvalidToken < Error; end
     class RejectedToken < Error; end
+    class ExpiredToken < RejectedToken; end
     class Throttled < Error; end
     class Unavailable < Error; end
     class UnexpectedResponse < Error; end
@@ -177,6 +178,9 @@ module Apa
           extensions = error.is_a?(Hash) && error["extensions"]
           extensions["code"] if extensions.is_a?(Hash)
         } : []
+        if codes.include?("TOKEN_EXPIRED")
+          raise ExpiredToken, "APA reports that the authorization credential has expired."
+        end
         if (codes & %w[UNAUTHENTICATED FORBIDDEN]).any?
           raise RejectedToken, "APA rejected the temporary token. It may be expired or lack access."
         end
