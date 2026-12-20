@@ -48,6 +48,8 @@ jobs:
       - name: Verify production Vite build
         run: RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
       - run: bin/rails db:migrate
+      - name: Check generated schema
+        run: git diff --exit-code -- db/schema.rb
       - run: bin/rails test
       - run: bin/rails zeitwerk:check
       - name: Verify Puma startup and both listeners
