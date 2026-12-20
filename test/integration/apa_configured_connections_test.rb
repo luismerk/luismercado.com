@@ -145,4 +145,17 @@ class ApaConfiguredConnectionsTest < ActionDispatch::IntegrationTest
       controller.forgery_protection_origin_check = old_origin
     end
   end
+  test "reports provider token expiry instead of an unexpected response" do
+    sign_in(@owner)
+    expired = Apa::ConfiguredConnection.new(transport: ->(_request) {
+      [200, JSON.generate([{ errors: [{ message: "private", extensions: { code: "TOKEN_EXPIRED" } }], data: nil }])]
+    })
+    Apa::ConfiguredConnection.stub(:new, expired) do
+      post "/api/connected-teams", params: {}, as: :json
+    end
+    assert_response :bad_gateway
+    assert_includes response.parsed_body["error"], "expired"
+    assert_not_includes response.body, "private"
+    assert_not_includes response.body, "synthetic-configured-token"
+  end
 end

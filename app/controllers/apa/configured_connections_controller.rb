@@ -4,7 +4,7 @@ module Apa
     before_action :require_configured_access
     rate_limit to: 3, within: 1.minute, by: -> { current_user.id },
       store: ActiveSupport::Cache::MemoryStore.new,
-      with: -> { render json: { error: "Wait before refreshing APA data." }, status: :too_many_requests }
+      with: -> { render json: { error: "Wait about one minute before refreshing APA data." }, status: :too_many_requests }
 
     def teams
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
@@ -36,6 +36,9 @@ module Apa
     end
     rescue_from TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken do
       render json: { error: "The configured APA API credential was rejected. Contact the dashboard administrator." }, status: :bad_gateway
+    end
+    rescue_from TemporaryConnection::ExpiredToken do
+      render json: { error: "APA reports that the configured credential has expired. Update the AWS credential before refreshing." }, status: :bad_gateway
     end
     rescue_from TemporaryConnection::Throttled do
       render json: { error: "APA is rate limiting requests. Wait before refreshing." }, status: :too_many_requests
