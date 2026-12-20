@@ -20,6 +20,8 @@ Rails.application.routes.draw do
       post "api/teams/:team_id/statistics", to: "team_statistics#create"
       post "api/roster/preview", to: "rosters#preview"
       post "api/roster/import-preview", to: "rosters#import_preview"
+      post "api/connected-teams", to: "configured_connections#teams"
+      post "api/connected-teams/roster", to: "configured_connections#roster"
       post "api/temporary-connection", to: "temporary_connections#create"
       post "api/temporary-connection/roster", to: "temporary_connections#roster"
       root "dashboard#index"

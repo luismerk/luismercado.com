@@ -37,7 +37,7 @@ function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This feature is planned for a later phase. No data is available yet.</p></section></>;
 }
 
-export default function App({ email, temporaryConnection, temporaryRoster }) {
+export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection }) {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">
@@ -56,7 +56,7 @@ export default function App({ email, temporaryConnection, temporaryRoster }) {
         <p className="apa-account">Signed in as {email}</p>
         <Routes>
           <Route path="/" element={<HomeScreen />} />
-          <Route path="/team" element={<TeamScreen temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
+          <Route path="/team" element={<TeamScreen configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           {sections.filter(({ path }) => ["/matches", "/lineups"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
