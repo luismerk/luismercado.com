@@ -16,6 +16,7 @@ Rails.application.routes.draw do
       post "api/team-history", to: "team_history#create"
       get "api/teams", to: "teams#index"
       post "api/teams", to: "teams#create"
+      get "api/teams/:team_id/lineups", to: "lineups#index"
       get "api/teams/:team_id/statistics", to: "team_statistics#index"
       post "api/teams/:team_id/statistics", to: "team_statistics#create"
       post "api/roster/preview", to: "rosters#preview"
