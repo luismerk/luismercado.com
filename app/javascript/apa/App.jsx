@@ -39,7 +39,7 @@ function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This feature is planned for a later phase. No data is available yet.</p></section></>;
 }
 
-export default function App({ email, temporaryConnection }) {
+export default function App({ email, temporaryConnection, temporaryRoster }) {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">
@@ -55,7 +55,7 @@ export default function App({ email, temporaryConnection }) {
         <p className="apa-account">Signed in as {email}</p>
         <Routes>
           <Route path="/" element={<HomeScreen />} />
-          <Route path="/team" element={<TeamScreen temporaryConnection={temporaryConnection} />} />
+          <Route path="/team" element={<TeamScreen temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           {sections.slice(2).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>

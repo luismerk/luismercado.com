@@ -4,7 +4,7 @@ require "openssl"
 require "timeout"
 
 module Apa
-  # Experimental, one-query connection. No session management or token storage.
+  # Experimental, bounded read-only connection. No session management or token storage.
   class TemporaryConnection
     class Error < StandardError; end
     class InvalidToken < Error; end
@@ -12,6 +12,8 @@ module Apa
     class Throttled < Error; end
     class Unavailable < Error; end
     class UnexpectedResponse < Error; end
+    class Disabled < Error; end
+    class ForbiddenTeam < Error; end
 
     HOST = "gql.poolplayers.com".freeze
     PATH = "/graphql".freeze
@@ -33,17 +35,57 @@ module Apa
       }
     GRAPHQL
 
+    ROSTER_QUERY = <<~GRAPHQL.freeze
+      query CaptainOwnTeamRoster($id: Int!) {
+        team(id: $id) {
+          id
+          name
+          division { type }
+          roster { displayName skillLevel }
+        }
+      }
+    GRAPHQL
+
+    def self.roster_enabled?
+      enabled? && ENV.fetch("APA_TEMPORARY_ROSTER_ENABLED", "false") == "true"
+    end
+
     def self.enabled?
       ENV.fetch("APA_TEMPORARY_CONNECTION_ENABLED", "true") == "true"
     end
 
     # Dependency injection is for isolated tests only; nowhere in the request
-    # path can a caller select a URL, operation, member, team ID, or variables.
+    # path can a caller select a URL, operation, or member. A roster team ID
+    # is checked against the authenticated viewer before a second request.
     def initialize(transport: nil)
       @transport = transport || method(:perform_request)
     end
 
     def fetch_teams(token:)
+      normalize_teams(request_data(token: token, operation_name: "CaptainOwnTeams", query: QUERY))
+    end
+
+    def fetch_roster(token:, team_id:)
+      raise Disabled, "Temporary APA roster preview is disabled." unless self.class.roster_enabled?
+      unless team_id.is_a?(String) && team_id.match?(/\A[1-9][0-9]{0,9}\z/) && team_id.to_i <= 2_147_483_647
+        raise ForbiddenTeam, "Choose an 8-ball team from your own team list."
+      end
+
+      # Never request roster data based only on a client-supplied ID.
+      # Verify the current viewer's membership using the exact same token first.
+      matches = fetch_teams(token: token).select { |team| team[:external_id] == team_id }
+      unless matches.one? && matches.first[:format] == "EIGHT"
+        raise ForbiddenTeam, "Choose an 8-ball team from your own team list."
+      end
+
+      data = request_data(token: token, operation_name: "CaptainOwnTeamRoster", query: ROSTER_QUERY,
+        variables: { id: team_id.to_i })
+      normalize_roster(data, team_id)
+    end
+
+    private
+
+    def request_data(token:, operation_name:, query:, variables: nil)
       request = Net::HTTP::Post.new(PATH)
       request["Authorization"] = authorization_header(token)
       request["Content-Type"] = "application/json"
@@ -51,7 +93,9 @@ module Apa
       request["Accept-Encoding"] = "identity"
       request["User-Agent"] = "LuisMercado-Captain-Dashboard/temporary"
       # The community client reports a one-element batch envelope.
-      request.body = JSON.generate([{ operationName: "CaptainOwnTeams", query: QUERY }])
+      operation = { operationName: operation_name, query: query }
+      operation[:variables] = variables if variables
+      request.body = JSON.generate([operation])
 
       status, body = @transport.call(request)
       case status
@@ -70,8 +114,6 @@ module Apa
       OpenSSL::SSL::SSLError, Net::ProtocolError
       raise Unavailable, "Unable to reach APA securely. Try again later.", cause: nil
     end
-
-    private
 
     def authorization_header(value)
       # Accept raw token characters or an explicitly supplied Bearer prefix.
@@ -141,7 +183,10 @@ module Apa
         raise UnexpectedResponse, "APA did not return the expected team data."
       end
 
-      data = payload["data"]
+      payload["data"]
+    end
+
+    def normalize_teams(data)
       viewer = data.is_a?(Hash) && data["viewer"]
       unless viewer.is_a?(Hash)
         raise UnexpectedResponse, "APA returned no viewer account for this authorization value."
@@ -173,6 +218,33 @@ module Apa
         # External team IDs are transient strings, not internal database IDs.
         { external_id: id.to_s, name: name, format: format }
       end
+    end
+
+    def normalize_roster(data, team_id)
+      team = data.is_a?(Hash) && data["team"]
+      unless team.is_a?(Hash) && (team["id"].is_a?(String) || team["id"].is_a?(Integer)) &&
+          team["id"].to_s == team_id && team["division"].is_a?(Hash) && team["division"]["type"] == "EIGHT"
+        raise UnexpectedResponse, "APA did not return the selected 8-ball team."
+      end
+
+      rows = team["roster"]
+      if rows == []
+        raise UnexpectedResponse, "APA returned no players for the selected team."
+      end
+      unless rows.is_a?(Array) && rows.length.between?(1, Rosters::Snapshot::MAX_PLAYERS)
+        raise UnexpectedResponse, "APA did not return a supported roster."
+      end
+
+      players = rows.map do |row|
+        unless row.is_a?(Hash) && row.key?("displayName") && row.key?("skillLevel")
+          raise UnexpectedResponse, "APA returned an unsupported roster record."
+        end
+        { "name" => row["displayName"], "skill_level" => row["skillLevel"] }
+      end
+
+      Rosters::Snapshot.new(source: "apa_temporary", team_name: team["name"], players: players)
+    rescue Rosters::Snapshot::Invalid
+      raise UnexpectedResponse, "APA returned roster values outside the supported 8-ball draft format.", cause: nil
     end
 
     def valid_text?(value, max)
