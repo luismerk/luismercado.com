@@ -1,7 +1,9 @@
 # Server-managed APA connection
 
 Part of #17/#30/#34. This is the owner-requested normal dashboard workflow:
-no token form or test button when the server-managed connection is configured.
+no token form or test button is required for the server-managed connection.
+The explicitly enabled administrator-only temporary probe remains visible as a
+separate troubleshooting fallback; it never sets or replaces the AWS credential.
 
 ## Prerequisites (default off)
 
@@ -39,8 +41,10 @@ flags. Disable the temporary exception after successful supported rollout.
 ## Behavior and limits
 
 The Team screen loads the owner's live 8-ball list automatically; selecting
-a team loads a roster if permitted. No token prompts, test connection buttons,
-manual league-data forms, or writes. Calls are authenticated same-origin JSON
+a team loads a roster if permitted. The configured connection requires no token
+prompts or test button. The separate temporary form is shown only when its
+existing flags and administrator checks allow it. No manual league-data forms
+or writes. Calls are authenticated same-origin JSON
 POSTs with CSRF, shared proxy throttling and bounded app request rates, no-store
 responses and fixed operations; roster requests re-check viewer membership
 before retrieval. No caller-selected token, URL or query. Credentials stay on
@@ -59,5 +63,7 @@ Run the focused test and both CI workflows:
 `RAILS_ENV=test bin/rails test test/integration/apa_configured_connections_test.rb`.
 Synthetic fixtures only. No AWS changes or live calls during CI. After a reviewed
 deployment, verify correct owner access, no other-user access, real roster output,
-and the absence of token forms/credentials in the browser. Revert by disabling
+and the absence of the configured credential in browser responses. With both
+modes enabled, verify the separate temporary form still works and does not
+change the configured connection. Revert by disabling
 APA_API_ENABLED; no migrations or additional infrastructure required.
