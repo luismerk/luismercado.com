@@ -44,4 +44,26 @@ class ApaRostersTest < ActiveSupport::TestCase
       assert_raises(Apa::Rosters::Snapshot::Invalid) { fetch_roster(data) }
     end
   end
+  test "pasted roster normalizes spreadsheet rows and optional skill level" do
+    pasted = { "team_name" => " Example Team ", "pasted_rows" => " Player A \t3\r\nPlayer B\t\r\n\r\nPlayer C" }
+    roster = Apa::Rosters::PastedProvider.new(pasted).fetch_roster.to_h
+    assert_equal "manual", roster[:source]
+    assert_equal "Example Team", roster[:team_name]
+    assert_equal [
+      { name: "Player A", skill_level: 3 },
+      { name: "Player B", skill_level: nil },
+      { name: "Player C", skill_level: nil }
+    ], roster[:players]
+  end
+
+  test "pasted roster rejects invalid row counts, excess columns and private details" do
+    ["", "P\t1", "P\t8", "P\t3.5", "P\t3\textra", "\t3", ("P\n" * 9), "x" * 4097, "P\tprivate-value"].each do |rows|
+      data = { "team_name" => "Team", "pasted_rows" => rows }
+      error = assert_raises(Apa::Rosters::Snapshot::Invalid) { Apa::Rosters::PastedProvider.new(data).fetch_roster }
+      assert_not_includes error.message, "private-value"
+    end
+    assert_raises(Apa::Rosters::Snapshot::Invalid) do
+      Apa::Rosters::PastedProvider.new({ "team_name" => "Team", "pasted_rows" => "P", "member_id" => 1 }).fetch_roster
+    end
+  end
 end

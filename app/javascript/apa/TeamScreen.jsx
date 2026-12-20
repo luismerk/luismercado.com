@@ -12,10 +12,74 @@ export default function TeamScreen({ temporaryConnection }) {
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pastedRows, setPastedRows] = useState("");
+  const [importConfirmed, setImportConfirmed] = useState(false);
+  const [importError, setImportError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const draftHasPlayers = players.some((player) => player.name.trim() || player.skill_level !== "");
 
   function clearPreview() {
     setPreview(null);
     setError("");
+  }
+
+  function chooseTeam(name) {
+    setTeamName(name);
+    clearPreview();
+    setImportError("");
+  }
+
+  function resetDraft() {
+    setPlayers([emptyPlayer(nextId.current++)]);
+    setPastedRows("");
+    setImportConfirmed(false);
+    setImportError("");
+    clearPreview();
+  }
+
+  async function importRows(event) {
+    event.preventDefault();
+    if (importing || !importConfirmed || draftHasPlayers) return;
+    setImporting(true);
+    setImportError("");
+    clearPreview();
+
+    try {
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+      const response = await fetch("/api/roster/import-preview", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRF-Token": csrf || ""
+        },
+        body: JSON.stringify({ confirmed: true, roster: { team_name: teamName, pasted_rows: pastedRows } })
+      });
+      if (response.status === 401) {
+        setImportError("Your session expired. Sign in again.");
+        return;
+      }
+      const result = await response.json();
+      if (!response.ok) {
+        setImportError(result.error || "Unable to import the roster.");
+        return;
+      }
+      setTeamName(result.roster.team_name);
+      setPlayers(result.roster.players.map((player) => ({
+        id: nextId.current++,
+        name: player.name,
+        skill_level: player.skill_level == null ? "" : String(player.skill_level)
+      })));
+      setPreview(result.roster);
+      setPastedRows("");
+      setImportConfirmed(false);
+    } catch {
+      setImportError("Unable to import the roster right now.");
+    } finally {
+      setImporting(false);
+    }
   }
 
   function updatePlayer(id, field, value) {
@@ -83,13 +147,29 @@ export default function TeamScreen({ temporaryConnection }) {
   return (
     <>
       <h1>Team</h1>
-      {temporaryConnection && <TemporaryConnection />}
+      {temporaryConnection && <TemporaryConnection onSelectTeam={chooseTeam} draftHasPlayers={draftHasPlayers || importing || loading} />}
+      <section className="apa-card">
+        <h2>Import roster rows</h2>
+        <p>Paste your authorized roster from a spreadsheet: player name, then an optional skill level in the next column. No APA player data is fetched or saved.</p>
+        <form className="apa-roster-form" onSubmit={importRows}>
+          <fieldset disabled={importing || loading || draftHasPlayers}>
+            <label htmlFor="paste-team">Team name</label>
+            <input id="paste-team" value={teamName} maxLength={80} required onChange={(event) => { setTeamName(event.target.value); clearPreview(); }} />
+            <label htmlFor="paste-rows">Player rows (one per line)</label>
+            <textarea id="paste-rows" rows={5} maxLength={4096} value={pastedRows} required onChange={(event) => setPastedRows(event.target.value)} />
+            <label className="apa-confirm"><input type="checkbox" required checked={importConfirmed} onChange={(event) => setImportConfirmed(event.target.checked)} /> I have permission to use this roster data.</label>
+            <div className="apa-roster-actions"><button type="submit" disabled={!importConfirmed}>{importing ? "Importing…" : "Import and preview"}</button></div>
+          </fieldset>
+        </form>
+        {draftHasPlayers && <p className="apa-muted">Clear the current draft to import a new roster.</p>}
+        {importError && <p className="apa-error" role="alert">{importError}</p>}
+      </section>
       <section className="apa-card">
         <h2>Roster data</h2>
         <p className="apa-muted">Manual entry · Independent of APA connection</p>
         <p>Enter a draft 8-ball roster. This preview is not saved; leaving this screen clears it.</p>
         <form className="apa-roster-form" onSubmit={submit}>
-          <fieldset disabled={loading}>
+          <fieldset disabled={loading || importing}>
             <label htmlFor="roster-team">Team name</label>
             <input id="roster-team" value={teamName} maxLength={80} required onChange={(event) => {
               setTeamName(event.target.value);
@@ -119,6 +199,7 @@ export default function TeamScreen({ temporaryConnection }) {
               </div>
             ))}
             <div className="apa-roster-actions">
+              <button type="button" className="apa-secondary" onClick={resetDraft}>Clear draft</button>
               <button type="button" className="apa-secondary" disabled={players.length >= maxPlayers} onClick={addPlayer}>Add player</button>
               <button type="submit">{loading ? "Validating…" : "Preview roster"}</button>
             </div>

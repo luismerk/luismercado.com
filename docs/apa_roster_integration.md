@@ -1,6 +1,6 @@
 # APA roster integration foundation
 
-Issue #24 provides an application-owned, read-only roster contract while external API access remains under investigation in #17. The manual provider does not authenticate to, scrape, or call APA. The separately gated [temporary connection probe](apa_temporary_connection.md) (#26) tests the community-reported team-list endpoint without modifying the manual provider.
+Issue #24 provides an application-owned, read-only roster contract while external API access remains under investigation in #17. The manual provider does not authenticate to, scrape, or call APA. The separately gated [temporary connection probe](apa_temporary_connection.md) (#26/#29) successfully returned the owner's team list per the owner's live test. Phase 2.4 (#30) adds selection of an 8-ball team from that transient list and an import preview for operator-provided spreadsheet rows. This is not a live APA roster import; player access and retention remain subject to permission and separate review.
 
 ## Current vertical slice
 
@@ -25,6 +25,12 @@ Response:
 ```
 
 This schema is **not** an APA API response shape. Unknown fields are rejected; there are no external identifiers, credentials, invented statistics, or persistent identities. Validation errors refer to fields or player positions, not their submitted values. Identical display names are allowed because names are not identifiers.
+
+## Roster import preview
+
+On Team, select **Use team** next to an 8-ball team returned by the temporary connection, or type the team name manually. Only the name is copied to the local draft; no external ID or credential is stored. To avoid overwriting players, team selection and import are unavailable when a draft already contains players. Clear the draft explicitly before replacing it.
+
+Paste one to eight rows from a spreadsheet (name in the first column; skill level 2–7 or blank in the second). The tab-separated input is capped at 4096 bytes. There is no header row. Confirm permission to use the data; the server normalizes using the same manual provider and returns an editable preview. No roster is persisted or fetched from APA. The entire `roster` parameter is filtered, and the new endpoint uses the existing authenticated, private/no-store and CSRF-protected boundary.
 
 ## Next steps
 
