@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,6 +65,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000100) do
     t.check_constraint "skill_level IS NULL OR skill_level >= 2 AND skill_level <= 7", name: "apa_team_players_valid_skill"
   end
 
+  create_table "apa_team_session_results", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.integer "year", null: false
+    t.string "season", null: false
+    t.integer "session_points"
+    t.integer "matches_played"
+    t.integer "matches_won"
+    t.integer "matches_tied"
+    t.integer "division_rank"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["team_id", "year", "season"], name: "apa_team_session_results_unique", unique: true
+    t.index ["team_id"], name: "index_apa_team_session_results_on_team_id"
+    t.check_constraint "division_rank IS NULL OR division_rank >= 1 AND division_rank <= 1000", name: "apa_history_valid_rank"
+    t.check_constraint "matches_played IS NULL AND matches_won IS NULL AND matches_tied IS NULL OR matches_played IS NOT NULL AND matches_won IS NOT NULL AND matches_played >= 0 AND matches_played <= 10000 AND matches_won >= 0 AND matches_won <= matches_played AND (matches_tied IS NULL OR matches_tied >= 0 AND matches_tied <= (matches_played - matches_won))", name: "apa_history_valid_matches"
+    t.check_constraint "session_points IS NOT NULL OR matches_played IS NOT NULL OR division_rank IS NOT NULL", name: "apa_history_has_data"
+    t.check_constraint "session_points IS NULL OR session_points >= 0 AND session_points <= 100000", name: "apa_history_valid_points"
+    t.check_constraint "year >= 1979 AND year <= 2100 AND (season::text = ANY (ARRAY['spring'::character varying, 'summer'::character varying, 'fall'::character varying]::text[]))", name: "apa_history_valid_session"
+  end
+
   create_table "apa_team_stat_snapshots", force: :cascade do |t|
     t.bigint "team_id", null: false
     t.string "session_label", limit: 80, null: false
@@ -102,6 +122,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000100) do
   add_foreign_key "apa_player_stat_snapshots", "apa_team_players", column: "team_player_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
   add_foreign_key "apa_team_players", "apa_teams", column: "team_id"
+  add_foreign_key "apa_team_session_results", "apa_teams", column: "team_id"
   add_foreign_key "apa_team_stat_snapshots", "apa_teams", column: "team_id"
   add_foreign_key "apa_teams", "apa_users", column: "owner_id"
 end
