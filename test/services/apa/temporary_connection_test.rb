@@ -1,0 +1,82 @@
+require "test_helper"
+
+class ApaTemporaryConnectionTest < ActiveSupport::TestCase
+  def response(teams = [{ "id" => 12, "name" => "Example Team", "division" => { "type" => "EIGHT" } }])
+    JSON.generate([{ data: { viewer: { __typename: "Member", teams: teams } } }])
+  end
+
+  def client(status:, body:, &block)
+    Apa::TemporaryConnection.new(transport: ->(request) {
+      block&.call(request)
+      [status, body]
+    })
+  end
+
+  test "fixed read-only query, correct bearer header, and minimal response" do
+    payload = [{ "id" => 12, "name" => "Example Team", "division" => { "type" => "EIGHT" },
+      "extra" => "ignore", "roster" => ["ignore"] }]
+    service = client(status: 200, body: response(payload)) do |request|
+      assert_equal "/graphql", request.path
+      assert_equal "POST", request.method
+      assert_equal "Bearer synthetic.test-token", request["Authorization"]
+      assert_nil request["Origin"]
+      assert_nil request["Referer"]
+      assert_nil request["Apollographql-Client-Name"]
+      operation = JSON.parse(request.body).sole
+      assert_equal "CaptainOwnTeams", operation.fetch("operationName")
+      assert_equal Apa::TemporaryConnection::QUERY, operation.fetch("query")
+      assert_not operation.key?("variables")
+      assert_not_includes operation.fetch("query"), "roster"
+      assert_not_includes operation.fetch("query"), "mutation"
+    end
+
+    assert_equal [{ external_id: "12", name: "Example Team", format: "EIGHT" }],
+      service.fetch_teams(token: "Bearer synthetic.test-token")
+  end
+
+  test "accepts explicit empty own-team list and single envelope" do
+    body = JSON.generate(data: { viewer: { __typename: "Member", teams: [] } })
+    assert_equal [], client(status: 200, body: body).fetch_teams(token: "synthetic")
+  end
+
+  test "invalid tokens never make a request" do
+    service = Apa::TemporaryConnection.new(transport: ->(*) { flunk "Unexpected outbound request" })
+    [nil, "", "Bearer ", "not valid", "hello\r\nworld", "x" * 8193, 5].each do |token|
+      assert_raises(Apa::TemporaryConnection::InvalidToken) { service.fetch_teams(token: token) }
+    end
+  end
+
+  test "rejects unauthorized or throttled credentials without leaking provider text" do
+    [401, 403, 429, 302, 500].each do |status|
+      type = case status
+      when 401, 403 then Apa::TemporaryConnection::RejectedToken
+      when 429 then Apa::TemporaryConnection::Throttled
+      else Apa::TemporaryConnection::Unavailable
+      end
+      error = assert_raises(type) { client(status: status, body: "synthetic-secret").fetch_teams(token: "synthetic") }
+      assert_not_includes error.message, "synthetic-secret"
+    end
+  end
+
+  test "rejects malformed, partial, non-member and oversized responses" do
+    ["{", "[]", JSON.generate(data: { viewer: { __typename: "Guest" } }),
+      JSON.generate(errors: [{ message: "private" }], data: {}),
+      response([{ "id" => 12, "name" => nil }]),
+      "x" * (Apa::TemporaryConnection::MAX_RESPONSE_BYTES + 1)
+    ].each do |body|
+      assert_raises(Apa::TemporaryConnection::UnexpectedResponse) do
+        client(status: 200, body: body).fetch_teams(token: "synthetic")
+      end
+    end
+  end
+
+  test "sanitizes network errors and GraphQL authentication errors" do
+    service = Apa::TemporaryConnection.new(transport: ->(*) { raise Net::ReadTimeout, "private-token" })
+    error = assert_raises(Apa::TemporaryConnection::Unavailable) { service.fetch_teams(token: "synthetic") }
+    assert_not_includes error.message, "private-token"
+    body = JSON.generate(errors: [{ message: "private", extensions: { code: "UNAUTHENTICATED" } }])
+    assert_raises(Apa::TemporaryConnection::RejectedToken) do
+      client(status: 200, body: body).fetch_teams(token: "synthetic")
+    end
+  end
+end

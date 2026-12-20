@@ -1,0 +1,181 @@
+require "json"
+require "net/http"
+require "openssl"
+require "timeout"
+
+module Apa
+  # Experimental, one-query connection. No session management or token storage.
+  class TemporaryConnection
+    class Error < StandardError; end
+    class InvalidToken < Error; end
+    class RejectedToken < Error; end
+    class Throttled < Error; end
+    class Unavailable < Error; end
+    class UnexpectedResponse < Error; end
+
+    HOST = "gql.poolplayers.com".freeze
+    PATH = "/graphql".freeze
+    MAX_TOKEN_BYTES = 8192
+    MAX_RESPONSE_BYTES = 65_536
+    MAX_TEAMS = 100
+    QUERY = <<~GRAPHQL.freeze
+      query CaptainOwnTeams {
+        viewer {
+          __typename
+          ... on Member {
+            teams {
+              id
+              name
+              division { type }
+            }
+          }
+        }
+      }
+    GRAPHQL
+
+    def self.enabled?
+      ENV.fetch("APA_TEMPORARY_CONNECTION_ENABLED", "true") == "true"
+    end
+
+    # Dependency injection is for isolated tests only; nowhere in the request
+    # path can a caller select a URL, operation, member, team ID, or variables.
+    def initialize(transport: nil)
+      @transport = transport || method(:perform_request)
+    end
+
+    def fetch_teams(token:)
+      request = Net::HTTP::Post.new(PATH)
+      request["Authorization"] = authorization_header(token)
+      request["Content-Type"] = "application/json"
+      request["Accept"] = "application/json"
+      request["Accept-Encoding"] = "identity"
+      request["User-Agent"] = "LuisMercado-Captain-Dashboard/temporary"
+      # The community client reports a one-element batch envelope.
+      request.body = JSON.generate([{ operationName: "CaptainOwnTeams", query: QUERY }])
+
+      status, body = @transport.call(request)
+      case status
+      when 401, 403
+        raise RejectedToken, "APA rejected the temporary token. It may be expired or lack access."
+      when 429
+        raise Throttled, "APA is rate limiting requests. Wait before trying again."
+      when 200
+        normalize_response(body)
+      else
+        raise Unavailable, "APA did not accept the temporary connection."
+      end
+    rescue JSON::ParserError
+      raise UnexpectedResponse, "APA returned an unexpected response.", cause: nil
+    rescue Timeout::Error, SocketError, IOError, EOFError, SystemCallError,
+      OpenSSL::SSL::SSLError, Net::ProtocolError
+      raise Unavailable, "Unable to reach APA securely. Try again later.", cause: nil
+    end
+
+    private
+
+    def authorization_header(value)
+      unless value.is_a?(String) && value.bytesize.between?(1, MAX_TOKEN_BYTES) &&
+          !value.match?(/[[:cntrl:]]/)
+        raise InvalidToken, "Enter a valid short-lived APA bearer token."
+      end
+
+      token = value.strip.sub(/\ABearer(?: +|\z)/i, "")
+      # RFC 6750 bearer token characters; reject whitespace and header injection.
+      unless token.match?(%r{\A[A-Za-z0-9._~+/\-]+=*\z})
+        raise InvalidToken, "Enter a valid short-lived APA bearer token."
+      end
+
+      "Bearer #{token}"
+    end
+
+    def perform_request(request)
+      # No proxy environment, redirects, retries, user-selected URLs, or
+      # transport debug output. Verify the remote certificate and hostname.
+      http = Net::HTTP.new(HOST, 443, nil)
+      http.use_ssl = true
+      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      http.verify_hostname = true
+      http.open_timeout = 4
+      http.read_timeout = 6
+      http.write_timeout = 4
+      http.max_retries = 0
+      body = +""
+      status = nil
+
+      Timeout.timeout(12) do
+        http.start do |connection|
+          connection.request(request) do |response|
+            status = response.code.to_i
+            response.read_body do |chunk|
+              if body.bytesize + chunk.bytesize > MAX_RESPONSE_BYTES
+                raise UnexpectedResponse, "APA response exceeds the temporary probe limit."
+              end
+              body << chunk
+            end
+          end
+        end
+      end
+
+      [status, body]
+    end
+
+    def normalize_response(body)
+      unless body.is_a?(String) && body.bytesize <= MAX_RESPONSE_BYTES
+        raise UnexpectedResponse, "APA response exceeds the temporary probe limit."
+      end
+
+      payload = JSON.parse(body)
+      payload = payload.first if payload.is_a?(Array) && payload.length == 1
+      unless payload.is_a?(Hash)
+        raise UnexpectedResponse, "APA returned an unexpected response."
+      end
+
+      if payload["errors"].present?
+        # Do not expose or log provider-supplied messages, identifiers or data.
+        errors = payload["errors"]
+        codes = errors.is_a?(Array) ? errors.filter_map { |error|
+          extensions = error.is_a?(Hash) && error["extensions"]
+          extensions["code"] if extensions.is_a?(Hash)
+        } : []
+        if (codes & %w[UNAUTHENTICATED FORBIDDEN]).any?
+          raise RejectedToken, "APA rejected the temporary token. It may be expired or lack access."
+        end
+        raise UnexpectedResponse, "APA did not return the expected team data."
+      end
+
+      data = payload["data"]
+      viewer = data.is_a?(Hash) && data["viewer"]
+      unless viewer.is_a?(Hash) && viewer["__typename"] == "Member"
+        raise UnexpectedResponse, "APA did not return a member account for this token."
+      end
+
+      teams = viewer["teams"]
+      unless teams.is_a?(Array) && teams.length <= MAX_TEAMS
+        raise UnexpectedResponse, "APA did not return the expected team list."
+      end
+
+      teams.map do |team|
+        unless team.is_a?(Hash)
+          raise UnexpectedResponse, "APA returned an unsupported team record."
+        end
+
+        id = team["id"]
+        name = team["name"]
+        division = team["division"]
+        format = division.is_a?(Hash) ? division["type"] : nil
+        unless (id.is_a?(Integer) || id.is_a?(String)) && valid_text?(id.to_s, 80) &&
+            valid_text?(name, 120) && (format.nil? || valid_text?(format, 40))
+          raise UnexpectedResponse, "APA returned an unsupported team record."
+        end
+
+        # External team IDs are transient strings, not internal database IDs.
+        { external_id: id.to_s, name: name, format: format }
+      end
+    end
+
+    def valid_text?(value, max)
+      value.is_a?(String) && value.strip.length.between?(1, max) &&
+        !value.match?(/[[:cntrl:]]/)
+    end
+  end
+end

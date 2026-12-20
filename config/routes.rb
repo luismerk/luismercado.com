@@ -13,6 +13,7 @@ Rails.application.routes.draw do
       delete "logout", to: "sessions#destroy", as: :logout
       get "api/me", to: "dashboard#me", as: :me
       post "api/roster/preview", to: "rosters#preview"
+      post "api/temporary-connection", to: "temporary_connections#create"
       root "dashboard#index"
       get "*path", to: "dashboard#index", constraints: ->(request) { apa_host.call(request) && html_page.call(request) }
     end

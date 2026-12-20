@@ -1,10 +1,11 @@
 import { useRef, useState } from "react";
+import TemporaryConnection from "./TemporaryConnection";
 
 const skillLevels = [2, 3, 4, 5, 6, 7];
 const maxPlayers = 8;
 const emptyPlayer = (id) => ({ id, name: "", skill_level: "" });
 
-export default function TeamScreen() {
+export default function TeamScreen({ temporaryConnection }) {
   const nextId = useRef(2);
   const [teamName, setTeamName] = useState("");
   const [players, setPlayers] = useState([emptyPlayer(1)]);
@@ -82,9 +83,10 @@ export default function TeamScreen() {
   return (
     <>
       <h1>Team</h1>
+      {temporaryConnection && <TemporaryConnection />}
       <section className="apa-card">
         <h2>Roster data</h2>
-        <p className="apa-muted">Manual entry · APA connection not configured</p>
+        <p className="apa-muted">Manual entry · Independent of APA connection</p>
         <p>Enter a draft 8-ball roster. This preview is not saved; leaving this screen clears it.</p>
         <form className="apa-roster-form" onSubmit={submit}>
           <fieldset disabled={loading}>

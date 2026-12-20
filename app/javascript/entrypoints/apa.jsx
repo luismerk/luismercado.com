@@ -13,6 +13,6 @@ if (invitationToken && window.location.hash) {
 const element = document.getElementById("apa-root");
 if (element) {
   createRoot(element).render(
-    <BrowserRouter><App email={element.dataset.email} /></BrowserRouter>
+    <BrowserRouter><App email={element.dataset.email} temporaryConnection={element.dataset.temporaryConnection === "true"} /></BrowserRouter>
   );
 }
