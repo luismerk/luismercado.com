@@ -18,6 +18,15 @@ export function gameOpponent(match, game, player) {
   return null;
 }
 
+export const pointCount = (order, digit) => [...(order || "")].filter(point => point === digit).length;
+
+export function playerPoints(match, name) {
+  return match.games.reduce((sum, game) => {
+    if (!gameOpponent(match, game, name)) return sum;
+    return sum + pointCount(game.point_order, same(playerNames(match, game)[0], name) ? "1" : "2");
+  }, 0);
+}
+
 export function playerWins(match, name) {
   return match.games.filter(game => same(playerNames(match, game)[game.winner === "player" ? 0 : 1], name)).length;
 }
@@ -29,11 +38,15 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     if (!rival || (opponent && !same(rival, opponent))) return [];
     const first = same(playerNames(match, game)[0], player);
     return [{
-      ...game, winner: (game.winner === "player") === first ? "player" : "opponent",
+      ...game, game_type: match.game_type,
+      points_for: pointCount(game.point_order, first ? "1" : "2"),
+      points_against: pointCount(game.point_order, first ? "2" : "1"),
+      winner: (game.winner === "player") === first ? "player" : "opponent",
       player_defensive_shots: first ? game.player_defensive_shots : game.opponent_defensive_shots,
       opponent_defensive_shots: first ? game.opponent_defensive_shots : game.player_defensive_shots
     }];
   }));
+  const nineBall = games.filter(game => game.game_type === "nine_ball");
   const wins = games.filter(game => game.winner === "player");
   const losses = games.filter(game => game.winner === "opponent");
   // A rotating open session has game results, not an individual match result.
@@ -76,6 +89,10 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     opponentDefense: sum(games, "opponent_defensive_shots"),
     playerDefenseRate: average(sum(games, "player_defensive_shots"), games.length),
     opponentDefenseRate: average(sum(games, "opponent_defensive_shots"), games.length),
+    nineBallGames: nineBall.length,
+    pointsFor: sum(nineBall, "points_for"),
+    pointsAgainst: sum(nineBall, "points_against"),
+    pointsPerRack: average(sum(nineBall, "points_for"), nineBall.length),
     longest
   };
 }

@@ -63,3 +63,16 @@ test("fixed race statistics use the actual player, including slot two", () => {
   assert.equal(stats.wins, 1);
   assert.equal(stats.playerDefense, 0);
 });
+
+test("9-ball points are credited to the actual player, even in the second slot", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", finished: true, winner: "player", games: [
+    { ...game("opponent", 3, 1, 0), player_name: "First", opponent_name: "Me", point_order: "112222" }
+  ] };
+  const stats = practiceStatistics([match], "Me");
+  assert.equal(stats.pointsFor, 4);
+  assert.equal(stats.pointsAgainst, 2);
+  assert.equal(stats.pointsPerRack, 4);
+  assert.equal(stats.nineBallGames, 1);
+  assert.equal(stats.wins, 1);
+  assert.equal(stats.matchLosses, 1);
+});

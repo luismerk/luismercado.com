@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins } from "./practiceStatistics";
+import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount } from "./practiceStatistics";
 
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
 const api = "/api/practice-matches";
@@ -8,7 +8,10 @@ const localDate = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-const raceLabel = match => match.player_race_to == null ? "Open-ended" : "Race " + match.player_race_to + "–" + match.opponent_race_to;
+const disciplineLabel = match => match.game_type === "nine_ball" ? "9-ball" : "8-ball";
+const raceLabel = match => disciplineLabel(match) + " · " + (match.player_race_to == null ? "Open-ended" : "Race " + match.player_race_to + "–" + match.opponent_race_to) + (match.game_type === "nine_ball" ? " (" + match.race_unit + ")" : "");
+const resultScore = match => match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent;
+const draftIsEmpty = match => counters.every(key => match[key] === 0) && !match.point_order;
 const displayName = (name, selfName) => opponentKey(name) === opponentKey(SELF) ? selfName : name;
 const winnerLabel = (game, match, selfName) => displayName(playerNames(match, game)[game.winner === "player" ? 0 : 1], selfName);
 const matchTitle = (match, selfName) => participants(match).map(name => displayName(name, selfName)).join(" · ");
@@ -46,15 +49,17 @@ function PlayerFields({ first, second, setFirst, setSecond, names, selfName, dis
 function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
   const [first, setFirst] = useState(displayName(match?.player_name ?? SELF, selfName));
   const [second, setSecond] = useState(match ? displayName(match.opponent_name, selfName) : "");
+  const [gameType, setGameType] = useState(match?.game_type || "eight_ball");
+  const [unit, setUnit] = useState(match?.race_unit || "racks");
   const [date, setDate] = useState(match?.played_on || localDate());
   const [format, setFormat] = useState(match?.player_race_to == null ? "open" : match.player_race_to === match.opponent_race_to ? "even" : "handicap");
   const [player, setPlayer] = useState(match?.player_race_to ?? 5);
   const [opponent, setOpponent] = useState(match?.opponent_race_to ?? 5);
-  const locked = match && ((match.player_race_to != null && match.games.length > 0) || counters.some(key => match[key] > 0));
+  const locked = match && ((match.player_race_to != null && match.games.length > 0) || !draftIsEmpty(match));
   function submit(event) {
     event.preventDefault();
     onSave({
-      ...(locked ? { player_name: match.player_name, opponent_name: match.opponent_name } : toNames(first, second, names, selfName)), played_on: date,
+      ...(locked ? { player_name: match.player_name, opponent_name: match.opponent_name } : toNames(first, second, names, selfName)), played_on: date, game_type: gameType, race_unit: gameType === "eight_ball" ? "racks" : unit,
       player_race_to: format === "open" ? null : Number(player),
       opponent_race_to: format === "open" ? null : Number(format === "even" ? player : opponent)
     });
@@ -62,6 +67,12 @@ function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
   return <form className="apa-roster-form apa-practice-form" onSubmit={submit}>
     <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={locked || busy} />
     <label>Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
+    <label>Game<select value={gameType} disabled={busy || (match && (match.games.length > 0 || !draftIsEmpty(match)))} onChange={e => { setGameType(e.target.value); setUnit(e.target.value === "nine_ball" ? "points" : "racks"); }}>
+      <option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option>
+    </select></label>
+    {gameType === "nine_ball" && <label>Score by<select value={unit} onChange={e => setUnit(e.target.value)}>
+      <option value="points">Points (1 per regular ball, 2 for the 9)</option><option value="racks">Racks won</option>
+    </select></label>}
     <label>Match format<select value={format} onChange={e => setFormat(e.target.value)}>
       <option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option>
     </select></label>
@@ -84,11 +95,11 @@ function ChangePlayers({ match, names, selfName, busy, onSave, onCancel }) {
   </form>;
 }
 
-function Counter({ label, count, busy, onAdjust }) {
+function Counter({ label, count, busy, max = 10000, onAdjust }) {
   return <div className="apa-practice-counter">
     <span>{label}</span><strong aria-live="polite">{count}</strong>
     <div><button type="button" className="apa-secondary" aria-label={"Subtract " + label} disabled={busy || count === 0} onClick={() => onAdjust(-1)}>−</button>
-      <button type="button" aria-label={"Add " + label} disabled={busy || count >= 10000} onClick={() => onAdjust(1)}>+</button></div>
+      <button type="button" aria-label={"Add " + label} disabled={busy || count >= max} onClick={() => onAdjust(1)}>+</button></div>
   </div>;
 }
 
@@ -96,11 +107,26 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }) {
   const [values, setValues] = useState(() => Object.fromEntries([...counters, "winner"].map(key => [key, game[key]])));
   const [first, setFirst] = useState(displayName(game.player_name, selfName));
   const [second, setSecond] = useState(displayName(game.opponent_name, selfName));
+  const nine = match.game_type === "nine_ball";
+  const [order, setOrder] = useState(nine ? game.point_order.slice(0, -2) : "");
   return <form onSubmit={e => {
     e.preventDefault();
-    onSave({ game_id: game.id, winner: values.winner, ...(match.player_race_to == null ? toNames(first, second, names, selfName) : {}), ...Object.fromEntries(counters.map(key => [key, Number(values[key])])) });
+    onSave({ game_id: game.id, winner: values.winner, ...(match.player_race_to == null ? toNames(first, second, names, selfName) : {}), ...Object.fromEntries(counters.map(key => [key, Number(values[key])])), ...(nine ? { point_order: order } : {}) });
   }} className="apa-roster-form apa-practice-form">
     <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={match.player_race_to != null || busy} />
+    {nine && <div className="apa-roster-form">
+      <h3>Regular ball scoring order</h3>
+      <p className="apa-muted">Record the one-point balls in order; the selected rack winner receives two additional points for the 9. Tap a recorded ball to switch its player.</p>
+      <div className="apa-roster-actions">
+        {[...order].map((digit, index) => <button key={index} type="button" className="apa-secondary" disabled={busy} onClick={() => setOrder(old => old.slice(0, index) + (digit === "1" ? "2" : "1") + old.slice(index + 1))}>{digit === "1" ? first : second}</button>)}
+      </div>
+      <div className="apa-roster-actions">
+        <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder(old => old + "1")}>+1 {first}</button>
+        <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder(old => old + "2")}>+1 {second}</button>
+        <button type="button" className="apa-secondary" disabled={busy || !order.length} onClick={() => setOrder(old => old.slice(0, -1))}>Undo last ball</button>
+      </div>
+      <p>{first}: {pointCount(order, "1") + (values.winner === "player" ? 2 : 0)} pts · {second}: {pointCount(order, "2") + (values.winner === "opponent" ? 2 : 0)} pts</p>
+    </div>}
     <label>Winner<select value={values.winner} onChange={e => setValues(old => ({ ...old, winner: e.target.value }))}>
       <option value="player">{first || "Player 1"}</option><option value="opponent">{second || "Player 2"}</option>
     </select></label>
@@ -112,9 +138,11 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }) {
 function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
   const [editing, setEditing] = useState(null);
   const [confirm, setConfirm] = useState("");
-  const draftEmpty = counters.every(key => match[key] === 0);
+  const draftEmpty = draftIsEmpty(match);
+  const nine = match.game_type === "nine_ball";
   const action = (type, data = {}) => mutate(match, type, data);
   const adjust = counter => delta => action("count", { counter, delta });
+  const adjustPoint = side => delta => action("point", { side, delta });
   const save = async (type, data) => { if (await action(type, data)) setEditing(null); };
   return <>
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
@@ -123,11 +151,19 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
       <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
       <div className="apa-practice-scoreboard">
         {[[match.player_name, "player", match.player_race_to], [match.opponent_name, "opponent", match.opponent_race_to]].map(([name, side, target]) =>
-          <div key={side}><span>{displayName(name, selfName)}</span><strong>{target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}</strong>
-            {!match.finished && <button disabled={busy} onClick={() => action("win", { winner: side })}>{displayName(name, selfName)} won game</button>}</div>)}
+          <div key={side}><span>{displayName(name, selfName)}</span><strong>{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}</strong>
+            {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
+            {!match.finished && <button disabled={busy} onClick={() => action("win", { winner: side })}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
       </div>
       {!match.finished && <>
         <h2>Game {match.games.length + 1}</h2>
+        {nine && <>
+          <div className="apa-practice-scoreboard">
+            {[[match.player_name, "player", "1"], [match.opponent_name, "opponent", "2"]].map(([name, side, digit]) =>
+              <Counter key={side} label={displayName(name, selfName) + " regular balls"} count={pointCount(match.point_order, digit)} busy={busy} max={8 - pointCount(match.point_order, digit === "1" ? "2" : "1")} onAdjust={adjustPoint(side)} />)}
+          </div>
+          <p className="apa-muted">Each regular ball is 1 point. Record the 9-ball above for 2 points and to finish the rack. Points races finish after the rack; the first player to reach their target wins.</p>
+        </>}
         <Counter label="Innings" count={match.innings} busy={busy} onAdjust={adjust("innings")} />
         <div className="apa-practice-scoreboard">
           <Counter label={displayName(match.player_name, selfName) + " defenses"} count={match.player_defensive_shots} busy={busy} onAdjust={adjust("player_defensive_shots")} />
@@ -149,8 +185,8 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
     <section className="apa-card">
       <h2>Game history</h2>
       {!match.games.length ? <p className="apa-muted">No completed games.</p> : <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Practice game history">
-        <table className="apa-stat-table"><thead><tr>{["Game", "Players", "Winner", "Innings", "P1 def.", "P2 def.", "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
-          {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{winnerLabel(game, match, selfName)}</td><td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td><td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
+        <table className="apa-stat-table"><thead><tr>{["Game", "Players", "Winner", ...(nine ? ["Points P1–P2"] : []), "Innings", "P1 def.", "P2 def.", "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
+          {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{winnerLabel(game, match, selfName)}</td>{nine && <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td>}<td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td><td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
         </tbody></table></div>}
       {match.games.filter(game => game.id === editing).map(game => <GameEdit key={game.id} game={game} match={match} names={names} selfName={selfName} busy={busy} onSave={data => save("edit_game", data)} onCancel={() => setEditing(null)} />)}
     </section>
@@ -176,6 +212,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
     ["Opponent adjusted innings/game", number(stats.opponentAdjusted)], ["Player defenses (total / game)", stats.playerDefense + " / " + number(stats.playerDefenseRate)],
     ["Opponent defenses (total / game)", stats.opponentDefense + " / " + number(stats.opponentDefenseRate)]
   ];
+  if (stats.nineBallGames) metrics.push(["9-ball points for", stats.pointsFor], ["9-ball points against", stats.pointsAgainst], ["9-ball points / rack", number(stats.pointsPerRack)]);
   const groups = new Map();
   matches.forEach(match => match.games.forEach(game => {
     const rival = gameOpponent(match, game, statPlayer);
@@ -217,6 +254,7 @@ export default function PracticeScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("");
+  const [discipline, setDiscipline] = useState("");
   const [statPlayer, setStatPlayer] = useState(SELF);
   const [selfName, setSelfName] = useState(SELF);
   const [nameSetting, setNameSetting] = useState(SELF);
@@ -262,7 +300,7 @@ export default function PracticeScreen() {
     finally { pending.current = false; setBusy(false); }
   }
   const names = [...new Map([SELF, ...(matches || []).flatMap(participants)].map(name => [opponentKey(name), name])).values()].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
-  const dated = (matches || []).filter(match => (!from || match.played_on >= from) && (!to || match.played_on <= to));
+  const dated = (matches || []).filter(match => (!discipline || match.game_type === discipline) && (!from || match.played_on >= from) && (!to || match.played_on <= to));
   const filtered = dated.filter(match => !filter || match.games.some(game => {
     const rival = gameOpponent(match, game, statPlayer);
     return rival && opponentKey(rival) === opponentKey(filter);
@@ -281,19 +319,20 @@ export default function PracticeScreen() {
         </form>
         <MatchForm key={selfName} names={names} selfName={selfName} busy={busy} onSave={data => save(api, "POST", data)} /></section>
       {matches.some(match => !match.finished) && <section className="apa-card"><h2>Resume match</h2>
-        {matches.filter(match => !match.finished).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : match.scores.player + "–" + match.scores.opponent}<small>{match.played_on} · {raceLabel(match)}</small></span><button disabled={busy} onClick={() => setSelected(match.id)}>Resume</button></div>)}
+        {matches.filter(match => !match.finished).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)}</small></span><button disabled={busy} onClick={() => setSelected(match.id)}>Resume</button></div>)}
       </section>}
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
+        <label>Game<select value={discipline} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
         <label>Statistics for<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value); setFilter(""); }}>{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <label>Against<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">All opponents</option>{names.filter(name => opponentKey(name) !== opponentKey(statPlayer)).map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
-        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(SELF); }}>Clear filters</button>
+        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(SELF); setDiscipline(""); }}>Clear filters</button>
       </section>
       <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} />
       <section className="apa-card"><h2>Match history</h2>
         {!filtered.length && <p className="apa-muted">No matching practice records yet.</p>}
-        {filtered.map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : match.scores.player + "–" + match.scores.opponent}<small>{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</small></span><button className="apa-secondary" disabled={busy} onClick={() => setSelected(match.id)}>View</button></div>)}
+        {filtered.map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</small></span><button className="apa-secondary" disabled={busy} onClick={() => setSelected(match.id)}>View</button></div>)}
       </section>
     </>}
     <p className="apa-muted" role="status">{busy ? "Saving…" : ""}</p>
