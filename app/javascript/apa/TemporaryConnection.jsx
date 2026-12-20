@@ -53,10 +53,10 @@ export default function TemporaryConnection() {
     <section className="apa-card">
       <h2>Temporary APA connection</h2>
       <p className="apa-muted">Administrator only · Experimental · Read-only</p>
-      <p>Use a short-lived bearer token from your own Member Services account, not your password. This check retrieves only your team list; the application does not save the token or data.</p>
+      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. This check retrieves only your team list; the application does not save the token or data.</p>
       <form className="apa-roster-form" onSubmit={connect} autoComplete="off">
         <fieldset disabled={loading}>
-          <label htmlFor="apa-temporary-token">Temporary bearer token</label>
+          <label htmlFor="apa-temporary-token">Temporary APA authorization token</label>
           <input ref={tokenField} id="apa-temporary-token" type="password" autoComplete="off"
             spellCheck={false} maxLength={8192} required />
           <label className="apa-confirm">
