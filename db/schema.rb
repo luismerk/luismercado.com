@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,7 +25,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000200) do
     t.datetime "updated_at", null: false
     t.index ["email_address"], name: "index_apa_invitations_on_email_address", unique: true
     t.index ["token_digest"], name: "index_apa_invitations_on_token_digest", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_invitations_valid_role"
+    t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_invitations_valid_role"
   end
 
   create_table "apa_login_sessions", force: :cascade do |t|
@@ -52,6 +52,68 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000200) do
     t.index ["team_stat_snapshot_id"], name: "apa_player_stats_on_snapshot"
     t.check_constraint "matches_played IS NULL AND matches_won IS NULL OR matches_played IS NOT NULL AND matches_won IS NOT NULL AND matches_played >= 0 AND matches_played <= 10000 AND matches_won >= 0 AND matches_won <= matches_played", name: "apa_player_stats_valid_matches"
     t.check_constraint "skill_level IS NULL OR skill_level >= 2 AND skill_level <= 7", name: "apa_player_stats_valid_skill"
+  end
+
+  create_table "apa_practice_games", force: :cascade do |t|
+    t.bigint "practice_match_id", null: false
+    t.integer "game_number", null: false
+    t.string "winner", null: false
+    t.integer "innings", null: false
+    t.integer "player_defensive_shots", null: false
+    t.integer "opponent_defensive_shots", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "player_name", limit: 80, null: false
+    t.string "opponent_name", limit: 80, null: false
+    t.string "point_order", limit: 10, default: "", null: false
+    t.integer "player_scratches"
+    t.integer "opponent_scratches"
+    t.string "finish_reason"
+    t.string "breaker"
+    t.index ["practice_match_id", "game_number"], name: "index_apa_practice_games_on_practice_match_id_and_game_number", unique: true
+    t.index ["practice_match_id"], name: "index_apa_practice_games_on_practice_match_id"
+    t.check_constraint "breaker IS NULL OR breaker::text = 'player'::text OR breaker::text = 'opponent'::text", name: "apa_practice_game_breaker"
+    t.check_constraint "finish_reason IS NULL OR finish_reason::text = 'eight_made'::text OR finish_reason::text = 'eight_scratch'::text OR finish_reason::text = 'eight_wrong_pocket'::text OR finish_reason::text = 'eight_on_break'::text OR finish_reason::text = 'eight_early'::text", name: "apa_practice_finish_reason"
+    t.check_constraint "finish_reason::text IS DISTINCT FROM 'eight_scratch'::text OR player_scratches IS NULL OR winner::text = 'player'::text AND opponent_scratches >= 1 OR winner::text = 'opponent'::text AND player_scratches >= 1", name: "apa_practice_terminal_scratch"
+    t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying::text, 'opponent'::character varying::text]))", name: "apa_practice_game_result"
+    t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_game_counts"
+    t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0 AND length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_game_players_present"
+    t.check_constraint "player_scratches IS NULL AND opponent_scratches IS NULL OR player_scratches IS NOT NULL AND opponent_scratches IS NOT NULL AND player_scratches >= 0 AND player_scratches <= 10000 AND opponent_scratches >= 0 AND opponent_scratches <= 10000", name: "apa_practice_game_scratches"
+    t.check_constraint "point_order::text = ''::text OR point_order::text ~ '^[12]{0,8}(11|22)$'::text", name: "apa_practice_rack_point_order"
+  end
+
+  create_table "apa_practice_matches", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "opponent_name", limit: 80, null: false
+    t.date "played_on", null: false
+    t.integer "player_race_to"
+    t.integer "opponent_race_to"
+    t.boolean "manually_finished", default: false, null: false
+    t.integer "innings", default: 0, null: false
+    t.integer "player_defensive_shots", default: 0, null: false
+    t.integer "opponent_defensive_shots", default: 0, null: false
+    t.integer "revision", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "player_name", limit: 80, default: "Me", null: false
+    t.string "game_type", default: "eight_ball", null: false
+    t.string "race_unit", default: "racks", null: false
+    t.string "point_order", limit: 8, default: "", null: false
+    t.boolean "track_scratches", default: false, null: false
+    t.integer "player_scratches", default: 0, null: false
+    t.integer "opponent_scratches", default: 0, null: false
+    t.string "breaker_override"
+    t.index ["user_id", "played_on"], name: "index_apa_practice_matches_on_user_id_and_played_on"
+    t.index ["user_id"], name: "index_apa_practice_matches_on_user_id"
+    t.check_constraint "NOT manually_finished OR player_race_to IS NULL", name: "apa_practice_manual_finish"
+    t.check_constraint "breaker_override IS NULL OR breaker_override::text = 'player'::text OR breaker_override::text = 'opponent'::text", name: "apa_practice_breaker_override"
+    t.check_constraint "game_type::text = 'eight_ball'::text AND race_unit::text = 'racks'::text OR game_type::text = 'nine_ball'::text AND (race_unit::text = ANY (ARRAY['racks'::character varying::text, 'points'::character varying::text]))", name: "apa_practice_game_type"
+    t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_match_counts"
+    t.check_constraint "length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_opponent_present"
+    t.check_constraint "length(TRIM(BOTH FROM player_name)) > 0", name: "apa_practice_player_present"
+    t.check_constraint "player_race_to IS NULL AND opponent_race_to IS NULL OR player_race_to IS NOT NULL AND opponent_race_to IS NOT NULL AND player_race_to >= 1 AND player_race_to <= 99 AND opponent_race_to >= 1 AND opponent_race_to <= 99", name: "apa_practice_valid_race"
+    t.check_constraint "player_scratches >= 0 AND player_scratches <= 10000 AND opponent_scratches >= 0 AND opponent_scratches <= 10000 AND (track_scratches OR player_scratches = 0 AND opponent_scratches = 0)", name: "apa_practice_live_scratches"
+    t.check_constraint "point_order::text ~ '^[12]{0,8}$'::text", name: "apa_practice_live_point_order"
   end
 
   create_table "apa_team_players", force: :cascade do |t|
@@ -82,7 +144,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000200) do
     t.check_constraint "matches_played IS NULL AND matches_won IS NULL AND matches_tied IS NULL OR matches_played IS NOT NULL AND matches_won IS NOT NULL AND matches_played >= 0 AND matches_played <= 10000 AND matches_won >= 0 AND matches_won <= matches_played AND (matches_tied IS NULL OR matches_tied >= 0 AND matches_tied <= (matches_played - matches_won))", name: "apa_history_valid_matches"
     t.check_constraint "session_points IS NOT NULL OR matches_played IS NOT NULL OR division_rank IS NOT NULL", name: "apa_history_has_data"
     t.check_constraint "session_points IS NULL OR session_points >= 0 AND session_points <= 100000", name: "apa_history_valid_points"
-    t.check_constraint "year >= 1979 AND year <= 2100 AND (season::text = ANY (ARRAY['spring'::character varying, 'summer'::character varying, 'fall'::character varying]::text[]))", name: "apa_history_valid_session"
+    t.check_constraint "year >= 1979 AND year <= 2100 AND (season::text = ANY (ARRAY['spring'::character varying::text, 'summer'::character varying::text, 'fall'::character varying::text]))", name: "apa_history_valid_session"
   end
 
   create_table "apa_team_stat_snapshots", force: :cascade do |t|
@@ -114,13 +176,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000200) do
     t.string "password_digest", null: false
     t.string "role", default: "member", null: false
     t.datetime "updated_at", null: false
+    t.string "practice_display_name", limit: 80, default: "Me", null: false
     t.index ["email_address"], name: "index_apa_users_on_email_address", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_users_valid_role"
+    t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_users_valid_role"
   end
 
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_players", column: "team_player_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
+  add_foreign_key "apa_practice_games", "apa_practice_matches", column: "practice_match_id"
+  add_foreign_key "apa_practice_matches", "apa_users", column: "user_id"
   add_foreign_key "apa_team_players", "apa_teams", column: "team_id"
   add_foreign_key "apa_team_session_results", "apa_teams", column: "team_id"
   add_foreign_key "apa_team_stat_snapshots", "apa_teams", column: "team_id"

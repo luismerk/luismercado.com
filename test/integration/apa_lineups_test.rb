@@ -41,6 +41,14 @@ class ApaLineupsIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal [], response.parsed_body["combinations"]
   end
 
+  test "practice-only accounts cannot access captain lineup data even for an owned team" do
+    practice_user = Apa::User.create!(email_address: "lineups-practice@example.test", password: "example-passphrase", role: :practice_only)
+    practice_team = practice_user.teams.create!(name: "Example Practice Team")
+    login(practice_user)
+    get "/api/teams/#{practice_team.id}/lineups"
+    assert_response :forbidden
+  end
+
   test "other owner's team and public host are isolated" do
     login(@other)
     get "/api/teams/#{@team.id}/lineups"

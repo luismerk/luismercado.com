@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import TemporaryConnection from "./TemporaryConnection";
+import ConnectedTeams from "./ConnectedTeams";
 
-export default function TeamScreen({ temporaryConnection, temporaryRoster }) {
+export default function TeamScreen({ temporaryConnection, temporaryRoster, configuredConnection }) {
   const [teams, setTeams] = useState(null);
   const [error, setError] = useState("");
 
@@ -21,7 +22,9 @@ export default function TeamScreen({ temporaryConnection, temporaryRoster }) {
   return (
     <>
       <h1>Teams</h1>
-      <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>
+      {configuredConnection ? <ConnectedTeams /> : (
+        <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>
+      )}
       {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} />}
       {error && <p className="apa-error" role="alert">{error}</p>}
       {teams === null && !error && <p>Loading saved teams…</p>}

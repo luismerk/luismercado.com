@@ -3,6 +3,39 @@ import { BrowserRouter } from "react-router-dom";
 import App from "../apa/App";
 import "../apa/application.css";
 
+const themeKey = "apa-color-theme";
+const root = document.documentElement;
+const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+let preference;
+try { preference = localStorage.getItem(themeKey); } catch {}
+if (preference === "light" || preference === "dark") root.dataset.apaTheme = preference;
+function currentTheme() {
+  return root.dataset.apaTheme || (systemTheme.matches ? "dark" : "light");
+}
+function syncThemeButtons() {
+  const dark = currentTheme() === "dark";
+  document.querySelectorAll("[data-apa-theme-toggle]").forEach(button => {
+    const label = dark ? "Switch to light mode" : "Switch to dark mode";
+    button.textContent = dark ? "☀" : "☾";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  });
+}
+document.addEventListener("click", event => {
+  if (!event.target.closest?.("[data-apa-theme-toggle]")) return;
+  const next = currentTheme() === "dark" ? "light" : "dark";
+  root.dataset.apaTheme = next;
+  try { localStorage.setItem(themeKey, next); } catch {}
+  syncThemeButtons();
+});
+systemTheme.addEventListener("change", syncThemeButtons);
+new MutationObserver(records => {
+  if (records.some(record => [...record.addedNodes].some(node =>
+    node.nodeType === 1 && (node.matches("[data-apa-theme-toggle]") || node.querySelector("[data-apa-theme-toggle]"))
+  ))) syncThemeButtons();
+}).observe(document.body, { childList: true, subtree: true });
+syncThemeButtons();
+
 const invitationToken = document.getElementById("apa-invitation-token");
 if (invitationToken && window.location.hash) {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
@@ -13,6 +46,6 @@ if (invitationToken && window.location.hash) {
 const element = document.getElementById("apa-root");
 if (element) {
   createRoot(element).render(
-    <BrowserRouter><App email={element.dataset.email} temporaryConnection={element.dataset.temporaryConnection === "true"} temporaryRoster={element.dataset.temporaryRoster === "true"} /></BrowserRouter>
+    <BrowserRouter><App practiceOnly={element.dataset.practiceOnly === "true"} admin={element.dataset.admin === "true"} configuredConnection={element.dataset.configuredConnection === "true"} email={element.dataset.email} temporaryConnection={element.dataset.temporaryConnection === "true"} temporaryRoster={element.dataset.temporaryRoster === "true"} /></BrowserRouter>
   );
 }

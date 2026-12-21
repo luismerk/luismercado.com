@@ -8,10 +8,14 @@ Rails.application.routes.draw do
     scope module: :apa, as: :apa do
       get "activate", to: "invitations#new", as: :activate
       post "activate", to: "invitations#create"
+      get "admin/practice-invitations", to: "practice_invitations#index", as: :practice_invitations
+      post "admin/practice-invitations", to: "practice_invitations#create"
       get "login", to: "sessions#new", as: :login
       post "login", to: "sessions#create"
       delete "logout", to: "sessions#destroy", as: :logout
       get "api/me", to: "dashboard#me", as: :me
+      patch "api/practice-preference", to: "practice_matches#update_preference"
+      resources :practice_matches, path: "api/practice-matches", only: [:index, :create, :update]
       get "api/team-history", to: "team_history#index"
       post "api/team-history", to: "team_history#create"
       get "api/teams", to: "teams#index"
@@ -21,6 +25,8 @@ Rails.application.routes.draw do
       post "api/teams/:team_id/statistics", to: "team_statistics#create"
       post "api/roster/preview", to: "rosters#preview"
       post "api/roster/import-preview", to: "rosters#import_preview"
+      post "api/connected-teams", to: "configured_connections#teams"
+      post "api/connected-teams/roster", to: "configured_connections#roster"
       post "api/temporary-connection", to: "temporary_connections#create"
       post "api/temporary-connection/roster", to: "temporary_connections#roster"
       root "dashboard#index"

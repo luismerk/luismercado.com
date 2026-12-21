@@ -102,4 +102,13 @@ class ApaTemporaryConnectionTest < ActiveSupport::TestCase
       client(status: 200, body: body).fetch_teams(token: "synthetic")
     end
   end
+  test "recognizes APA GraphQL TOKEN_EXPIRED without exposing provider details" do
+    body = JSON.generate([{ errors: [{ message: "private-provider-message", extensions: { code: "TOKEN_EXPIRED" } }], data: nil }])
+    error = assert_raises(Apa::TemporaryConnection::ExpiredToken) do
+      client(status: 200, body: body).fetch_teams(token: "synthetic")
+    end
+    assert_kind_of Apa::TemporaryConnection::RejectedToken, error
+    assert_equal "APA reports that the authorization credential has expired.", error.message
+    assert_not_includes error.message, "private-provider-message"
+  end
 end

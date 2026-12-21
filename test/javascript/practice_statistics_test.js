@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { practiceStatistics, opponentKey } from "../../app/javascript/apa/practiceStatistics.js";
+
+const game = (winner, innings, player_defensive_shots, opponent_defensive_shots) =>
+  ({ winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
+
+test("computes completed game and match statistics, including ties and unfinished matches", () => {
+  const stats = practiceStatistics([
+    { id: 2, played_on: "2026-12-20", finished: false, games: [game("player", 2, 4, 0)] },
+    { id: 1, played_on: "2026-12-19", finished: true, winner: "tie", games: [
+      game("opponent", 6, 2, 1), game("player", 4, 1, 2)
+    ] },
+    { id: 3, played_on: "2026-12-21", finished: true, winner: "player", games: [game("player", 0, 0, 0)] }
+  ]);
+  assert.equal(stats.matches, 2);
+  assert.equal(stats.matchWinRate, 50);
+  assert.equal(stats.ties, 1);
+  assert.equal(stats.games, 4);
+  assert.equal(stats.gameWinRate, 75);
+  assert.equal(stats.averageInnings, 3);
+  assert.equal(stats.inningsPerWin, 2);
+  assert.equal(stats.inningsPerLoss, 6);
+  assert.equal(stats.playerAdjusted, 1.75);
+  assert.equal(stats.opponentAdjusted, 2.25);
+  assert.equal(stats.playerDefense, 7);
+  assert.equal(stats.playerDefenseRate, 1.75);
+  assert.equal(stats.longest, 3);
+});
+
+test("empty data has undefined rates and name matching is case-insensitive", () => {
+  const stats = practiceStatistics([]);
+  assert.equal(stats.gameWinRate, null);
+  assert.equal(stats.averageInnings, null);
+  assert.equal(stats.matchWinRate, null);
+  assert.equal(stats.longest, 0);
+  assert.equal(opponentKey(" Example "), "example");
+});
+
+test("rotating sessions count each player's actual games in either slot, not slot totals", () => {
+  const match = { id: 1, played_on: "2026-12-20", finished: true, mixed_players: true, player_name: "Third", opponent_name: "Me", games: [
+    { ...game("player", 3, 1, 0), opponent_name: "First" },
+    { ...game("opponent", 5, 2, 3), player_name: "First", opponent_name: "Third" },
+    { ...game("opponent", 4, 2, 1), player_name: "Third", opponent_name: "Me" }
+  ] };
+  const stats = practiceStatistics([match], "Me");
+  assert.equal(stats.games, 2);
+  assert.equal(stats.wins, 2);
+  assert.equal(stats.playerDefense, 2);
+  assert.equal(stats.opponentDefense, 2);
+  assert.equal(stats.matches, 0);
+  assert.equal(practiceStatistics([match], "First").games, 2);
+  assert.equal(practiceStatistics([match], "Me", "Third").games, 1);
+  assert.equal(practiceStatistics([match], "Me", "Third").playerDefense, 1);
+});
+
+test("fixed race statistics use the actual player, including slot two", () => {
+  const match = { id: 1, played_on: "2026-12-20", finished: true, winner: "opponent", games: [
+    { ...game("opponent", 3, 1, 0), player_name: "First", opponent_name: "Me" }
+  ] };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.matchWins, 1);
+  assert.equal(stats.wins, 1);
+  assert.equal(stats.playerDefense, 0);
+});
+
+test("9-ball points are credited to the actual player, even in the second slot", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", finished: true, winner: "player", games: [
+    { ...game("opponent", 3, 1, 0), player_name: "First", opponent_name: "Me", point_order: "112222" }
+  ] };
+  const stats = practiceStatistics([match], "Me");
+  assert.equal(stats.pointsFor, 4);
+  assert.equal(stats.pointsAgainst, 2);
+  assert.equal(stats.pointsPerRack, 4);
+  assert.equal(stats.nineBallGames, 1);
+  assert.equal(stats.wins, 1);
+  assert.equal(stats.matchLosses, 1);
+});
+
+test("scratch rates exclude untracked games and finishes follow the actual player", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
+    { ...game("player", 3, 0, 0), player_scratches: 0, opponent_scratches: 2, finish_reason: "eight_scratch" },
+    { ...game("player", 3, 0, 0), player_name: "Third", opponent_name: "Me", player_scratches: 1, opponent_scratches: 3, finish_reason: "eight_on_break" },
+    { ...game("opponent", 3, 0, 0), player_scratches: null, opponent_scratches: null }
+  ] };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.scratchGames, 2);
+  assert.equal(stats.playerScratches, 3);
+  assert.equal(stats.opponentScratches, 3);
+  assert.equal(stats.playerScratchRate, 1.5);
+  assert.equal(stats.finishKnown, 2);
+  assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_scratch"), { reason: "eight_scratch", wins: 1, losses: 0 });
+  assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_on_break"), { reason: "eight_on_break", wins: 0, losses: 1 });
+  assert.equal(practiceStatistics([match], "Me", "Third").playerScratches, 3);
+  assert.equal(practiceStatistics([]).playerScratchRate, null);
+});
+
+test("accidental early eight results count as wins for the other player", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
+    { ...game("player", 0, 0, 0), finish_reason: "eight_early" },
+    { ...game("opponent", 0, 0, 0), finish_reason: "eight_early" }
+  ] };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.finishKnown, 2);
+  assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_early"), { reason: "eight_early", wins: 1, losses: 1 });
+});

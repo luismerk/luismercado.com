@@ -1,7 +1,8 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
+import PracticeScreen from "./PracticeScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
 import LineupsScreen from "./LineupsScreen";
 
@@ -11,7 +12,8 @@ const sections = [
   { path: "/matches", label: "Matches" },
   { path: "/lineups", label: "Lineups" },
   { path: "/stats", label: "Stats" },
-  { path: "/history", label: "History" }
+  { path: "/history", label: "History" },
+  { path: "/practice", label: "Practice" }
 ];
 
 function HomeScreen() {
@@ -38,32 +40,40 @@ function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This feature is planned for a later phase. No data is available yet.</p></section></>;
 }
 
-export default function App({ email, temporaryConnection, temporaryRoster }) {
+export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin }) {
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">
       <header className="apa-header">
-        <NavLink to="/" className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>Captain's Room</span></NavLink>
+        <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span></NavLink>
+        <div className="apa-header-actions">
+        <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">◐</button>
         <form action="/logout" method="post">
           <input type="hidden" name="_method" value="delete" />
           <input type="hidden" name="authenticity_token" value={csrf || ""} />
           <button className="apa-signout" type="submit">Sign out</button>
         </form>
+        </div>
       </header>
-      <nav className="apa-nav" aria-label="Captain navigation">
-        {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
+      <nav className={"apa-nav" + (admin ? " apa-nav-admin" : practiceOnly ? " apa-nav-practice-only" : "")} aria-label={practiceOnly ? "Practice navigation" : "Captain navigation"}>
+        {sections.filter(({ path }) => !practiceOnly || path === "/practice").map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
+        {admin && <a href="/admin/practice-invitations">Invite players</a>}
       </nav>
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
-        <Routes>
+        {practiceOnly ? <Routes>
+          <Route path="/practice" element={<PracticeScreen />} />
+          <Route path="*" element={<Navigate to="/practice" replace />} />
+        </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
-          <Route path="/team" element={<TeamScreen temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
+          <Route path="/team" element={<TeamScreen configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
+          <Route path="/practice" element={<PracticeScreen />} />
           <Route path="/lineups" element={<LineupsScreen />} />
           {sections.filter(({ path }) => path === "/matches").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
-        </Routes>
+        </Routes>}
       </main>
     </div>
   );

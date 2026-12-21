@@ -34,7 +34,7 @@ function TeamLineups({ teamId }) {
 
   if (error) return <section className="apa-card"><p className="apa-error" role="alert">{error}</p></section>;
   if (!data) return <p>Loading lineup combinations…</p>;
-  if (!data.team.players.length) return <section className="apa-card"><p>This team has no saved roster. Official roster synchronization is not connected yet. <Link to="/team">View teams</Link>.</p></section>;
+  if (!data.team.players.length) return <section className="apa-card"><p>This team has no saved roster. Live APA rosters are not yet connected to the lineup planner. <Link to="/team">View teams</Link>.</p></section>;
 
   const players = data.team.players;
   const playerById = new Map(players.map((player) => [player.id, player]));
