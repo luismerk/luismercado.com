@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount } from "./practiceStatistics";
+import { gameFinishMarker } from "./practiceFinish";
 
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
 const scratchCounters = ["player_scratches", "opponent_scratches"];
@@ -17,6 +18,10 @@ const draftIsEmpty = match => [...counters, ...scratchCounters].every(key => (ma
 const displayName = (name, selfName) => opponentKey(name) === opponentKey(SELF) ? selfName : name;
 const breakerLabel = (game, selfName) => game.breaker ? displayName(game.breaker === "player" ? game.player_name : game.opponent_name, selfName) : "—";
 const winnerLabel = (game, match, selfName) => displayName(playerNames(match, game)[game.winner === "player" ? 0 : 1], selfName);
+function FinishMarker({ reason }) {
+  const marker = gameFinishMarker(reason);
+  return marker && <span className="apa-practice-finish-marker" role="img" aria-label={marker.label} title={marker.label}>{marker.symbol}</span>;
+}
 const matchTitle = (match, selfName) => participants(match).map(name => displayName(name, selfName)).join(" · ");
 const titleFor = (match, selfName) => !match.finished ? "In progress" : match.mixed_players ? "Session ended" : match.winner === "tie" ? "Tie" : winnerLabel({ ...match.games[0], winner: match.winner }, match, selfName) + " won";
 const toNames = (first, second, names, selfName) => {
@@ -248,11 +253,12 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
     </section>
     <section className="apa-card">
       <h2>Game history</h2>
+      {!nine && !!match.games.length && <p className="apa-muted"><FinishMarker reason="eight_scratch" /> Opponent scratched on the 8-ball · <FinishMarker reason="eight_on_break" /> 8-ball on the break</p>}
       {!match.games.length ? <p className="apa-muted">No completed games.</p> : <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Practice game history">
-        <table className="apa-stat-table"><thead><tr>{["Game", "Players", "Breaker", "Winner", ...(nine ? ["Points P1–P2"] : ["Finish"]), "Innings", "P1 def.", "P2 def.", ...(showScratches ? ["P1 scr.", "P2 scr."] : []), "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
-          {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{breakerLabel(game, selfName)}</td><td>{winnerLabel(game, match, selfName)}{game.finish_reason === "eight_scratch" && <span aria-label=" (opponent scratched on the 8)" title="Opponent scratched on the 8"> *</span>}{game.finish_reason === "eight_on_break" && <span aria-label=" (8 on the break)" title="8 on the break"> ★</span>}</td>{nine ? <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td> : <td>{finishLabels[game.finish_reason] || "—"}</td>}<td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td>{showScratches && <><td>{game.player_scratches ?? "—"}</td><td>{game.opponent_scratches ?? "—"}</td></>}<td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
+        <table className="apa-stat-table"><thead><tr>{["Game", "Winner", "Players", "Breaker", ...(nine ? ["Points P1–P2"] : ["Finish"]), "Innings", "P1 def.", "P2 def.", ...(showScratches ? ["P1 scr.", "P2 scr."] : []), "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>
+          {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td><strong>{winnerLabel(game, match, selfName)}</strong><FinishMarker reason={game.finish_reason} /></td><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{breakerLabel(game, selfName)}</td>{nine ? <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td> : <td>{finishLabels[game.finish_reason] || "Not recorded"}</td>}<td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td>{showScratches && <><td>{game.player_scratches ?? "—"}</td><td>{game.opponent_scratches ?? "—"}</td></>}<td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
         </tbody></table></div>}
-      {!nine && !!match.games.length && <p className="apa-muted">* Opponent scratched on the 8-ball · ★ 8-ball on the break</p>}
+      {!nine && match.games.some(game => !game.finish_reason) && <p className="apa-muted">Use Edit to record a missing finish reason.</p>}
       {showScratches && <p className="apa-muted">— Scratch totals not recorded.</p>}
       {match.games.filter(game => game.id === editing).map(game => <GameEdit key={game.id} game={game} match={match} names={names} selfName={selfName} busy={busy} onSave={data => save("edit_game", data)} onCancel={() => setEditing(null)} />)}
     </section>
