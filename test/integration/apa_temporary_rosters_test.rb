@@ -81,6 +81,41 @@ class ApaTemporaryRostersTest < ActionDispatch::IntegrationTest
     assert_equal "[FILTERED]", filtered[:roster]
   end
 
+  test "team-list checks and roster previews have independent bounded allowances" do
+    sign_in(@admin)
+    Apa::TemporaryConnection.stub(:new, @service) do
+      3.times do
+        post "/api/temporary-connection", params: @parameters.except(:roster), as: :json
+        assert_response :success
+      end
+      post "/api/temporary-connection", params: @parameters.except(:roster), as: :json
+      assert_response :too_many_requests
+      assert_equal "dashboard_throttled", response.parsed_body["code"]
+    end
+
+    3.times do
+      request_roster
+      assert_response :success
+    end
+    request_roster
+    assert_response :too_many_requests
+    assert_equal "dashboard_throttled", response.parsed_body["code"]
+    assert_equal %w[CaptainOwnTeams] * 3 + %w[CaptainOwnTeams CaptainOwnTeamRoster] * 3, @requests
+  end
+
+  test "upstream throttling and unavailable responses are distinguished from local limits" do
+    sign_in(@admin)
+    [[429, "apa_throttled", :too_many_requests], [503, "apa_unavailable", :bad_gateway]].each do |status, code, expected|
+      service = Apa::TemporaryConnection.new(transport: ->(*) { [status, "private response"] })
+      Apa::TemporaryConnection.stub(:new, service) do
+        post "/api/temporary-connection/roster", params: @parameters, as: :json
+      end
+      assert_response expected
+      assert_equal code, response.parsed_body["code"]
+      assert_not_includes response.body, "private response"
+    end
+  end
+
   test "expired credential on roster membership check is identified and no roster is requested" do
     sign_in(@admin)
     expired = Apa::TemporaryConnection.new(transport: ->(request) {
