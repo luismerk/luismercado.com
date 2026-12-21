@@ -3,6 +3,7 @@
 // No timers or JavaScript-accessible storage. A visit to Team may restore its live list.
 export function createTemporaryCredential(initialMode = "configured") {
   let token = "";
+  let reloadSafe = initialMode === "temporary";
   let generation = 0;
   const listeners = new Set();
   let snapshot = { mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured", teams: null };
@@ -14,12 +15,14 @@ export function createTemporaryCredential(initialMode = "configured") {
 
   function clear() {
     token = "";
+    reloadSafe = false;
     generation += 1;
     publish("configured");
   }
 
   function invalidate() {
     token = "";
+    reloadSafe = false;
     generation += 1;
     publish("replacement_required");
   }
@@ -27,16 +30,26 @@ export function createTemporaryCredential(initialMode = "configured") {
   const credential = {
     has: () => snapshot.mode === "temporary",
     getSnapshot: () => snapshot,
+    isRemembered: () => reloadSafe,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     set(value) {
       token = value;
+      reloadSafe = false;
       generation += 1;
       publish("temporary");
     },
     clear,
+    // Do not mount the live team view until the initial test succeeds.
+    async test({ value, ...options }) {
+      token = value;
+      reloadSafe = false;
+      generation += 1;
+      publish("replacement_required");
+      return credential.request({ ...options, testing: true });
+    },
     async disconnect({ csrf, fetcher = globalThis.fetch }) {
       const response = await fetcher("/api/temporary-connection/disconnect", {
         method: "POST", credentials: "same-origin", cache: "no-store",
@@ -50,8 +63,8 @@ export function createTemporaryCredential(initialMode = "configured") {
       if (snapshot.mode !== "temporary" || snapshot.teams !== null) return null;
       return credential.request(options);
     },
-    async request({ teamId, csrf, signal, fetcher = globalThis.fetch }) {
-      if (snapshot.mode !== "temporary") throw new Error("Enter an APA authorization token first.");
+    async request({ teamId, csrf, signal, fetcher = globalThis.fetch, testing = false }) {
+      if (snapshot.mode !== "temporary" && !(testing && token)) throw new Error("Enter an APA authorization token first.");
       const currentGeneration = generation;
       const response = await fetcher(teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster", {
         method: "POST",
@@ -84,7 +97,8 @@ export function createTemporaryCredential(initialMode = "configured") {
       }
       if (signal?.aborted || generation !== currentGeneration) throw new Error("Request cancelled.");
       if (teamId === undefined && Array.isArray(result.teams)) {
-        if (result.remembered === true) token = "";
+        reloadSafe = result.remembered === true;
+        if (reloadSafe) token = "";
         publish("temporary", result.teams);
       }
       return result;

@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { createTemporaryCredential } from "./temporaryCredential";
+import { rememberLiveTeam } from "./liveTeamSelection";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
@@ -45,7 +46,7 @@ function PendingScreen({ title }) {
 export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin, temporaryAuthorizationMode }) {
   const [temporaryCredential] = useState(() => createTemporaryCredential(temporaryAuthorizationMode));
   const temporarySession = useSyncExternalStore(temporaryCredential.subscribe, temporaryCredential.getSnapshot);
-  const temporarySelected = temporaryConnection && temporarySession.mode !== "configured";
+  const authorizationMissing = temporaryConnection && temporarySession.mode === "replacement_required";
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">
@@ -53,7 +54,7 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
         <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span></NavLink>
         <div className="apa-header-actions">
         <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">◐</button>
-        <form action="/logout" method="post" onSubmit={temporaryCredential.clear}>
+        <form action="/logout" method="post" onSubmit={() => { temporaryCredential.clear(); rememberLiveTeam(""); }}>
           <input type="hidden" name="_method" value="delete" />
           <input type="hidden" name="authenticity_token" value={csrf || ""} />
           <button className="apa-signout" type="submit">Sign out</button>
@@ -66,7 +67,7 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
       </nav>
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
-        {!practiceOnly && temporarySelected && <p className="apa-muted" role="status">{temporarySession.mode === "replacement_required" ? "Temporary APA authorization needs replacement." : "Temporary APA connection selected for live lookups."} <NavLink to="/team">Manage connection</NavLink></p>}
+        {!practiceOnly && authorizationMissing && <p className="apa-muted" role="status">APA authorization needs replacement. <NavLink to="/team">Reconnect</NavLink></p>}
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />

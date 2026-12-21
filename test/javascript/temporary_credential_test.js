@@ -128,3 +128,31 @@ test("opening Team after a full reload uses the remembered token and loads once"
   assert.equal(createTemporaryCredential("replacement_required").restoreTeams(options), null);
   assert.equal(requests, 1);
 });
+
+test("initial test does not select the live view until teams arrive", async () => {
+  const credential = createTemporaryCredential();
+  let finish;
+  const pending = credential.test({ value: "synthetic-token", fetcher: (_path, options) => {
+    assert.deepEqual(JSON.parse(options.body), { confirmed: true, temporary_token: "synthetic-token" });
+    return new Promise(resolve => { finish = resolve; });
+  } });
+  assert.equal(credential.has(), false);
+  assert.equal(credential.restoreTeams({}), null);
+  const teams = [{ external_id: "12", format: "EIGHT" }];
+  finish(reply(200, { teams, remembered: true }));
+  await pending;
+  assert.equal(credential.has(), true);
+  assert.equal(credential.isRemembered(), true);
+  assert.deepEqual(credential.getSnapshot().teams, teams);
+  await credential.request({ teamId: "12", fetcher: async (_path, options) => {
+    assert.deepEqual(JSON.parse(options.body), { confirmed: true, roster: { team_id: "12" } });
+    return reply(200, { roster: { players: [] } });
+  } });
+});
+
+test("initial test failure does not select the live view", async () => {
+  const credential = createTemporaryCredential();
+  await assert.rejects(credential.test({ value: "synthetic-token", fetcher: async () => reply(422, { code: "credential_rejected" }) }));
+  assert.equal(credential.getSnapshot().mode, "replacement_required");
+  assert.equal(credential.has(), false);
+});
