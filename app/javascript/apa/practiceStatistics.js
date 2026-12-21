@@ -31,6 +31,12 @@ export function playerWins(match, name) {
   return match.games.filter(game => same(playerNames(match, game)[game.winner === "player" ? 0 : 1], name)).length;
 }
 
+export function scratchHistoryVisibility(match) {
+  const showScratches = match.track_scratches || match.games.some(game => game.player_scratches != null || game.opponent_scratches != null);
+  const showMissingScratchLegend = showScratches && match.games.some(game => game.player_scratches == null || game.opponent_scratches == null);
+  return { showScratches: Boolean(showScratches), showMissingScratchLegend: Boolean(showMissingScratchLegend) };
+}
+
 export function practiceStatistics(matches, player = SELF, opponent = "") {
   const ordered = [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id);
   const games = ordered.flatMap(match => match.games.flatMap(game => {
