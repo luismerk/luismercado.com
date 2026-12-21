@@ -81,7 +81,7 @@ module Apa
 
       data = request_data(token: token, operation_name: "CaptainOwnTeamRoster", query: ROSTER_QUERY,
         variables: { id: team_id.to_i })
-      normalize_roster(data, team_id)
+      normalize_roster(data, team_id, matches.first[:name])
     end
 
     private
@@ -224,7 +224,7 @@ module Apa
       end
     end
 
-    def normalize_roster(data, team_id)
+    def normalize_roster(data, team_id, fallback_team_name)
       team = data.is_a?(Hash) && data["team"]
       unless team.is_a?(Hash) && (team["id"].is_a?(String) || team["id"].is_a?(Integer)) &&
           team["id"].to_s == team_id && team["division"].is_a?(Hash) && team["division"]["type"] == "EIGHT"
@@ -235,20 +235,16 @@ module Apa
       if rows == []
         raise UnexpectedResponse, "APA returned no players for the selected team."
       end
-      unless rows.is_a?(Array) && rows.length.between?(1, Rosters::Snapshot::MAX_PLAYERS)
+      unless rows.is_a?(Array) && rows.length.between?(1, Rosters::LiveSnapshot::MAX_PLAYERS)
         raise UnexpectedResponse, "APA did not return a supported roster."
       end
 
-      players = rows.map do |row|
-        unless row.is_a?(Hash) && row.key?("displayName") && row.key?("skillLevel")
-          raise UnexpectedResponse, "APA returned an unsupported roster record."
-        end
-        { "name" => row["displayName"], "skill_level" => row["skillLevel"] }
+      unless rows.all? { |row| row.is_a?(Hash) }
+        raise UnexpectedResponse, "APA returned an unsupported roster record."
       end
 
-      Rosters::Snapshot.new(source: "apa_temporary", team_name: team["name"], players: players)
-    rescue Rosters::Snapshot::Invalid
-      raise UnexpectedResponse, "APA returned roster values outside the supported 8-ball draft format.", cause: nil
+      Rosters::LiveSnapshot.new(source: "apa_temporary", team_name: team["name"],
+        fallback_team_name: fallback_team_name, rows: rows)
     end
 
     def valid_text?(value, max)
