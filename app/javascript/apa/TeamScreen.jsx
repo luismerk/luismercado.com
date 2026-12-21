@@ -19,18 +19,19 @@ export default function TeamScreen({ temporaryConnection, temporaryRoster, confi
     return () => abort.abort();
   }, []);
 
-  const temporarySelected = temporaryConnection && temporarySession.mode !== "configured";
+  const mode = temporaryConnection ? temporarySession.mode : "configured";
+  const live = mode === "temporary" || (mode === "configured" && configuredConnection);
 
   return (
     <>
       <h1>Teams</h1>
-      {!temporarySelected && (configuredConnection ? <ConnectedTeams /> : (
-        <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>
-      ))}
-      {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} credential={temporaryCredential} session={temporarySession} configuredConnection={configuredConnection} />}
+      {live && <ConnectedTeams key={mode} credential={mode === "temporary" ? temporaryCredential : null} temporaryRoster={temporaryRoster} />}
+      {temporaryConnection && <TemporaryConnection credential={temporaryCredential} mode={mode} configuredConnection={configuredConnection} />}
+      {!live && !temporaryConnection && <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>}
       {error && <p className="apa-error" role="alert">{error}</p>}
-      {teams === null && !error && <p>Loading saved teams…</p>}
-      {teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved teams yet.</p></section>}
+      {!live && teams === null && !error && <p>Loading saved teams…</p>}
+      {!live && teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved teams yet.</p></section>}
+      {!!teams?.length && <h2>Previously saved teams</h2>}
       {teams?.map((team) => (
         <section className="apa-card apa-roster-preview" key={team.id}>
           <h2>{team.name}</h2>
