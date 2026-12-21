@@ -41,7 +41,7 @@ RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
 
 ## League data source of truth
 
-- Official APA data (teams, membership, rosters, skill levels, schedules, match results, standings and player/team history) must come from the verified authorized APA integration, not manual input screens. Do not add new manual league-data entry features. Existing legacy observations remain readable, clearly labeled, and must not be silently overwritten or relabeled as synced. Remove legacy write paths in a separate reviewed change once supported ingestion is available. Captain-specific availability, notes and lineup decisions may be entered in the app. Persist only relevant tracked-team/player history where permitted; unrelated data remains transient.
+- Official APA data (teams, membership, rosters, skill levels, schedules, match results, standings and player/team history) must come from the verified authorized APA integration, not manual input screens. Do not add new manual league-data entry features. The Team screen must display only live API teams and rosters and must not fall back to legacy database records when APA is disconnected or unavailable. Existing legacy observations remain readable in historical views, clearly labeled, and must not be silently overwritten or relabeled as synced. Remove legacy write paths in a separate reviewed change once supported ingestion is available. Captain-specific availability, notes and lineup decisions may be entered in the app. Persist only relevant tracked-team/player history where permitted; unrelated data remains transient.
 
 ## Security and APA integration
 
