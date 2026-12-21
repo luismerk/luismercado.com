@@ -171,3 +171,13 @@
 .apa-authorization-dialog { width: min(calc(100% - 32px), 440px); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; background: var(--apa-card); color: var(--apa-text); border: 1px solid var(--apa-control-border); border-radius: 14px; }
 .apa-authorization-dialog::backdrop { background: rgba(0, 0, 0, .65); }
 .apa-authorization-dialog .apa-card { padding: 0; margin: 0; border: 0; background: transparent; }
+
+/* Native selection stays accessible on touch devices and matches both themes. */
+.apa-team-picker { min-width: 0; max-width: 100%; margin: 18px 0 16px; }
+.apa-team-picker label { font-weight: 600; margin-bottom: 6px; }
+.apa-team-picker select { display: block; min-height: 48px; max-width: 100%; padding: 12px; background: var(--apa-surface); color: var(--apa-text); }
+.apa-team-picker optgroup, .apa-team-picker option { background: var(--apa-card); color: var(--apa-text); }
+.apa-team-picker select:focus-visible { outline-offset: 2px; }
+.apa-roster-heading { flex-wrap: wrap; gap: 12px; }
+.apa-team-roster { margin-top: 18px; }
+.apa-team-roster h3 { margin: 0 0 8px; font-size: 1rem; }

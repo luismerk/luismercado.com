@@ -8,6 +8,7 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED].to_h { |key| [key, ENV[key]] }
     @previous_env.each_key { |key| ENV[key] = "true" }
     @requests = []
+    @match_counts = { matchesPlayed: 10, matchesWon: 7 }
     @token = "synthetic-token"
     @teams = [{ id: 12, name: "Example Team", division: { type: "EIGHT" } },
       { id: 13, name: "Another Team", division: { type: "EIGHT" } },
@@ -18,11 +19,17 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
       @requests << operation["operationName"]
       if operation["operationName"] == "CaptainOwnTeams"
         [200, JSON.generate(data: { viewer: { __typename: "Member", teams: @teams } })]
-      elsif operation["operationName"] == "CaptainOwnTeamRoster"
+      elsif %w[CaptainOwnTeamRoster CaptainOwnTeamRosterStatistics].include?(operation["operationName"])
         id = operation.fetch("variables").fetch("id")
         team = @teams.find { |entry| entry[:id] == id }
         assert_equal "EIGHT", team.fetch(:division).fetch(:type)
-        [200, JSON.generate(data: { team: team.merge(roster: [{ displayName: "Example Player", skillLevel: 4 }]) })]
+        row = { displayName: "Example Player", skillLevel: 4 }
+        if operation["operationName"] == "CaptainOwnTeamRosterStatistics"
+          assert_includes operation.fetch("query"), "matchesPlayed matchesWon"
+          assert_not_includes operation.fetch("query"), "memberNumber"
+          row.merge!(@match_counts)
+        end
+        [200, JSON.generate(data: { team: team.merge(roster: [row]) })]
       else
         flunk "Unexpected provider operation"
       end
@@ -78,6 +85,56 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_empty @requests
   end
 
+  test "optional player statistics sync stores own roster counts and preserves them on a roster-only sync" do
+    sign_in(@admin)
+    sync(@service, { confirmed: true, temporary_token: @token, include_player_stats: true })
+    assert_response :success
+    assert_equal %w[CaptainOwnTeams CaptainOwnTeamRosterStatistics CaptainOwnTeamRosterStatistics], @requests
+    team = response.parsed_body.fetch("teams").first
+    stats = team.fetch("player_statistics")
+    assert_equal({ "name" => "Example Player", "skill_level" => 4, "matches_played" => 10, "matches_won" => 7 }, stats.fetch("players").sole)
+    assert_equal team.fetch("last_seen_at"), stats.fetch("synced_at")
+    assert_equal %w[name skill_level], team.fetch("players").sole.keys.sort
+    assert_not_includes @admin.reload.league_snapshot.teams.to_json, @token
+    @requests.clear
+    get "/api/league-snapshot"
+    assert_response :success
+    assert_equal stats, response.parsed_body.fetch("teams").first.fetch("player_statistics")
+    assert_empty @requests
+    travel 1.minute do
+      sync
+      assert_response :success
+      assert_equal %w[CaptainOwnTeams CaptainOwnTeamRoster CaptainOwnTeamRoster], @requests
+      team = response.parsed_body.fetch("teams").first
+      assert_equal stats, team.fetch("player_statistics")
+      assert_not_equal stats.fetch("synced_at"), team.fetch("last_seen_at")
+    end
+  end
+
+  test "unknown and zero counts are distinct and invalid statistics do not overwrite stored data" do
+    sign_in(@admin)
+    params = { confirmed: true, temporary_token: @token, include_player_stats: true }
+    @match_counts = { matchesPlayed: nil, matchesWon: nil }
+    sync(@service, params)
+    assert_response :success
+    player = response.parsed_body.fetch("teams").first.fetch("player_statistics").fetch("players").sole
+    assert_nil player.fetch("matches_played")
+    assert_nil player.fetch("matches_won")
+    @match_counts = { matchesPlayed: 0, matchesWon: 0 }
+    sync(@service, params)
+    assert_response :success
+    player = response.parsed_body.fetch("teams").first.fetch("player_statistics").fetch("players").sole
+    assert_equal 0, player.fetch("matches_played")
+    assert_equal 0, player.fetch("matches_won")
+    previous = @admin.reload.league_snapshot.attributes
+    [{ matchesPlayed: 2, matchesWon: 3 }, { matchesPlayed: 2 }].each do |counts|
+      @match_counts = counts
+      sync(@service, params)
+      assert_response :bad_gateway
+      assert_equal previous, @admin.league_snapshot.reload.attributes
+    end
+  end
+
   test "repeat sync upserts by external id and retains previously observed teams with labels" do
     sign_in(@admin)
     sync
@@ -122,6 +179,8 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
     sign_in(@admin)
     sync(@service, { confirmed: true })
+    assert_response :unprocessable_entity
+    sync(@service, { confirmed: true, temporary_token: @token, include_player_stats: "true" })
     assert_response :unprocessable_entity
     ENV["APA_MANUAL_SYNC_ENABLED"] = "false"
     sync

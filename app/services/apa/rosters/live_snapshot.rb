@@ -5,7 +5,7 @@ module Apa
       MAX_PLAYERS = 8
       MAX_NAME_LENGTH = 120
 
-      def initialize(source:, team_name:, fallback_team_name:, rows:)
+      def initialize(source:, team_name:, fallback_team_name:, rows:, include_player_stats: false)
         @source = source
         @team_name = display_name(team_name) || display_name(fallback_team_name) || "Team name unavailable"
         @players = rows.map do |row|
@@ -14,18 +14,33 @@ module Apa
             skill_level: display_skill_level(row["skillLevel"])
           }
         end
+        @player_statistics = rows.zip(@players).map { |row, player| player.merge(match_counts(row)) } if include_player_stats
       end
 
       def to_h
-        {
+        result = {
           source: @source,
           format: "8-ball",
           team_name: @team_name,
           players: @players.map(&:dup)
         }
+        result[:player_statistics] = @player_statistics.map(&:dup) if @player_statistics
+        result
       end
 
       private
+
+      def match_counts(row)
+        unless row.key?("matchesPlayed") && row.key?("matchesWon")
+          raise TemporaryConnection::UnexpectedResponse, "APA returned incomplete player match statistics."
+        end
+        played = row["matchesPlayed"]
+        won = row["matchesWon"]
+        unless (played.nil? && won.nil?) || (played.is_a?(Integer) && won.is_a?(Integer) && played.between?(0, 10_000) && won.between?(0, played))
+          raise TemporaryConnection::UnexpectedResponse, "APA returned invalid player match statistics."
+        end
+        { matches_played: played, matches_won: won }
+      end
 
       def display_name(value)
         return unless value.is_a?(String) && !value.match?(/[[:cntrl:]]/) &&

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import TeamSelect from "./TeamSelect";
 
 async function snapshotRequest(options = {}) {
   const response = await fetch("/api/league-snapshot", {
@@ -15,6 +16,7 @@ export default function TeamScreen() {
   const [snapshot, setSnapshot] = useState(null);
   const [selectedId, setSelectedId] = useState("");
   const [syncing, setSyncing] = useState(false);
+  const [includeStats, setIncludeStats] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef(null);
   const tokenField = useRef(null);
@@ -54,7 +56,7 @@ export default function TeamScreen() {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify({ confirmed: true, temporary_token: value })
+        body: JSON.stringify({ confirmed: true, temporary_token: value, include_player_stats: includeStats })
       });
       if (!abort.signal.aborted) {
         setSnapshot(result);
@@ -84,15 +86,14 @@ export default function TeamScreen() {
         {snapshot && !snapshot.sync_available && <p className="apa-muted">Manual APA synchronization is unavailable for this account. Stored data remains readable.</p>}
         {snapshot && !selected && <p>No synchronized 8-ball teams yet.</p>}
         {selected && <>
-          <label htmlFor="synced-team">Team</label>
-          <select id="synced-team" value={selected.external_id} onChange={event => setSelectedId(event.target.value)}>
-            {teams.map(team => <option key={team.external_id} value={team.external_id}>{team.name} · #{team.external_id}{team.in_latest_sync ? "" : " · Previously synced"}</option>)}
-          </select>
+          <TeamSelect id="synced-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
           {!selected.in_latest_sync && <p className="apa-muted">Not returned by the latest sync. Last observed {new Date(selected.last_seen_at).toLocaleString()}.</p>}
-          <h3>{selected.name}</h3>
-          <ul className="apa-roster-preview">
+          <div className="apa-roster-preview apa-team-roster">
+          <h3>Roster</h3>
+          <ul>
             {selected.players.map((player, index) => <li key={index}><span>{player.name}</span><strong>{player.skill_level == null ? "Unknown SL" : `SL ${player.skill_level}`}</strong></li>)}
           </ul>
+          </div>
         </>}
       </section>
       {snapshot?.sync_available && <dialog ref={dialog} className="apa-authorization-dialog" aria-labelledby="sync-heading" onCancel={event => {
@@ -106,6 +107,8 @@ export default function TeamScreen() {
             <fieldset disabled={syncing}>
               <label htmlFor="sync-token">APA authorization token</label>
               <input id="sync-token" ref={tokenField} type="password" autoComplete="off" spellCheck={false} maxLength={8192} required />
+              <label className="apa-confirm"><input type="checkbox" checked={includeStats} onChange={event => setIncludeStats(event.target.checked)} /> Include player match statistics (experimental)</label>
+              {includeStats && <p className="apa-muted">Imports team-roster matches played and won if supported. If APA rejects the expanded query, previously synchronized data is preserved.</p>}
               <div className="apa-roster-actions">
                 <button type="submit">{syncing ? "Syncing…" : "Sync now"}</button>
                 <button type="button" className="apa-secondary" onClick={closeDialog}>Cancel</button>

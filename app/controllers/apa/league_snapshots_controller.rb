@@ -13,11 +13,12 @@ module Apa
       return render json: { error: "HTTPS required." }, status: :forbidden if Rails.env.production? && !request.ssl?
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
       input = request.request_parameters
-      unless request.query_parameters.empty? && input.keys.sort == %w[confirmed temporary_token] && input["confirmed"] == true
+      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token]].include?(input.keys.sort) &&
+          input["confirmed"] == true && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
         return render json: { error: "Provide a fresh authorization value and confirm authorized use." }, status: :unprocessable_entity
       end
       forget_temporary_authorization
-      snapshot = ManualLeagueSync.new(owner: current_user).call(token: input["temporary_token"])
+      snapshot = ManualLeagueSync.new(owner: current_user).call(token: input["temporary_token"], include_player_stats: input["include_player_stats"] == true)
       render json: payload(snapshot)
     rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken
       render json: { error: "APA rejected the supplied authorization. Enter a valid token. Previous data was kept." }, status: :unprocessable_entity
