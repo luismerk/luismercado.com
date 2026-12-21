@@ -129,6 +129,7 @@
 .apa-practice-metrics .apa-card { overflow-wrap: anywhere; }
 .apa-practice-metrics span { font-size: .85rem; color: var(--apa-muted); }
 .apa-practice-history { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--apa-border); }
+.apa-practice-finish-marker { color: var(--apa-accent); font-weight: 800; font-size: 1.25em; margin-inline-start: .25em; line-height: 1; }
 .apa-practice-history span { min-width: 0; overflow-wrap: anywhere; }
 .apa-practice-history small { display: block; color: var(--apa-muted); }
 .apa-practice-history button { flex-shrink: 0; }
