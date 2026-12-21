@@ -305,6 +305,19 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     assert_equal 0, match["games"].last["player_scratches"]
   end
 
+  test "terminal finish reasons survive history reloads and do not depend on scratch tracking" do
+    login
+    match = create_match(track_scratches: false)
+    match = change(match, "win", winner: "player", finish_reason: "eight_scratch")
+    match = change(match, "win", winner: "opponent", finish_reason: "eight_on_break")
+    match = change(match, "win", winner: "player")
+    get @path
+    saved = response.parsed_body["matches"].find { |item| item["id"] == match["id"] }
+    assert_equal [["player", "eight_scratch"], ["opponent", "eight_on_break"], ["player", nil]],
+      saved["games"].map { |game| game.values_at("winner", "finish_reason") }
+    assert saved["games"].all? { |game| game["player_scratches"].nil? && game["opponent_scratches"].nil? }
+  end
+
   test "9-ball supports scratches but not 8-ball finish reasons" do
     login
     match = create_match(game_type: "nine_ball", race_unit: "points", track_scratches: true)
