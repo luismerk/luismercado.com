@@ -2,8 +2,7 @@ module Apa
   class ConfiguredConnectionsController < BaseController
     wrap_parameters false
     before_action :require_configured_access
-    # Normal team navigation uses the shared NGINX POST budget. The
-    # temporary probe retains its own stricter limit.
+    # Shared NGINX POST protection and upstream rate limits apply here.
 
     def teams
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"

@@ -3,11 +3,7 @@ module Apa
     wrap_parameters false
     before_action :require_temporary_connection
     before_action :require_roster_preview, only: :roster
-    # Keep a bounded allowance per operation so testing the team list does not
-    # consume the roster-preview allowance. Shared NGINX and upstream limits still apply.
-    rate_limit to: 3, within: 1.minute, by: -> { "#{current_user.id}:#{action_name}" },
-      store: ActiveSupport::Cache::MemoryStore.new,
-      with: -> { render json: { error: "Wait before making another temporary #{action_name == "roster" ? "roster preview" : "team refresh"}.", code: "dashboard_throttled" }, status: :too_many_requests }
+    # Shared NGINX POST protection and upstream rate limits apply here.
 
     def create
       unless request.media_type == "application/json"

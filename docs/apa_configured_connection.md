@@ -60,13 +60,10 @@ prompts or test button. The separate temporary form is shown only when its
 existing flags and administrator checks allow it. No manual league-data forms
 or writes. Calls are authenticated same-origin JSON
 POSTs with CSRF, shared proxy throttling (30 requests/minute with a burst of 10),
-no-store responses and fixed operations. The configured connection has no separate
-three-request-per-minute controller cooldown; normal team switching and reloads
-use the shared budget. Upstream rate limits are still respected, and the temporary
-probe retains independent three-request-per-minute team-list and roster-preview
-allowances so a team-list check does not consume the latter. Local controller
-throttling and upstream APA throttling return different error codes; neither
-clears the temporary token. Configured roster requests re-check viewer membership
+no-store responses and fixed operations. Neither APA connection has a separate
+controller cooldown; explicitly confirmed temporary requests and normal configured
+team switching use the shared proxy budget. Upstream APA rate limits remain
+respected, and throttling does not clear the temporary token. Configured roster requests re-check viewer membership
 before retrieval. No caller-selected token, URL or query. Credentials stay on
 the server. Legacy saved records remain labeled and independent.
 

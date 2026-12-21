@@ -45,6 +45,8 @@ RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
 
 ## Security and APA integration
 
+- For APA league-data endpoints, enforce shared request throttling at NGINX rather than duplicating it in Rails controllers. Preserve upstream rate-limit handling and do not retry or bypass provider limits. Authentication and invitation abuse controls remain separate.
+
 - APA is invite-only. Administrator-issued practice-only invitations grant access only to Practice and the account’s own practice API data; captain actions are denied by default. Preserve server-side authorization, expiring/revocable database-backed sessions, host-only secure cookies, CSRF and Origin checks, shared POST throttling and private/no-store responses. Never disable these to fix a browser or proxy bug. Test public and private hosts.
 - Never commit secrets, real user/player data, production connection strings, invitation tokens, session cookies or API credentials. Do not expose these in logs, PRs or test fixtures. Keep deployment secrets in existing protected configuration.
 - Invitation links use fragment tokens, stored only as digests, with single-use expiry. Preserve the same-origin referrer policy on activation and cross-origin referrer protection; see PR #16 for the iOS CSRF regression.

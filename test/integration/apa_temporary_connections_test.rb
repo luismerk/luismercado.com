@@ -93,14 +93,12 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "private provider detail"
   end
 
-  test "administrator requests are rate limited" do
+  test "explicit team-list requests have no separate controller cooldown" do
     sign_in(@admin)
-    3.times do
+    5.times do
       request_connection
       assert_response :success
     end
-    request_connection
-    assert_response :too_many_requests
   end
 
   test "public host and GET do not expose the connector" do
