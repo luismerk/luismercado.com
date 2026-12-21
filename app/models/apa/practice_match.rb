@@ -99,6 +99,10 @@ module Apa
     end
 
     def draft_empty?
+      !game_started? && scoring_empty?
+    end
+
+    def scoring_empty?
       LIVE_COUNTERS.all? { |key| self[key].zero? } && point_order.empty? && turn_start.nil?
     end
 
