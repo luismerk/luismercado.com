@@ -44,7 +44,7 @@ export default function TemporaryRosterPreview({ teams, credential, onCredential
   return (
     <div className="apa-roster-preview">
       <h2>Live roster preview</h2>
-      <p>Experimental, read-only. Select your team to use the temporary authorization value already entered in this tab. Only names and skill levels will be retrieved; nothing is saved.</p>
+      <p>Experimental, read-only. Select your team to use the temporary authorization value already entered in this dashboard session. Only names and skill levels will be retrieved; nothing is saved.</p>
       <form className="apa-roster-form" onSubmit={preview} autoComplete="off">
         <fieldset disabled={loading}>
           <label htmlFor="apa-roster-team">8-ball team</label>

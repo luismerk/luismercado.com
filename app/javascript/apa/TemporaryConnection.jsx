@@ -24,10 +24,17 @@ export default function TemporaryConnection({ rosterEnabled, credential, session
     };
   }, [credential]);
 
-  function forget() {
-    credential.clear();
-    setConfirmed(false);
+  async function forget() {
+    setLoading(true);
     setError("");
+    try {
+      await credential.disconnect({ csrf: document.querySelector('meta[name="csrf-token"]')?.content });
+      setConfirmed(false);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function credentialLost(message) {
@@ -54,10 +61,11 @@ export default function TemporaryConnection({ rosterEnabled, credential, session
     setError("");
 
     try {
-      await credential.request({
+      const result = await credential.request({
         csrf: document.querySelector('meta[name="csrf-token"]')?.content,
         signal: abort.signal
       });
+      if (!abort.signal.aborted && result.remembered === false) setError("The token is too large for protected session storage. It works in this tab but must be entered again after reloading.");
     } catch (failure) {
       if (!abort.signal.aborted) {
         setError(failure.message || "The temporary connection was unsuccessful. Try again later.");
@@ -71,10 +79,10 @@ export default function TemporaryConnection({ rosterEnabled, credential, session
     <section className="apa-card">
       <h2>{selected ? "Your APA teams · Temporary connection" : "Temporary APA connection"}</h2>
       <p className="apa-muted">Administrator only · Experimental · Read-only</p>
-      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. Once entered, it becomes the selected live connection in this dashboard tab for manually requested lookups. Reloading or signing out clears it. Nothing is saved.</p>
+      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. Once tested successfully, the authorization is retained for your signed-in dashboard session, including page reloads, for explicitly requested lookups. Signing out, disconnecting or credential rejection clears it. League data is not saved.</p>
       <form className="apa-roster-form" onSubmit={connect} autoComplete="off">
         <fieldset disabled={loading}>
-          {hasToken ? <p role="status">Authorization token selected for live team and roster requests.</p> : (
+          {hasToken ? <p role="status">Authorization selected for live team and roster requests.</p> : (
             <>
               <label htmlFor="apa-temporary-token">Temporary APA authorization token</label>
               <input ref={tokenField} id="apa-temporary-token" type="password" autoComplete="off"

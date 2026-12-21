@@ -4,14 +4,14 @@ import { createTemporaryCredential } from "../../app/javascript/apa/temporaryCre
 
 const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 
-test("only explicit requests reuse a tab's credential for team and roster lookups", async () => {
+test("only explicit requests reuse a remembered credential for team and roster lookups", async () => {
   const credential = createTemporaryCredential();
   const requests = [];
   const fetcher = async (path, options) => {
     requests.push({ path, body: JSON.parse(options.body) });
     assert.equal(options.cache, "no-store");
     assert.equal(options.headers["X-CSRF-Token"], "synthetic-csrf");
-    return reply(200, {});
+    return reply(200, { teams: [], remembered: true });
   };
   assert.equal(credential.has(), false);
   assert.equal(credential.getSnapshot().mode, "configured");
@@ -23,7 +23,7 @@ test("only explicit requests reuse a tab's credential for team and roster lookup
   await credential.request({ teamId: "12", csrf: "synthetic-csrf", fetcher });
   assert.deepEqual(requests, [
     { path: "/api/temporary-connection", body: { confirmed: true, temporary_token: "synthetic-token" } },
-    { path: "/api/temporary-connection/roster", body: { confirmed: true, temporary_token: "synthetic-token", roster: { team_id: "12" } } }
+    { path: "/api/temporary-connection/roster", body: { confirmed: true, roster: { team_id: "12" } } }
   ]);
   credential.clear();
   await assert.rejects(credential.request({ fetcher }), /Enter an APA authorization token/);
@@ -31,7 +31,7 @@ test("only explicit requests reuse a tab's credential for team and roster lookup
 });
 
 test("expiry, rejection, invalid credentials and a lost dashboard session clear the token", async () => {
-  for (const [status, code] of [[422, "credential_expired"], [422, "credential_rejected"], [422, "credential_invalid"], [401, undefined]]) {
+  for (const [status, code] of [[422, "credential_expired"], [422, "credential_missing"], [422, "credential_rejected"], [422, "credential_invalid"], [401, undefined]]) {
     const credential = createTemporaryCredential();
     credential.set("synthetic-token");
     await assert.rejects(credential.request({ fetcher: async () => reply(status, { error: "Rejected", code }) }));
@@ -85,4 +85,29 @@ test("selected source and team results survive view navigation, until expiry or 
   assert.deepEqual(credential.getSnapshot(), { mode: "configured", teams: null });
   unsubscribe();
   assert.deepEqual(modes, ["temporary", "temporary", "replacement_required", "temporary", "configured"]);
+});
+
+test("a new page restores the selected authorization without sending the raw value", async () => {
+  const credential = createTemporaryCredential("temporary");
+  assert.equal(credential.has(), true);
+  await credential.request({ fetcher: async (_path, options) => {
+    assert.deepEqual(JSON.parse(options.body), { confirmed: true });
+    assert.equal(options.credentials, "same-origin");
+    return reply(200, { teams: [], remembered: true });
+  } });
+  await assert.rejects(credential.request({ fetcher: async () => reply(422, { code: "credential_missing" }) }));
+  assert.equal(credential.getSnapshot().mode, "replacement_required");
+});
+
+test("disconnect clears the selected source only after server acknowledgement", async () => {
+  const credential = createTemporaryCredential("temporary");
+  await assert.rejects(credential.disconnect({ fetcher: async () => reply(502, {}) }));
+  assert.equal(credential.has(), true);
+  await credential.disconnect({ csrf: "synthetic-csrf", fetcher: async (path, options) => {
+    assert.equal(path, "/api/temporary-connection/disconnect");
+    assert.deepEqual(JSON.parse(options.body), {});
+    assert.equal(options.headers["X-CSRF-Token"], "synthetic-csrf");
+    return reply(200, { disconnected: true });
+  } });
+  assert.equal(credential.getSnapshot().mode, "configured");
 });

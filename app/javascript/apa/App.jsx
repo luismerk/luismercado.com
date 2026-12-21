@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { createTemporaryCredential } from "./temporaryCredential";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
@@ -42,17 +42,10 @@ function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This feature is planned for a later phase. No data is available yet.</p></section></>;
 }
 
-export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin }) {
-  const [temporaryCredential] = useState(createTemporaryCredential);
+export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin, temporaryAuthorizationMode }) {
+  const [temporaryCredential] = useState(() => createTemporaryCredential(temporaryAuthorizationMode));
   const temporarySession = useSyncExternalStore(temporaryCredential.subscribe, temporaryCredential.getSnapshot);
   const temporarySelected = temporaryConnection && temporarySession.mode !== "configured";
-  useEffect(() => {
-    window.addEventListener("pagehide", temporaryCredential.clear);
-    return () => {
-      window.removeEventListener("pagehide", temporaryCredential.clear);
-      temporaryCredential.clear();
-    };
-  }, [temporaryCredential]);
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">

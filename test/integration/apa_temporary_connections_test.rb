@@ -6,7 +6,8 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
     @admin = Apa::User.create!(email_address: "probe-admin@example.test", password: "example-passphrase", role: :admin)
     @member = Apa::User.create!(email_address: "probe-member@example.test", password: "example-passphrase")
     @parameters = { temporary_token: "synthetic-test-token", confirmed: true }
-    @service = Apa::TemporaryConnection.new(transport: ->(*) {
+    @service = Apa::TemporaryConnection.new(transport: ->(request) {
+      assert_equal @parameters[:temporary_token], request["Authorization"]
       [200, JSON.generate(data: { viewer: { __typename: "Member", teams: [
         { id: 12, name: "Example Team", division: { type: "EIGHT" } }
       ] } })]
@@ -51,11 +52,46 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
     request_connection
     assert_response :success
     assert_equal({
-      "source" => "apa_temporary", "saved" => false,
+      "source" => "apa_temporary", "saved" => false, "remembered" => true,
       "teams" => [{ "external_id" => "12", "name" => "Example Team", "format" => "EIGHT" }]
     }, response.parsed_body)
     assert_includes response.headers["Cache-Control"], "no-store"
     assert_not_includes response.body, @parameters[:temporary_token]
+  end
+
+  test "successful test survives a dashboard reload and reuses the submitted authorization" do
+    sign_in(@admin)
+    request_connection
+    assert_response :success
+    assert_equal true, response.parsed_body["remembered"]
+    assert_includes response.headers["Set-Cookie"].to_s.downcase, "httponly"
+    assert_not_includes response.headers["Set-Cookie"].to_s, @parameters[:temporary_token]
+
+    get "/team"
+    assert_select '#apa-root[data-temporary-authorization-mode="temporary"]'
+    assert_not_includes response.body, @parameters[:temporary_token]
+    request_connection({ confirmed: true })
+    assert_response :success
+    assert_equal true, response.parsed_body["remembered"]
+
+    post "/api/temporary-connection/disconnect", params: {}, as: :json
+    assert_response :success
+    get "/team"
+    assert_select '#apa-root[data-temporary-authorization-mode="configured"]'
+    request_connection({ confirmed: true })
+    assert_response :unprocessable_entity
+    assert_equal "credential_missing", response.parsed_body["code"]
+  end
+
+  test "signing out and back in clears the remembered authorization" do
+    sign_in(@admin)
+    request_connection
+    assert_response :success
+    delete "/logout"
+    assert_response :see_other
+    sign_in(@admin)
+    get "/team"
+    assert_select '#apa-root[data-temporary-authorization-mode="configured"]'
   end
 
   test "disabled connector is unavailable and hidden" do
@@ -81,16 +117,20 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
 
   test "credential expiry is explicitly identified without exposing provider details" do
     sign_in(@admin)
+    request_connection
+    assert_response :success
     expired = Apa::TemporaryConnection.new(transport: ->(*) {
       [200, JSON.generate(errors: [{ message: "private provider detail", extensions: { code: "TOKEN_EXPIRED" } }], data: nil)]
     })
     Apa::TemporaryConnection.stub(:new, expired) do
-      post "/api/temporary-connection", params: @parameters, as: :json
+      post "/api/temporary-connection", params: { confirmed: true }, as: :json
     end
     assert_response :unprocessable_entity
     assert_equal "credential_expired", response.parsed_body["code"]
     assert_not_includes response.body, @parameters[:temporary_token]
     assert_not_includes response.body, "private provider detail"
+    get "/team"
+    assert_select '#apa-root[data-temporary-authorization-mode="replacement_required"]'
   end
 
   test "explicit team-list requests have no separate controller cooldown" do

@@ -15,6 +15,7 @@ module Apa
       user = User.authenticate_by(email_address: params[:email_address].to_s, password: password) if password.bytesize <= 72
       if user
         current_login_session&.destroy!
+        forget_temporary_authorization
         reset_session
         login_session, token = LoginSession.issue!(user)
         cookies.encrypted[:apa_session] = {
@@ -31,6 +32,7 @@ module Apa
     def destroy
       current_login_session&.destroy!
       cookies.delete(:apa_session, path: "/", secure: Rails.env.production?, same_site: :lax)
+      forget_temporary_authorization
       reset_session
       redirect_to apa_login_path, status: :see_other
     end

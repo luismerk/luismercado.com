@@ -29,6 +29,7 @@ Rails.application.routes.draw do
       post "api/connected-teams/roster", to: "configured_connections#roster"
       post "api/temporary-connection", to: "temporary_connections#create"
       post "api/temporary-connection/roster", to: "temporary_connections#roster"
+      post "api/temporary-connection/disconnect", to: "temporary_connections#disconnect"
       root "dashboard#index"
       get "*path", to: "dashboard#index", constraints: ->(request) { apa_host.call(request) && html_page.call(request) }
     end
