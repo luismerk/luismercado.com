@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_015000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -107,6 +107,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_015000) do
     t.string "breaker_override"
     t.string "turn_start"
     t.boolean "half_inning", default: false, null: false
+    t.boolean "game_started", default: false, null: false
     t.index ["user_id", "played_on"], name: "index_apa_practice_matches_on_user_id_and_played_on"
     t.index ["user_id"], name: "index_apa_practice_matches_on_user_id"
     t.check_constraint "NOT manually_finished OR player_race_to IS NULL", name: "apa_practice_manual_finish"
