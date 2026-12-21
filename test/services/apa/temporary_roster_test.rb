@@ -88,10 +88,53 @@ class ApaTemporaryRosterTest < ActiveSupport::TestCase
     assert_equal 1, @calls.size
   end
 
-  test "rejects mismatched team, unsupported format and bad roster without leaking fields" do
+  test "live roster displays ordinary players alongside incomplete or non-draft values" do
+    long_name = "P" * 100
+    response = roster(name: "T" * 100, roster: [
+      { displayName: "Player A", skillLevel: 3 },
+      { displayName: long_name, skillLevel: " 4 " },
+      { displayName: "Player C", skillLevel: 1 },
+      { displayName: "Player D", skillLevel: 8 },
+      { displayName: "Player E", skillLevel: 0 },
+      { displayName: "Player F" },
+      { skillLevel: 5 },
+      { displayName: "Bad\nName", skillLevel: { private: "not returned" } }
+    ])
+
+    result = service([200, viewer], [200, response]).fetch_roster(token: "synthetic-token", team_id: "12").to_h
+
+    assert_equal "T" * 100, result[:team_name]
+    assert_equal [
+      { name: "Player A", skill_level: 3 },
+      { name: long_name, skill_level: 4 },
+      { name: "Player C", skill_level: 1 },
+      { name: "Player D", skill_level: 8 },
+      { name: "Player E", skill_level: nil },
+      { name: "Player F", skill_level: nil },
+      { name: "Name unavailable", skill_level: 5 },
+      { name: "Name unavailable", skill_level: nil }
+    ], result[:players]
+    assert_not_includes result.to_json, "not returned"
+    assert_equal 2, @calls.size
+  end
+
+  test "live roster falls back to the validated viewer team name" do
+    result = service([200, viewer], [200, roster(name: nil)]).fetch_roster(token: "synthetic-token", team_id: "12").to_h
+    assert_equal "Example Team", result[:team_name]
+  end
+
+  test "unrecognized skill level values remain unknown without coercion" do
+    rows = ["3abc", "3.0", 3.5, true, 10, -1, nil, []].map do |value|
+      { displayName: "Player", skillLevel: value }
+    end
+    result = service([200, viewer], [200, roster(roster: rows)]).fetch_roster(token: "synthetic-token", team_id: "12").to_h
+    assert_equal Array.new(8), result[:players].map { |player| player[:skill_level] }
+  end
+
+  test "rejects mismatched team, unsupported format and bad roster structure without leaking fields" do
     [{ id: 13 }, { division: { type: "NINE" } }, { roster: [] },
-      { roster: [{ displayName: "private-name", skillLevel: 8 }] },
-      { roster: [{ displayName: "private-name" }] }].each do |change|
+      { roster: Array.new(9) { { displayName: "private-name", skillLevel: 3 } } },
+      { roster: ["private-name"] }].each do |change|
       @calls.clear
       error = assert_raises(Apa::TemporaryConnection::UnexpectedResponse) do
         service([200, viewer], [200, roster(change)]).fetch_roster(token: "synthetic-token", team_id: "12")
