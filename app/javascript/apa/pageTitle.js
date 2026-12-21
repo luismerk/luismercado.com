@@ -1,0 +1,18 @@
+const pageNames = {
+  "/": "Captain's Room",
+  "/team": "Teams",
+  "/matches": "Matches",
+  "/lineups": "Lineup Planner",
+  "/stats": "Team Statistics",
+  "/history": "Team History",
+  "/practice": "Practice Tracker",
+  "/admin/practice-invitations": "Invite Practice Players",
+  "/login": "Sign In",
+  "/activate": "Activate Your Account"
+};
+
+export function apaPageTitle(pathname) {
+  // Match the router's case-insensitive paths and optional trailing slash.
+  const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
+  return `${pageNames[path] || "Page Not Found"} | APA Captain`;
+}
