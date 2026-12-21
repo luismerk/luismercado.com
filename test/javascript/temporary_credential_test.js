@@ -156,3 +156,36 @@ test("initial test failure does not select the live view", async () => {
   assert.equal(credential.getSnapshot().mode, "replacement_required");
   assert.equal(credential.has(), false);
 });
+
+test("replacement prompt is created only for a rejected remembered authorization", async () => {
+  const credential = createTemporaryCredential("temporary");
+  assert.equal(credential.replacementPrompt(), null);
+  for (const status of [429, 502]) {
+    await assert.rejects(credential.request({ fetcher: async () => reply(status, {}) }));
+    assert.equal(credential.replacementPrompt(), null);
+  }
+  await assert.rejects(credential.request({ fetcher: async () => reply(422, { code: "credential_expired" }) }));
+  const first = credential.replacementPrompt();
+  assert.notEqual(first, null);
+  await assert.rejects(credential.test({ value: "invalid-token", fetcher: async () => reply(422, { code: "credential_rejected" }) }));
+  assert.equal(credential.replacementPrompt(), first);
+  await credential.test({ value: "replacement", fetcher: async () => reply(200, { teams: [], remembered: true }) });
+  assert.equal(credential.replacementPrompt(), null);
+  await assert.rejects(credential.request({ teamId: "12", fetcher: async () => reply(422, { code: "credential_rejected" }) }));
+  assert.notEqual(credential.replacementPrompt(), first);
+  credential.clear();
+  assert.equal(credential.replacementPrompt(), null);
+});
+
+test("replacement already required after reload prompts, but an expired dashboard login does not", async () => {
+  assert.notEqual(createTemporaryCredential("replacement_required").replacementPrompt(), null);
+  const credential = createTemporaryCredential("temporary");
+  await assert.rejects(credential.request({ fetcher: async () => reply(401, {}) }));
+  assert.equal(credential.replacementPrompt(), null);
+});
+
+test("bad initial token stays in inline form instead of opening a second modal", async () => {
+  const credential = createTemporaryCredential();
+  await assert.rejects(credential.test({ value: "invalid", fetcher: async () => reply(422, { code: "credential_invalid" }) }));
+  assert.equal(credential.replacementPrompt(), null);
+});
