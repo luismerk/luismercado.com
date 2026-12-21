@@ -3,7 +3,7 @@ import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameO
 
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
 const scratchCounters = ["player_scratches", "opponent_scratches"];
-const finishLabels = { eight_made: "8-ball made properly", eight_scratch: "Scratch on the 8-ball", eight_wrong_pocket: "8-ball in wrong pocket", eight_on_break: "8-ball on the break" };
+const finishLabels = { eight_made: "8-ball made properly", eight_scratch: "Scratch on the 8-ball", eight_wrong_pocket: "8-ball in wrong pocket", eight_early: "Accidentally made the 8-ball early", eight_on_break: "8-ball on the break" };
 const api = "/api/practice-matches";
 const number = (value, suffix = "") => value == null ? "—" : value.toFixed(1) + suffix;
 const localDate = () => {
@@ -188,6 +188,7 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
             <button disabled={busy} onClick={() => finishGame("eight_made")}>{displayName(winnerName, selfName)} made the 8-ball</button>
             <button disabled={busy} onClick={() => finishGame("eight_scratch")}>{displayName(loserName, selfName)} scratched on the 8-ball *</button>
             <button disabled={busy} onClick={() => finishGame("eight_wrong_pocket")}>{displayName(loserName, selfName)} made the 8 in the wrong pocket</button>
+            <button disabled={busy} onClick={() => finishGame("eight_early")}>{displayName(loserName, selfName)} accidentally made the 8-ball early</button>
             <button disabled={busy} onClick={() => finishGame("eight_on_break")}>{displayName(winnerName, selfName)} made the 8 on the break ★</button>
             <button disabled={busy} onClick={() => finishGame(null)}>Other / unspecified</button>
             <button disabled={busy} className="apa-secondary" onClick={() => setFinishWinner(null)}>Cancel</button>

@@ -242,7 +242,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     assert_equal 2, match["games"].last["opponent_scratches"]
     match = change(match, "win", winner: "opponent", finish_reason: "eight_scratch")
     assert_equal 1, match["games"].last["player_scratches"]
-    %w[eight_made eight_wrong_pocket eight_on_break].each do |reason|
+    %w[eight_made eight_wrong_pocket eight_early eight_on_break].each do |reason|
       match = change(match, "win", winner: "opponent", finish_reason: reason)
       assert_equal [0, 0, reason], match["games"].last.values_at("player_scratches", "opponent_scratches", "finish_reason")
     end
@@ -276,6 +276,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     match = create_match(game_type: "nine_ball", race_unit: "points", track_scratches: true)
     match = change(match, "count", counter: "opponent_scratches", delta: 1)
     change(match, "win", winner: "player", finish_reason: "eight_on_break", expected: :unprocessable_entity)
+    change(match, "win", winner: "player", finish_reason: "eight_early", expected: :unprocessable_entity)
     match = change(match, "win", winner: "player")
     assert_equal [0, 1, nil], match["games"].last.values_at("player_scratches", "opponent_scratches", "finish_reason")
     assert_equal "11", match["games"].last["point_order"]
@@ -358,6 +359,19 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     assert_nil match["games"].first["breaker"]
     assert_not match["can_choose_breaker"]
     change(match, "choose_breaker", breaker: "player", expected: :unprocessable_entity)
+  end
+
+  test "accidental early eight is a loss without adding a scratch and can be edited" do
+    login
+    match = create_match(track_scratches: true)
+    match = change(match, "win", winner: "player", finish_reason: "eight_early")
+    game = match["games"].last
+    assert_equal ["player", "eight_early", 0, 0], game.values_at("winner", "finish_reason", "player_scratches", "opponent_scratches")
+    match = change(match, "win", winner: "opponent", finish_reason: "eight_made")
+    game = match["games"].last
+    match = change(match, "edit_game", game_id: game["id"], winner: "opponent", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, finish_reason: "eight_early")
+    assert_equal ["opponent", "eight_early", 0, 0], match["games"].last.values_at("winner", "finish_reason", "player_scratches", "opponent_scratches")
+    assert_equal({ "player" => 1, "opponent" => 1 }, match["scores"])
   end
 
   private

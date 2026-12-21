@@ -1,6 +1,6 @@
 module Apa
   class PracticeGame < ApplicationRecord
-    FINISH_REASONS = %w[eight_made eight_scratch eight_wrong_pocket eight_on_break].freeze
+    FINISH_REASONS = %w[eight_made eight_scratch eight_wrong_pocket eight_early eight_on_break].freeze
 
     belongs_to :practice_match, inverse_of: :practice_games
     normalizes :player_name, :opponent_name, with: ->(name) { name.strip }
