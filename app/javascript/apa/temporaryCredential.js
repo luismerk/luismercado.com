@@ -1,6 +1,6 @@
 // The dashboard supplies only cookie-backed authorization status, never the token.
 // A newly entered value stays in memory until a successful test remembers it.
-// No timers, JavaScript-accessible storage or implicit provider requests.
+// No timers or JavaScript-accessible storage. A visit to Team may restore its live list.
 export function createTemporaryCredential(initialMode = "configured") {
   let token = "";
   let generation = 0;
@@ -24,7 +24,7 @@ export function createTemporaryCredential(initialMode = "configured") {
     publish("replacement_required");
   }
 
-  return {
+  const credential = {
     has: () => snapshot.mode === "temporary",
     getSnapshot: () => snapshot,
     subscribe(listener) {
@@ -45,6 +45,10 @@ export function createTemporaryCredential(initialMode = "configured") {
       });
       if (!response.ok) throw new Error("Unable to disconnect. Try again.");
       clear();
+    },
+    restoreTeams(options) {
+      if (snapshot.mode !== "temporary" || snapshot.teams !== null) return null;
+      return credential.request(options);
     },
     async request({ teamId, csrf, signal, fetcher = globalThis.fetch }) {
       if (snapshot.mode !== "temporary") throw new Error("Enter an APA authorization token first.");
@@ -86,4 +90,5 @@ export function createTemporaryCredential(initialMode = "configured") {
       return result;
     }
   };
+  return credential;
 }

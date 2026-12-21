@@ -39,20 +39,20 @@ Missing configuration fails closed. The configured workflow is separate from
 the existing APA_TEMPORARY_CONNECTION_ENABLED / APA_TEMPORARY_ROSTER_ENABLED
 flags. After a successful test, the temporary form remembers its submitted
 credential in a Rails-encrypted, HttpOnly, host-only cookie bound to the active
-login session for explicitly confirmed team or roster requests, including after
-page reloads. If the credential exceeds the cookie size limit, it stays in
+login session for team or roster requests, including a user-initiated Team page reload.
+The initial Test connection requires explicit authorization confirmation. If the credential exceeds the cookie size limit, it stays in
 memory in the current tab and the form reports this limitation. It
 never replaces the configured credential. When selected, the temporary source
-is used for explicitly confirmed live team and roster lookups across dashboard
-navigation; its retrieved team list stays in memory and the automatic configured
+is used for live team lookups when opening or reloading Team and for
+explicitly confirmed roster lookups across dashboard navigation; its retrieved team list stays in memory and the automatic configured
 card is suspended to avoid competing requests. The source remains selected after
 credential rejection until the operator enters a replacement or explicitly
 chooses the configured connection. Saved history, stats, lineups and Practice
 use local data, not the temporary credential. The token clears on provider expiry/rejection,
 invalid credential, dashboard sign-out/session expiry or manual Disconnect;
 transient failures and rate limits do not clear it. No JavaScript-accessible
-local/session storage, database retention or background refresh. After a page
-reload the source is restored; explicitly refresh teams to retrieve the list. Disable the
+local/session storage, database retention or background refresh. A page reload restores the source
+and retrieves the team list once from the remembered authorization. Disable the
 temporary exception after successful supported rollout.
 
 ## Behavior and limits
