@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -26,6 +26,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
     t.index ["email_address"], name: "index_apa_invitations_on_email_address", unique: true
     t.index ["token_digest"], name: "index_apa_invitations_on_token_digest", unique: true
     t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_invitations_valid_role"
+  end
+
+  create_table "apa_league_snapshots", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.jsonb "teams", default: [], null: false
+    t.datetime "synced_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id"], name: "index_apa_league_snapshots_on_owner_id", unique: true
+    t.check_constraint "jsonb_typeof(teams) = 'array'::text", name: "apa_league_snapshots_teams_array"
   end
 
   create_table "apa_login_sessions", force: :cascade do |t|
@@ -186,6 +196,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_020000) do
     t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_users_valid_role"
   end
 
+  add_foreign_key "apa_league_snapshots", "apa_users", column: "owner_id"
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_players", column: "team_player_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
