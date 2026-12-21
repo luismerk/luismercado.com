@@ -43,7 +43,7 @@ memory in the current tab and the form reports this limitation. It
 never replaces the configured credential. When selected, the temporary source
 is used for live team lookups when opening or reloading Team and for the first selected 8-ball roster and subsequent user-selected teams, following the initial authorization confirmation. The just-tested team list is reused in memory to avoid making a duplicate team-list request. The configured source is suspended to avoid competing requests. The source remains selected after
 credential rejection until the operator enters a replacement or explicitly
-chooses the configured connection. Saved history, stats, lineups and Practice
+chooses the configured connection. When a saved token is expired, rejected, invalid or missing, the signed-in dashboard opens a dismissible replacement-token dialog. Transient failures, upstream rate limits and dashboard-login expiry do not open the dialog. Saved history, stats, lineups and Practice
 use local data, not the temporary credential. The token clears on provider expiry/rejection,
 invalid credential, dashboard sign-out/session expiry or manual Disconnect;
 transient failures and rate limits do not clear it. No JavaScript-accessible
