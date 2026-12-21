@@ -1,4 +1,6 @@
-# Server-managed APA connection
+# Server-managed APA connection (historical workflow)
+
+**Superseded by [manual APA synchronization](apa_manual_sync.md) for the Team screen.** The following describes the prior live implementation and its remaining legacy endpoints; they are disabled when manual sync is enabled.
 
 Part of #17/#30/#34. This is the owner-requested normal dashboard workflow:
 no token form or test button is required for the server-managed connection.

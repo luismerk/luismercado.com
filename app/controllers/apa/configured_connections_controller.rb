@@ -48,6 +48,7 @@ module Apa
     private
 
     def require_configured_access
+      return render json: { error: "Use manual APA synchronization." }, status: :not_found if ManualLeagueSync.enabled?
       return render json: { error: "APA connection unavailable." }, status: :not_found unless ConfiguredConnection.allowed?(current_user)
       if Rails.env.production? && !request.ssl?
         render json: { error: "HTTPS required." }, status: :forbidden

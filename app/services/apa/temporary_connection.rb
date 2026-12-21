@@ -79,12 +79,33 @@ module Apa
         raise ForbiddenTeam, "Choose an 8-ball team from your own team list."
       end
 
-      data = request_data(token: token, operation_name: "CaptainOwnTeamRoster", query: ROSTER_QUERY,
-        variables: { id: team_id.to_i })
-      normalize_roster(data, team_id, matches.first[:name])
+      fetch_verified_roster(token, matches.first)
+    end
+
+    # Only called during explicit manual sync. The viewer list, not an input ID,
+    # authorizes each fixed roster query. No repeated membership lookup or retries.
+    def fetch_own_8_ball_rosters(token:)
+      raise Disabled, "APA roster access is disabled." unless self.class.roster_enabled?
+      teams = fetch_teams(token: token).select { |team| team[:format] == "EIGHT" }
+      ids = teams.map { |team| team[:external_id] }
+      unless ids.uniq.length == ids.length && ids.all? { |id| id.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647 }
+        raise UnexpectedResponse, "APA returned invalid or duplicate team identifiers."
+      end
+
+      teams.map do |team|
+        roster = fetch_verified_roster(token, team).to_h
+        team.merge(players: roster.fetch(:players))
+      end
     end
 
     private
+
+    def fetch_verified_roster(token, team)
+      id = team.fetch(:external_id)
+      data = request_data(token: token, operation_name: "CaptainOwnTeamRoster", query: ROSTER_QUERY,
+        variables: { id: id.to_i })
+      normalize_roster(data, id, team.fetch(:name))
+    end
 
     def request_data(token:, operation_name:, query:, variables: nil)
       request = Net::HTTP::Post.new(PATH)
@@ -219,7 +240,7 @@ module Apa
           raise UnexpectedResponse, "APA returned an unsupported team record."
         end
 
-        # External team IDs are transient strings, not internal database IDs.
+        # External IDs remain strings; the separate manual sync can persist them.
         { external_id: id.to_s, name: name, format: format }
       end
     end

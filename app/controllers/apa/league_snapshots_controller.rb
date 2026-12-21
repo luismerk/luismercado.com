@@ -1,0 +1,39 @@
+module Apa
+  class LeagueSnapshotsController < BaseController
+    wrap_parameters false
+
+    def show
+      forget_temporary_authorization
+      render json: payload(LeagueSnapshot.find_by(owner: current_user))
+    end
+
+    def create
+      return render json: { error: "Administrator access required." }, status: :forbidden unless current_user.admin?
+      return render json: { error: "Manual APA sync is not enabled." }, status: :service_unavailable unless ManualLeagueSync.enabled?
+      return render json: { error: "HTTPS required." }, status: :forbidden if Rails.env.production? && !request.ssl?
+      return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
+      input = request.request_parameters
+      unless request.query_parameters.empty? && input.keys.sort == %w[confirmed temporary_token] && input["confirmed"] == true
+        return render json: { error: "Provide a fresh authorization value and confirm authorized use." }, status: :unprocessable_entity
+      end
+      forget_temporary_authorization
+      snapshot = ManualLeagueSync.new(owner: current_user).call(token: input["temporary_token"])
+      render json: payload(snapshot)
+    rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken
+      render json: { error: "APA rejected the supplied authorization. Enter a valid token. Previous data was kept." }, status: :unprocessable_entity
+    rescue TemporaryConnection::Throttled
+      render json: { error: "APA is rate limiting requests. Previous data was kept. Try again later." }, status: :too_many_requests
+    rescue TemporaryConnection::UnexpectedResponse, TemporaryConnection::Unavailable, TemporaryConnection::ForbiddenTeam, TemporaryConnection::Disabled
+      render json: { error: "APA could not complete the sync. Previous data was kept." }, status: :bad_gateway
+    rescue ManualLeagueSync::Superseded
+      render json: { error: "A newer sync already completed. Reload your teams." }, status: :conflict
+    end
+
+    private
+
+    def payload(snapshot)
+      { source: "apa_snapshot", teams: snapshot&.teams || [], synced_at: snapshot&.synced_at,
+        sync_available: current_user.admin? && ManualLeagueSync.enabled? }
+    end
+  end
+end
