@@ -18,6 +18,25 @@ export default function TemporaryConnection({ rosterEnabled, credential, session
       }
     }
     window.addEventListener("pageshow", onPageShow);
+
+    // A full reload or a return to Team should show the live teams using
+    // the already-confirmed session credential, not require another test.
+    const abort = new AbortController();
+    const restored = credential.restoreTeams({
+      csrf: document.querySelector('meta[name="csrf-token"]')?.content,
+      signal: abort.signal
+    });
+    if (restored) {
+      activeRequest.current = abort;
+      setLoading(true);
+      setError("");
+      restored.catch(failure => {
+        if (!abort.signal.aborted) setError(failure.message || "Unable to load your APA teams.");
+      }).finally(() => {
+        if (!abort.signal.aborted) setLoading(false);
+      });
+    }
+
     return () => {
       window.removeEventListener("pageshow", onPageShow);
       activeRequest.current?.abort();
@@ -79,7 +98,7 @@ export default function TemporaryConnection({ rosterEnabled, credential, session
     <section className="apa-card">
       <h2>{selected ? "Your APA teams · Temporary connection" : "Temporary APA connection"}</h2>
       <p className="apa-muted">Administrator only · Experimental · Read-only</p>
-      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. Once tested successfully, the authorization is retained for your signed-in dashboard session, including page reloads, for explicitly requested lookups. Signing out, disconnecting or credential rejection clears it. League data is not saved.</p>
+      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. Once tested successfully, the authorization is retained for your signed-in dashboard session, including page reloads. The Team page loads live teams using that authorization; no additional token entry or test is needed. Signing out, disconnecting or credential rejection clears it. League data is not saved.</p>
       <form className="apa-roster-form" onSubmit={connect} autoComplete="off">
         <fieldset disabled={loading}>
           {hasToken ? <p role="status">Authorization selected for live team and roster requests.</p> : (
