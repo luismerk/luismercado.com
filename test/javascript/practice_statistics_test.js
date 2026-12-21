@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { practiceStatistics, opponentKey } from "../../app/javascript/apa/practiceStatistics.js";
+import { practiceStatistics, opponentKey, scratchHistoryVisibility } from "../../app/javascript/apa/practiceStatistics.js";
 
 const game = (winner, innings, player_defensive_shots, opponent_defensive_shots) =>
   ({ winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
@@ -103,4 +103,18 @@ test("accidental early eight results count as wins for the other player", () => 
   const stats = practiceStatistics([match]);
   assert.equal(stats.finishKnown, 2);
   assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_early"), { reason: "eight_early", wins: 1, losses: 1 });
+});
+
+test("scratch history shows the missing-count legend only when a displayed game is missing totals", () => {
+  const recorded = { player_scratches: 0, opponent_scratches: 2 };
+  const unrecorded = { player_scratches: null, opponent_scratches: null };
+  const allRecorded = { showScratches: true, showMissingScratchLegend: false };
+  const mixed = { showScratches: true, showMissingScratchLegend: true };
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: true, games: [] }), allRecorded);
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: true, games: [recorded] }), allRecorded);
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: true, games: [recorded, unrecorded] }), mixed);
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: true, games: [unrecorded] }), mixed);
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: false, games: [recorded] }), allRecorded);
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: false, games: [recorded, unrecorded] }), mixed);
+  assert.deepEqual(scratchHistoryVisibility({ track_scratches: false, games: [unrecorded] }), { showScratches: false, showMissingScratchLegend: false });
 });
