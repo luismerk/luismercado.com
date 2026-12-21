@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount } from "./practiceStatistics";
+import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
 const scratchCounters = ["player_scratches", "opponent_scratches"];
@@ -156,7 +156,7 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
   const [finishWinner, setFinishWinner] = useState(null);
   const winnerName = finishWinner === "player" ? match.player_name : match.opponent_name;
   const loserName = finishWinner === "player" ? match.opponent_name : match.player_name;
-  const showScratches = match.track_scratches || match.games.some(game => game.player_scratches != null);
+  const { showScratches, showMissingScratchLegend } = scratchHistoryVisibility(match);
   const finishGame = async reason => {
     if (await action("win", { winner: finishWinner, finish_reason: reason })) setFinishWinner(null);
   };
@@ -253,7 +253,7 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
           {match.games.map(game => <tr key={game.id}><th scope="row">{game.game_number}</th><td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td><td>{breakerLabel(game, selfName)}</td><td>{winnerLabel(game, match, selfName)}{game.finish_reason === "eight_scratch" && <span aria-label=" (opponent scratched on the 8)" title="Opponent scratched on the 8"> *</span>}{game.finish_reason === "eight_on_break" && <span aria-label=" (8 on the break)" title="8 on the break"> ★</span>}</td>{nine ? <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td> : <td>{finishLabels[game.finish_reason] || "—"}</td>}<td>{game.innings}</td><td>{game.player_defensive_shots}</td><td>{game.opponent_defensive_shots}</td>{showScratches && <><td>{game.player_scratches ?? "—"}</td><td>{game.opponent_scratches ?? "—"}</td></>}<td><button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => setEditing(game.id)}>Edit</button></td></tr>)}
         </tbody></table></div>}
       {!nine && !!match.games.length && <p className="apa-muted">* Opponent scratched on the 8-ball · ★ 8-ball on the break</p>}
-      {showScratches && <p className="apa-muted">— Scratch totals not recorded.</p>}
+      {showMissingScratchLegend && <p className="apa-muted">— indicates scratch totals were not recorded for that game.</p>}
       {match.games.filter(game => game.id === editing).map(game => <GameEdit key={game.id} game={game} match={match} names={names} selfName={selfName} busy={busy} onSave={data => save("edit_game", data)} onCancel={() => setEditing(null)} />)}
     </section>
     <section className="apa-card">
