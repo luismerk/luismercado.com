@@ -36,7 +36,13 @@ credential issuance/scope verification and rollout approval:
 
 Missing configuration fails closed. The configured workflow is separate from
 the existing APA_TEMPORARY_CONNECTION_ENABLED / APA_TEMPORARY_ROSTER_ENABLED
-flags. Disable the temporary exception after successful supported rollout.
+flags. The temporary form may reuse its submitted credential only in memory in
+the current dashboard tab for explicitly confirmed team or roster requests. It
+never replaces the configured credential. It clears on provider expiry/rejection,
+invalid credential, dashboard sign-out/session expiry, page reload or manual
+Disconnect; transient failures and rate limits do not clear it. No local or
+session storage, cookies, server persistence, or background refresh. Disable the
+temporary exception after successful supported rollout.
 
 ## Behavior and limits
 

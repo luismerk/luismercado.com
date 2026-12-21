@@ -20,8 +20,12 @@ module Apa
 
       teams = TemporaryConnection.new.fetch_teams(token: input["temporary_token"])
       render json: { source: "apa_temporary", teams: teams, saved: false }
-    rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken => error
-      render json: { error: error.message }, status: :unprocessable_entity
+    rescue TemporaryConnection::ExpiredToken => error
+      render json: { error: error.message, code: "credential_expired" }, status: :unprocessable_entity
+    rescue TemporaryConnection::InvalidToken => error
+      render json: { error: error.message, code: "credential_invalid" }, status: :unprocessable_entity
+    rescue TemporaryConnection::RejectedToken => error
+      render json: { error: error.message, code: "credential_rejected" }, status: :unprocessable_entity
     rescue TemporaryConnection::Throttled => error
       render json: { error: error.message }, status: :too_many_requests
     rescue TemporaryConnection::UnexpectedResponse, TemporaryConnection::Unavailable => error
@@ -45,8 +49,12 @@ module Apa
       render json: { error: error.message }, status: :not_found
     rescue TemporaryConnection::ForbiddenTeam => error
       render json: { error: error.message }, status: :forbidden
-    rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken => error
-      render json: { error: error.message }, status: :unprocessable_entity
+    rescue TemporaryConnection::ExpiredToken => error
+      render json: { error: error.message, code: "credential_expired" }, status: :unprocessable_entity
+    rescue TemporaryConnection::InvalidToken => error
+      render json: { error: error.message, code: "credential_invalid" }, status: :unprocessable_entity
+    rescue TemporaryConnection::RejectedToken => error
+      render json: { error: error.message, code: "credential_rejected" }, status: :unprocessable_entity
     rescue TemporaryConnection::Throttled => error
       render json: { error: error.message }, status: :too_many_requests
     rescue TemporaryConnection::UnexpectedResponse, TemporaryConnection::Unavailable => error

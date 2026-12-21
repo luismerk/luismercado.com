@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { createTemporaryCredential } from "./temporaryCredential";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import StatsScreen from "./StatsScreen";
@@ -41,6 +43,14 @@ function PendingScreen({ title }) {
 }
 
 export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin }) {
+  const [temporaryCredential] = useState(createTemporaryCredential);
+  useEffect(() => {
+    window.addEventListener("pagehide", temporaryCredential.clear);
+    return () => {
+      window.removeEventListener("pagehide", temporaryCredential.clear);
+      temporaryCredential.clear();
+    };
+  }, [temporaryCredential]);
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">
@@ -48,7 +58,7 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
         <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span></NavLink>
         <div className="apa-header-actions">
         <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">◐</button>
-        <form action="/logout" method="post">
+        <form action="/logout" method="post" onSubmit={temporaryCredential.clear}>
           <input type="hidden" name="_method" value="delete" />
           <input type="hidden" name="authenticity_token" value={csrf || ""} />
           <button className="apa-signout" type="submit">Sign out</button>
@@ -66,7 +76,7 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
           <Route path="*" element={<Navigate to="/practice" replace />} />
         </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
-          <Route path="/team" element={<TeamScreen configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
+          <Route path="/team" element={<TeamScreen temporaryCredential={temporaryCredential} configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/practice" element={<PracticeScreen />} />
