@@ -103,7 +103,7 @@ export default function ConnectedTeams({ credential = null, temporaryRoster = fa
               <h3>{roster.team_name}</h3>
               {roster.players.length === 0 ? <p>No players returned by APA.</p> : <ul>
                 {roster.players.map((player, index) => (
-                  <li key={index}><span>{player.name}</span><strong>{player.skill_level == null ? "SL unknown" : `SL ${player.skill_level}`}</strong></li>
+                  <li key={index}><span>{player.name}</span><strong>{player.skill_level == null ? "SL unknown" : `SL ${player.skill_level}${player.skill_level < 2 || player.skill_level > 7 ? " (outside 8-ball range)" : ""}`}</strong></li>
                 ))}
               </ul>}
             </>
