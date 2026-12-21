@@ -307,11 +307,11 @@ function Stats({ matches, statPlayer, filter, selfName }) {
     </section>}
     {!!trendRows.length && <section className="apa-card">
       <h2>Recent performance</h2>
-      <p className="apa-muted">Last 12 matches with recorded games (oldest to newest).</p>
+      <p className="apa-muted">Bars show average innings per game on a shared 0–{number(max)} innings/game scale. Last 12 matches with recorded games (oldest to newest).</p>
       {trendRows.map(({ match, stats: s }) => <div className="apa-practice-trend" key={match.id}>
         <span>{match.played_on} · {matchTitle(match, selfName)}</span>
-        <div className="apa-practice-bar"><div style={{ width: s.averageInnings / max * 100 + "%" }} /></div>
-        <span>{number(s.averageInnings)} inn/game · {number(s.playerDefenseRate)} def/game</span>
+        <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: s.averageInnings / max * 100 + "%" }} /></div>
+        <span>{number(s.averageInnings)} innings/game · {number(s.playerDefenseRate)} defensive shots/game</span>
       </div>)}
     </section>}
   </>;
