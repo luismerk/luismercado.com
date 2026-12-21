@@ -51,6 +51,39 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     assert_equal 2, match["games"].length
   end
 
+  test "shooting turns persist and count only complete innings in both disciplines" do
+    login
+    %w[eight_ball nine_ball].each do |discipline|
+      match = create_match(game_type: discipline, race_unit: "racks")
+      match = change(match, "choose_breaker", breaker: "opponent")
+      assert_equal "opponent", match["current_shooter"]
+      change(match, "end_turn", side: "player", expected: :unprocessable_entity)
+      match = change(match, "end_turn", side: "opponent")
+      assert_equal 0, match["innings"]
+      assert match["half_inning"]
+      assert_equal "player", match["current_shooter"]
+      get @path
+      assert_equal match, response.parsed_body["matches"].find { |item| item["id"] == match["id"] }
+      change(match, "change_players", player_name: "Other", opponent_name: "Another", expected: :unprocessable_entity)
+      match = change(match, "end_turn", side: "player")
+      assert_equal 1, match["innings"]
+      assert_not match["half_inning"]
+      match = change(match, "undo_turn")
+      assert_equal 0, match["innings"]
+      assert_equal "player", match["current_shooter"]
+      match = change(match, "end_turn", side: "player")
+      match = change(match, "end_turn", side: "opponent")
+      match = change(match, "win", winner: "player")
+      assert_equal 1, match["games"].last["innings"]
+      assert_equal 0, match["innings"]
+      assert_equal "player", match["current_shooter"]
+      match = change(match, "undo")
+      assert_equal 1, match["innings"]
+      assert match["half_inning"]
+      assert_equal "player", match["current_shooter"]
+    end
+  end
+
   test "open-ended matches may tie, reopen, edit and delete" do
     login
     match = create_match
