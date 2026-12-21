@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import TemporaryRosterPreview from "./TemporaryRosterPreview";
 
-export default function TemporaryConnection({ rosterEnabled, credential }) {
+export default function TemporaryConnection({ rosterEnabled, credential, session, configuredConnection }) {
   const tokenField = useRef(null);
   const activeRequest = useRef(null);
-  const [hasToken, setHasToken] = useState(() => credential.has());
+  const hasToken = session.mode === "temporary";
+  const selected = session.mode !== "configured";
+  const teams = session.teams;
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [teams, setTeams] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
     function onPageShow() {
       if (!credential.has()) {
-        setHasToken(false);
-        setTeams(null);
         setConfirmed(false);
       }
     }
@@ -27,14 +26,12 @@ export default function TemporaryConnection({ rosterEnabled, credential }) {
 
   function forget() {
     credential.clear();
-    setHasToken(false);
-    setTeams(null);
     setConfirmed(false);
     setError("");
   }
 
   function credentialLost(message) {
-    forget();
+    setConfirmed(false);
     setError(message);
   }
 
@@ -44,30 +41,25 @@ export default function TemporaryConnection({ rosterEnabled, credential }) {
     if (!credential.has()) {
       const value = tokenField.current?.value;
       if (!value) {
-        setHasToken(false);
         setError("Enter an APA authorization token first.");
         return;
       }
-      credential.set(value);
       tokenField.current.value = "";
-      setHasToken(true);
+      credential.set(value);
     }
     const abort = new AbortController();
     activeRequest.current = abort;
     setLoading(true);
     setConfirmed(false);
-    setTeams(null);
     setError("");
 
     try {
-      const result = await credential.request({
+      await credential.request({
         csrf: document.querySelector('meta[name="csrf-token"]')?.content,
         signal: abort.signal
       });
-      if (!abort.signal.aborted) setTeams(result.teams);
     } catch (failure) {
       if (!abort.signal.aborted) {
-        setHasToken(credential.has());
         setError(failure.message || "The temporary connection was unsuccessful. Try again later.");
       }
     } finally {
@@ -77,12 +69,12 @@ export default function TemporaryConnection({ rosterEnabled, credential }) {
 
   return (
     <section className="apa-card">
-      <h2>Temporary APA connection</h2>
+      <h2>{selected ? "Your APA teams · Temporary connection" : "Temporary APA connection"}</h2>
       <p className="apa-muted">Administrator only · Experimental · Read-only</p>
-      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. It stays in memory in this dashboard tab for manually requested lookups. Reloading or signing out clears it. Nothing is saved.</p>
+      <p>Use the short-lived Authorization header value from your own Member Services account exactly as provided, not your password. Once entered, it becomes the selected live connection in this dashboard tab for manually requested lookups. Reloading or signing out clears it. Nothing is saved.</p>
       <form className="apa-roster-form" onSubmit={connect} autoComplete="off">
         <fieldset disabled={loading}>
-          {hasToken ? <p role="status">Authorization token available in this tab.</p> : (
+          {hasToken ? <p role="status">Authorization token selected for live team and roster requests.</p> : (
             <>
               <label htmlFor="apa-temporary-token">Temporary APA authorization token</label>
               <input ref={tokenField} id="apa-temporary-token" type="password" autoComplete="off"
@@ -94,8 +86,8 @@ export default function TemporaryConnection({ rosterEnabled, credential }) {
             I am authorized to access this account and its team data for this personal experiment.
           </label>
           <div className="apa-roster-actions">
-            <button type="submit" disabled={!confirmed}>{loading ? "Connecting…" : hasToken ? "Refresh temporary teams" : "Test connection"}</button>
-            {hasToken && <button type="button" className="apa-secondary" onClick={forget}>Disconnect temporary token</button>}
+            <button type="submit" disabled={!confirmed}>{loading ? "Connecting…" : hasToken ? "Refresh teams" : "Test connection"}</button>
+            {selected && <button type="button" className="apa-secondary" onClick={forget}>{configuredConnection ? "Use configured connection" : "Disconnect temporary connection"}</button>}
           </div>
         </fieldset>
       </form>
@@ -103,7 +95,7 @@ export default function TemporaryConnection({ rosterEnabled, credential }) {
       {teams !== null && (
         <div className="apa-roster-preview" role="status">
           <h2>Connection successful</h2>
-          <p className="apa-muted">Live team list · Not saved · {teams.length} teams</p>
+          <p className="apa-muted">Last retrieved team list · Not saved · {teams.length} teams</p>
           {teams.length === 0 ? <p>No teams were returned.</p> : (
             <ul>
               {teams.map((team, index) => (
@@ -115,7 +107,7 @@ export default function TemporaryConnection({ rosterEnabled, credential }) {
           )}
         </div>
       )}
-      {rosterEnabled && teams !== null && hasToken && <TemporaryRosterPreview teams={teams} credential={credential} onCredentialLost={credentialLost} />}
+      {rosterEnabled && teams !== null && hasToken && !loading && <TemporaryRosterPreview teams={teams} credential={credential} onCredentialLost={credentialLost} />}
     </section>
   );
 }

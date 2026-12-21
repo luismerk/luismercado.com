@@ -14,7 +14,9 @@ test("only explicit requests reuse a tab's credential for team and roster lookup
     return reply(200, {});
   };
   assert.equal(credential.has(), false);
+  assert.equal(credential.getSnapshot().mode, "configured");
   credential.set("synthetic-token");
+  assert.equal(credential.getSnapshot().mode, "temporary");
   assert.equal(requests.length, 0);
   assert.equal(createTemporaryCredential().has(), false);
   await credential.request({ csrf: "synthetic-csrf", fetcher });
@@ -34,6 +36,7 @@ test("expiry, rejection, invalid credentials and a lost dashboard session clear 
     credential.set("synthetic-token");
     await assert.rejects(credential.request({ fetcher: async () => reply(status, { error: "Rejected", code }) }));
     assert.equal(credential.has(), false);
+    assert.equal(credential.getSnapshot().mode, "replacement_required");
   }
 });
 
@@ -63,4 +66,23 @@ test("a stale rejection cannot clear a replacement token", async () => {
     assert.equal(JSON.parse(options.body).temporary_token, "synthetic-second");
     return reply(200, {});
   } });
+});
+
+test("selected source and team results survive view navigation, until expiry or explicit switch", async () => {
+  const credential = createTemporaryCredential();
+  const modes = [];
+  const unsubscribe = credential.subscribe(() => modes.push(credential.getSnapshot().mode));
+  credential.set("synthetic-token");
+  const teams = [{ external_id: "12", name: "Synthetic Team", format: "EIGHT" }];
+  await credential.request({ fetcher: async () => reply(200, { teams }) });
+  assert.deepEqual(credential.getSnapshot(), { mode: "temporary", teams });
+  await assert.rejects(credential.request({ fetcher: async () => reply(429, { error: "Wait" }) }));
+  assert.deepEqual(credential.getSnapshot(), { mode: "temporary", teams });
+  await assert.rejects(credential.request({ teamId: "12", fetcher: async () => reply(422, { code: "credential_expired" }) }));
+  assert.deepEqual(credential.getSnapshot(), { mode: "replacement_required", teams: null });
+  credential.set("synthetic-replacement");
+  credential.clear();
+  assert.deepEqual(credential.getSnapshot(), { mode: "configured", teams: null });
+  unsubscribe();
+  assert.deepEqual(modes, ["temporary", "temporary", "replacement_required", "temporary", "configured"]);
 });

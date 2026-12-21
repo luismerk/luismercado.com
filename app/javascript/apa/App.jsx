@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createTemporaryCredential } from "./temporaryCredential";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
@@ -44,6 +44,8 @@ function PendingScreen({ title }) {
 
 export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin }) {
   const [temporaryCredential] = useState(createTemporaryCredential);
+  const temporarySession = useSyncExternalStore(temporaryCredential.subscribe, temporaryCredential.getSnapshot);
+  const temporarySelected = temporaryConnection && temporarySession.mode !== "configured";
   useEffect(() => {
     window.addEventListener("pagehide", temporaryCredential.clear);
     return () => {
@@ -71,12 +73,13 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
       </nav>
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
+        {!practiceOnly && temporarySelected && <p className="apa-muted" role="status">{temporarySession.mode === "replacement_required" ? "Temporary APA authorization needs replacement." : "Temporary APA connection selected for live lookups."} <NavLink to="/team">Manage connection</NavLink></p>}
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />
         </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
-          <Route path="/team" element={<TeamScreen temporaryCredential={temporaryCredential} configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
+          <Route path="/team" element={<TeamScreen temporarySession={temporarySession} temporaryCredential={temporaryCredential} configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/practice" element={<PracticeScreen />} />
