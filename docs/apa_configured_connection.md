@@ -60,7 +60,7 @@ no-store responses and fixed operations. Neither APA connection has a separate
 controller cooldown; both temporary and configured team switching use the shared proxy budget. Upstream APA rate limits remain
 respected, and throttling does not clear the temporary token. Configured roster requests re-check viewer membership
 before retrieval. No caller-selected token, URL or query. Credentials stay on
-the server. Legacy saved records remain labeled and independent.
+the server. The Team screen never loads the legacy saved-team endpoint or displays saved rosters, even when the live connection is unavailable. Existing records remain independent and available for historical views; they are not a fallback for current APA teams.
 
 Currently only team list and names/skill levels are available through these
 fixed operations. This PR does not add unverified stats/history queries,
