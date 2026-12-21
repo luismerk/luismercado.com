@@ -3,6 +3,7 @@ import { createTemporaryCredential } from "./temporaryCredential";
 import { rememberLiveTeam } from "./liveTeamSelection";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
+import AuthorizationModal from "./AuthorizationModal";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
 import PracticeScreen from "./PracticeScreen";
@@ -46,7 +47,10 @@ function PendingScreen({ title }) {
 export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin, temporaryAuthorizationMode }) {
   const [temporaryCredential] = useState(() => createTemporaryCredential(temporaryAuthorizationMode));
   const temporarySession = useSyncExternalStore(temporaryCredential.subscribe, temporaryCredential.getSnapshot);
+  const [dismissedPrompt, setDismissedPrompt] = useState(null);
   const authorizationMissing = temporaryConnection && temporarySession.mode === "replacement_required";
+  const prompt = temporaryConnection ? temporaryCredential.replacementPrompt() : null;
+  const modalOpen = !practiceOnly && prompt !== null && prompt !== dismissedPrompt;
   const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell">
@@ -67,13 +71,13 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
       </nav>
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
-        {!practiceOnly && authorizationMissing && <p className="apa-muted" role="status">APA authorization needs replacement. <NavLink to="/team">Reconnect</NavLink></p>}
+        {!practiceOnly && authorizationMissing && <p className="apa-muted" role="status">APA authorization needs replacement. <NavLink to="/team" onClick={() => setDismissedPrompt(null)}>Reconnect</NavLink></p>}
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />
         </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
-          <Route path="/team" element={<TeamScreen temporarySession={temporarySession} temporaryCredential={temporaryCredential} configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} />} />
+          <Route path="/team" element={<TeamScreen temporarySession={temporarySession} temporaryCredential={temporaryCredential} configuredConnection={configuredConnection} temporaryConnection={temporaryConnection} temporaryRoster={temporaryRoster} modalOpen={modalOpen} />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/practice" element={<PracticeScreen />} />
@@ -82,6 +86,7 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>}
       </main>
+      {modalOpen && <AuthorizationModal credential={temporaryCredential} configuredConnection={configuredConnection} onDismiss={() => setDismissedPrompt(prompt)} />}
     </div>
   );
 }

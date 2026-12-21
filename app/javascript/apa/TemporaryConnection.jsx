@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export default function TemporaryConnection({ credential, mode, configuredConnection }) {
+export default function TemporaryConnection({ credential, mode, configuredConnection, headingId }) {
   const tokenField = useRef(null);
   const activeRequest = useRef(null);
   const [showForm, setShowForm] = useState(false);
@@ -59,7 +59,7 @@ export default function TemporaryConnection({ credential, mode, configuredConnec
 
   return (
     <section className="apa-card">
-      <h2>{mode === "replacement_required" ? "Replace APA authorization" : "Connect to APA"}</h2>
+      <h2 id={headingId}>{mode === "replacement_required" ? "Replace APA authorization" : "Connect to APA"}</h2>
       <p className="apa-muted">Enter the Authorization header from your own Member Services session. By selecting Test connection, you confirm that you are authorized to access this account. This read-only connection is retained for your current dashboard session.</p>
       <form className="apa-roster-form" onSubmit={connect} autoComplete="off">
         <fieldset disabled={loading}>

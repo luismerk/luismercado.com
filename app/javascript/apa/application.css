@@ -152,3 +152,7 @@
 .apa-lineup-player { border-top: 1px solid var(--apa-border) !important; margin-top: 16px !important; padding-top: 8px !important; }
 .apa-lineup-player legend { color: var(--apa-label); font-weight: 600; overflow-wrap: anywhere; }
 .apa-lineup-player .apa-confirm { margin-top: 6px; }
+
+.apa-authorization-dialog { width: min(calc(100% - 32px), 440px); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px; background: var(--apa-card); color: var(--apa-text); border: 1px solid var(--apa-control-border); border-radius: 14px; }
+.apa-authorization-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+.apa-authorization-dialog .apa-card { padding: 0; margin: 0; border: 0; background: transparent; }

@@ -4,6 +4,8 @@
 export function createTemporaryCredential(initialMode = "configured") {
   let token = "";
   let reloadSafe = initialMode === "temporary";
+  let promptSequence = initialMode === "replacement_required" ? 1 : 0;
+  let replacementPrompt = promptSequence || null;
   let generation = 0;
   const listeners = new Set();
   let snapshot = { mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured", teams: null };
@@ -16,13 +18,16 @@ export function createTemporaryCredential(initialMode = "configured") {
   function clear() {
     token = "";
     reloadSafe = false;
+    replacementPrompt = null;
     generation += 1;
     publish("configured");
   }
 
-  function invalidate() {
+  function invalidate(prompt = true) {
     token = "";
     reloadSafe = false;
+    if (prompt) replacementPrompt ??= ++promptSequence;
+    else replacementPrompt = null;
     generation += 1;
     publish("replacement_required");
   }
@@ -31,6 +36,7 @@ export function createTemporaryCredential(initialMode = "configured") {
     has: () => snapshot.mode === "temporary",
     getSnapshot: () => snapshot,
     isRemembered: () => reloadSafe,
+    replacementPrompt: () => replacementPrompt,
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -38,6 +44,7 @@ export function createTemporaryCredential(initialMode = "configured") {
     set(value) {
       token = value;
       reloadSafe = false;
+      replacementPrompt = null;
       generation += 1;
       publish("temporary");
     },
@@ -84,14 +91,16 @@ export function createTemporaryCredential(initialMode = "configured") {
       });
       if (signal?.aborted) throw new Error("Request cancelled.");
       if (response.status === 401) {
-        if (generation === currentGeneration) invalidate();
+        if (generation === currentGeneration) invalidate(false);
         throw new Error("Your dashboard session expired. Sign in again.");
       }
       const result = (await response.json().catch(() => ({}))) ?? {};
       if (!response.ok) {
         if (!signal?.aborted && generation === currentGeneration && response.status === 422 &&
             ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(result.code)) {
-          invalidate();
+          // A failed initial test stays in the form; a rejected existing
+          // connection asks for replacement. An open prompt remains open.
+          invalidate(!testing || replacementPrompt !== null);
         }
         throw new Error(result.error || (response.status === 429 ? "Wait before refreshing APA data." : "Unable to retrieve APA data. Try again later."));
       }
@@ -99,6 +108,7 @@ export function createTemporaryCredential(initialMode = "configured") {
       if (teamId === undefined && Array.isArray(result.teams)) {
         reloadSafe = result.remembered === true;
         if (reloadSafe) token = "";
+        replacementPrompt = null;
         publish("temporary", result.teams);
       }
       return result;
