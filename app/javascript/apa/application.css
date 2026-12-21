@@ -144,3 +144,7 @@
 .apa-nav.apa-nav-practice-only { grid-template-columns: 1fr; }
 .apa-nav.apa-nav-admin { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 @media (max-width: 720px) { .apa-nav.apa-nav-admin { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.apa-lineup-player { border-top: 1px solid var(--apa-border) !important; margin-top: 16px !important; padding-top: 8px !important; }
+.apa-lineup-player legend { color: var(--apa-label); font-weight: 600; overflow-wrap: anywhere; }
+.apa-lineup-player .apa-confirm { margin-top: 6px; }

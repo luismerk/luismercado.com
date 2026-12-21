@@ -4,6 +4,7 @@ import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
 import PracticeScreen from "./PracticeScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
+import LineupsScreen from "./LineupsScreen";
 
 const sections = [
   { path: "/", label: "Home" },
@@ -28,8 +29,8 @@ function HomeScreen() {
       </section>
       <section className="apa-card">
         <h2>Team planning</h2>
-        <p>Once your team is set up, see player availability and plan legal lineups here.</p>
-        <NavLink to="/team" className="apa-link">View team</NavLink>
+        <p>Plan five-player combinations when a team roster is available.</p>
+        <NavLink to="/lineups" className="apa-link">Plan lineups</NavLink>
       </section>
     </>
   );
@@ -69,7 +70,8 @@ export default function App({ email, temporaryConnection, temporaryRoster, confi
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/practice" element={<PracticeScreen />} />
-          {sections.filter(({ path }) => ["/matches", "/lineups"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+          <Route path="/lineups" element={<LineupsScreen />} />
+          {sections.filter(({ path }) => path === "/matches").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>}
       </main>
