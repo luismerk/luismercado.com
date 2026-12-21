@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000800) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -25,7 +25,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000800) do
     t.datetime "updated_at", null: false
     t.index ["email_address"], name: "index_apa_invitations_on_email_address", unique: true
     t.index ["token_digest"], name: "index_apa_invitations_on_token_digest", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_invitations_valid_role"
+    t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_invitations_valid_role"
   end
 
   create_table "apa_login_sessions", force: :cascade do |t|
@@ -178,7 +178,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000800) do
     t.datetime "updated_at", null: false
     t.string "practice_display_name", limit: 80, default: "Me", null: false
     t.index ["email_address"], name: "index_apa_users_on_email_address", unique: true
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'admin'::character varying::text])", name: "apa_users_valid_role"
+    t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_users_valid_role"
   end
 
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
