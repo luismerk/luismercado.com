@@ -58,6 +58,10 @@ function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
   const [date, setDate] = useState(match?.played_on || localDate());
   const [format, setFormat] = useState(match?.player_race_to == null ? "open" : match.player_race_to === match.opponent_race_to ? "even" : "handicap");
   const [player, setPlayer] = useState(match?.player_race_to ?? 5);
+  const points = gameType === "nine_ball" && unit === "points";
+  const targetUnit = points ? "points" : "racks";
+  const apaTargets = [14, 19, 25, 31, 38, 46, 55, 65, 75];
+  const resetTargets = (type, scoring) => { if (!match) { const target = type === "nine_ball" && scoring === "points" ? 25 : 5; setPlayer(target); setOpponent(target); } };
   const [opponent, setOpponent] = useState(match?.opponent_race_to ?? 5);
   const locked = match && ((match.player_race_to != null && match.games.length > 0) || !draftIsEmpty(match));
   function submit(event) {
@@ -72,18 +76,23 @@ function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
   return <form className="apa-roster-form apa-practice-form" onSubmit={submit}>
     <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={locked || busy} />
     <label>Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
-    <label>Game<select value={gameType} disabled={busy || (match && (match.games.length > 0 || !draftIsEmpty(match)))} onChange={e => { setGameType(e.target.value); setUnit(e.target.value === "nine_ball" ? "points" : "racks"); }}>
+    <label>Game<select value={gameType} disabled={busy || (match && (match.games.length > 0 || !draftIsEmpty(match)))} onChange={e => { setGameType(e.target.value); setUnit(e.target.value === "nine_ball" ? "points" : "racks"); resetTargets(e.target.value, e.target.value === "nine_ball" ? "points" : "racks"); }}>
       <option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option>
     </select></label>
-    {gameType === "nine_ball" && <label>Score by<select value={unit} onChange={e => setUnit(e.target.value)}>
+    {gameType === "nine_ball" && <label>Score by<select value={unit} onChange={e => { setUnit(e.target.value); resetTargets(gameType, e.target.value); }}>
       <option value="points">Points (1 per regular ball, 2 for the 9)</option><option value="racks">Racks won</option>
     </select></label>}
     <label>Track scratches<select value={trackScratches ? "yes" : "no"} disabled={busy || (match && !draftIsEmpty(match))} onChange={e => setTrackScratches(e.target.value === "yes")}><option value="yes">On — both players</option><option value="no">Off</option></select></label>
     <label>Match format<select value={format} onChange={e => setFormat(e.target.value)}>
       <option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option>
     </select></label>
-    {format !== "open" && <label>{format === "even" ? "Race to (both)" : "Player 1 race to"}<input type="number" min="1" max="99" required value={player} onChange={e => setPlayer(e.target.value)} /></label>}
-    {format === "handicap" && <label>Player 2 race to<input type="number" min="1" max="99" required value={opponent} onChange={e => setOpponent(e.target.value)} /></label>}
+    {format !== "open" && <label>{format === "even" ? `${targetUnit} to win (both)` : `Player 1 ${targetUnit} to win`}<input type="number" min="1" max="99" required value={player} onChange={e => setPlayer(e.target.value)} /></label>}
+    {format === "handicap" && <label>Player 2 {targetUnit} to win<input type="number" min="1" max="99" required value={opponent} onChange={e => setOpponent(e.target.value)} /></label>}
+    {points && format !== "open" && <div className="apa-roster-form">
+      <label>{format === "even" ? "APA skill level preset (both)" : "Player 1 APA skill level preset"}<select value={apaTargets.includes(Number(player)) ? String(apaTargets.indexOf(Number(player)) + 1) : ""} onChange={e => { if (e.target.value) setPlayer(apaTargets[Number(e.target.value) - 1]); }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>
+      {format === "handicap" && <label>Player 2 APA skill level preset<select value={apaTargets.includes(Number(opponent)) ? String(apaTargets.indexOf(Number(opponent)) + 1) : ""} onChange={e => { if (e.target.value) setOpponent(apaTargets[Number(e.target.value) - 1]); }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>}
+      <p className="apa-muted">You can enter custom targets directly above.</p>
+    </div>}
     <div className="apa-roster-actions">
       <button disabled={busy || !distinct(first, second)}>{match ? "Save match" : "Start match"}</button>
       {onCancel && <button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button>}
@@ -178,7 +187,7 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
       <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
       <div className="apa-practice-scoreboard">
         {[[match.player_name, "player", match.player_race_to], [match.opponent_name, "opponent", match.opponent_race_to]].map(([name, side, target]) =>
-          <div key={side}><span>{displayName(name, selfName)}</span><strong>{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}</strong>
+          <div key={side}><span>{displayName(name, selfName)}</span><strong>{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}<small> {match.race_unit === "points" ? "pts" : "racks"}</small></strong>
             {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
             {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
       </div>
