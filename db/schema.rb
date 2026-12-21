@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000700) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000800) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,7 +73,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_000700) do
     t.index ["practice_match_id", "game_number"], name: "index_apa_practice_games_on_practice_match_id_and_game_number", unique: true
     t.index ["practice_match_id"], name: "index_apa_practice_games_on_practice_match_id"
     t.check_constraint "breaker IS NULL OR breaker::text = 'player'::text OR breaker::text = 'opponent'::text", name: "apa_practice_game_breaker"
-    t.check_constraint "finish_reason IS NULL OR finish_reason::text = 'eight_made'::text OR finish_reason::text = 'eight_scratch'::text OR finish_reason::text = 'eight_wrong_pocket'::text OR finish_reason::text = 'eight_on_break'::text", name: "apa_practice_finish_reason"
+    t.check_constraint "finish_reason IS NULL OR finish_reason::text = 'eight_made'::text OR finish_reason::text = 'eight_scratch'::text OR finish_reason::text = 'eight_wrong_pocket'::text OR finish_reason::text = 'eight_on_break'::text OR finish_reason::text = 'eight_early'::text", name: "apa_practice_finish_reason"
     t.check_constraint "finish_reason::text IS DISTINCT FROM 'eight_scratch'::text OR player_scratches IS NULL OR winner::text = 'player'::text AND opponent_scratches >= 1 OR winner::text = 'opponent'::text AND player_scratches >= 1", name: "apa_practice_terminal_scratch"
     t.check_constraint "game_number > 0 AND (winner::text = ANY (ARRAY['player'::character varying::text, 'opponent'::character varying::text]))", name: "apa_practice_game_result"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_game_counts"

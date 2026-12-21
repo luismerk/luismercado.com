@@ -51,7 +51,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const nineBall = games.filter(game => game.game_type === "nine_ball");
   const scratchGames = games.filter(game => Number.isInteger(game.player_scratches) && Number.isInteger(game.opponent_scratches));
   const eightBall = games.filter(game => game.game_type === "eight_ball");
-  const finishBreakdown = ["eight_made", "eight_scratch", "eight_wrong_pocket", "eight_on_break"].map(reason => ({
+  const finishBreakdown = ["eight_made", "eight_scratch", "eight_wrong_pocket", "eight_early", "eight_on_break"].map(reason => ({
     reason,
     wins: eightBall.filter(game => game.finish_reason === reason && game.winner === "player").length,
     losses: eightBall.filter(game => game.finish_reason === reason && game.winner === "opponent").length

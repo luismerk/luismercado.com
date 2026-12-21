@@ -94,3 +94,13 @@ test("scratch rates exclude untracked games and finishes follow the actual playe
   assert.equal(practiceStatistics([match], "Me", "Third").playerScratches, 3);
   assert.equal(practiceStatistics([]).playerScratchRate, null);
 });
+
+test("accidental early eight results count as wins for the other player", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
+    { ...game("player", 0, 0, 0), finish_reason: "eight_early" },
+    { ...game("opponent", 0, 0, 0), finish_reason: "eight_early" }
+  ] };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.finishKnown, 2);
+  assert.deepEqual(stats.finishBreakdown.find(row => row.reason === "eight_early"), { reason: "eight_early", wins: 1, losses: 1 });
+});
