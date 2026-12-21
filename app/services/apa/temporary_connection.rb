@@ -47,6 +47,19 @@ module Apa
       }
     GRAPHQL
 
+    # Community-reported fields, requested only on explicit experimental sync.
+    # No member identifiers or unrelated player data.
+    ROSTER_STATS_QUERY = <<~GRAPHQL.freeze
+      query CaptainOwnTeamRosterStatistics($id: Int!) {
+        team(id: $id) {
+          id
+          name
+          division { type }
+          roster { displayName skillLevel matchesPlayed matchesWon }
+        }
+      }
+    GRAPHQL
+
     def self.roster_enabled?
       enabled? && ENV.fetch("APA_TEMPORARY_ROSTER_ENABLED", "false") == "true"
     end
@@ -84,7 +97,7 @@ module Apa
 
     # Only called during explicit manual sync. The viewer list, not an input ID,
     # authorizes each fixed roster query. No repeated membership lookup or retries.
-    def fetch_own_8_ball_rosters(token:)
+    def fetch_own_8_ball_rosters(token:, include_player_stats: false)
       raise Disabled, "APA roster access is disabled." unless self.class.roster_enabled?
       teams = fetch_teams(token: token).select { |team| team[:format] == "EIGHT" }
       ids = teams.map { |team| team[:external_id] }
@@ -93,18 +106,21 @@ module Apa
       end
 
       teams.map do |team|
-        roster = fetch_verified_roster(token, team).to_h
-        team.merge(players: roster.fetch(:players))
+        roster = fetch_verified_roster(token, team, include_player_stats: include_player_stats).to_h
+        result = team.merge(players: roster.fetch(:players))
+        result[:player_statistics] = roster.fetch(:player_statistics) if include_player_stats
+        result
       end
     end
 
     private
 
-    def fetch_verified_roster(token, team)
+    def fetch_verified_roster(token, team, include_player_stats: false)
       id = team.fetch(:external_id)
-      data = request_data(token: token, operation_name: "CaptainOwnTeamRoster", query: ROSTER_QUERY,
-        variables: { id: id.to_i })
-      normalize_roster(data, id, team.fetch(:name))
+      operation = include_player_stats ? "CaptainOwnTeamRosterStatistics" : "CaptainOwnTeamRoster"
+      query = include_player_stats ? ROSTER_STATS_QUERY : ROSTER_QUERY
+      data = request_data(token: token, operation_name: operation, query: query, variables: { id: id.to_i })
+      normalize_roster(data, id, team.fetch(:name), include_player_stats: include_player_stats)
     end
 
     def request_data(token:, operation_name:, query:, variables: nil)
@@ -245,7 +261,7 @@ module Apa
       end
     end
 
-    def normalize_roster(data, team_id, fallback_team_name)
+    def normalize_roster(data, team_id, fallback_team_name, include_player_stats: false)
       team = data.is_a?(Hash) && data["team"]
       unless team.is_a?(Hash) && (team["id"].is_a?(String) || team["id"].is_a?(Integer)) &&
           team["id"].to_s == team_id && team["division"].is_a?(Hash) && team["division"]["type"] == "EIGHT"
@@ -265,7 +281,7 @@ module Apa
       end
 
       Rosters::LiveSnapshot.new(source: "apa_temporary", team_name: team["name"],
-        fallback_team_name: fallback_team_name, rows: rows)
+        fallback_team_name: fallback_team_name, rows: rows, include_player_stats: include_player_stats)
     end
 
     def valid_text?(value, max)
