@@ -1,6 +1,7 @@
 module Apa
   class InvitationsController < BaseController
     skip_before_action :require_authentication
+    skip_before_action :require_captain_access
     # Keep cross-origin referrers private without forcing an opaque Origin on
     # same-origin HTML form POSTs. Rails must still verify the CSRF token and Origin.
     before_action -> { response.headers["Referrer-Policy"] = "same-origin" }

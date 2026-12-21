@@ -36,6 +36,19 @@ module Apa
       assert_not File.exist?(path)
     end
 
+    test "practice invitation email does not imply administrator access" do
+      runner = ->(_environment, *arguments) do
+        payload = JSON.parse(File.read(arguments.last.delete_prefix("file://")))
+        assert_equal "Activate your APA Practice account", payload.dig("Content", "Simple", "Subject", "Data")
+        body = payload.dig("Content", "Simple", "Body", "Text", "Data")
+        assert_includes body, "Practice Tracker"
+        assert_includes body, "#token=#{@token}"
+        assert_not_includes body, "administrator"
+        ["", "", Status.new(0)]
+      end
+      InvitationDelivery.call(email: "practice@example.test", token: @token, role: :practice_only, runner: runner)
+    end
+
     test "reports an allowlisted SES error but never logs CLI output or a token" do
       path = nil
       runner = ->(_environment, *arguments) do

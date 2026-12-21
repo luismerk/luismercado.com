@@ -7,7 +7,7 @@ module Apa
     class InvalidInvitation < StandardError; end
 
     normalizes :email_address, with: ->(email) { email.strip.downcase }
-    enum :role, { member: "member", admin: "admin" }, validate: true
+    enum :role, { member: "member", admin: "admin", practice_only: "practice_only" }, validate: true
     validates :email_address, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
     validates :token_digest, :expires_at, presence: true
 

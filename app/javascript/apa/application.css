@@ -140,3 +140,7 @@
 .apa-body button.apa-theme-toggle { background: var(--apa-surface); color: var(--apa-text); min-width: 44px; padding: 8px; }
 .apa-login-card > .apa-theme-toggle { float: right; }
 .apa-body button.apa-practice-danger { background: var(--apa-surface); }
+
+.apa-nav.apa-nav-practice-only { grid-template-columns: 1fr; }
+.apa-nav.apa-nav-admin { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@media (max-width: 720px) { .apa-nav.apa-nav-admin { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

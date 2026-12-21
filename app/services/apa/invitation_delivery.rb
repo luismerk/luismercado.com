@@ -7,19 +7,22 @@ module Apa
   class InvitationDelivery
     class DeliveryError < StandardError; end
 
-    def self.call(email:, token:, runner: Open3.method(:capture3))
+    def self.call(email:, token:, role: :admin, runner: Open3.method(:capture3))
       sender = ENV["APA_INVITATION_FROM_EMAIL"].to_s
       host = ENV["APA_HOST"].to_s
       raise DeliveryError, "Invalid invitation configuration" unless URI::MailTo::EMAIL_REGEXP.match?(sender) &&
         host.match?(/\A[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/)
 
       link = URI::HTTPS.build(host: host, path: "/activate", fragment: "token=#{token}").to_s
+      practice = role.to_s == "practice_only"
+      subject = practice ? "Activate your APA Practice account" : "Activate your APA Captain account"
+      introduction = practice ? "You have been invited to use the APA Practice Tracker:" : "Your administrator invitation:"
       payload = {
         FromEmailAddress: sender,
         Destination: { ToAddresses: [email] },
         Content: { Simple: {
-          Subject: { Data: "Activate your APA Captain account", Charset: "UTF-8" },
-          Body: { Text: { Data: "Your administrator invitation:\n\n#{link}\n\nThis single-use link expires in 24 hours. Open it to choose your password. If you did not expect this email, ignore it.", Charset: "UTF-8" } }
+          Subject: { Data: subject, Charset: "UTF-8" },
+          Body: { Text: { Data: "#{introduction}\n\n#{link}\n\nThis single-use link expires in 24 hours. Open it to choose your password. If you did not expect this email, ignore it.", Charset: "UTF-8" } }
         } }
       }
       # Use a private temporary payload file instead of /dev/stdin, whose
