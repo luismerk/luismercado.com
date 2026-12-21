@@ -1,8 +1,9 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createTemporaryCredential } from "./temporaryCredential";
 import { rememberLiveTeam } from "./liveTeamSelection";
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
+import { apaPageTitle } from "./pageTitle";
 import AuthorizationModal from "./AuthorizationModal";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
@@ -45,6 +46,8 @@ function PendingScreen({ title }) {
 }
 
 export default function App({ email, temporaryConnection, temporaryRoster, configuredConnection, practiceOnly, admin, temporaryAuthorizationMode }) {
+  const { pathname } = useLocation();
+  useEffect(() => { document.title = apaPageTitle(pathname); }, [pathname]);
   const [temporaryCredential] = useState(() => createTemporaryCredential(temporaryAuthorizationMode));
   const temporarySession = useSyncExternalStore(temporaryCredential.subscribe, temporaryCredential.getSnapshot);
   const [dismissedPrompt, setDismissedPrompt] = useState(null);

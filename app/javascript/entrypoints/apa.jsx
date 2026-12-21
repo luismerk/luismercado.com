@@ -1,7 +1,10 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "../apa/App";
+import { apaPageTitle } from "../apa/pageTitle";
 import "../apa/application.css";
+
+document.title = apaPageTitle(window.location.pathname);
 
 const themeKey = "apa-color-theme";
 const root = document.documentElement;
