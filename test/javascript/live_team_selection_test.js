@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectLiveTeam, lastLiveTeam, rememberLiveTeam } from "../../app/javascript/apa/liveTeamSelection.js";
+import { selectLiveTeam, lastLiveTeam, rememberLiveTeam, liveTeamLabel } from "../../app/javascript/apa/liveTeamSelection.js";
 
 test("restore a selected team only when it is in the current live list", () => {
   const teams = [{ external_id: "12" }, { external_id: "34" }];
@@ -25,4 +25,10 @@ test("blocked browser storage does not break team selection", () => {
   const storage = { getItem: () => { throw Error("Unavailable"); }, setItem: () => { throw Error("Unavailable"); } };
   assert.equal(lastLiveTeam(storage), "");
   assert.doesNotThrow(() => rememberLiveTeam("34", storage));
+});
+
+test("same-name teams have distinguishable labels based on their real APA IDs", () => {
+  const teams = [{ name: "Example Team", external_id: "12" }, { name: "Example Team", external_id: "34" }];
+  assert.deepEqual(teams.map(liveTeamLabel), ["Example Team · APA ID 12", "Example Team · APA ID 34"]);
+  assert.equal(selectLiveTeam(teams, "34"), "34");
 });
