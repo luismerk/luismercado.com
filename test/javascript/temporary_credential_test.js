@@ -111,3 +111,20 @@ test("disconnect clears the selected source only after server acknowledgement", 
   } });
   assert.equal(credential.getSnapshot().mode, "configured");
 });
+
+test("opening Team after a full reload uses the remembered token and loads once", async () => {
+  const credential = createTemporaryCredential("temporary");
+  let requests = 0;
+  const options = { csrf: "synthetic-csrf", fetcher: async (path, request) => {
+    requests++;
+    assert.equal(path, "/api/temporary-connection");
+    assert.deepEqual(JSON.parse(request.body), { confirmed: true });
+    return reply(200, { teams: [{ external_id: "12" }], remembered: true });
+  }};
+  await credential.restoreTeams(options);
+  assert.deepEqual(credential.getSnapshot().teams, [{ external_id: "12" }]);
+  assert.equal(credential.restoreTeams(options), null);
+  assert.equal(createTemporaryCredential("configured").restoreTeams(options), null);
+  assert.equal(createTemporaryCredential("replacement_required").restoreTeams(options), null);
+  assert.equal(requests, 1);
+});
