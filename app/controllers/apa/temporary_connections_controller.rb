@@ -104,6 +104,7 @@ module Apa
     end
 
     def require_temporary_connection
+      return render json: { error: "Use manual APA synchronization." }, status: :not_found if ManualLeagueSync.enabled? && action_name != "disconnect"
       return render json: { error: "Temporary APA connection is disabled." }, status: :not_found unless TemporaryConnection.enabled?
       return render json: { error: "Administrator access required." }, status: :forbidden unless current_user.admin?
       if Rails.env.production? && !request.ssl?

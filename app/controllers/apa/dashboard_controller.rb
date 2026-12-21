@@ -3,6 +3,7 @@ module Apa
     skip_before_action :require_captain_access, only: :index
 
     def index
+      forget_temporary_authorization if ManualLeagueSync.enabled?
       redirect_to "/practice" if current_user.practice_only? && request.path != "/practice"
     end
 

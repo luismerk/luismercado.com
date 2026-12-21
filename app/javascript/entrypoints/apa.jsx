@@ -49,6 +49,6 @@ if (invitationToken && window.location.hash) {
 const element = document.getElementById("apa-root");
 if (element) {
   createRoot(element).render(
-    <BrowserRouter><App practiceOnly={element.dataset.practiceOnly === "true"} admin={element.dataset.admin === "true"} configuredConnection={element.dataset.configuredConnection === "true"} email={element.dataset.email} temporaryConnection={element.dataset.temporaryConnection === "true"} temporaryAuthorizationMode={element.dataset.temporaryAuthorizationMode} temporaryRoster={element.dataset.temporaryRoster === "true"} /></BrowserRouter>
+    <BrowserRouter><App practiceOnly={element.dataset.practiceOnly === "true"} admin={element.dataset.admin === "true"} email={element.dataset.email} /></BrowserRouter>
   );
 }
