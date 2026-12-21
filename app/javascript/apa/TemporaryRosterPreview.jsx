@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-export default function TemporaryRosterPreview({ teams }) {
-  const tokenField = useRef(null);
+export default function TemporaryRosterPreview({ teams, credential, onCredentialLost }) {
+  const activeRequest = useRef(null);
   const [selectedId, setSelectedId] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -9,52 +9,42 @@ export default function TemporaryRosterPreview({ teams }) {
   const [error, setError] = useState("");
   const eligible = teams.filter((team) => team.format === "EIGHT");
 
+  useEffect(() => () => activeRequest.current?.abort(), []);
+
   if (eligible.length === 0) return <p>No 8-ball teams available for roster preview.</p>;
 
   async function preview(event) {
     event.preventDefault();
     if (!confirmed || !selectedId || loading) return;
-    const temporaryToken = tokenField.current.value;
-    tokenField.current.value = "";
+    const abort = new AbortController();
+    activeRequest.current = abort;
     setConfirmed(false);
     setLoading(true);
     setRoster(null);
     setError("");
 
     try {
-      const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
-      const response = await fetch("/api/temporary-connection/roster", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "X-CSRF-Token": csrf || ""
-        },
-        body: JSON.stringify({ confirmed: true, temporary_token: temporaryToken, roster: { team_id: selectedId } })
+      const result = await credential.request({
+        teamId: selectedId,
+        csrf: document.querySelector('meta[name="csrf-token"]')?.content,
+        signal: abort.signal
       });
-      if (response.status === 401) {
-        setError("Your dashboard session expired. Sign in again.");
-        return;
+      if (!abort.signal.aborted) setRoster(result.roster);
+    } catch (failure) {
+      if (!abort.signal.aborted) {
+        const message = failure.message || "Unable to preview this roster right now.";
+        if (!credential.has()) onCredentialLost(message);
+        else setError(message);
       }
-      const result = await response.json();
-      if (!response.ok) {
-        setError(result.error || "Unable to preview this roster.");
-        return;
-      }
-      setRoster(result.roster);
-    } catch {
-      setError("Unable to preview this roster right now.");
     } finally {
-      setLoading(false);
+      if (!abort.signal.aborted) setLoading(false);
     }
   }
 
   return (
     <div className="apa-roster-preview">
       <h2>Live roster preview</h2>
-      <p>Experimental, read-only. Select your team and enter a fresh APA authorization value. Only names and skill levels will be retrieved; nothing is saved.</p>
+      <p>Experimental, read-only. Select your team to use the temporary authorization value already entered in this tab. Only names and skill levels will be retrieved; nothing is saved.</p>
       <form className="apa-roster-form" onSubmit={preview} autoComplete="off">
         <fieldset disabled={loading}>
           <label htmlFor="apa-roster-team">8-ball team</label>
@@ -67,8 +57,6 @@ export default function TemporaryRosterPreview({ teams }) {
             <option value="">Select your team</option>
             {eligible.map((team, index) => <option key={`${team.external_id}-${index}`} value={team.external_id}>{team.name}</option>)}
           </select>
-          <label htmlFor="apa-roster-token">Fresh APA authorization token</label>
-          <input id="apa-roster-token" ref={tokenField} type="password" autoComplete="off" maxLength={8192} required spellCheck={false} />
           <label className="apa-confirm"><input type="checkbox" checked={confirmed} required onChange={(event) => setConfirmed(event.target.checked)} /> I am authorized to retrieve this team's roster for personal use.</label>
           <div className="apa-roster-actions"><button type="submit" disabled={!confirmed || !selectedId}>{loading ? "Checking team and roster…" : "Preview live roster"}</button></div>
         </fieldset>

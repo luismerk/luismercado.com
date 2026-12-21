@@ -81,6 +81,21 @@ class ApaTemporaryRostersTest < ActionDispatch::IntegrationTest
     assert_equal "[FILTERED]", filtered[:roster]
   end
 
+  test "expired credential on roster membership check is identified and no roster is requested" do
+    sign_in(@admin)
+    expired = Apa::TemporaryConnection.new(transport: ->(request) {
+      @requests << JSON.parse(request.body).sole["operationName"]
+      [200, JSON.generate(errors: [{ extensions: { code: "TOKEN_EXPIRED" } }])]
+    })
+    Apa::TemporaryConnection.stub(:new, expired) do
+      post "/api/temporary-connection/roster", params: @parameters, as: :json
+    end
+    assert_response :unprocessable_entity
+    assert_equal "credential_expired", response.parsed_body["code"]
+    assert_equal ["CaptainOwnTeams"], @requests
+    assert_not_includes response.body, @parameters[:temporary_token]
+  end
+
   test "rejects missing confirmation, caller query, and team outside viewer list" do
     sign_in(@admin)
     request_roster(@parameters.merge(confirmed: false))

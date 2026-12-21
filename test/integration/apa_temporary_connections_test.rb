@@ -79,6 +79,20 @@ class ApaTemporaryConnectionsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "credential expiry is explicitly identified without exposing provider details" do
+    sign_in(@admin)
+    expired = Apa::TemporaryConnection.new(transport: ->(*) {
+      [200, JSON.generate(errors: [{ message: "private provider detail", extensions: { code: "TOKEN_EXPIRED" } }], data: nil)]
+    })
+    Apa::TemporaryConnection.stub(:new, expired) do
+      post "/api/temporary-connection", params: @parameters, as: :json
+    end
+    assert_response :unprocessable_entity
+    assert_equal "credential_expired", response.parsed_body["code"]
+    assert_not_includes response.body, @parameters[:temporary_token]
+    assert_not_includes response.body, "private provider detail"
+  end
+
   test "administrator requests are rate limited" do
     sign_in(@admin)
     3.times do
