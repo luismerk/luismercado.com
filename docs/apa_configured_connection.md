@@ -38,7 +38,7 @@ the existing APA_TEMPORARY_CONNECTION_ENABLED / APA_TEMPORARY_ROSTER_ENABLED
 flags. After a successful test, the temporary form remembers its submitted
 credential in a Rails-encrypted, HttpOnly, host-only cookie bound to the active
 login session for team or roster requests, including a user-initiated Team page reload.
-The initial Test connection requires explicit authorization confirmation. If the credential exceeds the cookie size limit, it stays in
+Submitting the initial Test connection is the explicit authorization confirmation; no separate checkbox is required. If the credential exceeds the cookie size limit, it stays in
 memory in the current tab and the form reports this limitation. It
 never replaces the configured credential. When selected, the temporary source
 is used for live team lookups when opening or reloading Team and for the first selected 8-ball roster and subsequent user-selected teams, following the initial authorization confirmation. The just-tested team list is reused in memory to avoid making a duplicate team-list request. The configured source is suspended to avoid competing requests. The source remains selected after
