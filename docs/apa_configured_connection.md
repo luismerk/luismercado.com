@@ -2,9 +2,7 @@
 
 Part of #17/#30/#34. This is the owner-requested normal dashboard workflow:
 no token form or test button is required for the server-managed connection.
-The explicitly enabled administrator-only temporary probe remains visible as a
-separate troubleshooting source; it can be selected for the current signed-in dashboard
-session but never sets or replaces the AWS credential.
+The explicitly enabled administrator-only temporary token can be selected for the current signed-in dashboard session but never sets or replaces the AWS credential. Both sources use the same live Team view.
 
 ## Prerequisites (default off)
 
@@ -43,30 +41,23 @@ login session for team or roster requests, including a user-initiated Team page 
 The initial Test connection requires explicit authorization confirmation. If the credential exceeds the cookie size limit, it stays in
 memory in the current tab and the form reports this limitation. It
 never replaces the configured credential. When selected, the temporary source
-is used for live team lookups when opening or reloading Team and for
-explicitly confirmed roster lookups across dashboard navigation; its retrieved team list stays in memory and the automatic configured
-card is suspended to avoid competing requests. The source remains selected after
+is used for live team lookups when opening or reloading Team and for the first selected 8-ball roster and subsequent user-selected teams, following the initial authorization confirmation. The just-tested team list is reused in memory to avoid making a duplicate team-list request. The configured source is suspended to avoid competing requests. The source remains selected after
 credential rejection until the operator enters a replacement or explicitly
 chooses the configured connection. Saved history, stats, lineups and Practice
 use local data, not the temporary credential. The token clears on provider expiry/rejection,
 invalid credential, dashboard sign-out/session expiry or manual Disconnect;
 transient failures and rate limits do not clear it. No JavaScript-accessible
-local/session storage, database retention or background refresh. A page reload restores the source
+local/session storage of the credential, database retention or background refresh. Only the selected team ID is stored as a tab-session navigation preference, validated against the current live list and cleared on dashboard sign-out. A page reload restores the source
 and retrieves the team list once from the remembered authorization. Disable the
 temporary exception after successful supported rollout.
 
 ## Behavior and limits
 
-When the configured connection is selected, the Team screen loads the owner's
-live 8-ball list automatically; selecting
-a team loads a roster if permitted. The configured connection requires no token
-prompts or test button. The separate temporary form is shown only when its
-existing flags and administrator checks allow it. No manual league-data forms
+The Team screen loads the owner's live 8-ball list automatically with the selected connection, restores the last eligible selection (or defaults to the first team), and loads its roster if permitted. Selecting a different team loads its roster immediately. Both sources use the same selector and results view. An active temporary connection hides the token form; the form is available when disconnected, rejected or explicitly switching away from configured access. No manual league-data forms
 or writes. Calls are authenticated same-origin JSON
 POSTs with CSRF, shared proxy throttling (30 requests/minute with a burst of 10),
 no-store responses and fixed operations. Neither APA connection has a separate
-controller cooldown; explicitly confirmed temporary requests and normal configured
-team switching use the shared proxy budget. Upstream APA rate limits remain
+controller cooldown; both temporary and configured team switching use the shared proxy budget. Upstream APA rate limits remain
 respected, and throttling does not clear the temporary token. Configured roster requests re-check viewer membership
 before retrieval. No caller-selected token, URL or query. Credentials stay on
 the server. Legacy saved records remain labeled and independent.
@@ -84,7 +75,5 @@ Run the focused test and both CI workflows:
 `RAILS_ENV=test bin/rails test test/integration/apa_configured_connections_test.rb`.
 Synthetic fixtures only. No AWS changes or live calls during CI. After a reviewed
 deployment, verify correct owner access, no other-user access, real roster output,
-and the absence of the configured credential in browser responses. With both
-modes enabled, verify the separate temporary form still works and does not
-change the configured connection. Revert by disabling
+and the absence of the configured credential in browser responses. With both modes enabled, verify the temporary form selects the same live Team view, restores the last eligible team on reload, and does not change the configured connection. Revert by disabling
 APA_API_ENABLED; no migrations or additional infrastructure required.
