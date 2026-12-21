@@ -13,7 +13,7 @@ const localDate = () => {
 const disciplineLabel = match => match.game_type === "nine_ball" ? "9-ball" : "8-ball";
 const raceLabel = match => disciplineLabel(match) + " · " + (match.player_race_to == null ? "Open-ended" : "Race " + match.player_race_to + "–" + match.opponent_race_to) + (match.game_type === "nine_ball" ? " (" + match.race_unit + ")" : "");
 const resultScore = match => match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent;
-const draftIsEmpty = match => [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order;
+const draftIsEmpty = match => [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order && !match.turn_start;
 const displayName = (name, selfName) => opponentKey(name) === opponentKey(SELF) ? selfName : name;
 const breakerLabel = (game, selfName) => game.breaker ? displayName(game.breaker === "player" ? game.player_name : game.opponent_name, selfName) : "—";
 const winnerLabel = (game, match, selfName) => displayName(playerNames(match, game)[game.winner === "player" ? 0 : 1], selfName);
@@ -211,6 +211,16 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
           </div>
           <p className="apa-muted">Each regular ball is 1 point. Record the 9-ball above for 2 points and to finish the rack. Points races finish after the rack; the first player to reach their target wins.</p>
         </>}
+        <div className="apa-practice-scoreboard">
+          {[[match.player_name, "player"], [match.opponent_name, "opponent"]].map(([name, side]) =>
+            <div key={side} style={{ outline: match.current_shooter === side ? "2px solid currentColor" : undefined }}>
+              <strong style={{ fontSize: "1rem" }}>{displayName(name, selfName)}</strong>
+              <span>{match.current_shooter === side ? "At the table" : match.current_shooter ? "Waiting" : "Choose first shooter"}</span>
+              <button disabled={busy || (!!match.current_shooter && match.current_shooter !== side)} onClick={() => action("end_turn", { side })}>Done shooting</button>
+            </div>)}
+        </div>
+        <p aria-live="polite">{match.half_inning ? "Half inning completed" : "Full inning boundary"}</p>
+        <button className="apa-secondary" disabled={busy || !match.turn_start || (!match.half_inning && !match.innings)} onClick={() => action("undo_turn")}>Undo last shooting turn</button>
         <Counter label="Innings" count={match.innings} busy={busy} onAdjust={adjust("innings")} />
         <div className="apa-practice-scoreboard">
           <Counter label={displayName(match.player_name, selfName) + " defenses"} count={match.player_defensive_shots} busy={busy} onAdjust={adjust("player_defensive_shots")} />
@@ -220,7 +230,7 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
           <Counter label={displayName(match.player_name, selfName) + " scratches"} count={match.player_scratches} busy={busy} onAdjust={adjust("player_scratches")} />
           <Counter label={displayName(match.opponent_name, selfName) + " scratches"} count={match.opponent_scratches} busy={busy} onAdjust={adjust("opponent_scratches")} />
         </div>}
-        <p className="apa-muted">Count one inning after both players have had a turn. Every change is saved.</p>
+        <p className="apa-muted">Innings increase automatically after both players finish shooting. Use the inning counter for manual corrections. Every change is saved.</p>
       </>}
       {!match.finished && match.player_race_to == null && <>
         {editing === "players" ? <ChangePlayers match={match} names={names} selfName={selfName} busy={busy || !draftEmpty} onSave={data => save("change_players", data)} onCancel={() => setEditing(null)} /> :
