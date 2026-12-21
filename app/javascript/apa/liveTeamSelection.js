@@ -2,6 +2,10 @@
 // store credentials, roster responses, or team lists here.
 const key = "apa-last-viewed-team";
 
+export function liveTeamLabel(team) {
+  return `${team.name} · APA ID ${team.external_id}`;
+}
+
 export function selectLiveTeam(teams, preferredId) {
   return teams.find(team => team.external_id === preferredId)?.external_id || teams[0]?.external_id || "";
 }
