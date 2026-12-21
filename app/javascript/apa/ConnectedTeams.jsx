@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { lastLiveTeam, rememberLiveTeam, selectLiveTeam } from "./liveTeamSelection";
+import { lastLiveTeam, rememberLiveTeam, selectLiveTeam, liveTeamLabel } from "./liveTeamSelection";
 
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content;
 
@@ -91,7 +91,7 @@ export default function ConnectedTeams({ credential = null, temporaryRoster = fa
               rememberLiveTeam(event.target.value);
               setSelectedId(event.target.value);
             }}>
-              {teams.map(team => <option key={team.external_id} value={team.external_id}>{team.name}</option>)}
+              {teams.map(team => <option key={team.external_id} value={team.external_id}>{liveTeamLabel(team)}</option>)}
             </select>
           </div>
           <p className="apa-muted">Live APA data · Not saved</p>
