@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import TemporaryConnection from "./TemporaryConnection";
 import ConnectedTeams from "./ConnectedTeams";
 
-export default function TeamScreen({ temporaryConnection, temporaryRoster, configuredConnection, temporaryCredential }) {
+export default function TeamScreen({ temporaryConnection, temporaryRoster, configuredConnection, temporaryCredential, temporarySession }) {
   const [teams, setTeams] = useState(null);
   const [error, setError] = useState("");
 
@@ -19,13 +19,15 @@ export default function TeamScreen({ temporaryConnection, temporaryRoster, confi
     return () => abort.abort();
   }, []);
 
+  const temporarySelected = temporaryConnection && temporarySession.mode !== "configured";
+
   return (
     <>
       <h1>Teams</h1>
-      {configuredConnection ? <ConnectedTeams /> : (
+      {!temporarySelected && (configuredConnection ? <ConnectedTeams /> : (
         <p className="apa-muted">Automatic roster synchronization is not connected yet. Previously saved teams are read-only.</p>
-      )}
-      {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} credential={temporaryCredential} />}
+      ))}
+      {temporaryConnection && <TemporaryConnection rosterEnabled={temporaryRoster} credential={temporaryCredential} session={temporarySession} configuredConnection={configuredConnection} />}
       {error && <p className="apa-error" role="alert">{error}</p>}
       {teams === null && !error && <p>Loading saved teams…</p>}
       {teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved teams yet.</p></section>}
