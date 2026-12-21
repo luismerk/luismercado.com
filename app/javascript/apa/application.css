@@ -1,48 +1,52 @@
 :root {
   color-scheme: dark;
-  --apa-bg: #101714;
-  --apa-text: #f4f8f5;
-  --apa-accent: #83e2a5;
-  --apa-border: #344438;
-  --apa-white: #fff;
-  --apa-muted: #abc4b2;
-  --apa-card: #1b2820;
-  --apa-next: #203d2a;
-  --apa-surface: #18241d;
-  --apa-control-border: #587360;
-  --apa-label: #c5dbcb;
-  --apa-error: #ffb0ad;
+  --apa-bg: #171513;
+  --apa-text: #f6f1e9;
+  --apa-accent: #87c8f5;
+  --apa-border: #51463c;
+  --apa-white: #f6f1e9;
+  --apa-muted: #c9bfb1;
+  --apa-card: #24211e;
+  --apa-next: #203548;
+  --apa-surface: #302b27;
+  --apa-control-border: #897c6d;
+  --apa-label: #e0d7ca;
+  --apa-error: #ffb3ae;
+  --apa-rail: #aa7952;
+  --apa-button: #245f94;
 }
 :root[data-apa-theme="light"] {
   color-scheme: light;
-  --apa-bg: #f2f6f3;
-  --apa-text: #17291e;
-  --apa-accent: #17643b;
-  --apa-border: #c1d0c5;
-  --apa-white: #17291e;
-  --apa-muted: #506858;
-  --apa-card: #ffffff;
-  --apa-next: #e0f1e5;
-  --apa-surface: #e7efe9;
-  --apa-control-border: #829a89;
-  --apa-label: #344d3c;
+  --apa-bg: #f4efe7;
+  --apa-text: #28241f;
+  --apa-accent: #1b5988;
+  --apa-border: #d2c6b7;
+  --apa-white: #28241f;
+  --apa-muted: #61574c;
+  --apa-card: #fffdfa;
+  --apa-next: #e3eef7;
+  --apa-surface: #eae2d7;
+  --apa-control-border: #8b7a68;
+  --apa-label: #4e443a;
   --apa-error: #a52222;
+  --apa-rail: #9b6b46;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-apa-theme]) {
     color-scheme: light;
-  --apa-bg: #f2f6f3;
-  --apa-text: #17291e;
-  --apa-accent: #17643b;
-  --apa-border: #c1d0c5;
-  --apa-white: #17291e;
-  --apa-muted: #506858;
-  --apa-card: #ffffff;
-  --apa-next: #e0f1e5;
-  --apa-surface: #e7efe9;
-  --apa-control-border: #829a89;
-  --apa-label: #344d3c;
-  --apa-error: #a52222;
+    --apa-bg: #f4efe7;
+    --apa-text: #28241f;
+    --apa-accent: #1b5988;
+    --apa-border: #d2c6b7;
+    --apa-white: #28241f;
+    --apa-muted: #61574c;
+    --apa-card: #fffdfa;
+    --apa-next: #e3eef7;
+    --apa-surface: #eae2d7;
+    --apa-control-border: #8b7a68;
+    --apa-label: #4e443a;
+    --apa-error: #a52222;
+    --apa-rail: #9b6b46;
   }
 }
 * { box-sizing: border-box; }
@@ -52,9 +56,9 @@
 .apa-body h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
 .apa-body p { margin: .5rem 0 1rem; }
 .apa-shell { min-height: 100dvh; max-width: 900px; margin: auto; }
-.apa-header { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 16px; border-bottom: 1px solid var(--apa-border); }
+.apa-header { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 18px 16px; border-bottom: 3px solid var(--apa-rail); }
 .apa-brand { display: flex; gap: 10px; align-items: center; font-weight: 700; text-decoration: none; color: var(--apa-white) !important; }
-.apa-ball { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #f2f8f4; color: #101714; font-weight: 900; border: 5px solid #2f8551; }
+.apa-ball { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 48% 48%, #f6f1e9 0%, #f6f1e9 39%, #1e1e1e 43%, #111 75%); color: #151515; font-size: 16px; font-weight: 900; border: 1px solid #606060; flex-shrink: 0; }
 .apa-main { padding: 20px 16px 30px; }
 .apa-account, .apa-muted { color: var(--apa-muted); font-size: .9rem; overflow-wrap: anywhere; }
 .apa-card { border: 1px solid var(--apa-border); border-radius: 14px; padding: 18px; background: var(--apa-card); margin: 16px 0; }
@@ -72,7 +76,7 @@
 .apa-login-card h1 { margin-top: 14px; }
 .apa-login-form { display: grid; gap: 10px; }
 .apa-login-form input { min-width: 0; width: 100%; border: 1px solid var(--apa-control-border); border-radius: 8px; background: var(--apa-bg); color: var(--apa-white); padding: 12px; font: inherit; }
-.apa-body button, .apa-body .apa-button { font: inherit; cursor: pointer; padding: 12px; min-height: 44px; border: 1px solid var(--apa-control-border); border-radius: 8px; color: #fff; background: #267345; font-weight: 600; }
+.apa-body button, .apa-body .apa-button { font: inherit; cursor: pointer; padding: 12px; min-height: 44px; border: 1px solid var(--apa-control-border); border-radius: 8px; color: #fff; background: var(--apa-button); font-weight: 600; }
 .apa-login-form .apa-button { margin-top: 8px; }
 .apa-error { color: var(--apa-error); }
 .apa-body :focus-visible { outline: 3px solid var(--apa-accent); outline-offset: 3px; }
