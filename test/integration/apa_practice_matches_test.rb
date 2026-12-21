@@ -51,6 +51,40 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     assert_equal 2, match["games"].length
   end
 
+  test "shooting turns persist and count only complete innings in both disciplines" do
+    login
+    %w[eight_ball nine_ball].each do |discipline|
+      match = create_match(game_type: discipline, race_unit: "racks")
+      match = change(match, "choose_breaker", breaker: "opponent")
+      match = change(match, "start_game")
+      assert_equal "opponent", match["current_shooter"]
+      change(match, "end_turn", side: "player", expected: :unprocessable_entity)
+      match = change(match, "end_turn", side: "opponent")
+      assert_equal 0, match["innings"]
+      assert match["half_inning"]
+      assert_equal "player", match["current_shooter"]
+      get @path
+      assert_equal match, response.parsed_body["matches"].find { |item| item["id"] == match["id"] }
+      change(match, "change_players", player_name: "Other", opponent_name: "Another", expected: :unprocessable_entity)
+      match = change(match, "end_turn", side: "player")
+      assert_equal 1, match["innings"]
+      assert_not match["half_inning"]
+      match = change(match, "undo_turn")
+      assert_equal 0, match["innings"]
+      assert_equal "player", match["current_shooter"]
+      match = change(match, "end_turn", side: "player")
+      match = change(match, "end_turn", side: "opponent")
+      match = change(match, "win", winner: "player")
+      assert_equal 1, match["games"].last["innings"]
+      assert_equal 0, match["innings"]
+      assert_nil match["current_shooter"]
+      match = change(match, "undo")
+      assert_equal 1, match["innings"]
+      assert match["half_inning"]
+      assert_equal "player", match["current_shooter"]
+    end
+  end
+
   test "open-ended matches may tie, reopen, edit and delete" do
     login
     match = create_match
@@ -350,15 +384,28 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     change(match, "edit_game", **edit.merge(breaker: "invalid"), expected: :unprocessable_entity)
   end
 
-  test "lag is optional and an unrecorded first breaker stays unknown" do
+  test "explicit start requires a breaker and locks even an empty rack" do
     login
-    match = create_match(player_race_to: 1, opponent_race_to: 2)
-    match = change(match, "win", winner: "player")
-    assert match["finished"]
-    assert_nil match["breaker"]
-    assert_nil match["games"].first["breaker"]
-    assert_not match["can_choose_breaker"]
-    change(match, "choose_breaker", breaker: "player", expected: :unprocessable_entity)
+    match = create_match
+    raw_change(match, "start_game", expected: :unprocessable_entity)
+    raw_change(match, "count", counter: "innings", delta: 1, expected: :unprocessable_entity)
+    raw_change(match, "win", winner: "player", expected: :unprocessable_entity)
+    match = raw_change(match, "choose_breaker", breaker: "player")
+    match = raw_change(match, "start_game")
+    assert match["game_started"]
+    assert_equal "player", match["current_shooter"]
+    raw_change(match, "change_players", player_name: "Other", opponent_name: "Another", expected: :unprocessable_entity)
+    raw_change(match, "start_game", expected: :unprocessable_entity)
+    get @path
+    assert_equal match, response.parsed_body["matches"].first
+    match = raw_change(match, "cancel_game")
+    assert_not match["game_started"]
+    match = raw_change(match, "start_game")
+    match = raw_change(match, "win", winner: "player")
+    assert_not match["game_started"]
+    assert_equal "player", match["breaker"]
+    match = raw_change(match, "undo")
+    assert match["game_started"]
   end
 
   test "accidental early eight is a loss without adding a scratch and can be edited" do
@@ -392,6 +439,14 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   end
 
   def change(match, action, expected: :success, **data)
+    if %w[count point win end_turn].include?(action) && !match["game_started"] && !match["finished"] && expected == :success
+      match = raw_change(match, "choose_breaker", breaker: "player") unless match["breaker"]
+      match = raw_change(match, "start_game")
+    end
+    raw_change(match, action, expected: expected, **data)
+  end
+
+  def raw_change(match, action, expected: :success, **data)
     patch "#{@path}/#{match['id']}", params: data.merge(action: action, revision: match["revision"]), as: :json
     assert_response expected
     response.parsed_body["match"]

@@ -97,6 +97,13 @@ class ApaPracticeInvitationsTest < ActionDispatch::IntegrationTest
     post "/api/practice-matches", params: { player_name: "Me", opponent_name: "Example opponent", played_on: Date.current.iso8601, player_race_to: nil, opponent_race_to: nil }, as: :json
     assert_response :created
     match = response.parsed_body.fetch("match")
+    patch "/api/practice-matches/#{match['id']}", params: { action: "choose_breaker", revision: match["revision"], breaker: "player" }, as: :json
+    assert_response :success
+    match = response.parsed_body.fetch("match")
+    patch "/api/practice-matches/#{match['id']}", params: { action: "start_game", revision: match["revision"] }, as: :json
+    assert_response :success
+    match = response.parsed_body.fetch("match")
+    assert match["game_started"]
     patch "/api/practice-matches/#{match['id']}", params: { action: "win", revision: match["revision"], winner: "player", finish_reason: "eight_made" }, as: :json
     assert_response :success
     patch "/api/practice-matches/#{other_match.id}", params: { action: "delete", revision: 0 }, as: :json

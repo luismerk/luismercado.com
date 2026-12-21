@@ -43,6 +43,12 @@ module Apa
       breaker_override || automatic_breaker
     end
 
+    def current_shooter
+      first = turn_start || current_breaker
+      return first unless half_inning?
+      first == "player" ? "opponent" : "player"
+    end
+
     def points
       order = practice_games.to_a.map(&:point_order).join
       { player: order.count("1"), opponent: order.count("2") }
@@ -93,7 +99,11 @@ module Apa
     end
 
     def draft_empty?
-      LIVE_COUNTERS.all? { |key| self[key].zero? } && point_order.empty?
+      !game_started? && scoring_empty?
+    end
+
+    def scoring_empty?
+      LIVE_COUNTERS.all? { |key| self[key].zero? } && point_order.empty? && turn_start.nil?
     end
 
     # A fixed race cannot contain games after either target was reached.

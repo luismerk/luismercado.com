@@ -60,15 +60,47 @@ module Apa
           self.class.invalid!("The previous game winner breaks when still playing.") if @match.automatic_breaker
           self.class.invalid!("Choose either player or leave the breaker unspecified.") unless data.keys == ["breaker"] && [nil, "player", "opponent"].include?(data["breaker"])
           @match.breaker_override = data["breaker"]
-        when "count"
+        when "start_game"
           require_active!
+          empty_payload!(data)
+          self.class.invalid!("Game already started.") if @match.game_started?
+          self.class.invalid!("Choose the breaker first.") unless @match.current_breaker
+          @match.breaker_override = @match.current_breaker
+          @match.game_started = true
+        when "cancel_game"
+          require_started!
+          empty_payload!(data)
+          self.class.invalid!("Clear scoring and undo shooting turns before canceling the game.") unless @match.scoring_empty?
+          @match.game_started = false
+        when "end_turn"
+          require_started!
+          self.class.invalid!("Choose a valid shooter.") unless data.keys == ["side"] && %w[player opponent].include?(data["side"])
+          self.class.invalid!("It is the other player's turn.") if @match.current_shooter && @match.current_shooter != data["side"]
+          @match.breaker_override = @match.current_breaker if @match.draft_empty?
+          @match.turn_start ||= @match.current_breaker || data["side"]
+          @match.innings += 1 if @match.half_inning?
+          @match.half_inning = !@match.half_inning?
+        when "undo_turn"
+          require_started!
+          empty_payload!(data)
+          self.class.invalid!("No shooting turn to undo.") unless @match.turn_start
+          if @match.half_inning?
+            @match.half_inning = false
+            @match.turn_start = nil if @match.innings.zero?
+          else
+            self.class.invalid!("No completed inning to undo.") if @match.innings.zero?
+            @match.innings -= 1
+            @match.half_inning = true
+          end
+        when "count"
+          require_started!
           self.class.invalid!("Invalid counter change.") unless data.keys.sort == %w[counter delta] && LIVE_COUNTERS.include?(data["counter"]) && [-1, 1].include?(data["delta"]) && data["delta"].is_a?(Integer)
           counter = data["counter"]
           self.class.invalid!("Scratch tracking is disabled for this match.") if SCRATCHES.include?(counter) && !@match.track_scratches?
           @match.breaker_override = @match.current_breaker if @match.draft_empty?
           @match[counter] += data["delta"]
         when "point"
-          require_active!
+          require_started!
           self.class.invalid!("Ball points are available only in 9-ball.") unless @match.nine_ball?
           self.class.invalid!("Invalid point change.") unless data.keys.sort == %w[delta side] && %w[player opponent].include?(data["side"]) && [-1, 1].include?(data["delta"]) && data["delta"].is_a?(Integer)
           @match.breaker_override = @match.current_breaker if @match.draft_empty?
@@ -82,7 +114,7 @@ module Apa
             @match.point_order = @match.point_order.dup.tap { |order| order.slice!(index) }
           end
         when "win"
-          require_active!
+          require_started!
           validate_winner!(data, data.key?("finish_reason") ? %w[winner finish_reason] : %w[winner])
           reason = data["finish_reason"]
           validate_finish_reason!(reason)
@@ -92,8 +124,11 @@ module Apa
           end
           order = @match.nine_ball? ? @match.point_order + (data["winner"] == "player" ? "11" : "22") : ""
           breaker = @match.current_breaker
-          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason, "breaker" => breaker))
+          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason, "breaker" => breaker, "turn_start" => @match.turn_start, "half_inning" => @match.half_inning))
           @match.breaker_override = nil
+          @match.turn_start = nil
+          @match.half_inning = false
+          @match.game_started = false
           @match.assign_attributes(LIVE_COUNTERS.index_with(0))
           @match.point_order = ""
         when "change_players"
@@ -117,6 +152,9 @@ module Apa
           self.class.invalid!("No game to undo.") unless game
           @match.assign_attributes(game.attributes.slice(*COUNTERS, *NAMES))
           @match.breaker_override = game.breaker
+          @match.turn_start = game.turn_start
+          @match.half_inning = game.half_inning
+          @match.game_started = true
           @match.track_scratches = !game.player_scratches.nil?
           @match.assign_attributes(@match.track_scratches? ? game.attributes.slice(*SCRATCHES) : SCRATCHES.index_with(0))
           # Restore the state before the final shot so recording it again doesn't double count.
@@ -215,6 +253,11 @@ module Apa
     def validate_finish_reason!(reason)
       return if reason.nil?
       self.class.invalid!("Select a valid 8-ball finish reason.") unless !@match.nine_ball? && PracticeGame::FINISH_REASONS.include?(reason)
+    end
+
+    def require_started!
+      require_active!
+      self.class.invalid!("Start the game before recording scoring.") unless @match.game_started?
     end
 
     def require_active!
