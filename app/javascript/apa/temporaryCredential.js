@@ -1,10 +1,11 @@
-// One mounted dashboard only. No browser storage, cookie, URL, server persistence,
-// timers or implicit requests. Only explicitly submitted temporary probes use it.
-export function createTemporaryCredential() {
+// The dashboard supplies only cookie-backed authorization status, never the token.
+// A newly entered value stays in memory until a successful test remembers it.
+// No timers, JavaScript-accessible storage or implicit provider requests.
+export function createTemporaryCredential(initialMode = "configured") {
   let token = "";
   let generation = 0;
   const listeners = new Set();
-  let snapshot = { mode: "configured", teams: null };
+  let snapshot = { mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured", teams: null };
 
   function publish(mode, teams = null) {
     snapshot = { mode, teams };
@@ -24,7 +25,7 @@ export function createTemporaryCredential() {
   }
 
   return {
-    has: () => token !== "",
+    has: () => snapshot.mode === "temporary",
     getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener);
@@ -36,8 +37,17 @@ export function createTemporaryCredential() {
       publish("temporary");
     },
     clear,
+    async disconnect({ csrf, fetcher = globalThis.fetch }) {
+      const response = await fetcher("/api/temporary-connection/disconnect", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrf || "" },
+        body: JSON.stringify({})
+      });
+      if (!response.ok) throw new Error("Unable to disconnect. Try again.");
+      clear();
+    },
     async request({ teamId, csrf, signal, fetcher = globalThis.fetch }) {
-      if (!token) throw new Error("Enter an APA authorization token first.");
+      if (snapshot.mode !== "temporary") throw new Error("Enter an APA authorization token first.");
       const currentGeneration = generation;
       const response = await fetcher(teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster", {
         method: "POST",
@@ -51,7 +61,7 @@ export function createTemporaryCredential() {
         },
         body: JSON.stringify({
           confirmed: true,
-          temporary_token: token,
+          ...(token ? { temporary_token: token } : {}),
           ...(teamId === undefined ? {} : { roster: { team_id: teamId } })
         })
       });
@@ -63,13 +73,16 @@ export function createTemporaryCredential() {
       const result = (await response.json().catch(() => ({}))) ?? {};
       if (!response.ok) {
         if (!signal?.aborted && generation === currentGeneration && response.status === 422 &&
-            ["credential_expired", "credential_rejected", "credential_invalid"].includes(result.code)) {
+            ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(result.code)) {
           invalidate();
         }
         throw new Error(result.error || (response.status === 429 ? "Wait before refreshing APA data." : "Unable to retrieve APA data. Try again later."));
       }
       if (signal?.aborted || generation !== currentGeneration) throw new Error("Request cancelled.");
-      if (teamId === undefined && Array.isArray(result.teams)) publish("temporary", result.teams);
+      if (teamId === undefined && Array.isArray(result.teams)) {
+        if (result.remembered === true) token = "";
+        publish("temporary", result.teams);
+      }
       return result;
     }
   };

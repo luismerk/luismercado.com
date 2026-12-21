@@ -17,7 +17,42 @@ module Apa
       current_login_session&.user
     end
 
-    helper_method :current_user
+    helper_method :current_user, :temporary_authorization_mode
+
+    # Encrypted, host-only cookie bound to the current revocable login session.
+    # The credential is never rendered into HTML or returned in API JSON.
+    def temporary_authorization_state
+      return {} unless current_user&.admin? && TemporaryConnection.enabled?
+      value = cookies.encrypted[:apa_temporary_authorization]
+      value.is_a?(Hash) && value["login_session_id"] == current_login_session.id ? value : {}
+    end
+
+    def temporary_authorization_mode
+      state = temporary_authorization_state
+      return "temporary" if state["token"].is_a?(String) && state["token"].present?
+      state["replacement_required"] == true ? "replacement_required" : "configured"
+    end
+
+    def temporary_authorization
+      temporary_authorization_state["token"]
+    end
+
+    def remember_temporary_authorization(token: nil, replacement_required: false)
+      cookies.encrypted[:apa_temporary_authorization] = {
+        value: { "login_session_id" => current_login_session.id, "token" => token,
+          "replacement_required" => replacement_required },
+        expires: current_login_session.expires_at, httponly: true,
+        secure: Rails.env.production?, same_site: :strict, path: "/"
+      }
+      true
+    rescue ActionDispatch::Cookies::CookieOverflow
+      forget_temporary_authorization
+      false
+    end
+
+    def forget_temporary_authorization
+      cookies.delete(:apa_temporary_authorization, path: "/", secure: Rails.env.production?, same_site: :strict)
+    end
 
     def require_authentication
       return if current_user

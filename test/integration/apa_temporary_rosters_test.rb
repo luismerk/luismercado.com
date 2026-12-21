@@ -12,6 +12,7 @@ class ApaTemporaryRostersTest < ActionDispatch::IntegrationTest
     @parameters = { confirmed: true, temporary_token: "synthetic-token", roster: { team_id: "12" } }
     @requests = []
     @service = Apa::TemporaryConnection.new(transport: ->(request) {
+      assert_equal @parameters[:temporary_token], request["Authorization"]
       operation = JSON.parse(request.body).sole["operationName"]
       @requests << operation
       team = { id: 12, name: "Example Team", division: { type: "EIGHT" } }
@@ -79,6 +80,19 @@ class ApaTemporaryRostersTest < ActionDispatch::IntegrationTest
     filtered = filter.filter(@parameters)
     assert_equal "[FILTERED]", filtered[:temporary_token]
     assert_equal "[FILTERED]", filtered[:roster]
+  end
+
+  test "roster uses the authorization remembered by the team test after reload" do
+    sign_in(@admin)
+    Apa::TemporaryConnection.stub(:new, @service) do
+      post "/api/temporary-connection", params: @parameters.except(:roster), as: :json
+    end
+    assert_response :success
+    get "/team"
+    assert_select '#apa-root[data-temporary-authorization-mode="temporary"]'
+    request_roster(@parameters.except(:temporary_token))
+    assert_response :success
+    assert_equal %w[CaptainOwnTeams CaptainOwnTeams CaptainOwnTeamRoster], @requests
   end
 
   test "explicit team and roster requests have no separate controller cooldown" do
