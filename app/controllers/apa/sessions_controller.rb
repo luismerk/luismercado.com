@@ -1,12 +1,13 @@
 module Apa
   class SessionsController < BaseController
     skip_before_action :require_authentication, only: [:new, :create]
+    skip_before_action :require_captain_access
     rate_limit to: 10, within: 3.minutes, only: :create,
       store: ActiveSupport::Cache::MemoryStore.new,
       with: -> { render plain: "Too many login attempts. Try again in a few minutes.", status: :too_many_requests }
 
     def new
-      redirect_to apa_root_path if current_user
+      redirect_to(current_user.practice_only? ? "/practice" : apa_root_path) if current_user
     end
 
     def create
@@ -20,7 +21,7 @@ module Apa
           value: token, expires: login_session.expires_at,
           httponly: true, secure: Rails.env.production?, same_site: :lax, path: "/"
         }
-        redirect_to apa_root_path, status: :see_other
+        redirect_to(user.practice_only? ? "/practice" : apa_root_path, status: :see_other)
       else
         flash.now[:alert] = "Invalid email or password."
         render :new, status: :unprocessable_entity

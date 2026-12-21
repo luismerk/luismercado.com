@@ -2,7 +2,7 @@ require "uri"
 
 module Apa
   class User < ApplicationRecord
-    enum :role, { member: "member", admin: "admin" }, validate: true
+    enum :role, { member: "member", admin: "admin", practice_only: "practice_only" }, validate: true
     has_secure_password
     has_many :login_sessions, dependent: :destroy
     has_many :teams, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy

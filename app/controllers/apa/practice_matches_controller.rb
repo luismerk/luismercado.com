@@ -1,5 +1,6 @@
 module Apa
   class PracticeMatchesController < BaseController
+    skip_before_action :require_captain_access
     wrap_parameters false
     rescue_from ActiveRecord::RecordNotFound do
       render json: { error: "Practice match or game not found." }, status: :not_found
