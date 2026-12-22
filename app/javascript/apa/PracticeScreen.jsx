@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
+import { individualMatchTrends, historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
 import { raceFormat, comparisonPeriods } from "./practicePeriods";
 import { activityDays, activityMonths } from "./practiceActivity";
@@ -379,6 +379,37 @@ export function BreakDetails({ stats }) {
   </section>;
 }
 
+function IndividualMatchTrends({ matches, player, opponent, selfName }) {
+  const [metric, setMetric] = useState("gameWinRate");
+  const [limit, setLimit] = useState(25);
+  const metrics = {
+    gameWinRate: ["Rack win rate", "%", s => s.gameWinRate],
+    matchWinRate: ["Completed match result", "%", s => s.matchWinRate],
+    innings: ["Innings per rack", "", s => s.averageInnings],
+    defenses: ["Defenses per rack", "", s => s.playerDefenseRate],
+    scratches: ["Scratches per tracked rack", "", s => s.playerScratchRate],
+    points: ["9-ball points per inning", "", s => s.nineBallEfficiency.pointsPerInning]
+  };
+  const [label, suffix, valueFor] = metrics[metric];
+  const rows = individualMatchTrends(matches, player, opponent).slice(-limit);
+  const max = suffix === "%" ? 100 : Math.max(1, ...rows.map(row => valueFor(row.stats) ?? 0));
+  return <section className="apa-card">
+    <h2>Individual match performance</h2>
+    <label>Metric<select value={metric} onChange={e => setMetric(e.target.value)}>{Object.entries(metrics).map(([key, item]) => <option key={key} value={key}>{item[0]}</option>)}</select></label>
+    <label>Recent sessions<select value={limit} onChange={e => setLimit(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+    <p className="apa-muted">Last {rows.length} qualifying sessions, oldest to newest. {label} uses a shared 0–{number(max, suffix)} scale. In-progress and rotating sessions can contribute rack metrics but not completed match results.</p>
+    {!rows.length && <p>No qualifying sessions.</p>}
+    {rows.map(({ match, stats: s }) => {
+      const value = valueFor(s);
+      return <div className="apa-practice-trend" key={match.id}>
+        <span>{match.played_on} · {matchTitle(match, selfName)} · {match.finished ? "Completed" : "In progress"}</span>
+        {value != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: value / max * 100 + "%" }} /></div>}
+        <span>{number(value, suffix)} · {s.wins}–{s.losses} racks · {s.games} recorded{metric === "scratches" ? " · " + s.scratchGames + " tracked" : metric === "points" ? " · " + s.nineBallEfficiency.eligibleRacks + " eligible 9-ball racks" : metric === "matchWinRate" ? " · " + (s.matches ? s.matchWins ? "Win" : s.ties ? "Tie" : "Loss" : "No qualifying completed result") : ""}</span>
+      </div>;
+    })}
+  </section>;
+}
+
 function PeriodComparison({ matches, player, opponent, from, to }) {
   const periods = comparisonPeriods(from, to, localDate());
   if (!periods) return null;
@@ -428,9 +459,6 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
     const rival = gameOpponent(match, game, statPlayer);
     if (rival && (!filter || opponentKey(rival) === opponentKey(filter))) groups.set(opponentKey(rival), rival);
   }));
-  const trendRows = [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id)
-    .map(match => ({ match, stats: practiceStatistics([match], statPlayer, filter) })).filter(row => row.stats.games).slice(-12);
-  const max = Math.max(1, ...trendRows.map(row => row.stats.averageInnings));
   return <>
     {show("overview", "eight", "nine") && <section className="apa-card">
       <h2>{displayName(statPlayer, selfName)} practice statistics</h2>
@@ -505,15 +533,7 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
         })}
       </tbody></table></div>
     </section>}
-    {show("performance") && !!trendRows.length && <section className="apa-card">
-      <h2>Recent performance</h2>
-      <p className="apa-muted">Bars show average innings per game on a shared 0–{number(max)} innings/game scale. Last 12 matches with recorded games (oldest to newest).</p>
-      {trendRows.map(({ match, stats: s }) => <div className="apa-practice-trend" key={match.id}>
-        <span>{match.played_on} · {matchTitle(match, selfName)}</span>
-        <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: s.averageInnings / max * 100 + "%" }} /></div>
-        <span>{number(s.averageInnings)} innings/game · {number(s.playerDefenseRate)} defensive shots/game</span>
-      </div>)}
-    </section>}
+    {show("performance") && <IndividualMatchTrends matches={matches} player={statPlayer} opponent={filter} selfName={selfName} />}
   </>;
 }
 
