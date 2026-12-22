@@ -289,6 +289,16 @@ function Stats({ matches, statPlayer, filter, selfName }) {
   ];
   if (stats.scratchGames) metrics.push(["Player scratches (total / tracked game)", stats.playerScratches + " / " + number(stats.playerScratchRate)], ["Opponent scratches (total / tracked game)", stats.opponentScratches + " / " + number(stats.opponentScratchRate)]);
   if (stats.nineBallGames) metrics.push(["9-ball points for", stats.pointsFor], ["9-ball points against", stats.pointsAgainst], ["9-ball points / rack", number(stats.pointsPerRack)]);
+  const errorReasons = new Set(["eight_scratch", "eight_wrong_pocket", "eight_early"]);
+  const knownLosses = stats.finishBreakdown.reduce((sum, row) => sum + row.losses, 0);
+  const ownErrors = stats.finishBreakdown.filter(row => errorReasons.has(row.reason)).reduce((sum, row) => sum + row.losses, 0);
+  const finishTrend = [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id)
+    .map(match => {
+      const result = practiceStatistics([match], statPlayer, filter);
+      const known = result.finishBreakdown.reduce((sum, row) => sum + row.losses, 0);
+      const errors = result.finishBreakdown.filter(row => errorReasons.has(row.reason)).reduce((sum, row) => sum + row.losses, 0);
+      return { match, known, errors };
+    }).filter(row => row.known).slice(-12);
   const groups = new Map();
   matches.forEach(match => match.games.forEach(game => {
     const rival = gameOpponent(match, game, statPlayer);
@@ -305,6 +315,23 @@ function Stats({ matches, statPlayer, filter, selfName }) {
       {!!stats.finishKnown && <><h3>8-ball finish results</h3><div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr><th scope="col">Finish</th><th scope="col">Wins</th><th scope="col">Losses</th></tr></thead><tbody>{stats.finishBreakdown.map(row => <tr key={row.reason}><th scope="row">{finishLabels[row.reason]}</th><td>{row.wins}</td><td>{row.losses}</td></tr>)}</tbody></table></div><p className="apa-muted">Finish reasons recorded in {stats.finishKnown} of {stats.eightBallGames} 8-ball games.</p></>}
       <p className="apa-muted">Completed games for the selected player only. Match win rate excludes rotating sessions and includes ties as non-wins. Adjusted innings subtract that player's defenses from each game's innings, with a zero minimum. These are practice metrics, not APA skill ratings.</p>
     </section>
+    {!!stats.finishKnown && <section className="apa-card">
+      <h2>8-ball finish analysis</h2>
+      <p className="apa-muted">Wins and losses by recorded finish reason. Each bar shows its share of known finishes.</p>
+      {stats.finishBreakdown.map(row => <div key={row.reason}>
+        <p>{finishLabels[row.reason]} · {row.wins} wins / {row.losses} losses ({number((row.wins + row.losses) * 100 / stats.finishKnown, "%")})</p>
+        <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: (row.wins + row.losses) * 100 / stats.finishKnown + "%" }} /></div>
+      </div>)}
+      <h3>Losses from own 8-ball errors</h3>
+      <p>{ownErrors} of {knownLosses} losses with known finish reasons ({knownLosses ? number(ownErrors * 100 / knownLosses, "%") : "—"})</p>
+      <p className="apa-muted">Includes scratches on the 8-ball, wrong pocket and early 8-ball. Unknown finishes are excluded from percentages.</p>
+      {!!finishTrend.length && <><h3>Recent avoidable loss rate</h3><p className="apa-muted">Last 12 matches with known loss reasons, oldest to newest. Bars use a 0–100% scale.</p>
+        {finishTrend.map(({ match, known, errors }) => <div className="apa-practice-trend" key={match.id}>
+          <span>{match.played_on} · {matchTitle(match, selfName)}</span>
+          <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: errors * 100 / known + "%" }} /></div>
+          <span>{errors}/{known} · {number(errors * 100 / known, "%")}</span>
+        </div>)}</>}
+    </section>}
     {!!groups.size && <section className="apa-card">
       <h2>Head-to-head</h2>
       <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Head-to-head results"><table className="apa-stat-table"><thead><tr>{["Opponent", "Matches W–L–T", "Games W–L", "Win %", "Avg. innings"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>
