@@ -11,7 +11,9 @@ Update this file in every feature PR. Record the user-facing change, related iss
 | Standalone architecture and staged rollout | #107 | Merged |
 | Overview, Play, History, Analytics, Players and Settings navigation shell | #108 | Merged; scaffold |
 | Dedicated opt-in development host, layout and React entrypoint | #113 | Merged; production disabled |
-| Independent authentication and invitations | #103 | Planned; not verified |
+| Independent preview authentication and logout | #114 | Merged; production disabled |
+| Invitation migration | #103 | Planned |
+| Shared owner-scoped match API | #102 | Preview implementation; pending verification |
 | Shared match data, dedicated screens and player profiles | #104, #105 | Planned |
 | Production activation and APA transition | #102, #106 | Planned |
 
