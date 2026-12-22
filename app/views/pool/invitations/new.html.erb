@@ -1,0 +1,20 @@
+<main class="apa-login">
+  <section class="apa-login-card">
+    <span class="apa-ball" aria-hidden="true">8</span>
+    <h1>Activate your account</h1>
+    <p>Choose a password to finish setting up your Pool Tracker account.</p>
+    <% if flash[:alert] %>
+      <p role="alert" class="apa-error"><%= flash[:alert] %></p>
+    <% end %>
+    <%= form_with url: pool_activate_path, local: true, class: "apa-login-form" do |form| %>
+      <%= form.hidden_field :token, value: @token, id: "apa-invitation-token" %>
+      <%= form.label :password, "Password" %>
+      <%= form.password_field :password, required: true, minlength: 12, autocomplete: "new-password" %>
+      <%= form.label :password_confirmation, "Confirm password" %>
+      <%= form.password_field :password_confirmation, required: true, minlength: 12, autocomplete: "new-password" %>
+      <%= form.submit "Activate account", class: "apa-button" %>
+    <% end %>
+    <noscript>Enable JavaScript to open your invitation link.</noscript>
+    <p><%= link_to "Back to sign in", pool_login_path %></p>
+  </section>
+</main>
