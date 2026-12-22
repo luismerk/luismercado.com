@@ -1,4 +1,4 @@
-import PracticeScreen from "../apa/PracticeScreen";
+import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 
 const sections = [
@@ -34,9 +34,21 @@ function PendingScreen({ title }) {
 // Unmounted scaffold. Authentication and host routing must be implemented
 // before this component is exposed to users or connected to private data.
 export default function PoolApp() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem("pool-color-theme");
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {}
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+  useEffect(() => {
+    document.documentElement.dataset.apaTheme = theme;
+    try { localStorage.setItem("pool-color-theme", theme); } catch {}
+  }, [theme]);
   return <div className="apa-shell">
     <header className="apa-header">
       <NavLink to="/" className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>Pool Tracker</span></NavLink>
+      <button type="button" className="apa-theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>
     </header>
     <nav className="apa-nav" aria-label="Pool Tracker navigation">
       {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
@@ -44,8 +56,7 @@ export default function PoolApp() {
     <main className="apa-main">
       <Routes>
         <Route path="/" element={<Overview />} />
-        <Route path="/play" element={<PracticeScreen section="play" />} />
-        {sections.filter(({ path }) => path !== "/" && path !== "/play").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+        {sections.filter(({ path }) => path !== "/").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
