@@ -77,3 +77,5 @@ Production deployment of these changes has not been independently verified in th
 - Settings: expose existing default player name preference in dedicated tab; pending CI.
 - Missing: practice-only invitations and activation on Pool host; direct resume from Overview; audit cross-tab workflows and permissions.
 - Retain APA Practice until parity and owner approval.
+
+- Pool-wide themed native select styling, including controls outside roster forms, scoped to Pool root (#133); pending CI and visual verification.
