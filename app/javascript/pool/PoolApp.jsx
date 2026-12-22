@@ -1,5 +1,5 @@
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
-import PracticeScreen, { RollingTrends, ConsistencyDetails } from "../apa/PracticeScreen";
+import PracticeScreen, { RollingTrends, ConsistencyDetails, BreakDetails } from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 
@@ -125,6 +125,7 @@ function Players() {
         <p className="apa-muted">Latest {Math.min(10, matchup.result.games)} racks against this opponent</p>
         <div className="pool-recent-form" aria-label="Recent rack results, oldest to newest">{matchup.result.consistency.recentResults.slice(-10).map((result, index) => <span key={index} className={result === "W" ? "pool-form-win" : "pool-form-loss"} aria-label={result === "W" ? "Win" : "Loss"}>{result}</span>)}</div>
         <ConsistencyDetails consistency={matchup.result.consistency} />
+        <BreakDetails stats={matchup.result} />
         <RollingTrends key={JSON.stringify([selected, matchup.name, discipline, classification])} rolling={matchup.result.rolling} rollingMatches={matchup.result.rollingMatches} />
         <NavLink to={"/history?" + new URLSearchParams({ player: selected, opponent: matchup.name, game: discipline, classification }).toString()}>View head-to-head history</NavLink>
       </div>}
