@@ -488,9 +488,9 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
     request(api, "GET", undefined, abort.signal).then(result => {
       setMatches(result.matches);
       if (resumePending.current !== null) {
-        const match = result.matches.find(item => String(item.id) === resumePending.current && !item.finished);
+        const match = result.matches.find(item => String(item.id) === resumePending.current && (section === "history" || !item.finished));
         if (match) setSelected(match.id);
-        else setError("This unfinished match is no longer available.");
+        else setError(section === "history" ? "This match is no longer available." : "This unfinished match is no longer available.");
         resumePending.current = null;
       }
       setSelfName(result.practice_display_name || SELF);
