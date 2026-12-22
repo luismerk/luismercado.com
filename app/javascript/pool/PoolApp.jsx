@@ -67,6 +67,8 @@ function Players() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(SELF);
+  const [rival, setRival] = useState("");
+  const [discipline, setDiscipline] = useState("");
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/practice-matches", { headers: { Accept: "application/json" }, signal: controller.signal })
@@ -79,12 +81,16 @@ function Players() {
   const matches = data.matches;
   const names = [...new Map([SELF, ...matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
   const display = name => opponentKey(name) === opponentKey(SELF) ? data.practice_display_name || SELF : name;
+  const scoped = discipline ? matches.filter(match => match.game_type === discipline) : matches;
   const stats = practiceStatistics(matches, selected, "");
+  const opponents = names.filter(name => opponentKey(name) !== opponentKey(selected)).map(name => ({ name, result: practiceStatistics(scoped, selected, name) })).filter(row => row.result.games).sort((a, b) => b.result.games - a.result.games);
+  const matchup = opponents.find(row => opponentKey(row.name) === opponentKey(rival));
+  const number = value => value == null ? "—" : value.toFixed(1);
   const percent = value => value == null ? "—" : value.toFixed(1) + "%";
   const history = matches.filter(match => participants(match).some(name => opponentKey(name) === opponentKey(selected)));
   return <>
     <h1>Players</h1>
-    <section className="apa-card"><label>Player <select value={selected} onChange={event => setSelected(event.target.value)}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
+    <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value); setRival(""); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
     <section className="apa-card"><h2>{display(selected)}</h2><div className="apa-metrics apa-practice-metrics">{[
       ["Match record", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
       ["Match win rate", percent(stats.matchWinRate)], ["Rack record", stats.wins + "–" + stats.losses], ["Rack win rate", percent(stats.gameWinRate)],
@@ -94,10 +100,30 @@ function Players() {
       const result = practiceStatistics(matches.filter(match => match.game_type === game), selected, "");
       return <section className="apa-card" key={game}><h2>{game === "eight_ball" ? "8-ball" : "9-ball"}</h2><p>{result.games} racks · {result.wins}–{result.losses} W–L · {percent(result.gameWinRate)}</p></section>;
     })}
-    <section className="apa-card"><h2>Head-to-head</h2>{names.filter(name => opponentKey(name) !== opponentKey(selected)).map(name => {
-      const result = practiceStatistics(matches, selected, name);
-      return result.games ? <p key={name}>{display(name)} · {result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</p> : null;
-    })}</section>
+    <section className="apa-card">
+      <h2>Head-to-head</h2>
+      <label>Game type <select value={discipline} onChange={event => { setDiscipline(event.target.value); setRival(""); }}><option value="">All games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
+      {!opponents.length && <p>No completed racks against tracked opponents.</p>}
+      {opponents.map(({ name, result }) => <div className="apa-practice-history" key={name}><span>{display(name)}<small>{result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</small></span><button type="button" className="apa-secondary" aria-pressed={matchup?.name === name} onClick={() => setRival(matchup?.name === name ? "" : name)}>Details</button></div>)}
+      {matchup && <div className="apa-card">
+        <h2>{display(selected)} vs {display(matchup.name)}</h2>
+        <div className="apa-metrics apa-practice-metrics">{[
+          ["Match W–L–T", [matchup.result.matchWins, matchup.result.matchLosses, matchup.result.ties].join("–")],
+          ["Match win rate", percent(matchup.result.matchWinRate)],
+          ["Average innings", number(matchup.result.averageInnings)],
+          ["Innings per win", number(matchup.result.inningsPerWin)],
+          ["Defenses per rack", number(matchup.result.playerDefenseRate)],
+          ["Scratches per tracked rack", number(matchup.result.playerScratchRate)],
+          ["Breaking win rate", percent(matchup.result.breakResults[0].winRate)],
+          ["Receiving win rate", percent(matchup.result.breakResults[1].winRate)],
+          ["9-ball points per inning", number(matchup.result.nineBallEfficiency.pointsPerInning)]
+        ].map(([label,value]) => <div className="apa-card" key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>
+        <h2>Recent rack form</h2>
+        <p className="apa-muted">Latest {Math.min(10, matchup.result.games)} racks against this opponent</p>
+        <p>{matchup.result.consistency.recentResults.slice(-10).join(" · ")}</p>
+        <NavLink to={"/history?" + new URLSearchParams({ player: selected, opponent: matchup.name, game: discipline }).toString()}>View head-to-head history</NavLink>
+      </div>}
+    </section>
     <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"} · <NavLink to={"/history?" + new URLSearchParams({ player: selected, match: String(match.id) }).toString()}>View match</NavLink></p>)}<NavLink to={"/history?" + new URLSearchParams({ player: selected }).toString()}>View player history</NavLink></section>
   </>;
 }
