@@ -113,3 +113,5 @@ Production deployment of these changes has not been independently verified in th
 - Show accessible black 8-ball and yellow-striped 9-ball icons beside match history entries.
 
 - Add opponent-specific rolling rack and completed-match trends and recent W/L indicators to Players, respecting game type and classification filters.
+
+- Add recent 5/10/20-rack form, win-after-win and win-after-loss rates to Analytics and head-to-head details.
