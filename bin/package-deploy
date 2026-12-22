@@ -5,8 +5,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Build-time dependencies are installed on the GitHub runner; Elastic Beanstalk
 # installs the locked production gems on Amazon Linux instead.
-# Cache locked gem archives for the target platforms, not compiled runner gems.
-# Bundler on Amazon Linux still performs its normal locked installation.
+# Cache locked gem archives, not compiled runner gems.
 bundle cache --all-platforms --no-install
 rm -f deploy.zip
 zip -rq deploy.zip . \
@@ -20,23 +19,11 @@ if grep -Eq '^vendor/bundle(/|$)' <<< "$entries"; then
   echo "ERROR: deployment archive contains runner-installed Ruby gems" >&2
   exit 1
 fi
-if ! grep -Eq '^vendor/cache/[^/]+\.gem Gemfile.lock Procfile .platform/hooks/prebuild/00_configure_build_memory.sh .ebextensions/04_cloudwatch_logs.config; do
-  if ! grep -Fxq "$required" <<< "$entries"; then
-    echo "ERROR: deployment archive missing $required" >&2
-    exit 1
-  fi
-done
- <<< "$entries"; then
+if ! grep -Eq '^vendor/cache/[^/]+\.gem$' <<< "$entries"; then
   echo "ERROR: deployment archive missing cached gem packages" >&2
   exit 1
 fi
-if grep -Eq '^vendor/cache/.*\.(so|bundle|o) Gemfile.lock Procfile .platform/hooks/prebuild/00_configure_build_memory.sh .ebextensions/04_cloudwatch_logs.config; do
-  if ! grep -Fxq "$required" <<< "$entries"; then
-    echo "ERROR: deployment archive missing $required" >&2
-    exit 1
-  fi
-done
- <<< "$entries"; then
+if grep -Eq '^vendor/cache/.*\.(so|bundle|o)$' <<< "$entries"; then
   echo "ERROR: deployment archive contains compiled cache files" >&2
   exit 1
 fi
