@@ -4,6 +4,8 @@ module Pool
     before_action :prevent_caching
     before_action :require_authentication
 
+    helper_method :current_user
+
     private
 
     def current_login_session
