@@ -1,7 +1,7 @@
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes } from "react-router-dom";
+import { NavLink, Route, Routes, useSearchParams } from "react-router-dom";
 
 const sections = [
   { path: "/", label: "Overview" },
@@ -38,7 +38,7 @@ function Overview() {
         <h2>Ready to play?</h2>
         <NavLink className="apa-link" to="/play">Start or resume a match</NavLink>
         <p>{active.length} unfinished {active.length === 1 ? "match" : "matches"}</p>
-        {active.slice(0, 5).map(match => <p key={match.id}>{match.player_name === SELF ? data.practice_display_name || SELF : match.player_name} vs {match.opponent_name === SELF ? data.practice_display_name || SELF : match.opponent_name} · {match.played_on}</p>)}
+        {active.slice(0, 5).map(match => <p key={match.id}>{match.player_name === SELF ? data.practice_display_name || SELF : match.player_name} vs {match.opponent_name === SELF ? data.practice_display_name || SELF : match.opponent_name} · {match.played_on} · <NavLink to={"/play?match=" + match.id}>Resume</NavLink></p>)}
       </section>
       <section className="apa-card">
         <h2>Performance overview</h2>
@@ -102,6 +102,12 @@ function Players() {
   </>;
 }
 
+function Play() {
+  const [params] = useSearchParams();
+  const matchId = params.get("match");
+  return <PracticeScreen key={matchId || "play"} section="play" resumeMatchId={matchId} />;
+}
+
 function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This section is not connected yet.</p></section></>;
 }
@@ -138,7 +144,7 @@ export default function PoolApp({ logoutPath, logoutToken, admin }) {
     <main className="apa-main">
       <Routes>
         <Route path="/" element={<Overview />} />
-        <Route path="/play" element={<PracticeScreen key="play" section="play" />} />
+        <Route path="/play" element={<Play />} />
         <Route path="/history" element={<PracticeScreen key="history" section="history" />} />
         <Route path="/analytics" element={<PracticeScreen key="analytics" section="analytics" />} />
         <Route path="/players" element={<Players />} />
