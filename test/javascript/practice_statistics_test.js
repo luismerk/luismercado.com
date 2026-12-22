@@ -132,3 +132,13 @@ test("scratch history shows the missing-count legend only when a displayed game 
   assert.equal(e.opponentPointsPerInning, 4 / 6);
   assert.equal(practiceStatistics([]).nineBallEfficiency.pointsPerInning, null);
 });
+
+test("rolling match win rate excludes unfinished and rotating sessions and includes ties", () => {
+  const matches = ["player", "tie", "opponent", "player"].map((winner, i) => ({ id: i+1, played_on: "2026-12-20", finished: i !== 3, winner, games: [game("player", 2, 0, 0)] }));
+  matches.push({ ...matches[0], id: 5, mixed_players: true });
+  const rows = practiceStatistics(matches).rollingMatches[0].rows;
+  assert.equal(rows.length, 3);
+  assert.equal(rows[1].winRate, 50);
+  assert.equal(rows[2].winRate, 100 / 3);
+  assert.equal(practiceStatistics(matches, "Me", "Other").rollingMatches[0].rows.length, 0);
+});
