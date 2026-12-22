@@ -4,7 +4,6 @@ import TeamScreen from "./TeamScreen";
 import { apaPageTitle } from "./pageTitle";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
-import PracticeScreen from "./PracticeScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
 import LineupsScreen from "./LineupsScreen";
 
@@ -38,6 +37,19 @@ function HomeScreen() {
   );
 }
 
+function PracticeMovedScreen() {
+  return (
+    <>
+      <h1>Practice has moved</h1>
+      <section className="apa-card">
+        <p>Pool Tracker is now the home for practice scoring, match history and statistics.</p>
+        <p>Your existing account and matches are unchanged. Sign in with the same credentials.</p>
+        <a className="apa-link" href="https://pool.luismercado.com/">Open Pool Tracker</a>
+      </section>
+    </>
+  );
+}
+
 function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This feature is planned for a later phase. No data is available yet.</p></section></>;
 }
@@ -66,14 +78,14 @@ export default function App({ email, practiceOnly, admin }) {
       <main className="apa-main">
         <p className="apa-account">Signed in as {email}</p>
         {practiceOnly ? <Routes>
-          <Route path="/practice" element={<PracticeScreen />} />
+          <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />
         </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
           <Route path="/team" element={<TeamScreen />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
-          <Route path="/practice" element={<PracticeScreen />} />
+          <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="/lineups" element={<LineupsScreen />} />
           {sections.filter(({ path }) => path === "/matches").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
           <Route path="*" element={<PendingScreen title="Page not found" />} />
