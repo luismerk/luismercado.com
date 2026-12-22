@@ -8,6 +8,8 @@ Rails.application.routes.draw do
   constraints pool_host do
     get "activate", to: "pool/invitations#new", as: :pool_activate, constraints: pool_host
     post "activate", to: "pool/invitations#create", constraints: pool_host
+    get "admin/practice-invitations", to: "pool/practice_invitations#index", as: :pool_practice_invitations, constraints: pool_host
+    post "admin/practice-invitations", to: "pool/practice_invitations#create", constraints: pool_host
     get "login", to: "pool/sessions#new", as: :pool_login, constraints: pool_host
     post "login", to: "pool/sessions#create", constraints: pool_host
     delete "logout", to: "pool/sessions#destroy", as: :pool_logout, constraints: pool_host

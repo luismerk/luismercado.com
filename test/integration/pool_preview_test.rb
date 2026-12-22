@@ -118,4 +118,32 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     ENV["POOL_PREVIEW_ENABLED"] = previous
     ENV["POOL_HOST"] = previous_host
   end
+  test "only administrators can manage pool invitations" do
+    previous = ENV["POOL_PREVIEW_ENABLED"]
+    previous_host = ENV["POOL_HOST"]
+    ENV["POOL_PREVIEW_ENABLED"] = "true"
+    ENV["POOL_HOST"] = "pool.localhost"
+    host! "pool.localhost"
+    get "/admin/practice-invitations"
+    assert_redirected_to pool_login_path
+    [:practice_only, :member, :admin].each_with_index do |role, index|
+      user = Apa::User.create!(email_address: "pool-invite-#{role}@example.test", role: role, password: "example-passphrase")
+      post "/login", params: { email_address: user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.20.#{index + 1}" }
+      assert_response :see_other
+      get "/admin/practice-invitations"
+      if role == :admin
+        assert_response :success
+        assert_select "form[action='/admin/practice-invitations']"
+      else
+        assert_response :forbidden
+        post "/admin/practice-invitations", params: { email_address: "blocked@example.test" }
+        assert_response :forbidden
+      end
+      delete "/logout"
+    end
+    assert_not Apa::Invitation.exists?(email_address: "blocked@example.test")
+  ensure
+    ENV["POOL_PREVIEW_ENABLED"] = previous
+    ENV["POOL_HOST"] = previous_host
+  end
 end

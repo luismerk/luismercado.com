@@ -108,7 +108,7 @@ function PendingScreen({ title }) {
 
 // Unmounted scaffold. Authentication and host routing must be implemented
 // before this component is exposed to users or connected to private data.
-export default function PoolApp({ logoutPath, logoutToken }) {
+export default function PoolApp({ logoutPath, logoutToken, admin }) {
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem("pool-color-theme");
@@ -142,7 +142,7 @@ export default function PoolApp({ logoutPath, logoutToken }) {
         <Route path="/history" element={<PracticeScreen key="history" section="history" />} />
         <Route path="/analytics" element={<PracticeScreen key="analytics" section="analytics" />} />
         <Route path="/players" element={<Players />} />
-        <Route path="/settings" element={<PracticeScreen key="settings" section="settings" />} />
+        <Route path="/settings" element={<><PracticeScreen key="settings" section="settings" />{admin && <section className="apa-card"><h2>Account invitations</h2><a href="/admin/practice-invitations">Manage practice invitations</a></section>}</>} />
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
