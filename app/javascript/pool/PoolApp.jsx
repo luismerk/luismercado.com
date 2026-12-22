@@ -109,9 +109,9 @@ function Play() {
 }
 
 function History() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(["from", "to", "game", "player", "opponent"].map(key => [key, params.get(key) || ""]));
-  return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} resumeMatchId={params.get("match")} />;
+  return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} resumeMatchId={params.get("match")} onCloseMatch={() => { if (params.has("match")) { const next = new URLSearchParams(params); next.delete("match"); setParams(next, { replace: true }); } }} />;
 }
 
 function Analytics() {
