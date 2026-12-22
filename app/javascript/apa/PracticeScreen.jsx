@@ -344,6 +344,10 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   ];
   if (stats.scratchGames) metrics.push(["Player scratches (total / tracked game)", stats.playerScratches + " / " + number(stats.playerScratchRate)], ["Opponent scratches (total / tracked game)", stats.opponentScratches + " / " + number(stats.opponentScratchRate)]);
   if (stats.nineBallGames) metrics.push(["9-ball points for", stats.pointsFor], ["9-ball points against", stats.pointsAgainst], ["9-ball points / rack", number(stats.pointsPerRack)]);
+  if (stats.nineBallGames && show("nine")) {
+    const efficiency = stats.nineBallEfficiency;
+    metrics.push(["9-ball point differential", efficiency.differential], ["Differential / rack", number(efficiency.differentialPerRack)], ["Point share", number(efficiency.pointShare, "%")], ["Opponent points / rack", number(efficiency.opponentPointsPerRack)], ["Points / completed inning", number(efficiency.pointsPerInning)], ["Opponent points / completed inning", number(efficiency.opponentPointsPerInning)], ["Racks included in inning efficiency", efficiency.eligibleRacks + " / " + stats.nineBallGames]);
+  }
   const errorReasons = new Set(["eight_scratch", "eight_wrong_pocket", "eight_early"]);
   const knownLosses = stats.finishBreakdown.reduce((sum, row) => sum + row.losses, 0);
   const ownErrors = stats.finishBreakdown.filter(row => errorReasons.has(row.reason)).reduce((sum, row) => sum + row.losses, 0);
