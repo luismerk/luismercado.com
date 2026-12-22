@@ -44,7 +44,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     if (!rival || (opponent && !same(rival, opponent))) return [];
     const first = same(playerNames(match, game)[0], player);
     return [{
-      ...game, played_on: match.played_on, game_type: match.game_type,
+      ...game, match_id: match.id, played_on: match.played_on, game_type: match.game_type,
       breaker: ["player", "opponent"].includes(game.breaker) ? ((game.breaker === "player") === first ? "player" : "opponent") : null,
       points_for: pointCount(game.point_order, first ? "1" : "2"),
       points_against: pointCount(game.point_order, first ? "2" : "1"),
@@ -172,6 +172,16 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     mostRacksPerDay: daily.size ? Math.max(...daily.values()) : null,
     eightOnBreak: eightBall.filter(game => game.winner === "player" && game.finish_reason === "eight_on_break").length
   };
+  const bestRack = (rows, value, better) => rows.reduce((best, row) => {
+    const score = value(row);
+    return best === null || better(score, best.value) ? { value: score, date: row.played_on, matchId: row.match_id } : best;
+  }, null);
+  const milestones = [
+    { label: "Fewest innings in an 8-ball win", ...bestRack(eightWins, row => row.innings, (a, b) => a < b) },
+    { label: "Most 9-ball points in a rack", ...bestRack(nineBall, row => row.points_for, (a, b) => a > b) },
+    { label: "Best 9-ball points per inning", ...bestRack(nineBall.filter(row => row.innings > 0), row => row.points_for / row.innings, (a, b) => a > b) },
+    { label: "First recorded 8-ball on the break", ...bestRack(eightBall.filter(row => row.winner === "player" && row.finish_reason === "eight_on_break"), () => 1, () => false) }
+  ].filter(row => row.date);
   const breakSummary = source => ["player", "opponent"].map(side => {
     const rows = source.filter(game => game.breaker === side);
     const nine = rows.filter(game => game.game_type === "nine_ball");
@@ -185,7 +195,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
-    rolling, rollingMatches, consistency, records, breakResults, breakByDiscipline, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    rolling, rollingMatches, consistency, records, milestones, breakResults, breakByDiscipline, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
