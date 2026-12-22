@@ -1,7 +1,7 @@
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
-import { NavLink, Route, Routes, useSearchParams } from "react-router-dom";
+import { NavLink, Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 
 const sections = [
   { path: "/", label: "Overview" },
@@ -108,6 +108,17 @@ function Play() {
   return <PracticeScreen key={matchId || "play"} section="play" resumeMatchId={matchId} />;
 }
 
+function History() {
+  const [params] = useSearchParams();
+  const filters = Object.fromEntries(["from", "to", "game", "player", "opponent"].map(key => [key, params.get(key) || ""]));
+  return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} />;
+}
+
+function Analytics() {
+  const navigate = useNavigate();
+  return <PracticeScreen section="analytics" onViewHistory={filters => navigate("/history?" + new URLSearchParams(filters).toString())} />;
+}
+
 function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This section is not connected yet.</p></section></>;
 }
@@ -145,8 +156,8 @@ export default function PoolApp({ logoutPath, logoutToken, admin }) {
       <Routes>
         <Route path="/" element={<Overview />} />
         <Route path="/play" element={<Play />} />
-        <Route path="/history" element={<PracticeScreen key="history" section="history" />} />
-        <Route path="/analytics" element={<PracticeScreen key="analytics" section="analytics" />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/analytics" element={<Analytics />} />
         <Route path="/players" element={<Players />} />
         <Route path="/settings" element={<><PracticeScreen key="settings" section="settings" />{admin && <section className="apa-card"><h2>Account invitations</h2><a href="/admin/practice-invitations">Manage practice invitations</a></section>}</>} />
         <Route path="*" element={<PendingScreen title="Page not found" />} />
