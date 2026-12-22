@@ -216,3 +216,22 @@ test("9-ball outcome efficiency uses player perspective and eligible inning deno
   assert.equal(losses.pointsPerInning, 2 / 3);
   assert.equal(practiceStatistics([]).nineBallByOutcome[0].pointsPerInning, null);
 });
+
+
+test("opponent streaks and point differentials exclude unrelated racks and normalize swapped slots", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", mixed_players: true, games: [
+    { ...game("player", 2, 0, 0), point_order: "1112" },
+    { ...game("opponent", 2, 0, 0), opponent_name: "Other", point_order: "12222" },
+    { ...game("opponent", 1, 0, 0), player_name: "Example", opponent_name: "Me", point_order: "12222" },
+    { ...game("opponent", 3, 0, 0), point_order: "1222" }
+  ] };
+  const s = practiceStatistics([match], "Me", "Example");
+  assert.equal(s.games, 3);
+  assert.equal(s.longest, 2);
+  assert.equal(s.consistency.currentStreak, -1);
+  assert.equal(s.consistency.longestLossStreak, 1);
+  assert.equal(s.nineBallEfficiency.differential, 3);
+  assert.equal(s.nineBallEfficiency.differentialPerRack, 1);
+  assert.equal(practiceStatistics([match], "Me", "Other").nineBallEfficiency.differential, -3);
+  assert.equal(practiceStatistics([match], "Me", "Unknown").nineBallEfficiency.differentialPerRack, null);
+});

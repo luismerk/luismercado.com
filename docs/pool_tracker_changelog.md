@@ -127,3 +127,5 @@ Production deployment of these changes has not been independently verified in th
 - Expand individual match performance charts to all six trend metrics, with selectable session counts and explicit missing-data/sample labels.
 
 - Compare 9-ball rack wins and losses by points, differential, awarded point share and completed-inning efficiency, with sample sizes and denominator explanations. Historical shooting-turn and offensive-only inning rates are unavailable.
+
+- Expand head-to-head rows with current and longest rack streaks plus 9-ball point differential totals and per-rack rates, using each opponent's actual qualifying racks, including rotated player slots.
