@@ -354,6 +354,26 @@ export function ConsistencyDetails({ consistency }) {
   </>;
 }
 
+export function BreakDetails({ stats }) {
+  return <section className="apa-card">
+    <h2>Break advantage</h2>
+    <p className="apa-muted">Breaker recorded in {stats.breakKnown} of {stats.games} racks. Unknown breakers are excluded.</p>
+    {stats.breakResults.map(row => <div key={row.label}>
+      <p>{row.label}: {row.wins}/{row.games} wins · {number(row.winRate, "%")}</p>
+      {row.games > 0 && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: row.winRate + "%" }} /></div>}
+      <p className="apa-muted">Average innings: {number(row.averageInnings)}{row.nineGames > 0 && " · 9-ball: " + number(row.pointsPerRack) + " points/rack (" + row.nineGames + " racks)"}</p>
+    </div>)}
+    <p>Break advantage: {number(stats.breakAdvantage, " percentage points")}</p>
+    {stats.breakByDiscipline.filter(group => group.rows.some(row => row.games)).map(group => <div key={group.gameType}>
+      <h3>{group.gameType === "eight_ball" ? "8-ball" : "9-ball"}</h3>
+      {group.rows.map(row => <p key={row.label}>{row.label}: {row.wins}/{row.games} · {number(row.winRate, "%")}</p>)}
+      <p>Difference: {number(group.rows.every(row => row.games) ? group.rows[0].winRate - group.rows[1].winRate : null, " percentage points")}</p>
+    </div>)}
+    <p>First break (lag proxy): {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
+    <p className="apa-muted">First break is not a separately recorded lag outcome. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
+  </section>;
+}
+
 function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   const show = (...categories) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
@@ -450,18 +470,7 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
           <span>{errors}/{known} · {number(errors * 100 / known, "%")}</span>
         </div>)}</>}
     </section>}
-    {show("eight", "nine", "performance") && !!stats.games && <section className="apa-card">
-      <h2>Break advantage</h2>
-      <p className="apa-muted">Breaker recorded in {stats.breakKnown} of {stats.games} games. Unknown breakers are excluded.</p>
-      {stats.breakResults.map(row => <div key={row.label}>
-        <p>{row.label}: {row.wins}/{row.games} wins · {number(row.winRate, "%")}</p>
-        {row.games > 0 && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: row.winRate + "%" }} /></div>}
-        {row.nineGames > 0 && <p className="apa-muted">9-ball: {number(row.pointsPerRack)} points/rack ({row.nineGames} racks)</p>}
-      </div>)}
-      <p>Break advantage: {number(stats.breakAdvantage, " percentage points")}</p>
-      <p>First break (lag proxy): {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
-      <p className="apa-muted">First-break results use recorded opening racks, not a separately recorded lag outcome. Break advantage is descriptive, not causal.</p>
-    </section>}
+    {show("eight", "nine", "performance") && !!stats.games && <BreakDetails stats={stats} />}
     {show("opponents") && !!groups.size && <section className="apa-card">
       <h2>Head-to-head</h2>
       <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Head-to-head results"><table className="apa-stat-table"><thead><tr>{["Opponent", "Matches W–L–T", "Games W–L", "Win %", "Avg. innings"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>

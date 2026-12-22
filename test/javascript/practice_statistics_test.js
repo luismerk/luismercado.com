@@ -161,3 +161,16 @@ test("history player filter includes rotating players and excludes unrelated pla
   assert.equal(practiceStatistics([match], "Me", "Other").consistency.recentForm[0].winRate, null);
   assert.equal(practiceStatistics([]).consistency.transitions.afterLoss.racks, 0);
 });
+
+test("break analysis separates disciplines and excludes unknown breakers", () => {
+  const matches = [
+    { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [{ ...game("player", 2, 0, 0), breaker: "player" }, { ...game("opponent", 6, 0, 0), breaker: "opponent" }, game("player", 10, 0, 0)] },
+    { id: 2, played_on: "2026-12-20", game_type: "nine_ball", games: [{ ...game("opponent", 4, 0, 0), breaker: "player" }] }
+  ];
+  const stats = practiceStatistics(matches, "Me", "Example");
+  assert.equal(stats.breakKnown, 3);
+  assert.equal(stats.breakResults[0].averageInnings, 3);
+  assert.equal(stats.breakByDiscipline[0].rows[0].winRate, 100);
+  assert.equal(stats.breakByDiscipline[1].rows[1].winRate, null);
+  assert.equal(practiceStatistics(matches, "Me", "Other").breakKnown, 0);
+});
