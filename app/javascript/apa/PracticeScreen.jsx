@@ -112,11 +112,11 @@ function ChangePlayers({ match, names, selfName, busy, onSave, onCancel }) {
   </form>;
 }
 
-function Counter({ label, count, busy, max = 10000, onAdjust }) {
+function Counter({ label, count, busy, addDisabled = false, max = 10000, onAdjust }) {
   return <div className="apa-practice-counter">
     <span>{label}</span><strong aria-live="polite">{count}</strong>
     <div><button type="button" className="apa-secondary" aria-label={"Subtract " + label} disabled={busy || count === 0} onClick={() => onAdjust(-1)}>−</button>
-      <button type="button" aria-label={"Add " + label} disabled={busy || count >= max} onClick={() => onAdjust(1)}>+</button></div>
+      <button type="button" aria-label={"Add " + label} disabled={busy || addDisabled || count >= max} onClick={() => onAdjust(1)}>+</button></div>
   </div>;
 }
 
@@ -237,12 +237,12 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
         <button className="apa-secondary" disabled={scoringBusy || !match.turn_start || (!match.half_inning && !match.innings)} onClick={() => action("undo_turn")}>Undo last shooting turn</button>
         <Counter label="Innings" count={match.innings} busy={scoringBusy} onAdjust={adjust("innings")} />
         <div className="apa-practice-scoreboard">
-          <Counter label={displayName(match.player_name, selfName) + " defenses"} count={match.player_defensive_shots} busy={scoringBusy} onAdjust={adjust("player_defensive_shots")} />
-          <Counter label={displayName(match.opponent_name, selfName) + " defenses"} count={match.opponent_defensive_shots} busy={scoringBusy} onAdjust={adjust("opponent_defensive_shots")} />
+          <Counter label={displayName(match.player_name, selfName) + " defenses"} count={match.player_defensive_shots} busy={scoringBusy} addDisabled={match.current_shooter !== "player"} onAdjust={adjust("player_defensive_shots")} />
+          <Counter label={displayName(match.opponent_name, selfName) + " defenses"} count={match.opponent_defensive_shots} busy={scoringBusy} addDisabled={match.current_shooter !== "opponent"} onAdjust={adjust("opponent_defensive_shots")} />
         </div>
         {match.track_scratches && <div className="apa-practice-scoreboard">
-          <Counter label={displayName(match.player_name, selfName) + " scratches"} count={match.player_scratches} busy={scoringBusy} onAdjust={adjust("player_scratches")} />
-          <Counter label={displayName(match.opponent_name, selfName) + " scratches"} count={match.opponent_scratches} busy={scoringBusy} onAdjust={adjust("opponent_scratches")} />
+          <Counter label={displayName(match.player_name, selfName) + " scratches"} count={match.player_scratches} busy={scoringBusy} addDisabled={match.current_shooter !== "player"} onAdjust={adjust("player_scratches")} />
+          <Counter label={displayName(match.opponent_name, selfName) + " scratches"} count={match.opponent_scratches} busy={scoringBusy} addDisabled={match.current_shooter !== "opponent"} onAdjust={adjust("opponent_scratches")} />
         </div>}
         <p className="apa-muted">Innings increase automatically after both players finish shooting. Use the inning counter for manual corrections. Every change is saved.</p>
       </>}

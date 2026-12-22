@@ -30,6 +30,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     match = create_match(player_race_to: 2, opponent_race_to: 3)
     match = change(match, "count", counter: "innings", delta: 1)
     match = change(match, "count", counter: "player_defensive_shots", delta: 1)
+    match = change(match, "end_turn", side: "player")
     match = change(match, "count", counter: "opponent_defensive_shots", delta: 1)
     get @path
     assert_equal match, response.parsed_body["matches"].first
@@ -163,6 +164,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     match = change(match, "change_players", player_name: "First rival", opponent_name: "Second rival")
     assert_equal "Me", match["games"].first["player_name"]
     assert_equal "First rival", match["games"].first["opponent_name"]
+    match = change(match, "choose_breaker", breaker: "opponent")
     match = change(match, "count", counter: "opponent_defensive_shots", delta: 1)
     change(match, "change_players", player_name: "Me", opponent_name: "Second rival", expected: :unprocessable_entity)
     match = change(match, "win", winner: "opponent")
@@ -308,7 +310,9 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
   test "9-ball supports scratches but not 8-ball finish reasons" do
     login
     match = create_match(game_type: "nine_ball", race_unit: "points", track_scratches: true)
+    match = change(match, "choose_breaker", breaker: "opponent")
     match = change(match, "count", counter: "opponent_scratches", delta: 1)
+    assert_equal "player", match["current_shooter"]
     change(match, "win", winner: "player", finish_reason: "eight_on_break", expected: :unprocessable_entity)
     change(match, "win", winner: "player", finish_reason: "eight_early", expected: :unprocessable_entity)
     match = change(match, "win", winner: "player")
@@ -419,6 +423,25 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     match = change(match, "edit_game", game_id: game["id"], winner: "opponent", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, finish_reason: "eight_early")
     assert_equal ["opponent", "eight_early", 0, 0], match["games"].last.values_at("winner", "finish_reason", "player_scratches", "opponent_scratches")
     assert_equal({ "player" => 1, "opponent" => 1 }, match["scores"])
+  end
+
+  test "regular scratches advance turns atomically and reject stale or wrong shooter counts" do
+    login
+    %w[eight_ball nine_ball].each do |type|
+      match = create_match(game_type: type, race_unit: "racks", track_scratches: true)
+      match = change(match, "choose_breaker", breaker: "player")
+      match = change(match, "start_game")
+      change(match, "count", counter: "opponent_scratches", delta: 1, expected: :unprocessable_entity)
+      change(match, "count", counter: "opponent_defensive_shots", delta: 1, expected: :unprocessable_entity)
+      previous = match
+      match = change(match, "count", counter: "player_scratches", delta: 1)
+      assert_equal [1, 0, true, "opponent"], match.values_at("player_scratches", "innings", "half_inning", "current_shooter")
+      change(previous, "count", counter: "player_scratches", delta: 1, expected: :conflict)
+      match = change(match, "count", counter: "opponent_scratches", delta: 1)
+      assert_equal [1, 1, false, "player"], match.values_at("opponent_scratches", "innings", "half_inning", "current_shooter")
+      match = change(match, "count", counter: "player_scratches", delta: -1)
+      assert_equal [0, 1, "player"], match.values_at("player_scratches", "innings", "current_shooter")
+    end
   end
 
   private
