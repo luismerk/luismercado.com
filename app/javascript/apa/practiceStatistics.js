@@ -90,6 +90,24 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     streak = game.winner === "player" ? streak + 1 : 0;
     longest = Math.max(longest, streak);
   });
+  const rolling = [10, 25, 50].map(size => ({
+    size,
+    rows: games.map((game, index) => {
+      const window = games.slice(Math.max(0, index + 1 - size), index + 1);
+      const scratches = window.filter(row => Number.isInteger(row.player_scratches));
+      const nine = window.filter(row => row.game_type === "nine_ball" && row.innings > 0);
+      return {
+        date: game.played_on, racks: window.length,
+        winRate: average(window.filter(row => row.winner === "player").length * 100, window.length),
+        innings: average(sum(window, "innings"), window.length),
+        defenses: average(sum(window, "player_defensive_shots"), window.length),
+        scratches: average(sum(scratches, "player_scratches"), scratches.length),
+        scratchRacks: scratches.length,
+        pointsPerInning: average(sum(nine, "points_for"), sum(nine, "innings")),
+        nineRacks: nine.length
+      };
+    }).slice(-50)
+  }));
   const recentResults = games.slice(-40).map(game => game.winner === "player" ? "W" : "L");
   let currentStreak = 0, longestLossStreak = 0, lossStreak = 0;
   for (const game of games) {
@@ -146,7 +164,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
-    consistency, records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    rolling, consistency, records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
