@@ -103,3 +103,5 @@ Production deployment of these changes has not been independently verified in th
 - APA Practice now presents a link to the standalone Pool Tracker after owner approval. Existing accounts, API routes, invitation links and match data remain intact; separate host login is required.
 
 - Refresh shared APA and Pool dark theme with cool graphite, slate surfaces and blue accents; light theme unchanged.
+
+- Refresh shared light theme with cool blue-gray backgrounds, white cards, slate text and blue accents, including system-preference fallback. Dark palette unchanged.
