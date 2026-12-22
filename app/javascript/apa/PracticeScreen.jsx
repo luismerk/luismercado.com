@@ -375,7 +375,8 @@ export function BreakDetails({ stats }) {
       {group.rows.map(row => <p key={row.label}>{row.label}: {row.wins}/{row.games} · {number(row.winRate, "%")}</p>)}
       <p>Difference: {number(group.rows.every(row => row.games) ? group.rows[0].winRate - group.rows[1].winRate : null, " percentage points")}</p>
     </div>)}
-    <p>First break (lag proxy): {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
+    <p>Actual lag wins: {stats.lagWins}/{stats.lagKnown} · {number(stats.lagRate, "%")}</p>
+    <p>First break: {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
     <p className="apa-muted">First break is not a separately recorded lag outcome. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
   </section>;
 }
