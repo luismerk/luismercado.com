@@ -56,7 +56,7 @@ function Overview() {
       })}
       <section className="apa-card"><h2>Recent completed sessions</h2>
         {!matches.some(match => match.finished) && <p>No completed sessions yet.</p>}
-        {matches.filter(match => match.finished).slice(0, 5).map(match => <p key={match.id}>{match.played_on} · {match.player_name} vs {match.opponent_name} · {match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent}</p>)}
+        {matches.filter(match => match.finished).slice(0, 5).map(match => <p key={match.id}>{match.played_on} · {match.player_name} vs {match.opponent_name} · {match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent} · <NavLink to={"/history?match=" + match.id}>View match</NavLink></p>)}
         <NavLink className="apa-link" to="/history">View history</NavLink>
       </section>
     </>}
