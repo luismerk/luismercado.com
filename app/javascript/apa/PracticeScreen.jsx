@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
+import { activityDays } from "./practiceActivity";
+
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
 const scratchCounters = ["player_scratches", "opponent_scratches"];
 const finishLabels = { eight_made: "8-ball made properly", eight_scratch: "Scratch on the 8-ball", eight_wrong_pocket: "8-ball in wrong pocket", eight_early: "Accidentally made the 8-ball early", eight_on_break: "8-ball on the break" };
@@ -277,6 +279,31 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
   </>;
 }
 
+function ActivityCalendar({ matches, statPlayer, filter, from, to, onSelect }) {
+  const end = to || localDate();
+  const beginning = new Date(end + "T00:00:00Z");
+  beginning.setUTCDate(beginning.getUTCDate() - 181);
+  const start = from && from > beginning.toISOString().slice(0, 10) ? from : beginning.toISOString().slice(0, 10);
+  const days = activityDays(matches, statPlayer, filter, start, end);
+  const [metric, setMetric] = useState("racks");
+  const [selected, setSelected] = useState("");
+  const day = days.find(item => item.date === selected);
+  const max = Math.max(1, ...days.map(item => item[metric]));
+  return <section className="apa-card">
+    <h2>Practice activity</h2>
+    <p className="apa-muted">{start} through {end} · up to 26 weeks · {days.filter(item => item.racks).length} active days</p>
+    <label>Activity metric <select value={metric} onChange={e => setMetric(e.target.value)}><option value="racks">Racks played</option><option value="matches">Sessions with recorded racks</option></select></label>
+    <div style={{ overflowX: "auto", padding: "8px 0" }}>
+      <div style={{ display: "grid", gridTemplateRows: "repeat(7, 18px)", gridAutoFlow: "column", gridAutoColumns: "18px", gap: "3px", width: "max-content" }}>
+        {Array.from({ length: days[0]?.weekday || 0 }, (_, i) => <span key={"blank-" + i} />)}
+        {days.map(item => <button type="button" key={item.date} title={item.date + ": " + item[metric] + " " + metric} aria-label={item.date + ": " + item[metric] + " " + metric} aria-pressed={selected === item.date} onClick={() => setSelected(item.date)} style={{ padding: 0, minWidth: 0, minHeight: 0, borderRadius: 3, border: selected === item.date ? "2px solid currentColor" : "1px solid currentColor", background: item[metric] ? "color-mix(in srgb, #16834b " + (25 + 75 * item[metric] / max) + "%, transparent)" : "transparent" }} />)}
+      </div>
+    </div>
+    <p className="apa-muted">Sunday to Saturday, top to bottom. Darker cells indicate more activity. Select a day for details.</p>
+    {day && <div><p>{day.date}: {day.racks} racks · {day.matches} sessions</p><button type="button" className="apa-secondary" onClick={() => onSelect(day.date)}>Filter history to this day</button></div>}
+  </section>;
+}
+
 function Stats({ matches, statPlayer, filter, selfName }) {
   const stats = practiceStatistics(matches, statPlayer, filter);
   const metrics = [
@@ -472,6 +499,7 @@ export default function PracticeScreen() {
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
         <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(SELF); setDiscipline(""); }}>Clear filters</button>
       </section>
+      <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />
       <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} />
       <section className="apa-card"><h2>Match history</h2>
         {!filtered.length && <p className="apa-muted">No matching practice records yet.</p>}
