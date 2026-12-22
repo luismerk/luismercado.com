@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import TeamSelect from "./TeamSelect";
-import { playerMatchMetrics, selectSnapshotTeam } from "./playerStatistics";
+import { playerMatchMetrics, sortPlayers } from "./playerStatistics";
+
+import { useSnapshotTeam } from "./useSnapshotTeam";
 
 const display = value => value ?? "—";
 
 export default function StatsScreen() {
   const [snapshot, setSnapshot] = useState(null);
-  const [selectedId, setSelectedId] = useState("");
+  const [sort, setSort] = useState("name");
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function StatsScreen() {
   }, []);
 
   const teams = snapshot?.teams || [];
-  const selected = selectSnapshotTeam(teams, selectedId);
+  const [selected, setSelectedId] = useSnapshotTeam(teams);
   const observation = selected?.player_statistics;
   const players = observation?.players || selected?.players || [];
   const known = players.map(playerMatchMetrics).filter(metrics => metrics.played !== null);
@@ -50,10 +52,11 @@ export default function StatsScreen() {
           </div>
           <p className="apa-muted">{known.length} of {players.length} players have known match counts. These are individual player matches, not team match results.</p>
         </> : <p className="apa-muted">Match statistics have not been synchronized. On <Link to="/team">Teams</Link>, sync with Include player match statistics selected.</p>}
+        <div className="apa-roster-form"><label htmlFor="player-sort">Sort players</label><select id="player-sort" value={sort} onChange={event => setSort(event.target.value)}>{[["name", "Name (A–Z)"], ["skill_level", "Skill level"], ["played", "Matches played"], ["won", "Wins"], ["lost", "Losses"], ["winRate", "Win percentage"]].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
         <div className="apa-stat-table-wrap">
           <table className="apa-stat-table">
             <thead><tr><th scope="col">Player</th><th scope="col">SL</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Lost</th><th scope="col">Win %</th></tr></thead>
-            <tbody>{players.map((player, index) => {
+            <tbody>{sortPlayers(players, sort).map((player, index) => {
               const metrics = playerMatchMetrics(player);
               return <tr key={index}><th scope="row">{player.name}</th><td>{display(player.skill_level)}</td><td>{display(metrics.played)}</td><td>{display(metrics.won)}</td><td>{display(metrics.lost)}</td><td>{metrics.winRate == null ? "—" : `${metrics.winRate.toFixed(1)}%`}</td></tr>;
             })}</tbody>

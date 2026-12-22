@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import TeamSelect from "./TeamSelect";
+import { useSnapshotTeam } from "./useSnapshotTeam";
 
 async function snapshotRequest(options = {}) {
   const response = await fetch("/api/league-snapshot", {
@@ -14,7 +15,6 @@ async function snapshotRequest(options = {}) {
 
 export default function TeamScreen() {
   const [snapshot, setSnapshot] = useState(null);
-  const [selectedId, setSelectedId] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [includeStats, setIncludeStats] = useState(false);
   const [error, setError] = useState("");
@@ -34,8 +34,7 @@ export default function TeamScreen() {
   }, []);
 
   const teams = snapshot?.teams || [];
-  const selected = teams.find(team => team.external_id === selectedId)
-    || teams.find(team => team.in_latest_sync) || teams[0];
+  const [selected, setSelectedId] = useSnapshotTeam(teams);
 
   function closeDialog() {
     if (tokenField.current) tokenField.current.value = "";
