@@ -45,6 +45,7 @@ Update this file in every feature PR. Record the user-facing change, related iss
 | --- | --- | --- |
 | 8-ball finish analysis and avoidable losses | #99 | Merged |
 | Break advantage and first-break proxy for lag | #101 | Merged |
+| Actual lag outcomes independent of first breaker; historical unknowns excluded | #91, #174 | Pending CI and deployment |
 | Personal records | #109 | Merged |
 | Activity calendar | #110 | Merged |
 | Consistency, streaks and session progression | #111 | Merged |

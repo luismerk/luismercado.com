@@ -211,8 +211,9 @@ function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
           {match.track_scratches && <p className="apa-muted">A scratch on the 8 adds one scratch to the losing player automatically. Do not count that final scratch separately.</p>}
         </div>}
         <h2>Game {match.games.length + 1}</h2>
+        {match.can_choose_breaker && !match.games.length && <div className="apa-roster-form"><label>Actual lag winner (optional)<select value={match.lag_winner_name === match.player_name ? "player" : match.lag_winner_name === match.opponent_name ? "opponent" : ""} disabled={busy} onChange={e => action("record_lag", { side: e.target.value || null })}><option value="">Unknown / no lag</option><option value="player">{displayName(match.player_name, selfName)}</option><option value="opponent">{displayName(match.opponent_name, selfName)}</option></select></label></div>}
         {match.can_choose_breaker ? <div className="apa-roster-form">
-          <label>{match.games.length ? "Choose next breaker" : "Lag winner (first break)"}<select value={match.breaker || ""} disabled={busy} onChange={e => action("choose_breaker", { breaker: e.target.value || null })}>
+          <label>{match.games.length ? "Choose next breaker" : "Choose first breaker"}<select value={match.breaker || ""} disabled={busy} onChange={e => action("choose_breaker", { breaker: e.target.value || null })}>
             <option value="">Not selected</option>
             <option value="player">{displayName(match.player_name, selfName)}</option>
             <option value="opponent">{displayName(match.opponent_name, selfName)}</option>
@@ -374,8 +375,9 @@ export function BreakDetails({ stats }) {
       {group.rows.map(row => <p key={row.label}>{row.label}: {row.wins}/{row.games} · {number(row.winRate, "%")}</p>)}
       <p>Difference: {number(group.rows.every(row => row.games) ? group.rows[0].winRate - group.rows[1].winRate : null, " percentage points")}</p>
     </div>)}
-    <p>First break (lag proxy): {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
-    <p className="apa-muted">First break is not a separately recorded lag outcome. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
+    <p>Actual lag wins: {stats.lagWins}/{stats.lagKnown} · {number(stats.lagRate, "%")}</p>
+    <p>First break: {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
+    <p className="apa-muted">First-break selection and actual lag outcomes are recorded separately. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
   </section>;
 }
 

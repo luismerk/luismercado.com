@@ -44,7 +44,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     if (!rival || (opponent && !same(rival, opponent))) return [];
     const first = same(playerNames(match, game)[0], player);
     return [{
-      ...game, match_id: match.id, played_on: match.played_on, game_type: match.game_type,
+      ...game, lag_winner_name: match.lag_winner_name, match_id: match.id, played_on: match.played_on, game_type: match.game_type,
       breaker: ["player", "opponent"].includes(game.breaker) ? ((game.breaker === "player") === first ? "player" : "opponent") : null,
       points_for: pointCount(game.point_order, first ? "1" : "2"),
       points_against: pointCount(game.point_order, first ? "2" : "1"),
@@ -221,6 +221,8 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   });
   const breakResults = breakSummary(games);
   const breakByDiscipline = ["eight_ball", "nine_ball"].map(gameType => ({ gameType, rows: breakSummary(games.filter(game => game.game_type === gameType)) }));
+  const lags = games.filter(game => game.game_number === 1 && game.lag_winner_name && playerNames(game).some(name => same(name, game.lag_winner_name)));
+  const lagWins = lags.filter(game => same(game.lag_winner_name, player)).length;
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   const efficiencyFor = nineBall => {
@@ -231,6 +233,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   return {
     rolling, rollingMatches, consistency, records, milestones, breakResults, breakByDiscipline, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
+    lagKnown: lags.length, lagWins, lagRate: average(lagWins * 100, lags.length),
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
     matches: completed.length, matchWins, matchLosses, ties: completed.length - matchWins - matchLosses,
