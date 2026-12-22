@@ -57,8 +57,10 @@ export default function PoolApp() {
     <main className="apa-main">
       <Routes>
         <Route path="/" element={<Overview />} />
-        <Route path="/play" element={<PracticeScreen section="play" />} />
-        {sections.filter(({ path }) => path !== "/" && path !== "/play").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+        <Route path="/play" element={<PracticeScreen key="play" section="play" />} />
+        <Route path="/history" element={<PracticeScreen key="history" section="history" />} />
+        <Route path="/analytics" element={<PracticeScreen key="analytics" section="analytics" />} />
+        {sections.filter(({ path }) => !["/", "/play", "/history", "/analytics"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>

@@ -21,6 +21,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 
 - Dedicated Play tab: match setup, resume and live scoring; APA combined screen unchanged (preview only).
 
+- Dedicated History and Analytics tabs reuse saved match details, filters, activity and existing statistics (preview only).
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.

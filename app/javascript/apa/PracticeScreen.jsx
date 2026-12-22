@@ -524,10 +524,11 @@ export default function PracticeScreen({ section = "all" }) {
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(statPlayer)) &&
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(filter))));
   return <>
-    <h1>{section === "play" ? "Play" : "Practice Tracker"}</h1>
+    <h1>{{ play: "Play", history: "History", analytics: "Analytics" }[section] || "Practice Tracker"}</h1>
     <p className="apa-muted">Your 8-ball and 9-ball practice, separate from league results.</p>
     {error && <div role="alert" className="apa-card apa-error">{error}<div className="apa-roster-actions"><button className="apa-secondary" disabled={busy} onClick={() => { setError(""); setReload(n => n + 1); }}>Reload saved data</button></div></div>}
     {matches == null ? (!error && <p>Loading practice matches…</p>) : active ? <MatchDetail key={active.id} match={active} names={names} selfName={selfName} busy={busy} mutate={(match, action, data) => save(api + "/" + match.id, "PATCH", { ...data, action, revision: match.revision })} onBack={() => { setSelected(null); setError(""); }} /> : <>
+      {(section === "all" || section === "play") && <>
       {startingMatch ? <section className="apa-card"><h2>New practice match</h2>
         <form className="apa-roster-form apa-practice-form" onSubmit={saveName}>
           <label>My default player name<input maxLength={80} required value={nameSetting} onChange={e => setNameSetting(e.target.value)} /></label>
@@ -538,6 +539,7 @@ export default function PracticeScreen({ section = "all" }) {
       {matches.some(match => !match.finished) && <section className="apa-card"><h2>Resume match</h2>
         {matches.filter(match => !match.finished).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)}</small></span><button disabled={busy} onClick={() => openSavedMatch(match.id)}>Resume</button></div>)}
       </section>}
+      </>}
       {section !== "play" && <>
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
@@ -547,12 +549,14 @@ export default function PracticeScreen({ section = "all" }) {
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
         <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(SELF); setDiscipline(""); }}>Clear filters</button>
       </section>
+      {section !== "history" && <>
       <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />
       <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} />
-      <section className="apa-card"><h2>Match history</h2>
+      </>}
+      {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
         {!filtered.length && <p className="apa-muted">No matching practice records yet.</p>}
         {filtered.map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</small></span><button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>View</button></div>)}
-      </section>
+      </section>}
       </>}
     </>}
     <p className="apa-muted" role="status">{busy ? "Saving…" : ""}</p>
