@@ -55,6 +55,11 @@ module Apa
         action = input["action"]
         data = input.except("revision", "action")
         case action
+        when "record_lag"
+          require_active!
+          self.class.invalid!("Record the lag before the first rack.") unless @match.draft_empty? && !@match.practice_games.exists?
+          self.class.invalid!("Choose either player or leave the lag unknown.") unless data.keys == ["side"] && [nil, "player", "opponent"].include?(data["side"])
+          @match.lag_winner_name = data["side"] && @match["#{data["side"]}_name"]
         when "choose_breaker"
           require_active!
           self.class.invalid!("Choose the breaker before recording any scoring.") unless @match.draft_empty?
@@ -252,6 +257,7 @@ module Apa
         # The previous winner will be re-evaluated in the new lineup. A manual
         # selection is specific to the old lineup and must be chosen again.
         @match.breaker_override = nil
+        @match.lag_winner_name = nil unless @match.practice_games.exists?
       end
       @match.assign_attributes(metadata)
     end
