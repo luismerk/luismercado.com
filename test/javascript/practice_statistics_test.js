@@ -142,3 +142,12 @@ test("rolling match win rate excludes unfinished and rotating sessions and inclu
   assert.equal(rows[2].winRate, 100 / 3);
   assert.equal(practiceStatistics(matches, "Me", "Other").rollingMatches[0].rows.length, 0);
 });
+
+
+test("history player filter includes rotating players and excludes unrelated players", async () => {
+  const { historyMatchesPlayer } = await import("../../app/javascript/apa/practiceStatistics.js");
+  const match = { player_name: "Alice", opponent_name: "Bob", games: [{ player_name: "Carol", opponent_name: "Bob" }] };
+  assert.equal(historyMatchesPlayer(match, "carol"), true);
+  assert.equal(historyMatchesPlayer(match, "Alice"), true);
+  assert.equal(historyMatchesPlayer(match, "David"), false);
+});
