@@ -91,3 +91,5 @@ Production deployment of these changes has not been independently verified in th
 - Pool History respects selected player, including rotating rack participants; APA combined history unchanged (#131). Pending CI and browser verification.
 
 - Player profiles link to individual saved match details and player-filtered History, including completed and unfinished sessions. Owner-scoped data remains authoritative (#105, #131). Pending CI and browser verification.
+
+- Pool-only responsive primary navigation and analytics category grid, visible selected category, wrapping header/history and compact mobile metrics (#131, #133). Pending CI and visual verification.

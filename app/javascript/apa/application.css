@@ -204,3 +204,38 @@
 }
 #pool-root select:disabled { opacity: .6; cursor: not-allowed; }
 #pool-root select:focus-visible { outline: 3px solid var(--apa-accent); outline-offset: 2px; }
+
+/* Pool navigation and analytics are separate from the APA captain navigation. */
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#pool-root .apa-nav[aria-label="Analytics categories"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--apa-border);
+  border-radius: 12px;
+}
+#pool-root .apa-nav[aria-label="Analytics categories"] button {
+  min-width: 0;
+  padding: 8px 4px;
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+#pool-root .apa-nav[aria-label="Analytics categories"] button[aria-pressed="true"] {
+  color: var(--apa-accent);
+  border-color: var(--apa-accent);
+  background: var(--apa-next);
+}
+#pool-root .apa-card, #pool-root .apa-main { min-width: 0; }
+#pool-root .apa-header { flex-wrap: wrap; }
+#pool-root .apa-practice-metrics strong { font-size: clamp(1rem, 4vw, 1.5rem); }
+@media (max-width: 520px) {
+  #pool-root .apa-nav[aria-label="Pool Tracker navigation"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #pool-root .apa-nav[aria-label="Analytics categories"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #pool-root .apa-main { padding: 16px 12px 24px; }
+  #pool-root .apa-card { padding: 12px; }
+  #pool-root .apa-practice-history { flex-wrap: wrap; }
+  #pool-root .apa-practice-history span { flex: 1 1 160px; }
+  #pool-root .apa-stat-player { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
