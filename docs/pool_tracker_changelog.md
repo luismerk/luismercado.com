@@ -111,3 +111,5 @@ Production deployment of these changes has not been independently verified in th
 - Add practice/competitive match classification with a practice default for existing records, editable metadata and filters across Overview, Players, History and Analytics.
 
 - Show accessible black 8-ball and yellow-striped 9-ball icons beside match history entries.
+
+- Add opponent-specific rolling rack and completed-match trends and recent W/L indicators to Players, respecting game type and classification filters.
