@@ -57,7 +57,7 @@ Production deployment of these changes has not been independently verified in th
 
 - Shared analytics filters and dashboard layout (#87).
 - Remaining rolling trends (#88), 9-ball efficiency (#89), opponent dashboard (#92).
-- Official versus manual performance comparison (#96).
+- Official versus practice comparison (#96): owner-scoped synchronized 8-ball team/player match counts and win rates beside completed fixed-race practice results; explicit player selection, separate samples and statistics sync timestamp. Official innings and defenses unavailable. Pending CI and deployment.
 - Optional advanced shot tracking (#97).
 - Scratch automatically ends the current shooter's turn (#98).
 - Practice versus competitive match classification (#100).
