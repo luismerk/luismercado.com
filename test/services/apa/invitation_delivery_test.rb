@@ -8,14 +8,14 @@ module Apa
     end
 
     setup do
-      @original = ENV.to_h.slice("APA_INVITATION_FROM_EMAIL", "APA_HOST")
+      @original = ENV.to_h.slice("APA_INVITATION_FROM_EMAIL", "APA_HOST", "POOL_HOST")
       ENV["APA_INVITATION_FROM_EMAIL"] = "sender@example.test"
       ENV["APA_HOST"] = "apa.example.test"
       @token = "private-fake-token"
     end
 
     teardown do
-      %w[APA_INVITATION_FROM_EMAIL APA_HOST].each { |key| ENV.delete(key) }
+      %w[APA_INVITATION_FROM_EMAIL APA_HOST POOL_HOST].each { |key| ENV.delete(key) }
       ENV.update(@original)
     end
 
@@ -47,6 +47,22 @@ module Apa
         ["", "", Status.new(0)]
       end
       InvitationDelivery.call(email: "practice@example.test", token: @token, role: :practice_only, runner: runner)
+    end
+
+    test "Pool invitation uses Pool activation host and branding" do
+      ENV["POOL_HOST"] = "pool.example.test"
+      runner = ->(_environment, *arguments) do
+        payload = JSON.parse(File.read(arguments.last.delete_prefix("file://")))
+        assert_equal "Activate your Pool Tracker account", payload.dig("Content", "Simple", "Subject", "Data")
+        body = payload.dig("Content", "Simple", "Body", "Text", "Data")
+        assert_includes body, "https://pool.example.test/activate#token=#{@token}"
+        assert_not_includes body, "apa.example.test"
+        ["", "", Status.new(0)]
+      end
+      InvitationDelivery.call(email: "practice@example.test", token: @token, role: :practice_only, pool: true, runner: runner)
+      assert_raises(InvitationDelivery::DeliveryError) do
+        InvitationDelivery.call(email: "admin@example.test", token: @token, role: :admin, pool: true, runner: ->(*) { flunk "Must not send administrator invitation" })
+      end
     end
 
     test "reports an allowlisted SES error but never logs CLI output or a token" do
