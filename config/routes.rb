@@ -6,8 +6,8 @@ Rails.application.routes.draw do
   get "/up", to: "rails/health#show"
 
   constraints pool_host do
-    get "/", to: "pool/preview#index", as: :pool_preview
-    get "*path", to: "pool/preview#index", constraints: html_page
+    get "/", to: "pool/preview#index", as: :pool_preview, constraints: pool_host
+    get "*path", to: "pool/preview#index", constraints: ->(request) { pool_host.call(request) && html_page.call(request) }
   end
 
   constraints apa_host do
