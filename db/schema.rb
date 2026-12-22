@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_080000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -125,6 +125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_080000) do
     t.integer "player_scratches", default: 0, null: false
     t.integer "opponent_scratches", default: 0, null: false
     t.string "breaker_override"
+    t.string "lag_winner_name", limit: 80
     t.string "turn_start"
     t.boolean "half_inning", default: false, null: false
     t.boolean "game_started", default: false, null: false
