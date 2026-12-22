@@ -430,7 +430,10 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
         ["Most racks in one day", stats.records.mostRacksPerDay],
         ["Recorded 8-balls on the break", stats.records.eightOnBreak]
       ].map(([label, value]) => <div key={label} className="apa-card"><strong>{value ?? "—"}</strong><span>{label}</span></div>)}</div>
-      <p className="apa-muted">Points per inning excludes zero-inning racks. Match streaks exclude rotating sessions.</p>
+      <h3>Record dates</h3>
+       {!stats.milestones.length && <p className="apa-muted">No qualifying discipline records yet.</p>}
+       {stats.milestones.map(row => <div key={row.label} className="apa-card"><strong>{row.label}</strong><p>{row.label === "First recorded 8-ball on the break" ? row.date : number(row.value) + " · " + row.date}</p></div>)}
+       <p className="apa-muted">Record dates show the earliest qualifying rack within the selected filters when records are tied. Points per inning excludes zero-inning racks. Match streaks exclude rotating sessions.</p>
     </section>}
     {show("performance") && !!stats.games && <section className="apa-card">
       <h2>Consistency and streaks</h2>
