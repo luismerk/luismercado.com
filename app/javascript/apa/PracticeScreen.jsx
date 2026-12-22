@@ -332,6 +332,18 @@ function Stats({ matches, statPlayer, filter, selfName }) {
           <span>{errors}/{known} · {number(errors * 100 / known, "%")}</span>
         </div>)}</>}
     </section>}
+    {!!stats.games && <section className="apa-card">
+      <h2>Break advantage</h2>
+      <p className="apa-muted">Breaker recorded in {stats.breakKnown} of {stats.games} games. Unknown breakers are excluded.</p>
+      {stats.breakResults.map(row => <div key={row.label}>
+        <p>{row.label}: {row.wins}/{row.games} wins · {number(row.winRate, "%")}</p>
+        {row.games > 0 && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: row.winRate + "%" }} /></div>}
+        {row.nineGames > 0 && <p className="apa-muted">9-ball: {number(row.pointsPerRack)} points/rack ({row.nineGames} racks)</p>}
+      </div>)}
+      <p>Break advantage: {number(stats.breakAdvantage, " percentage points")}</p>
+      <p>First break (lag proxy): {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
+      <p className="apa-muted">First-break results use recorded opening racks, not a separately recorded lag outcome. Break advantage is descriptive, not causal.</p>
+    </section>}
     {!!groups.size && <section className="apa-card">
       <h2>Head-to-head</h2>
       <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Head-to-head results"><table className="apa-stat-table"><thead><tr>{["Opponent", "Matches W–L–T", "Games W–L", "Win %", "Avg. innings"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>
