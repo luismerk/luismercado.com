@@ -29,6 +29,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 
 - Players: derived profiles, discipline statistics, head-to-head rack records and recent sessions (preview only).
 
+- Pending: match classification migration, metadata and History/Analytics filters; schema generation and tests required before merge.
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.
