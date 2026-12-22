@@ -89,3 +89,5 @@ Production deployment of these changes has not been independently verified in th
 - Restore activity-calendar to history navigation with date, discipline, player and opponent filters carried into History (#131). Pending CI and visual verification.
 
 - Pool History respects selected player, including rotating rack participants; APA combined history unchanged (#131). Pending CI and browser verification.
+
+- Player profiles link to individual saved match details and player-filtered History, including completed and unfinished sessions. Owner-scoped data remains authoritative (#105, #131). Pending CI and browser verification.
