@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_034000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -36,6 +36,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_034000) do
     t.datetime "updated_at", null: false
     t.index ["owner_id"], name: "index_apa_league_snapshots_on_owner_id", unique: true
     t.check_constraint "jsonb_typeof(teams) = 'array'::text", name: "apa_league_snapshots_teams_array"
+  end
+
+  create_table "apa_league_sync_observations", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.datetime "synced_at", null: false
+    t.jsonb "teams", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "synced_at"], name: "index_apa_league_sync_observations_on_owner_id_and_synced_at"
+    t.check_constraint "jsonb_typeof(teams) = 'array'::text", name: "apa_league_sync_observations_teams_array"
   end
 
   create_table "apa_login_sessions", force: :cascade do |t|
@@ -199,6 +209,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_034000) do
   end
 
   add_foreign_key "apa_league_snapshots", "apa_users", column: "owner_id"
+  add_foreign_key "apa_league_sync_observations", "apa_users", column: "owner_id"
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_players", column: "team_player_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
