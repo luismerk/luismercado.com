@@ -198,3 +198,21 @@ test("individual match trends preserve chronology, filters and missing metrics",
   assert.equal(rows[0].stats.nineBallEfficiency.pointsPerInning, null);
   assert.deepEqual(individualMatchTrends(rows.map(row => row.match), "Me", "Other"), []);
 });
+
+test("9-ball outcome efficiency uses player perspective and eligible inning denominators", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", games: [
+    { ...game("player", 2, 0, 0), point_order: "111122" },
+    { ...game("opponent", 0, 0, 0), player_name: "Example", opponent_name: "Me", point_order: "1222" },
+    { ...game("opponent", 3, 0, 0), point_order: "112222" }
+  ] };
+  const [wins, losses] = practiceStatistics([match], "Me", "Example").nineBallByOutcome;
+  assert.equal(wins.racks, 2);
+  assert.equal(wins.pointsPerRack, 3.5);
+  assert.equal(wins.differentialPerRack, 2);
+  assert.equal(wins.pointShare, 70);
+  assert.equal(wins.pointsPerInning, 2);
+  assert.equal(wins.eligibleRacks, 1);
+  assert.equal(losses.differentialPerRack, -2);
+  assert.equal(losses.pointsPerInning, 2 / 3);
+  assert.equal(practiceStatistics([]).nineBallByOutcome[0].pointsPerInning, null);
+});

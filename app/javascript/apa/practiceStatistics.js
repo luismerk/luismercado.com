@@ -194,6 +194,11 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const breakByDiscipline = ["eight_ball", "nine_ball"].map(gameType => ({ gameType, rows: breakSummary(games.filter(game => game.game_type === gameType)) }));
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
+  const efficiencyFor = nineBall => {
+      const eligible = nineBall.filter(game => game.innings > 0);
+      const points = sum(nineBall, "points_for"), against = sum(nineBall, "points_against");
+      return { differential: points - against, differentialPerRack: average(points - against, nineBall.length), pointShare: average(points * 100, points + against), opponentPointsPerRack: average(against, nineBall.length), pointsPerInning: average(sum(eligible, "points_for"), sum(eligible, "innings")), opponentPointsPerInning: average(sum(eligible, "points_against"), sum(eligible, "innings")), eligibleRacks: eligible.length };
+  };
   return {
     rolling, rollingMatches, consistency, records, milestones, breakResults, breakByDiscipline, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
@@ -221,11 +226,11 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     finishKnown: finishBreakdown.reduce((total, row) => total + row.wins + row.losses, 0),
     finishBreakdown,
     nineBallGames: nineBall.length,
-    nineBallEfficiency: (() => {
-      const eligible = nineBall.filter(game => game.innings > 0);
-      const points = sum(nineBall, "points_for"), against = sum(nineBall, "points_against");
-      return { differential: points - against, differentialPerRack: average(points - against, nineBall.length), pointShare: average(points * 100, points + against), opponentPointsPerRack: average(against, nineBall.length), pointsPerInning: average(sum(eligible, "points_for"), sum(eligible, "innings")), opponentPointsPerInning: average(sum(eligible, "points_against"), sum(eligible, "innings")), eligibleRacks: eligible.length };
-    })(),
+    nineBallEfficiency: efficiencyFor(nineBall),
+    nineBallByOutcome: ["player", "opponent"].map(winner => {
+      const rows = nineBall.filter(game => game.winner === winner);
+      return { label: winner === "player" ? "Wins" : "Losses", racks: rows.length, pointsPerRack: average(sum(rows, "points_for"), rows.length), ...efficiencyFor(rows) };
+    }),
     pointsFor: sum(nineBall, "points_for"),
     pointsAgainst: sum(nineBall, "points_against"),
     pointsPerRack: average(sum(nineBall, "points_for"), nineBall.length),

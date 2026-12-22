@@ -125,3 +125,5 @@ Production deployment of these changes has not been independently verified in th
 - Add shared race-format filtering and equal-length previous-period KPI comparisons with sample counts and missing-data handling.
 
 - Expand individual match performance charts to all six trend metrics, with selectable session counts and explicit missing-data/sample labels.
+
+- Compare 9-ball rack wins and losses by points, differential, awarded point share and completed-inning efficiency, with sample sizes and denominator explanations. Historical shooting-turn and offensive-only inning rates are unavailable.
