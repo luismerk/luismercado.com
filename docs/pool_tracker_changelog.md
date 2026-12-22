@@ -1,0 +1,48 @@
+# Pool Tracker changelog
+
+This is the living feature history for the manual pool tracker and its transition from the APA Captain site to a standalone application.
+
+Update this file in every feature PR. Record the user-facing change, related issue or PR, limitations, and release status. Distinguish merged code from verified production deployment. Do not include credentials or private player data.
+
+## Standalone application
+
+| Feature | Reference | Status |
+| --- | --- | --- |
+| Standalone architecture and staged rollout | #107 | Merged |
+| Overview, Play, History, Analytics, Players and Settings navigation shell | #108 | Merged; scaffold |
+| Dedicated opt-in development host, layout and React entrypoint | #113 | Merged; production disabled |
+| Independent authentication and invitations | #103 | Planned; not verified |
+| Shared match data, dedicated screens and player profiles | #104, #105 | Planned |
+| Production activation and APA transition | #102, #106 | Planned |
+
+## Existing tracker features
+
+- Manual player selection and open-ended sessions with player changes between racks.
+- Fixed even and handicapped races, 8-ball and 9-ball, rack and point scoring.
+- APA 9-ball target presets and scoring-unit labels (#86).
+- Live scoring, shooting turns and automatic innings, defensive shots, optional scratch tracking, finish reasons and breaker tracking.
+- Saved match history, editing and practice-only access.
+- Scratch totals distinguish missing data from recorded zero (#79).
+- Recent performance chart labels (#85).
+
+## Analytics additions
+
+| Feature | Reference | Status |
+| --- | --- | --- |
+| 8-ball finish analysis and avoidable losses | #99 | Merged |
+| Break advantage and first-break proxy for lag | #101 | Merged |
+| Personal records | #109 | Merged |
+| Activity calendar | #110 | Merged |
+| Consistency, streaks and session progression | #111 | Merged |
+| Rolling rack performance trends (10, 25, 50 racks) | #112 | Merged; per-match trends outstanding |
+
+Production deployment of these changes has not been independently verified in this changelog.
+
+## Outstanding enhancements
+
+- Shared analytics filters and dashboard layout (#87).
+- Remaining rolling trends (#88), 9-ball efficiency (#89), opponent dashboard (#92).
+- Official versus manual performance comparison (#96).
+- Optional advanced shot tracking (#97).
+- Scratch automatically ends the current shooter's turn (#98).
+- Practice versus competitive match classification (#100).
