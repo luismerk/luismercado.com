@@ -19,4 +19,38 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     ENV["POOL_PREVIEW_ENABLED"] = previous
     ENV["POOL_HOST"] = previous_host
   end
+  test "existing accounts sign in independently and logout revokes pool access" do
+    previous = ENV["POOL_PREVIEW_ENABLED"]
+    previous_host = ENV["POOL_HOST"]
+    ENV["POOL_PREVIEW_ENABLED"] = "true"
+    ENV["POOL_HOST"] = "pool.localhost"
+    user = Apa::User.create!(email_address: "pool-preview@example.test", password: "example-passphrase")
+    credentials = { email_address: user.email_address, password: "example-passphrase" }
+    host! "pool.localhost"
+    post "/login", params: credentials.merge(password: "wrong")
+    assert_response :unprocessable_entity
+    post "/login", params: credentials
+    assert_redirected_to pool_preview_path
+    assert cookies[:pool_session].present?
+    assert cookies[:apa_session].blank?
+    get "/analytics"
+    assert_response :success
+    assert_select "#pool-root"
+    host! ENV.fetch("APA_HOST")
+    get "/practice"
+    assert_redirected_to "/login"
+    post "/login", params: credentials
+    assert_response :redirect
+    host! "pool.localhost"
+    delete "/logout"
+    assert_redirected_to pool_login_path
+    get "/analytics"
+    assert_redirected_to pool_login_path
+    host! ENV.fetch("APA_HOST")
+    get "/practice"
+    assert_response :success
+  ensure
+    ENV["POOL_PREVIEW_ENABLED"] = previous
+    ENV["POOL_HOST"] = previous_host
+  end
 end
