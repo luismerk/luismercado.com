@@ -151,3 +151,13 @@ test("history player filter includes rotating players and excludes unrelated pla
   assert.equal(historyMatchesPlayer(match, "Alice"), true);
   assert.equal(historyMatchesPlayer(match, "David"), false);
 });
+
+ test("consistency measures recent form and recovery within the selected opponent scope", () => {
+  const match = { id: 1, played_on: "2026-12-20", games: ["player", "player", "opponent", "player", "opponent", "opponent"].map(winner => game(winner, 2, 0, 0)) };
+  const result = practiceStatistics([match], "Me", "Example").consistency;
+  assert.deepEqual(result.transitions, { afterWin: { racks: 3, wins: 1 }, afterLoss: { racks: 2, wins: 1 } });
+  assert.deepEqual(result.recentForm[0], { size: 5, racks: 5, wins: 2, winRate: 40 });
+  assert.equal(result.recentForm[1].winRate, 50);
+  assert.equal(practiceStatistics([match], "Me", "Other").consistency.recentForm[0].winRate, null);
+  assert.equal(practiceStatistics([]).consistency.transitions.afterLoss.racks, 0);
+});
