@@ -284,3 +284,36 @@
 @media (max-width: 340px) {
   #pool-root .apa-practice-filters { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Compact new match setup; leave settings and match editing unchanged. */
+#pool-root .apa-new-practice-match > .apa-practice-form,
+#pool-root .apa-new-practice-match > .apa-practice-form > .apa-roster-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+#pool-root .apa-new-practice-match label {
+  min-width: 0;
+  margin: 0;
+}
+#pool-root .apa-new-practice-match input,
+#pool-root .apa-new-practice-match select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+}
+#pool-root .apa-new-practice-match > .apa-practice-form > button {
+  align-self: end;
+  min-width: 0;
+}
+#pool-root .apa-new-practice-match .apa-roster-actions,
+#pool-root .apa-new-practice-match > .apa-practice-form > .apa-roster-form,
+#pool-root .apa-new-practice-match .apa-muted {
+  grid-column: 1 / -1;
+}
+@media (max-width: 340px) {
+  #pool-root .apa-new-practice-match > .apa-practice-form,
+  #pool-root .apa-new-practice-match > .apa-practice-form > .apa-roster-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
