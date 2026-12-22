@@ -377,7 +377,7 @@ export function BreakDetails({ stats }) {
     </div>)}
     <p>Actual lag wins: {stats.lagWins}/{stats.lagKnown} · {number(stats.lagRate, "%")}</p>
     <p>First break: {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
-    <p className="apa-muted">First break is not a separately recorded lag outcome. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
+    <p className="apa-muted">First-break selection and actual lag outcomes are recorded separately. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
   </section>;
 }
 
