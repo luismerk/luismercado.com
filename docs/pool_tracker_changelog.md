@@ -27,6 +27,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 
 - Overview dashboard: unfinished sessions, all-time personal statistics, discipline summaries and recent completed sessions (preview only).
 
+- Players: derived profiles, discipline statistics, head-to-head rack records and recent sessions (preview only).
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.

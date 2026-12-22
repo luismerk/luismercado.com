@@ -1,4 +1,4 @@
-import { SELF, practiceStatistics } from "../apa/practiceStatistics";
+import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
@@ -63,6 +63,45 @@ function Overview() {
   </>;
 }
 
+function Players() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [selected, setSelected] = useState(SELF);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/practice-matches", { headers: { Accept: "application/json" }, signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error("Unable to load players."); return response.json(); })
+      .then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
+    return () => controller.abort();
+  }, []);
+  if (error) return <><h1>Players</h1><p role="alert">{error}</p></>;
+  if (!data) return <><h1>Players</h1><p role="status">Loading players…</p></>;
+  const matches = data.matches;
+  const names = [...new Map([SELF, ...matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
+  const display = name => opponentKey(name) === opponentKey(SELF) ? data.practice_display_name || SELF : name;
+  const stats = practiceStatistics(matches, selected, "");
+  const percent = value => value == null ? "—" : value.toFixed(1) + "%";
+  const history = matches.filter(match => participants(match).some(name => opponentKey(name) === opponentKey(selected)));
+  return <>
+    <h1>Players</h1>
+    <section className="apa-card"><label>Player <select value={selected} onChange={event => setSelected(event.target.value)}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
+    <section className="apa-card"><h2>{display(selected)}</h2><div className="apa-metrics apa-practice-metrics">{[
+      ["Match record", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
+      ["Match win rate", percent(stats.matchWinRate)], ["Rack record", stats.wins + "–" + stats.losses], ["Rack win rate", percent(stats.gameWinRate)],
+      ["Average innings", stats.averageInnings == null ? "—" : stats.averageInnings.toFixed(1)]
+    ].map(([label,value]) => <div className="apa-card" key={label}><strong>{value}</strong><span>{label}</span></div>)}</div></section>
+    {["eight_ball","nine_ball"].map(game => {
+      const result = practiceStatistics(matches.filter(match => match.game_type === game), selected, "");
+      return <section className="apa-card" key={game}><h2>{game === "eight_ball" ? "8-ball" : "9-ball"}</h2><p>{result.games} racks · {result.wins}–{result.losses} W–L · {percent(result.gameWinRate)}</p></section>;
+    })}
+    <section className="apa-card"><h2>Head-to-head</h2>{names.filter(name => opponentKey(name) !== opponentKey(selected)).map(name => {
+      const result = practiceStatistics(matches, selected, name);
+      return result.games ? <p key={name}>{display(name)} · {result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</p> : null;
+    })}</section>
+    <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"}</p>)}<NavLink to="/history">View history</NavLink></section>
+  </>;
+}
+
 function PendingScreen({ title }) {
   return <><h1>{title}</h1><section className="apa-card"><p>This section is not connected yet.</p></section></>;
 }
@@ -95,7 +134,8 @@ export default function PoolApp() {
         <Route path="/play" element={<PracticeScreen key="play" section="play" />} />
         <Route path="/history" element={<PracticeScreen key="history" section="history" />} />
         <Route path="/analytics" element={<PracticeScreen key="analytics" section="analytics" />} />
-        {sections.filter(({ path }) => !["/", "/play", "/history", "/analytics"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+        <Route path="/players" element={<Players />} />
+        {sections.filter(({ path }) => !["/", "/play", "/history", "/analytics", "/players"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
