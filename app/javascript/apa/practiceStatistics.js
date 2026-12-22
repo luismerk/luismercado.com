@@ -45,6 +45,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     const first = same(playerNames(match, game)[0], player);
     return [{
       ...game, game_type: match.game_type,
+      breaker: ["player", "opponent"].includes(game.breaker) ? ((game.breaker === "player") === first ? "player" : "opponent") : null,
       points_for: pointCount(game.point_order, first ? "1" : "2"),
       points_against: pointCount(game.point_order, first ? "2" : "1"),
       winner: (game.winner === "player") === first ? "player" : "opponent",
@@ -89,7 +90,20 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     streak = game.winner === "player" ? streak + 1 : 0;
     longest = Math.max(longest, streak);
   });
+  const breakResults = ["player", "opponent"].map(side => {
+    const rows = games.filter(game => game.breaker === side);
+    const nine = rows.filter(game => game.game_type === "nine_ball");
+    const wins = rows.filter(game => game.winner === "player").length;
+    return { label: side === "player" ? "Breaking" : "Receiving", games: rows.length, wins,
+      winRate: average(wins * 100, rows.length), nineGames: nine.length,
+      pointsPerRack: average(sum(nine, "points_for"), nine.length) };
+  });
+  const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
+  const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
+    breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
+    firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
     matches: completed.length, matchWins, matchLosses, ties: completed.length - matchWins - matchLosses,
     gameWinRate: average(wins.length * 100, games.length),
