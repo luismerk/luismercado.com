@@ -648,12 +648,12 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
     {matches == null ? (!error && <p>Loading practice matches…</p>) : active ? <MatchDetail key={active.id} match={active} names={names} selfName={selfName} busy={busy} mutate={(match, action, data) => save(api + "/" + match.id, "PATCH", { ...data, action, revision: match.revision })} onBack={() => { setSelected(null); setError(""); onCloseMatch?.(); }} /> : <>
       {section === "settings" && <section className="apa-card"><h2>Player preferences</h2><form className="apa-roster-form apa-practice-form" onSubmit={saveName}><label>My default player name<input maxLength={80} required value={nameSetting} onChange={e => setNameSetting(e.target.value)} /></label><button className="apa-secondary" disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}>Save default name</button></form></section>}
       {(section === "all" || section === "play") && <>
-      {startingMatch ? <section className="apa-card apa-new-practice-match"><h2>New practice match</h2>
+      {(section === "play" || startingMatch) ? <section className="apa-card apa-new-practice-match"><h2>New practice match</h2>
         <form className="apa-roster-form apa-practice-form" onSubmit={saveName}>
           <label>My default player name<input maxLength={80} required value={nameSetting} onChange={e => setNameSetting(e.target.value)} /></label>
           <button className="apa-secondary" disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}>Save default name</button>
         </form>
-        <MatchForm key={selfName} names={names} selfName={selfName} busy={busy} onCancel={closeMatchSetup} onSave={async data => { if (await save(api, "POST", data)) closeMatchSetup(); }} />
+        <MatchForm key={selfName} names={names} selfName={selfName} busy={busy} onCancel={section === "play" ? undefined : closeMatchSetup} onSave={async data => { if (await save(api, "POST", data)) closeMatchSetup(); }} />
       </section> : <div className="apa-roster-actions"><button type="button" disabled={busy} onClick={() => setStartingMatch(true)}>Start match</button></div>}
       {matches.some(match => !match.finished) && <section className="apa-card"><h2>Resume match</h2>
         {matches.filter(match => !match.finished).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)}</small></span><button disabled={busy} onClick={() => openSavedMatch(match.id)}>Resume</button></div>)}
