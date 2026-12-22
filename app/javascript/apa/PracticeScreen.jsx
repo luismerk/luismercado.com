@@ -306,7 +306,7 @@ function ActivityCalendar({ matches, statPlayer, filter, from, to, onSelect }) {
   </section>;
 }
 
-function RollingTrends({ rolling, rollingMatches }) {
+export function RollingTrends({ rolling, rollingMatches }) {
   const [matchMode, setMatchMode] = useState(false);
   const [matchSize, setMatchSize] = useState(10);
   const [size, setSize] = useState(25);
