@@ -1,0 +1,21 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { practiceStatistics } from "../../app/javascript/apa/practiceStatistics.js";
+
+test("break statistics normalize player perspective and exclude unknown breakers", () => {
+  const match = { id: 1, played_on: "2026-12-01", game_type: "nine_ball", player_name: "Me", opponent_name: "Rival", games: [
+    { game_number: 1, breaker: "player", winner: "player", point_order: "11122" },
+    { game_number: 2, breaker: "opponent", winner: "opponent", point_order: "1222" },
+    { game_number: 3, breaker: null, winner: "player", point_order: "11" }
+  ].map(game => ({ innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0, ...game })) };
+  const stats = practiceStatistics([match]);
+  assert.equal(stats.breakKnown, 2);
+  assert.equal(stats.breakAdvantage, 100);
+  assert.equal(stats.firstBreakRate, 100);
+  assert.equal(stats.breakResults[0].pointsPerRack, 3);
+  const rival = practiceStatistics([match], "Rival");
+  assert.equal(rival.breakResults[0].wins, 1);
+  assert.equal(rival.firstBreakRate, 0);
+  assert.equal(rival.breakResults[0].pointsPerRack, 3);
+  assert.equal(practiceStatistics([match], "Me", "Other").breakAdvantage, null);
+});
