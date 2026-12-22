@@ -1,8 +1,14 @@
 Rails.application.routes.draw do
   apa_host = ->(request) { request.host == ENV.fetch("APA_HOST", Rails.env.production? ? "apa.luismercado.com" : "apa.localhost") }
+  pool_host = ->(request) { ENV["POOL_PREVIEW_ENABLED"] == "true" && request.host == ENV.fetch("POOL_HOST", "pool.localhost") && !Rails.env.production? }
   html_page = ->(request) { request.format.html? && !request.path.match?(%r{\A/(api|assets|vite(?:-dev|-test)?)(/|$)}) }
 
   get "/up", to: "rails/health#show"
+
+  constraints pool_host do
+    get "/", to: "pool/preview#index", as: :pool_preview
+    get "*path", to: "pool/preview#index", constraints: html_page
+  end
 
   constraints apa_host do
     scope module: :apa, as: :apa do
@@ -37,8 +43,8 @@ Rails.application.routes.draw do
     end
   end
 
-  constraints ->(request) { !apa_host.call(request) } do
+  constraints ->(request) { !apa_host.call(request) && !pool_host.call(request) } do
     root "pages#home"
-    get "*path", to: "pages#home", constraints: ->(request) { !apa_host.call(request) && html_page.call(request) }
+    get "*path", to: "pages#home", constraints: ->(request) { !apa_host.call(request) && !pool_host.call(request) && html_page.call(request) }
   end
 end
