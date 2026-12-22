@@ -90,6 +90,39 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     ENV["POOL_PREVIEW_ENABLED"] = previous
     ENV["POOL_HOST"] = previous_host
   end
+  test "official comparison requires login and returns only owner eight ball statistics" do
+    previous = ENV["POOL_PREVIEW_ENABLED"]
+    previous_host = ENV["POOL_HOST"]
+    ENV["POOL_PREVIEW_ENABLED"] = "true"
+    ENV["POOL_HOST"] = "pool.localhost"
+    host! "pool.localhost"
+    get "/api/official-comparison"
+    assert_response :unauthorized
+    user = Apa::User.create!(email_address: "comparison@example.test", password: "example-passphrase")
+    other = Apa::User.create!(email_address: "comparison-other@example.test", password: "example-passphrase")
+    now = Time.current
+    stats = { "synced_at" => now.iso8601, "players" => [{ "name" => "Example", "matches_played" => nil, "matches_won" => nil, "skill_level" => 3 }] }
+    other.create_league_snapshot!(synced_at: now, teams: [{ "format" => "EIGHT", "name" => "Private", "player_statistics" => stats }])
+    post "/login", params: { email_address: user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.30.1" }
+    assert_response :see_other
+    get "/api/official-comparison"
+    assert_response :success
+    assert_empty response.parsed_body.fetch("teams")
+    user.create_league_snapshot!(synced_at: now, teams: [
+      { "format" => "EIGHT", "external_id" => "1", "name" => "Own", "player_statistics" => stats },
+      { "format" => "NINE", "name" => "Nine", "player_statistics" => stats },
+      { "format" => "EIGHT", "name" => "No statistics" }
+    ])
+    get "/api/official-comparison"
+    assert_response :success
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_equal [{ "team_id" => "1", "team_name" => "Own", "synced_at" => now.iso8601,
+      "players" => [{ "name" => "Example", "matches_played" => nil, "matches_won" => nil }] }], response.parsed_body.fetch("teams")
+  ensure
+    ENV["POOL_PREVIEW_ENABLED"] = previous
+    ENV["POOL_HOST"] = previous_host
+  end
+
   test "pool activation accepts only practice invitations" do
     previous = ENV["POOL_PREVIEW_ENABLED"]
     previous_host = ENV["POOL_HOST"]
