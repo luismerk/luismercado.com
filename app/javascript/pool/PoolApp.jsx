@@ -108,7 +108,7 @@ function PendingScreen({ title }) {
 
 // Unmounted scaffold. Authentication and host routing must be implemented
 // before this component is exposed to users or connected to private data.
-export default function PoolApp() {
+export default function PoolApp({ logoutPath, logoutToken }) {
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem("pool-color-theme");
@@ -123,7 +123,14 @@ export default function PoolApp() {
   return <div className="apa-shell">
     <header className="apa-header">
       <NavLink to="/" className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>Pool Tracker</span></NavLink>
+      <div className="apa-header-actions">
       <button type="button" className="apa-theme-toggle" aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>
+        <form action={logoutPath} method="post">
+          <input type="hidden" name="_method" value="delete" />
+          <input type="hidden" name="authenticity_token" value={logoutToken} />
+          <button type="submit" className="apa-button">Sign out</button>
+        </form>
+      </div>
     </header>
     <nav className="apa-nav" aria-label="Pool Tracker navigation">
       {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
