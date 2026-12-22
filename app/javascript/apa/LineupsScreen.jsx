@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import TeamSelect from "./TeamSelect";
+import { useSnapshotTeam } from "./useSnapshotTeam";
+import { lineupCombinations, knownSkill } from "./lineupCombinations";
 
 async function readJson(path, signal) {
   const response = await fetch(path, { credentials: "same-origin", cache: "no-store", signal, headers: { Accept: "application/json" } });
@@ -9,19 +12,10 @@ async function readJson(path, signal) {
   return result;
 }
 
-function TeamLineups({ teamId }) {
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
+function TeamLineups({ team }) {
   const [unavailable, setUnavailable] = useState([]);
   const [required, setRequired] = useState([]);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    readJson(`/api/teams/${teamId}/lineups`, abort.signal)
-      .then(setData)
-      .catch((failure) => { if (!abort.signal.aborted) setError(failure.message); });
-    return () => abort.abort();
-  }, [teamId]);
+  const players = team.players.map((player, id) => ({ ...player, id }));
 
   function toggleAvailability(id) {
     setUnavailable((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
@@ -32,16 +26,14 @@ function TeamLineups({ teamId }) {
     setRequired((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
-  if (error) return <section className="apa-card"><p className="apa-error" role="alert">{error}</p></section>;
-  if (!data) return <p>Loading lineup combinations…</p>;
-  if (!data.team.players.length) return <section className="apa-card"><p>This team has no saved roster. Live APA rosters are not yet connected to the lineup planner. <Link to="/team">View teams</Link>.</p></section>;
+  if (!players.length) return <section className="apa-card"><p>This team has no synchronized roster. <Link to="/team">View teams</Link>.</p></section>;
+  if (players.length > 8) return <section className="apa-card"><p>This roster exceeds the supported eight-player roster size.</p></section>;
 
-  const players = data.team.players;
   const playerById = new Map(players.map((player) => [player.id, player]));
-  const candidates = data.combinations.filter((lineup) =>
+  const candidates = lineupCombinations(players).filter((lineup) =>
     lineup.player_ids.every((id) => !unavailable.includes(id)) && required.every((id) => lineup.player_ids.includes(id))
   );
-  const available = players.filter((player) => player.skill_level !== null && !unavailable.includes(player.id)).length;
+  const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
 
   return (
     <>
@@ -58,7 +50,7 @@ function TeamLineups({ teamId }) {
               </label>
               <label className="apa-confirm">
                 <input type="checkbox" checked={required.includes(player.id)}
-                  disabled={player.skill_level === null || unavailable.includes(player.id)}
+                  disabled={!knownSkill(player) || unavailable.includes(player.id)}
                   onChange={() => toggleRequired(player.id)} /> Must play
               </label>
             </fieldset>
@@ -88,17 +80,15 @@ function TeamLineups({ teamId }) {
 }
 
 export default function LineupsScreen() {
-  const [teams, setTeams] = useState(null);
-  const [teamId, setTeamId] = useState("");
+  const [snapshot, setSnapshot] = useState(null);
+  const teams = snapshot?.teams || [];
+  const [selected, setSelectedId] = useSnapshotTeam(teams);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const abort = new AbortController();
-    readJson("/api/teams", abort.signal)
-      .then((result) => {
-        setTeams(result.teams);
-        setTeamId(String(result.teams.find((team) => team.players.length)?.id || result.teams[0]?.id || ""));
-      })
+    readJson("/api/league-snapshot", abort.signal)
+      .then(result => { if (!abort.signal.aborted) setSnapshot(result); })
       .catch((failure) => { if (!abort.signal.aborted) setError(failure.message); });
     return () => abort.abort();
   }, []);
@@ -106,21 +96,17 @@ export default function LineupsScreen() {
   return (
     <>
       <h1>Lineup planner</h1>
-      <p className="apa-muted">Full open 8-ball matches only: five distinct players, a maximum combined skill level of 23 and at most two SL 6–7 players. Uses previously saved roster levels, not live APA data. Confirm current skill levels and official match eligibility before playing. Selections are temporary.</p>
+      <p className="apa-muted">Full open 8-ball matches only: five distinct players, a maximum combined skill level of 23 and at most two SL 6–7 players. Uses synchronized APA roster levels, not live APA data. Confirm current skill levels and official match eligibility before playing. Selections are temporary.</p>
       {error && <p className="apa-error" role="alert">{error}</p>}
-      {teams === null && !error && <p>Loading your teams…</p>}
-      {teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved teams yet.</p><Link to="/team">View teams</Link></section>}
-      {teams?.length > 0 && (
-        <>
-          <section className="apa-card apa-roster-form">
-            <label htmlFor="lineup-team">Your team</label>
-            <select id="lineup-team" value={teamId} onChange={(event) => setTeamId(event.target.value)}>
-              {teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}
-            </select>
-          </section>
-          <TeamLineups key={teamId} teamId={teamId} />
-        </>
-      )}
+      {snapshot === null && !error && <p>Loading your teams…</p>}
+      {snapshot && teams.length === 0 && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">View teams</Link></section>}
+      {selected && <>
+        <section className="apa-card">
+          <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
+          <p className="apa-muted">{selected.in_latest_sync ? "Roster synchronized" : "Previously synchronized team · Last observed"} {new Date(selected.last_seen_at).toLocaleString()}</p>
+        </section>
+        <TeamLineups key={selected.external_id} team={selected} />
+      </>}
     </>
   );
 }
