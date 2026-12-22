@@ -69,6 +69,10 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_equal 1, Apa::LeagueSnapshot.where(owner: @admin).count
     assert_equal ["name", "skill_level"], @admin.reload.league_snapshot.teams.first.fetch("players").first.keys.sort
     assert_not_includes @admin.league_snapshot.teams.to_json, @token
+    observation = @admin.league_sync_observations.sole
+    assert_equal @admin.league_snapshot.teams, observation.teams
+    assert_not_includes observation.teams.to_json, @token
+    assert_empty @member.league_sync_observations
 
     @requests.clear
     get "/api/league-snapshot"
@@ -108,6 +112,10 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
       team = response.parsed_body.fetch("teams").first
       assert_equal stats, team.fetch("player_statistics")
       assert_not_equal stats.fetch("synced_at"), team.fetch("last_seen_at")
+      observations = @admin.league_sync_observations.order(:synced_at).to_a
+      assert_equal 2, observations.size
+      assert_equal stats, observations.first.teams.first.fetch("player_statistics")
+      assert_not observations.last.teams.first.key?("player_statistics")
     end
   end
 
@@ -149,6 +157,11 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
       assert_equal "Renamed Team", teams.find { |team| team["external_id"] == "12" }["name"]
       assert_equal false, teams.find { |team| team["external_id"] == "13" }["in_latest_sync"]
       assert_equal 1, Apa::LeagueSnapshot.where(owner: @admin).count
+      observations = @admin.league_sync_observations.order(:synced_at).to_a
+      assert_equal 2, observations.size
+      assert_equal %w[12 13], observations.first.teams.map { |row| row.fetch("external_id") }
+      assert_equal ["12"], observations.last.teams.map { |row| row.fetch("external_id") }
+      assert_equal "Example Team", observations.first.teams.first.fetch("name")
     end
   end
 
@@ -169,6 +182,7 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
     assert_equal previous, @admin.league_snapshot.reload.attributes
     assert_not_includes response.body, "private error"
+    assert_equal 1, @admin.league_sync_observations.count
   end
 
   test "authorization, opt-in, and fresh explicit token are required" do

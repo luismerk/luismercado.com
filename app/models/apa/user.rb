@@ -5,6 +5,7 @@ module Apa
     enum :role, { member: "member", admin: "admin", practice_only: "practice_only" }, validate: true
     has_secure_password
     has_many :login_sessions, dependent: :destroy
+    has_many :league_sync_observations, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
     has_one :league_snapshot, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
     has_many :teams, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
 
