@@ -538,10 +538,11 @@ export default function PracticeScreen({ section = "all" }) {
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(statPlayer)) &&
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(filter))));
   return <>
-    <h1>{{ play: "Play", history: "History", analytics: "Analytics" }[section] || "Practice Tracker"}</h1>
+    <h1>{{ play: "Play", history: "History", analytics: "Analytics", settings: "Settings" }[section] || "Practice Tracker"}</h1>
     <p className="apa-muted">Your 8-ball and 9-ball practice, separate from league results.</p>
     {error && <div role="alert" className="apa-card apa-error">{error}<div className="apa-roster-actions"><button className="apa-secondary" disabled={busy} onClick={() => { setError(""); setReload(n => n + 1); }}>Reload saved data</button></div></div>}
     {matches == null ? (!error && <p>Loading practice matches…</p>) : active ? <MatchDetail key={active.id} match={active} names={names} selfName={selfName} busy={busy} mutate={(match, action, data) => save(api + "/" + match.id, "PATCH", { ...data, action, revision: match.revision })} onBack={() => { setSelected(null); setError(""); }} /> : <>
+      {section === "settings" && <section className="apa-card"><h2>Player preferences</h2><form className="apa-roster-form apa-practice-form" onSubmit={saveName}><label>My default player name<input maxLength={80} required value={nameSetting} onChange={e => setNameSetting(e.target.value)} /></label><button className="apa-secondary" disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}>Save default name</button></form></section>}
       {(section === "all" || section === "play") && <>
       {startingMatch ? <section className="apa-card"><h2>New practice match</h2>
         <form className="apa-roster-form apa-practice-form" onSubmit={saveName}>
@@ -554,7 +555,7 @@ export default function PracticeScreen({ section = "all" }) {
         {matches.filter(match => !match.finished).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)}</small></span><button disabled={busy} onClick={() => openSavedMatch(match.id)}>Resume</button></div>)}
       </section>}
       </>}
-      {section !== "play" && <>
+      {section !== "play" && section !== "settings" && <>
       {section === "analytics" && <nav className="apa-nav" aria-label="Analytics categories">{[["overview","Overview"],["performance","Performance"],["eight","8-ball"],["nine","9-ball"],["opponents","Opponents"],["records","Records"],["activity","Activity"]].map(([key,label]) => <button key={key} type="button" className="apa-secondary" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>)}</nav>}
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
