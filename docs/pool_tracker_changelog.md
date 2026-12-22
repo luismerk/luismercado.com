@@ -95,3 +95,5 @@ Production deployment of these changes has not been independently verified in th
 - Pool-only responsive primary navigation and analytics category grid, visible selected category, wrapping header/history and compact mobile metrics (#131, #133). Pending CI and visual verification.
 
 - Apply Pool's saved light/dark preference on login, activation and invitation management pages; add server-page theme switches using the same localStorage key as the React app (#131). Pending CI and visual verification.
+
+- Overview completed sessions link to individual match details; regression coverage for Pool invitation branding, activation host and role restriction (#131). Live email delivery and authenticated browser parity remain unverified.
