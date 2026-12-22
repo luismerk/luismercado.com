@@ -237,3 +237,9 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
 export function historyMatchesPlayer(match, player) {
   return participants(match).some(name => opponentKey(name) === opponentKey(player));
 }
+
+export function individualMatchTrends(matches, player, opponent = "") {
+  return [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id)
+    .map(match => ({ match, stats: practiceStatistics([match], player, opponent) }))
+    .filter(row => row.stats.games);
+}

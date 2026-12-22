@@ -123,3 +123,5 @@ Production deployment of these changes has not been independently verified in th
 - Add monthly activity summaries with active days, sessions, racks, win rates, playing frequency and month-range filtering.
 
 - Add shared race-format filtering and equal-length previous-period KPI comparisons with sample counts and missing-data handling.
+
+- Expand individual match performance charts to all six trend metrics, with selectable session counts and explicit missing-data/sample labels.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { practiceStatistics, opponentKey, scratchHistoryVisibility } from "../../app/javascript/apa/practiceStatistics.js";
+import { individualMatchTrends, practiceStatistics, opponentKey, scratchHistoryVisibility } from "../../app/javascript/apa/practiceStatistics.js";
 
 const game = (winner, innings, player_defensive_shots, opponent_defensive_shots) =>
   ({ winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
@@ -184,4 +184,17 @@ test("dated records use earliest tied achievement and respect opponent filters",
   assert.equal(rows[0].matchId, 1);
   assert.equal(rows[1].date, "2026-12-20");
   assert.deepEqual(practiceStatistics(matches, "Me", "Other").milestones, []);
+});
+
+test("individual match trends preserve chronology, filters and missing metrics", () => {
+  const rows = individualMatchTrends([
+    { id: 2, played_on: "2026-12-21", finished: false, games: [game("opponent", 4, 1, 2)] },
+    { id: 1, played_on: "2026-12-20", finished: true, winner: "player", games: [game("player", 2, 0, 0)] }
+  ], "Me", "Example");
+  assert.deepEqual(rows.map(row => row.match.id), [1, 2]);
+  assert.deepEqual(rows.map(row => row.stats.gameWinRate), [100, 0]);
+  assert.deepEqual(rows.map(row => row.stats.matchWinRate), [100, null]);
+  assert.equal(rows[0].stats.playerScratchRate, null);
+  assert.equal(rows[0].stats.nineBallEfficiency.pointsPerInning, null);
+  assert.deepEqual(individualMatchTrends(rows.map(row => row.match), "Me", "Other"), []);
 });
