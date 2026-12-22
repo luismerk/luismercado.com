@@ -79,3 +79,5 @@ Production deployment of these changes has not been independently verified in th
 - Retain APA Practice until parity and owner approval.
 
 - Pool-wide themed native select styling, including controls outside roster forms, scoped to Pool root (#133); pending CI and visual verification.
+
+- Pool-host practice-only activation, single-use token fragment handling and role restriction under invitation lock (#103, #131). Pending CI; invitation sending and email link migration remain outstanding.

@@ -90,4 +90,32 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     ENV["POOL_PREVIEW_ENABLED"] = previous
     ENV["POOL_HOST"] = previous_host
   end
+  test "pool activation accepts only practice invitations" do
+    previous = ENV["POOL_PREVIEW_ENABLED"]
+    previous_host = ENV["POOL_HOST"]
+    ENV["POOL_PREVIEW_ENABLED"] = "true"
+    ENV["POOL_HOST"] = "pool.localhost"
+    host! "pool.localhost"
+    get "/activate"
+    assert_response :success
+    assert_select "#apa-invitation-token"
+    assert_includes response.headers["Cache-Control"], "no-store"
+    [:admin, :practice_only].each do |role|
+      token = SecureRandom.urlsafe_base64(32)
+      invitation = Apa::Invitation.create!(email_address: "pool-activate-#{role}@example.test", role: role,
+        token_digest: Apa::Invitation.digest(token), expires_at: 1.hour.from_now, delivered_at: Time.current)
+      post "/activate", params: { token: token, password: "example-passphrase", password_confirmation: "example-passphrase" }
+      if role == :admin
+        assert_response :unprocessable_entity
+        assert_nil invitation.reload.accepted_at
+      else
+        assert_redirected_to pool_login_path
+        assert Apa::User.find_by!(email_address: invitation.email_address).practice_only?
+        assert invitation.reload.accepted_at?
+      end
+    end
+  ensure
+    ENV["POOL_PREVIEW_ENABLED"] = previous
+    ENV["POOL_HOST"] = previous_host
+  end
 end
