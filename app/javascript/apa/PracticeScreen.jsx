@@ -466,20 +466,20 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   </>;
 }
 
-export default function PracticeScreen({ section = "all", resumeMatchId = null }) {
+export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null }) {
   const [category, setCategory] = useState("overview");
   const [matches, setMatches] = useState(null);
   const [selected, setSelected] = useState(null);
   const [startingMatch, setStartingMatch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState("");
-  const [discipline, setDiscipline] = useState("");
-  const [statPlayer, setStatPlayer] = useState(SELF);
+  const [filter, setFilter] = useState(initialFilters.opponent || "");
+  const [discipline, setDiscipline] = useState(initialFilters.game || "");
+  const [statPlayer, setStatPlayer] = useState(initialFilters.player || SELF);
   const [selfName, setSelfName] = useState(SELF);
   const [nameSetting, setNameSetting] = useState(SELF);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState(initialFilters.from || "");
+  const [to, setTo] = useState(initialFilters.to || "");
   const [reload, setReload] = useState(0);
   const pending = useRef(false);
   const resumePending = useRef(resumeMatchId);
@@ -574,6 +574,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null }
       </section>
       {section !== "history" && <>
       {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />}
+      {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter })}>View matching history</button></div>}
       {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} category={section === "analytics" ? category : "all"} />}
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
