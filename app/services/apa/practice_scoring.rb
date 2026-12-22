@@ -4,7 +4,7 @@ module Apa
     class Conflict < StandardError; end
 
     NAMES = PracticeMatch::PLAYER_NAMES
-    METADATA = (NAMES + %w[played_on player_race_to opponent_race_to game_type race_unit track_scratches]).freeze
+    METADATA = (NAMES + %w[played_on player_race_to opponent_race_to game_type race_unit track_scratches classification]).freeze
     COUNTERS = PracticeMatch::COUNTERS.map(&:to_s).freeze
     SCRATCHES = PracticeMatch::SCRATCH_COUNTERS.map(&:to_s).freeze
     LIVE_COUNTERS = (COUNTERS + SCRATCHES).freeze
@@ -17,11 +17,11 @@ module Apa
       names
     end
 
-    def self.metadata(input, default_player: PracticeMatch::DEFAULT_PLAYER, default_type: "eight_ball", default_unit: "racks", default_scratches: false)
+    def self.metadata(input, default_player: PracticeMatch::DEFAULT_PLAYER, default_type: "eight_ball", default_unit: "racks", default_scratches: false, default_classification: "practice")
       # Keep older clients compatible while their cached page is replaced.
       input = input.merge("player_name" => default_player) if input.is_a?(Hash) && !input.key?("player_name")
       if input.is_a?(Hash)
-        input = input.reverse_merge("game_type" => default_type, "race_unit" => default_unit, "track_scratches" => default_scratches)
+        input = input.reverse_merge("game_type" => default_type, "race_unit" => default_unit, "track_scratches" => default_scratches, "classification" => default_classification)
       end
       invalid!("Enter both names, date and race targets.") unless input.is_a?(Hash) && input.keys.sort == METADATA.sort
       players = names(input.slice(*NAMES))
@@ -35,6 +35,7 @@ module Apa
       game_type, unit = input.values_at("game_type", "race_unit")
       invalid!("Choose a valid game and scoring format.") unless (game_type == "eight_ball" && unit == "racks") || (game_type == "nine_ball" && %w[racks points].include?(unit))
       invalid!("Choose whether to track scratches.") unless [true, false].include?(input["track_scratches"])
+      invalid!("Choose a valid match classification.") unless %w[practice competitive].include?(input["classification"])
       input.merge(players).merge("played_on" => parsed)
     rescue Date::Error
       invalid!("Enter a valid date.")
@@ -197,7 +198,7 @@ module Apa
           end
           game.update!(attributes)
         when "edit_match"
-          metadata = self.class.metadata(data, default_player: @match.player_name, default_type: @match.game_type, default_unit: @match.race_unit, default_scratches: @match.track_scratches?)
+          metadata = self.class.metadata(data, default_player: @match.player_name, default_type: @match.game_type, default_unit: @match.race_unit, default_scratches: @match.track_scratches?, default_classification: @match.classification)
           if metadata["track_scratches"] != @match.track_scratches? && !@match.draft_empty?
             self.class.invalid!("Change scratch tracking between games, or clear the current game counters first.")
           end
