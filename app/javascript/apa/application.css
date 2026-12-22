@@ -243,3 +243,8 @@
 .apa-practice-history .apa-history-match-label { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .apa-history-match-label > span { min-width: 0; overflow-wrap: anywhere; }
 .apa-history-ball { width: 36px; height: 36px; flex: 0 0 36px; }
+
+.pool-recent-form { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
+.pool-recent-form span { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; font-weight: 700; }
+.pool-form-win { background: #176343; color: #fff; }
+.pool-form-loss { background: #963c46; color: #fff; }
