@@ -331,7 +331,8 @@ function RollingTrends({ rolling }) {
   </section>;
 }
 
-function Stats({ matches, statPlayer, filter, selfName }) {
+function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
+  const show = (...categories) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
   const metrics = [
     ["Completed matches", stats.matches], ["Match record (W–L–T)", [stats.matchWins, stats.matchLosses, stats.ties].join("–")], ["Match win rate", number(stats.matchWinRate, "%")],
@@ -362,14 +363,14 @@ function Stats({ matches, statPlayer, filter, selfName }) {
     .map(match => ({ match, stats: practiceStatistics([match], statPlayer, filter) })).filter(row => row.stats.games).slice(-12);
   const max = Math.max(1, ...trendRows.map(row => row.stats.averageInnings));
   return <>
-    <section className="apa-card">
+    {show("overview", "eight", "nine") && <section className="apa-card">
       <h2>{displayName(statPlayer, selfName)} practice statistics</h2>
       <div className="apa-metrics apa-practice-metrics">{metrics.map(([label, value]) => <div key={label} className="apa-card"><strong>{value}</strong><span>{label}</span></div>)}</div>
       {!!stats.games && <p className="apa-muted">Scratch totals recorded in {stats.scratchGames} of {stats.games} games.</p>}
       {!!stats.finishKnown && <><h3>8-ball finish results</h3><div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr><th scope="col">Finish</th><th scope="col">Wins</th><th scope="col">Losses</th></tr></thead><tbody>{stats.finishBreakdown.map(row => <tr key={row.reason}><th scope="row">{finishLabels[row.reason]}</th><td>{row.wins}</td><td>{row.losses}</td></tr>)}</tbody></table></div><p className="apa-muted">Finish reasons recorded in {stats.finishKnown} of {stats.eightBallGames} 8-ball games.</p></>}
       <p className="apa-muted">Completed games for the selected player only. Match win rate excludes rotating sessions and includes ties as non-wins. Adjusted innings subtract that player's defenses from each game's innings, with a zero minimum. These are practice metrics, not APA skill ratings.</p>
-    </section>
-    {!!stats.games && <section className="apa-card">
+    </section>}
+    {show("records") && !!stats.games && <section className="apa-card">
       <h2>Personal records</h2>
       <p className="apa-muted">Best results within the selected filters. Missing scratch counts interrupt scratch-free streaks.</p>
       <div className="apa-metrics apa-practice-metrics">{[
@@ -384,7 +385,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
       ].map(([label, value]) => <div key={label} className="apa-card"><strong>{value ?? "—"}</strong><span>{label}</span></div>)}</div>
       <p className="apa-muted">Points per inning excludes zero-inning racks. Match streaks exclude rotating sessions.</p>
     </section>}
-    {!!stats.games && <section className="apa-card">
+    {show("performance") && !!stats.games && <section className="apa-card">
       <h2>Consistency and streaks</h2>
       <p className="apa-muted">Last {stats.consistency.recentResults.length} qualifying racks, oldest to newest.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(28px, 1fr))", gap: 4 }}>
@@ -403,8 +404,8 @@ function Stats({ matches, statPlayer, filter, selfName }) {
         return <div key={key}><p>{key === "early" ? "Early session" : "Late session"}: {row.wins}/{row.racks} wins · {number(rate, "%")}</p>{rate != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: rate + "%" }} /></div>}</div>;
       })}
     </section>}
-    {!!stats.games && <RollingTrends rolling={stats.rolling} />}
-    {!!stats.finishKnown && <section className="apa-card">
+    {show("performance") && !!stats.games && <RollingTrends rolling={stats.rolling} />}
+    {show("eight") && !!stats.finishKnown && <section className="apa-card">
       <h2>8-ball finish analysis</h2>
       <p className="apa-muted">Wins and losses by recorded finish reason. Each bar shows its share of known finishes.</p>
       {stats.finishBreakdown.map(row => <div key={row.reason}>
@@ -421,7 +422,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
           <span>{errors}/{known} · {number(errors * 100 / known, "%")}</span>
         </div>)}</>}
     </section>}
-    {!!stats.games && <section className="apa-card">
+    {show("eight", "nine", "performance") && !!stats.games && <section className="apa-card">
       <h2>Break advantage</h2>
       <p className="apa-muted">Breaker recorded in {stats.breakKnown} of {stats.games} games. Unknown breakers are excluded.</p>
       {stats.breakResults.map(row => <div key={row.label}>
@@ -433,7 +434,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
       <p>First break (lag proxy): {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
       <p className="apa-muted">First-break results use recorded opening racks, not a separately recorded lag outcome. Break advantage is descriptive, not causal.</p>
     </section>}
-    {!!groups.size && <section className="apa-card">
+    {show("opponents") && !!groups.size && <section className="apa-card">
       <h2>Head-to-head</h2>
       <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Head-to-head results"><table className="apa-stat-table"><thead><tr>{["Opponent", "Matches W–L–T", "Games W–L", "Win %", "Avg. innings"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>
         {[...groups.values()].map(rival => {
@@ -442,7 +443,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
         })}
       </tbody></table></div>
     </section>}
-    {!!trendRows.length && <section className="apa-card">
+    {show("performance") && !!trendRows.length && <section className="apa-card">
       <h2>Recent performance</h2>
       <p className="apa-muted">Bars show average innings per game on a shared 0–{number(max)} innings/game scale. Last 12 matches with recorded games (oldest to newest).</p>
       {trendRows.map(({ match, stats: s }) => <div className="apa-practice-trend" key={match.id}>
@@ -455,6 +456,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
 }
 
 export default function PracticeScreen({ section = "all" }) {
+  const [category, setCategory] = useState("overview");
   const [matches, setMatches] = useState(null);
   const [selected, setSelected] = useState(null);
   const [startingMatch, setStartingMatch] = useState(false);
@@ -516,7 +518,8 @@ export default function PracticeScreen({ section = "all" }) {
     setSelected(id);
   }
   const names = [...new Map([SELF, ...(matches || []).flatMap(participants)].map(name => [opponentKey(name), name])).values()].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
-  const dated = (matches || []).filter(match => (!discipline || match.game_type === discipline) && (!from || match.played_on >= from) && (!to || match.played_on <= to));
+  const effectiveDiscipline = section === "analytics" && category === "eight" ? "eight_ball" : section === "analytics" && category === "nine" ? "nine_ball" : discipline;
+  const dated = (matches || []).filter(match => (!effectiveDiscipline || match.game_type === effectiveDiscipline) && (!from || match.played_on >= from) && (!to || match.played_on <= to));
   const filtered = dated.filter(match => !filter || match.games.some(game => {
     const rival = gameOpponent(match, game, statPlayer);
     return rival && opponentKey(rival) === opponentKey(filter);
@@ -541,17 +544,18 @@ export default function PracticeScreen({ section = "all" }) {
       </section>}
       </>}
       {section !== "play" && <>
+      {section === "analytics" && <nav className="apa-nav" aria-label="Analytics categories">{[["overview","Overview"],["performance","Performance"],["eight","8-ball"],["nine","9-ball"],["opponents","Opponents"],["records","Records"],["activity","Activity"]].map(([key,label]) => <button key={key} type="button" className="apa-secondary" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>)}</nav>}
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
-        <label>Game<select value={discipline} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
+        <label>Game<select value={effectiveDiscipline} disabled={section === "analytics" && ["eight","nine"].includes(category)} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
         <label>Statistics for<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value); setFilter(""); }}>{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <label>Against<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">All opponents</option>{names.filter(name => opponentKey(name) !== opponentKey(statPlayer)).map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
         <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(SELF); setDiscipline(""); }}>Clear filters</button>
       </section>
       {section !== "history" && <>
-      <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />
-      <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} />
+      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />}
+      {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} category={section === "analytics" ? category : "all"} />}
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
         {!filtered.length && <p className="apa-muted">No matching practice records yet.</p>}
