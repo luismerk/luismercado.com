@@ -1,3 +1,4 @@
+import PracticeScreen from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 
@@ -16,7 +17,7 @@ function Overview() {
     <p className="apa-muted">Track your practice and competitive pool matches.</p>
     <section className="apa-card">
       <h2>Ready to play?</h2>
-      <p>Start or resume a match from the Play tab once scoring is connected.</p>
+      <p>Start or resume a match from the Play tab.</p>
       <NavLink className="apa-link" to="/play">Go to Play</NavLink>
     </section>
     <section className="apa-card">
@@ -56,7 +57,8 @@ export default function PoolApp() {
     <main className="apa-main">
       <Routes>
         <Route path="/" element={<Overview />} />
-        {sections.filter(({ path }) => path !== "/").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+        <Route path="/play" element={<PracticeScreen section="play" />} />
+        {sections.filter(({ path }) => path !== "/" && path !== "/play").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
