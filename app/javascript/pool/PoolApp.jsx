@@ -98,7 +98,7 @@ function Players() {
       const result = practiceStatistics(matches, selected, name);
       return result.games ? <p key={name}>{display(name)} · {result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</p> : null;
     })}</section>
-    <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"}</p>)}<NavLink to="/history">View history</NavLink></section>
+    <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"} · <NavLink to={"/history?" + new URLSearchParams({ player: selected, match: String(match.id) }).toString()}>View match</NavLink></p>)}<NavLink to={"/history?" + new URLSearchParams({ player: selected }).toString()}>View player history</NavLink></section>
   </>;
 }
 
@@ -111,7 +111,7 @@ function Play() {
 function History() {
   const [params] = useSearchParams();
   const filters = Object.fromEntries(["from", "to", "game", "player", "opponent"].map(key => [key, params.get(key) || ""]));
-  return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} />;
+  return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} resumeMatchId={params.get("match")} />;
 }
 
 function Analytics() {
