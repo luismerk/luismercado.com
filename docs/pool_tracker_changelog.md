@@ -136,3 +136,5 @@ Production deployment of these changes has not been independently verified in th
 - Compact History and Analytics filters into a two-column grid with a narrow-screen fallback, preserving all controls and filter behavior. Pending CI and visual verification.
 
 - Monthly activity lists only months with recorded sessions matching the current filters; the daily calendar remains unchanged.
+
+- Compact two-column New practice match setup, including default name and conditional race controls; single column at narrow widths, no scoring changes (#176). Pending CI and deployment.
