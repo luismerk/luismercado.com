@@ -19,6 +19,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 
 - Pool Tracker light/dark theme switcher with independent browser preference (preview only).
 
+- Dedicated Play tab: match setup, resume and live scoring; APA combined screen unchanged (preview only).
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.
