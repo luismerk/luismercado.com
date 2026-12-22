@@ -23,6 +23,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 
 - Dedicated History and Analytics tabs reuse saved match details, filters, activity and existing statistics (preview only).
 
+- Analytics categories: Overview, Performance, 8-ball, 9-ball, Opponents, Records and Activity; shared filters and existing calculations (preview only).
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.
