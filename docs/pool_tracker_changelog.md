@@ -15,6 +15,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 | Shared match data, dedicated screens and player profiles | #104, #105 | Planned |
 | Production activation and APA transition | #102, #106 | Planned |
 
+- Pool Tracker light/dark theme switcher with independent browser preference (preview only).
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.
