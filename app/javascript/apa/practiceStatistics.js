@@ -138,7 +138,18 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
       progression[key].wins += rows.filter(game => same(playerNames(match, game)[game.winner === "player" ? 0 : 1], player)).length;
     }
   }
-  const consistency = { recentResults, currentStreak, longestLossStreak, progression };
+  const transitions = { afterWin: { racks: 0, wins: 0 }, afterLoss: { racks: 0, wins: 0 } };
+  for (let index = 1; index < games.length; index++) {
+    const row = transitions[games[index - 1].winner === "player" ? "afterWin" : "afterLoss"];
+    row.racks++;
+    if (games[index].winner === "player") row.wins++;
+  }
+  const recentForm = [5, 10, 20].map(size => {
+    const rows = games.slice(-size);
+    const wins = rows.filter(game => game.winner === "player").length;
+    return { size, racks: rows.length, wins, winRate: average(wins * 100, rows.length) };
+  });
+  const consistency = { recentResults, currentStreak, longestLossStreak, progression, transitions, recentForm };
   const daily = new Map();
   let scratchStreak = 0, longestScratchFree = 0, matchStreak = 0, longestMatchStreak = 0;
   for (const game of games) {
