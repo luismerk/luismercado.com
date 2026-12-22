@@ -3,6 +3,27 @@ import { BrowserRouter } from "react-router-dom";
 import PoolApp from "../pool/PoolApp";
 import "../apa/application.css";
 
+function applyTheme(theme) {
+  document.documentElement.dataset.apaTheme = theme;
+  document.querySelectorAll("[data-pool-theme-toggle]").forEach(button => {
+    button.textContent = theme === "dark" ? "☀" : "☾";
+    button.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  });
+}
+let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+try {
+  const saved = localStorage.getItem("pool-color-theme");
+  if (saved === "dark" || saved === "light") theme = saved;
+} catch {}
+applyTheme(theme);
+document.querySelectorAll("[data-pool-theme-toggle]").forEach(button => {
+  button.addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    applyTheme(theme);
+    try { localStorage.setItem("pool-color-theme", theme); } catch {}
+  });
+});
+
 const invitationToken = document.getElementById("apa-invitation-token");
 if (invitationToken && window.location.hash) {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
