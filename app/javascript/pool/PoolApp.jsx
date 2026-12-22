@@ -142,7 +142,7 @@ function Play() {
 
 function History() {
   const [params, setParams] = useSearchParams();
-  const filters = Object.fromEntries(["from", "to", "game", "player", "opponent", "classification"].map(key => [key, params.get(key) || ""]));
+  const filters = Object.fromEntries(["from", "to", "game", "player", "opponent", "classification", "format"].map(key => [key, params.get(key) || ""]));
   return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} resumeMatchId={params.get("match")} onCloseMatch={() => { if (params.has("match")) { const next = new URLSearchParams(params); next.delete("match"); setParams(next, { replace: true }); } }} />;
 }
 
