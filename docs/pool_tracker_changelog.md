@@ -68,3 +68,5 @@ Production deployment of these changes has not been independently verified in th
 - Pending CI: 9-ball point share, differential, opponent points per rack and points per completed inning, excluding zero-inning racks from inning rates (#89).
 
 - Move standalone Pool Tracker sign-out into the header beside the theme toggle, retaining Rails CSRF-protected DELETE logout.
+
+- Pending CI: rolling completed-match win rate with 5, 10 and 25 match windows; ties count as non-wins, rotating and unfinished sessions excluded (#88).
