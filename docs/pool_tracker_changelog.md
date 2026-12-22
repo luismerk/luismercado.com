@@ -97,3 +97,5 @@ Production deployment of these changes has not been independently verified in th
 - Apply Pool's saved light/dark preference on login, activation and invitation management pages; add server-page theme switches using the same localStorage key as the React app (#131). Pending CI and visual verification.
 
 - Overview completed sessions link to individual match details; regression coverage for Pool invitation branding, activation host and role restriction (#131). Live email delivery and authenticated browser parity remain unverified.
+
+- History defaults to all players, preserving visibility of matches between other manually entered players. Closing a deep-linked History match clears its URL match parameter. APA and analytics defaults unchanged (#131).
