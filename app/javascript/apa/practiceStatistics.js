@@ -176,11 +176,33 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     const score = value(row);
     return best === null || better(score, best.value) ? { value: score, date: row.played_on, matchId: row.match_id } : best;
   }, null);
+  // Record the rack or match that first achieved each best streak.
+  const streakRecord = (rows, qualifies) => {
+    let count = 0, best = null;
+    for (const row of rows) {
+      count = qualifies(row) ? count + 1 : 0;
+      if (count && (!best || count > best.value)) best = { value: count, date: row.played_on, matchId: row.match_id };
+    }
+    return best;
+  };
+  const dailyRecords = new Map();
+  for (const game of games) dailyRecords.set(game.played_on, { ...game, count: daily.get(game.played_on) });
+  const matchEfficiency = completed.filter(match => match.game_type === "nine_ball").flatMap(match => {
+    const eligible = nineBall.filter(row => row.match_id === match.id && row.innings > 0);
+    return eligible.length ? [{ played_on: match.played_on, match_id: match.id, rate: average(sum(eligible, "points_for"), sum(eligible, "innings")) }] : [];
+  });
+  const bestMatchEfficiency = bestRack(matchEfficiency, row => row.rate, (a, b) => a > b);
+  records.bestMatchPointsPerInning = bestMatchEfficiency?.value ?? null;
   const milestones = [
     { label: "Fewest innings in an 8-ball win", ...bestRack(eightWins, row => row.innings, (a, b) => a < b) },
     { label: "Most 9-ball points in a rack", ...bestRack(nineBall, row => row.points_for, (a, b) => a > b) },
     { label: "Best 9-ball points per inning", ...bestRack(nineBall.filter(row => row.innings > 0), row => row.points_for / row.innings, (a, b) => a > b) },
-    { label: "First recorded 8-ball on the break", ...bestRack(eightBall.filter(row => row.winner === "player" && row.finish_reason === "eight_on_break"), () => 1, () => false) }
+    { label: "First recorded 8-ball on the break", ...bestRack(eightBall.filter(row => row.winner === "player" && row.finish_reason === "eight_on_break"), () => 1, () => false) },
+    { label: "Longest rack win streak", ...streakRecord(games, row => row.winner === "player") },
+    { label: "Longest match win streak", ...streakRecord(completed.map((match, index) => ({ played_on: match.played_on, match_id: match.id, result: matchResults[index] })), row => row.result === "player") },
+    { label: "Longest scratch-free rack streak", ...streakRecord(games, row => row.player_scratches === 0) },
+    { label: "Most racks in one day", ...bestRack([...dailyRecords.values()], row => row.count, (a, b) => a > b) },
+    { label: "Best match 9-ball points per inning", ...bestMatchEfficiency }
   ].filter(row => row.date);
   const breakSummary = source => ["player", "opponent"].map(side => {
     const rows = source.filter(game => game.breaker === side);
