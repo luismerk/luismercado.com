@@ -81,6 +81,14 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     const first = same(playerNames(match, match.games[0])[0], player);
     return (match.winner === "player") === first ? "player" : "opponent";
   });
+  const rollingMatches = [5, 10, 25].map(size => ({
+    size,
+    rows: completed.map((match, index) => {
+      const start = Math.max(0, index + 1 - size);
+      const window = matchResults.slice(start, index + 1);
+      return { date: match.played_on, racks: window.length, winRate: average(window.filter(result => result === "player").length * 100, window.length) };
+    }).slice(-50)
+  }));
   const matchWins = matchResults.filter(winner => winner === "player").length;
   const matchLosses = matchResults.filter(winner => winner === "opponent").length;
   const sum = (rows, field) => rows.reduce((total, row) => total + row[field], 0);
@@ -164,7 +172,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
-    rolling, consistency, records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    rolling, rollingMatches, consistency, records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
