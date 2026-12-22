@@ -70,3 +70,10 @@ Production deployment of these changes has not been independently verified in th
 - Move standalone Pool Tracker sign-out into the header beside the theme toggle, retaining Rails CSRF-protected DELETE logout.
 
 - Pending CI: rolling completed-match win rate with 5, 10 and 25 match windows; ties count as non-wins, rotating and unfinished sessions excluded (#88).
+
+## Feature parity audit (#131)
+
+- Shared code: setup, live scoring, resume list, history/editing, analytics and filters. Authenticated workflow verification remains pending.
+- Settings: expose existing default player name preference in dedicated tab; pending CI.
+- Missing: practice-only invitations and activation on Pool host; direct resume from Overview; audit cross-tab workflows and permissions.
+- Retain APA Practice until parity and owner approval.

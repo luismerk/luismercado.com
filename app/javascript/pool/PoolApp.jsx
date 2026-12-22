@@ -142,7 +142,7 @@ export default function PoolApp({ logoutPath, logoutToken }) {
         <Route path="/history" element={<PracticeScreen key="history" section="history" />} />
         <Route path="/analytics" element={<PracticeScreen key="analytics" section="analytics" />} />
         <Route path="/players" element={<Players />} />
-        {sections.filter(({ path }) => !["/", "/play", "/history", "/analytics", "/players"].includes(path)).map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+        <Route path="/settings" element={<PracticeScreen key="settings" section="settings" />} />
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
