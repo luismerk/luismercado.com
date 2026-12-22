@@ -8,6 +8,21 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     @path = "/api/practice-matches"
   end
 
+  test "actual lag is optional and independent of first breaker" do
+    login
+    match = create_match
+    assert_nil match["lag_winner_name"]
+    match = change(match, "record_lag", side: "opponent")
+    assert_equal match["opponent_name"], match["lag_winner_name"]
+    match = change(match, "choose_breaker", breaker: "player")
+    assert_equal "player", match["breaker"]
+    match = change(match, "start_game")
+    change(match, "record_lag", side: "player", expected: :unprocessable_entity)
+    match = change(match, "win", winner: "player")
+    assert_equal match["opponent_name"], match["lag_winner_name"]
+    assert_equal "player", match["games"].first["breaker"]
+  end
+
   test "requires authentication and isolates the public host" do
     get @path
     assert_response :unauthorized
