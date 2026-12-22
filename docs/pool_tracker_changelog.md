@@ -105,3 +105,5 @@ Production deployment of these changes has not been independently verified in th
 - Refresh shared APA and Pool dark theme with cool graphite, slate surfaces and blue accents; light theme unchanged.
 
 - Players head-to-head now offers discipline filtering, expandable opponent metrics, recent rack form and filtered history links using existing statistics.
+
+- Refresh shared light theme with cool blue-gray backgrounds, white cards, slate text and blue accents, including system-preference fallback. Dark palette unchanged.
