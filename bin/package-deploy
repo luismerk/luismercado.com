@@ -5,6 +5,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Build-time dependencies are installed on the GitHub runner; Elastic Beanstalk
 # installs the locked production gems on Amazon Linux instead.
+# Cache locked gem archives, not compiled runner gems.
+bundle cache --all-platforms --no-install
 rm -f deploy.zip
 zip -rq deploy.zip . \
   -x "*.git*" "log/*" "tmp/*" "node_modules/*" \
@@ -15,6 +17,14 @@ unzip -tq deploy.zip
 entries="$(unzip -Z1 deploy.zip)"
 if grep -Eq '^vendor/bundle(/|$)' <<< "$entries"; then
   echo "ERROR: deployment archive contains runner-installed Ruby gems" >&2
+  exit 1
+fi
+if ! grep -Eq '^vendor/cache/[^/]+\.gem$' <<< "$entries"; then
+  echo "ERROR: deployment archive missing cached gem packages" >&2
+  exit 1
+fi
+if grep -Eq '^vendor/cache/.*\.(so|bundle|o)$' <<< "$entries"; then
+  echo "ERROR: deployment archive contains compiled cache files" >&2
   exit 1
 fi
 for required in Gemfile Gemfile.lock Procfile .platform/hooks/prebuild/00_configure_build_memory.sh .ebextensions/04_cloudwatch_logs.config; do
