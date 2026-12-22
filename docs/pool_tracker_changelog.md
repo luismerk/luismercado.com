@@ -117,3 +117,5 @@ Production deployment of these changes has not been independently verified in th
 - Add recent 5/10/20-rack form, win-after-win and win-after-loss rates to Analytics and head-to-head details.
 
 - Expand break advantage with innings, discipline-specific comparisons and opponent-specific breakdowns.
+
+- Show dates of discipline-specific personal records and first recorded 8-ball on the break, within selected filters.
