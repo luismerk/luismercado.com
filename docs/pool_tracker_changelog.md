@@ -60,3 +60,5 @@ Production deployment of these changes has not been independently verified in th
 - Optional advanced shot tracking (#97).
 - Scratch automatically ends the current shooter's turn (#98).
 - Practice versus competitive match classification (#100).
+
+- Pending review: regular scratches advance the shooting turn atomically; positive scratch and defensive counts restricted to the current shooter. Counter corrections remain available; terminal 8-ball scratches use the finish reason.
