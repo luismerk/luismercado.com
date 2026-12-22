@@ -178,7 +178,7 @@ test("break analysis separates disciplines and excludes unknown breakers", () =>
 test("dated records use earliest tied achievement and respect opponent filters", () => {
   const matches = [2, 1].map(id => ({ id, played_on: "2026-12-" + (19 + id), game_type: "eight_ball", games: [{ ...game("player", 0, 0, 0), finish_reason: "eight_on_break" }] }));
   const rows = practiceStatistics(matches, "Me", "Example").milestones;
-  assert.equal(rows.length, 2);
+  assert.equal(rows.length, 4);
   assert.equal(rows[0].value, 0);
   assert.equal(rows[0].date, "2026-12-20");
   assert.equal(rows[0].matchId, 1);
@@ -234,4 +234,31 @@ test("opponent streaks and point differentials exclude unrelated racks and norma
   assert.equal(s.nineBallEfficiency.differentialPerRack, 1);
   assert.equal(practiceStatistics([match], "Me", "Other").nineBallEfficiency.differential, -3);
   assert.equal(practiceStatistics([match], "Me", "Unknown").nineBallEfficiency.differentialPerRack, null);
+});
+
+
+test("dated records identify streak endpoints, daily source and weighted completed-match efficiency", () => {
+  const matches = [
+    { id: 1, played_on: "2026-12-20", game_type: "nine_ball", finished: true, winner: "player", games: [
+      { ...game("player", 1, 0, 0), point_order: "1111", player_scratches: 0 },
+      { ...game("player", 3, 0, 0), point_order: "111111", player_scratches: 0 },
+      { ...game("player", 0, 0, 0), point_order: "111111", player_scratches: null }
+    ] },
+    { id: 2, played_on: "2026-12-21", game_type: "nine_ball", finished: true, winner: "player", games: [
+      { ...game("player", 2, 0, 0), point_order: "111", player_scratches: 0 }
+    ] },
+    { id: 3, played_on: "2026-12-21", game_type: "nine_ball", finished: false, games: [
+      { ...game("player", 1, 0, 0), point_order: "111111", player_scratches: 0 }
+    ] }
+  ];
+  const stats = practiceStatistics(matches, "Me", "Example");
+  const record = label => stats.milestones.find(row => row.label === label);
+  assert.equal(stats.records.bestMatchPointsPerInning, 2.5);
+  assert.equal(record("Best match 9-ball points per inning").matchId, 1);
+  assert.equal(record("Longest rack win streak").matchId, 3);
+  assert.equal(record("Longest match win streak").matchId, 2);
+  assert.equal(record("Longest scratch-free rack streak").matchId, 1);
+  assert.equal(record("Most racks in one day").value, 3);
+  assert.equal(record("Most racks in one day").date, "2026-12-20");
+  assert.equal(practiceStatistics(matches, "Me", "Other").records.bestMatchPointsPerInning, null);
 });
