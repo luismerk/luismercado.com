@@ -12,6 +12,7 @@ module Apa
     normalizes :player_name, :opponent_name, with: ->(name) { name.strip }
     validates :player_name, :opponent_name, presence: true, length: { maximum: 80 }, format: { without: /[[:cntrl:]]/ }
     validates :played_on, presence: true
+    validates :classification, inclusion: { in: %w[practice competitive] }
     validates :game_type, inclusion: { in: %w[eight_ball nine_ball] }
     validates :race_unit, inclusion: { in: %w[racks points] }
     validates :point_order, format: { with: /\A[12]{0,8}\z/ }
