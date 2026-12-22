@@ -109,3 +109,5 @@ Production deployment of these changes has not been independently verified in th
 - Refresh shared light theme with cool blue-gray backgrounds, white cards, slate text and blue accents, including system-preference fallback. Dark palette unchanged.
 
 - Add practice/competitive match classification with a practice default for existing records, editable metadata and filters across Overview, Players, History and Analytics.
+
+- Show accessible black 8-ball and yellow-striped 9-ball icons beside match history entries.
