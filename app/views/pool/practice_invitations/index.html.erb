@@ -1,0 +1,48 @@
+<div class="apa-shell">
+  <header class="apa-header">
+    <%= link_to pool_preview_path, class: "apa-brand" do %>
+      <span class="apa-ball" aria-hidden="true">8</span><span>Pool Tracker</span>
+    <% end %>
+    <div class="apa-header-actions">
+      <%= button_to "Sign out", pool_logout_path, method: :delete, class: "apa-signout" %>
+    </div>
+  </header>
+  <main class="apa-main">
+    <p><%= link_to "← Back to settings", "/settings", class: "apa-link" %></p>
+    <h1>Invite practice players</h1>
+    <p class="apa-muted">Invite someone to use their own private Practice Tracker. They will not have access to team or captain features.</p>
+    <section class="apa-card">
+      <h2>Send an invitation</h2>
+      <% if flash[:notice] %><p role="status"><%= flash[:notice] %></p><% end %>
+      <% if flash[:alert] %><p role="alert" class="apa-error"><%= flash[:alert] %></p><% end %>
+      <%= form_with url: pool_practice_invitations_path, local: true, class: "apa-login-form" do |form| %>
+        <label>Email address
+          <%= form.email_field :email_address, required: true, maxlength: 254, autocomplete: "email", value: params[:email_address] %>
+        </label>
+        <%= form.submit "Send invitation", class: "apa-button" %>
+      <% end %>
+      <p class="apa-muted">The activation link is valid for 24 hours. Enter the same email again to renew an expired invitation.</p>
+    </section>
+    <section class="apa-card">
+      <h2>Practice invitations</h2>
+      <% if @invitations.empty? %>
+        <p class="apa-muted">No invitations sent yet.</p>
+      <% else %>
+        <div class="apa-stat-table-wrap">
+          <table class="apa-stat-table">
+            <thead><tr><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Expires</th></tr></thead>
+            <tbody>
+              <% @invitations.each do |invitation| %>
+                <tr>
+                  <th scope="row"><%= invitation.email_address %></th>
+                  <td><%= invitation.accepted_at? ? "Activated" : invitation.expires_at.past? ? "Expired" : "Pending" %></td>
+                  <td><%= invitation.accepted_at? ? "—" : invitation.expires_at.utc.strftime("%Y-%m-%d %H:%M UTC") %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </section>
+  </main>
+</div>
