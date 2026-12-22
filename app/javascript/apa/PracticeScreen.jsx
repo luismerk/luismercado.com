@@ -454,7 +454,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
   </>;
 }
 
-export default function PracticeScreen() {
+export default function PracticeScreen({ section = "all" }) {
   const [matches, setMatches] = useState(null);
   const [selected, setSelected] = useState(null);
   const [startingMatch, setStartingMatch] = useState(false);
@@ -524,7 +524,7 @@ export default function PracticeScreen() {
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(statPlayer)) &&
     [match.player_name, match.opponent_name].some(name => opponentKey(name) === opponentKey(filter))));
   return <>
-    <h1>Practice Tracker</h1>
+    <h1>{section === "play" ? "Play" : "Practice Tracker"}</h1>
     <p className="apa-muted">Your 8-ball and 9-ball practice, separate from league results.</p>
     {error && <div role="alert" className="apa-card apa-error">{error}<div className="apa-roster-actions"><button className="apa-secondary" disabled={busy} onClick={() => { setError(""); setReload(n => n + 1); }}>Reload saved data</button></div></div>}
     {matches == null ? (!error && <p>Loading practice matches…</p>) : active ? <MatchDetail key={active.id} match={active} names={names} selfName={selfName} busy={busy} mutate={(match, action, data) => save(api + "/" + match.id, "PATCH", { ...data, action, revision: match.revision })} onBack={() => { setSelected(null); setError(""); }} /> : <>
@@ -538,6 +538,7 @@ export default function PracticeScreen() {
       {matches.some(match => !match.finished) && <section className="apa-card"><h2>Resume match</h2>
         {matches.filter(match => !match.finished).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)}</small></span><button disabled={busy} onClick={() => openSavedMatch(match.id)}>Resume</button></div>)}
       </section>}
+      {section !== "play" && <>
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
         <label>Game<select value={discipline} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
@@ -552,6 +553,7 @@ export default function PracticeScreen() {
         {!filtered.length && <p className="apa-muted">No matching practice records yet.</p>}
         {filtered.map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</small></span><button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>View</button></div>)}
       </section>
+      </>}
     </>}
     <p className="apa-muted" role="status">{busy ? "Saving…" : ""}</p>
   </>;
