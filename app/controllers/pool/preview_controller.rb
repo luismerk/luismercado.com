@@ -1,9 +1,6 @@
 module Pool
-  class PreviewController < ApplicationController
-    layout "pool"
-
+  class PreviewController < BaseController
     def index
-      response.headers["Cache-Control"] = "private, no-store"
     end
   end
 end
