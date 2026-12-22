@@ -8,8 +8,10 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     ENV["POOL_HOST"] = "pool.localhost"
     host! "pool.localhost"
     get "/analytics"
+    assert_redirected_to pool_login_path
+    get "/login"
     assert_response :success
-    assert_select "#pool-root"
+    assert_select "form"
     assert_includes response.headers["Cache-Control"], "no-store"
     get "/api/practice-matches"
     assert_response :not_found
