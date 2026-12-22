@@ -15,7 +15,7 @@ module Apa
       Digest::SHA256.hexdigest(token)
     end
 
-    def self.redeem!(token:, password:, password_confirmation:)
+    def self.redeem!(token:, password:, password_confirmation:, required_role: nil)
       raise InvalidInvitation unless token.match?(/\A[A-Za-z0-9_-]{43}\z/)
 
       digest_value = digest(token)
@@ -25,6 +25,7 @@ module Apa
       invitation.with_lock do
         raise InvalidInvitation unless invitation.token_digest == digest_value &&
           invitation.delivered_at? && !invitation.accepted_at? && invitation.expires_at.future?
+        raise InvalidInvitation if required_role && invitation.role != required_role.to_s
         raise InvalidInvitation if User.exists?(email_address: invitation.email_address)
 
         user = User.create!(email_address: invitation.email_address, role: invitation.role,
