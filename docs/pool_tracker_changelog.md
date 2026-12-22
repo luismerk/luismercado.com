@@ -121,3 +121,5 @@ Production deployment of these changes has not been independently verified in th
 - Show dates of discipline-specific personal records and first recorded 8-ball on the break, within selected filters.
 
 - Add monthly activity summaries with active days, sessions, racks, win rates, playing frequency and month-range filtering.
+
+- Add shared race-format filtering and equal-length previous-period KPI comparisons with sample counts and missing-data handling.
