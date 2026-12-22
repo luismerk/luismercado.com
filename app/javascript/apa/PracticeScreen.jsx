@@ -56,6 +56,7 @@ function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
   const [second, setSecond] = useState(match ? displayName(match.opponent_name, selfName) : "");
   const [gameType, setGameType] = useState(match?.game_type || "eight_ball");
   const [unit, setUnit] = useState(match?.race_unit || "racks");
+  const [classification, setClassification] = useState(match?.classification || "practice");
   const [trackScratches, setTrackScratches] = useState(match?.track_scratches ?? true);
   const [date, setDate] = useState(match?.played_on || localDate());
   const [format, setFormat] = useState(match?.player_race_to == null ? "open" : match.player_race_to === match.opponent_race_to ? "even" : "handicap");
@@ -70,7 +71,7 @@ function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
     event.preventDefault();
     onSave({
       ...(locked ? { player_name: match.player_name, opponent_name: match.opponent_name } : toNames(first, second, names, selfName)), played_on: date, game_type: gameType, race_unit: gameType === "eight_ball" ? "racks" : unit,
-      track_scratches: trackScratches,
+      track_scratches: trackScratches, classification,
       player_race_to: format === "open" ? null : Number(player),
       opponent_race_to: format === "open" ? null : Number(format === "even" ? player : opponent)
     });
@@ -84,6 +85,7 @@ function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
     {gameType === "nine_ball" && <label>Score by<select value={unit} onChange={e => { setUnit(e.target.value); resetTargets(gameType, e.target.value); }}>
       <option value="points">Points (1 per regular ball, 2 for the 9)</option><option value="racks">Racks won</option>
     </select></label>}
+    <label>Classification<select value={classification} disabled={busy} onChange={e => setClassification(e.target.value)}><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
     <label>Track scratches<select value={trackScratches ? "yes" : "no"} disabled={busy || (match && !draftIsEmpty(match))} onChange={e => setTrackScratches(e.target.value === "yes")}><option value="yes">On — both players</option><option value="no">Off</option></select></label>
     <label>Match format<select value={format} onChange={e => setFormat(e.target.value)}>
       <option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option>
@@ -474,6 +476,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState(initialFilters.opponent || "");
+  const [classificationFilter, setClassificationFilter] = useState(initialFilters.classification || "");
   const [discipline, setDiscipline] = useState(initialFilters.game || "");
   const [statPlayer, setStatPlayer] = useState(initialFilters.player || (section === "history" ? "" : SELF));
   const [selfName, setSelfName] = useState(SELF);
@@ -537,7 +540,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   }
   const names = [...new Map([SELF, ...(matches || []).flatMap(participants)].map(name => [opponentKey(name), name])).values()].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
   const effectiveDiscipline = section === "analytics" && category === "eight" ? "eight_ball" : section === "analytics" && category === "nine" ? "nine_ball" : discipline;
-  const dated = (matches || []).filter(match => (!effectiveDiscipline || match.game_type === effectiveDiscipline) && (!from || match.played_on >= from) && (!to || match.played_on <= to));
+  const dated = (matches || []).filter(match => (!classificationFilter || (match.classification || "practice") === classificationFilter) && (!effectiveDiscipline || match.game_type === effectiveDiscipline) && (!from || match.played_on >= from) && (!to || match.played_on <= to));
   const filtered = dated.filter(match => !filter || (!statPlayer && participants(match).some(name => opponentKey(name) === opponentKey(filter))) || match.games.some(game => {
     const rival = gameOpponent(match, game, statPlayer);
     return rival && opponentKey(rival) === opponentKey(filter);
@@ -566,15 +569,16 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
       {section === "analytics" && <nav className="apa-nav" aria-label="Analytics categories">{[["overview","Overview"],["performance","Performance"],["eight","8-ball"],["nine","9-ball"],["opponents","Opponents"],["records","Records"],["activity","Activity"]].map(([key,label]) => <button key={key} type="button" className="apa-secondary" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>)}</nav>}
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
+        <label>Classification<select value={classificationFilter} onChange={e => setClassificationFilter(e.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
         <label>Game<select value={effectiveDiscipline} disabled={section === "analytics" && ["eight","nine"].includes(category)} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
         <label>{section === "history" ? "Player" : "Statistics for"}<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value); setFilter(""); }}>{section === "history" && <option value="">All players</option>}{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <label>Against<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">All opponents</option>{names.filter(name => opponentKey(name) !== opponentKey(statPlayer)).map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
-        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); }}>Clear filters</button>
+        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); setClassificationFilter(""); }}>Clear filters</button>
       </section>
       {section !== "history" && <>
       {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />}
-      {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter })}>View matching history</button></div>}
+      {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter })}>View matching history</button></div>}
       {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} category={section === "analytics" ? category : "all"} />}
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>

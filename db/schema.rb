@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_034000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -118,10 +118,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_190000) do
     t.string "turn_start"
     t.boolean "half_inning", default: false, null: false
     t.boolean "game_started", default: false, null: false
+    t.string "classification", default: "practice", null: false
     t.index ["user_id", "played_on"], name: "index_apa_practice_matches_on_user_id_and_played_on"
     t.index ["user_id"], name: "index_apa_practice_matches_on_user_id"
     t.check_constraint "NOT manually_finished OR player_race_to IS NULL", name: "apa_practice_manual_finish"
     t.check_constraint "breaker_override IS NULL OR breaker_override::text = 'player'::text OR breaker_override::text = 'opponent'::text", name: "apa_practice_breaker_override"
+    t.check_constraint "classification::text = ANY (ARRAY['practice'::character varying::text, 'competitive'::character varying::text])", name: "apa_practice_matches_classification_check"
     t.check_constraint "game_type::text = 'eight_ball'::text AND race_unit::text = 'racks'::text OR game_type::text = 'nine_ball'::text AND (race_unit::text = ANY (ARRAY['racks'::character varying::text, 'points'::character varying::text]))", name: "apa_practice_game_type"
     t.check_constraint "innings >= 0 AND innings <= 10000 AND player_defensive_shots >= 0 AND player_defensive_shots <= 10000 AND opponent_defensive_shots >= 0 AND opponent_defensive_shots <= 10000", name: "apa_practice_match_counts"
     t.check_constraint "length(TRIM(BOTH FROM opponent_name)) > 0", name: "apa_practice_opponent_present"

@@ -444,6 +444,24 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "classification defaults to practice and can be edited without changing scoring" do
+    login
+    match = create_match
+    assert_equal "practice", match["classification"]
+    match = change(match, "win", winner: "player")
+    games = match["games"]
+    match = change(match, "edit_match", **metadata(classification: "competitive"))
+    assert_equal "competitive", match["classification"]
+    assert_equal games, match["games"]
+    match = change(match, "edit_match", **metadata)
+    assert_equal "competitive", match["classification"]
+    change(match, "edit_match", **metadata(classification: "invalid"), expected: :unprocessable_entity)
+    assert_equal "competitive", Apa::PracticeMatch.find(match["id"]).classification
+    assert_equal "competitive", create_match(classification: "competitive")["classification"]
+    post @path, params: metadata(classification: "invalid"), as: :json
+    assert_response :unprocessable_entity
+  end
+
   private
 
   def metadata(**overrides)
