@@ -42,6 +42,11 @@ module Apa
           previous[id] = record
         end
         snapshot.update!(teams: previous.values, synced_at: synced_at)
+        LeagueSyncObservation.create!(owner: @owner, synced_at: synced_at, teams: teams.map do |team|
+          record = previous.fetch(team.fetch(:external_id)).deep_dup
+          record.delete("player_statistics") unless include_player_stats
+          record
+        end)
         snapshot
       end
     end
