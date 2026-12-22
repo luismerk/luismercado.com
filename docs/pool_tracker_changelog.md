@@ -107,3 +107,5 @@ Production deployment of these changes has not been independently verified in th
 - Players head-to-head now offers discipline filtering, expandable opponent metrics, recent rack form and filtered history links using existing statistics.
 
 - Refresh shared light theme with cool blue-gray backgrounds, white cards, slate text and blue accents, including system-preference fallback. Dark palette unchanged.
+
+- Add practice/competitive match classification with a practice default for existing records, editable metadata and filters across Overview, Players, History and Analytics.
