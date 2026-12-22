@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { rosterSummary } from "./rosterSummary";
 
 const display = (value) => value ?? "—";
 
@@ -31,7 +32,7 @@ function LatestSession({ team }) {
   );
 }
 
-export default function DashboardTeamStats() {
+function ArchivedTeamStats() {
   const [teams, setTeams] = useState(null);
   const [error, setError] = useState("");
 
@@ -48,9 +49,9 @@ export default function DashboardTeamStats() {
   }, []);
 
   return (
-    <section aria-label="Team statistics">
+    <section aria-label="Archived team results">
       <div className="apa-roster-heading">
-        <h2>Team statistics</h2>
+        <h2>Archived team results</h2>
         <Link to="/history" className="apa-link">Full history</Link>
       </div>
       <p className="apa-muted">Historical team results. Automatic APA synchronization is not connected yet.</p>
@@ -60,4 +61,52 @@ export default function DashboardTeamStats() {
       {teams?.map((team) => <LatestSession key={team.id} team={team} />)}
     </section>
   );
+}
+
+function SynchronizedTeam({ team }) {
+  const summary = rosterSummary(team);
+  const observation = team.player_statistics;
+  return <section className="apa-card">
+    <h2>{team.name}</h2>
+    <p className="apa-muted">{team.in_latest_sync ? "Roster synchronized" : "Previously synchronized roster"} · {new Date(team.last_seen_at).toLocaleString()}</p>
+    <div className="apa-metrics">
+      <div className="apa-card"><span className="apa-muted">Roster size</span><strong>{summary.rosterSize}</strong></div>
+      <div className="apa-card"><span className="apa-muted">Average SL</span><strong>{summary.averageSkill?.toFixed(1) ?? "—"}</strong></div>
+      <div className="apa-card"><span className="apa-muted">Valid lineups</span><strong>{summary.lineups ?? "—"}</strong></div>
+    </div>
+    <p className="apa-muted">{summary.knownSkills} of {summary.rosterSize} skill levels known · Full five-player skill combinations only.</p>
+    {observation ? <>
+      <div className="apa-metrics">
+        <div className="apa-card"><span className="apa-muted">Player matches</span><strong>{display(summary.played)}</strong></div>
+        <div className="apa-card"><span className="apa-muted">Player wins</span><strong>{display(summary.won)}</strong></div>
+        <div className="apa-card"><span className="apa-muted">Player win rate</span><strong>{summary.winRate == null ? "—" : summary.winRate.toFixed(1) + "%"}</strong></div>
+      </div>
+      <p className="apa-muted">{summary.knownStats} of {observation.players.length} observed players have match counts · Statistics synced {new Date(observation.synced_at).toLocaleString()}. {observation.synced_at !== team.last_seen_at && "Statistics predate the latest roster observation. "}Individual matches, not team results.</p>
+    </> : <p className="apa-muted">Player match statistics have not been synchronized.</p>}
+  </section>;
+}
+
+export default function DashboardTeamStats() {
+  const [snapshot, setSnapshot] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch("/api/league-snapshot", { credentials: "same-origin", cache: "no-store", signal: abort.signal, headers: { Accept: "application/json" } })
+      .then(async response => {
+        if (!response.ok) throw new Error("Unable to load synchronized teams.");
+        const result = await response.json();
+        if (!abort.signal.aborted) setSnapshot(result);
+      }).catch(failure => { if (!abort.signal.aborted) setError(failure.message); });
+    return () => abort.abort();
+  }, []);
+  return <>
+    <section aria-label="Synchronized team summaries">
+      <div className="apa-roster-heading"><h2>Synchronized teams</h2><Link to="/stats" className="apa-link">Player statistics</Link></div>
+      {error && <p className="apa-error" role="alert">{error}</p>}
+      {!snapshot && !error && <p role="status">Loading synchronized teams…</p>}
+      {snapshot?.teams.length === 0 && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">Sync APA data</Link></section>}
+      {snapshot?.teams.map(team => <SynchronizedTeam key={team.external_id} team={team} />)}
+    </section>
+    <ArchivedTeamStats />
+  </>;
 }
