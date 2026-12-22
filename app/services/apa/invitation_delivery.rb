@@ -7,9 +7,10 @@ module Apa
   class InvitationDelivery
     class DeliveryError < StandardError; end
 
-    def self.call(email:, token:, role: :admin, runner: Open3.method(:capture3))
+    def self.call(email:, token:, role: :admin, runner: Open3.method(:capture3), pool: false)
       sender = ENV["APA_INVITATION_FROM_EMAIL"].to_s
-      host = ENV["APA_HOST"].to_s
+      host = pool ? ENV.fetch("POOL_HOST", "pool.luismercado.com") : ENV["APA_HOST"].to_s
+      raise DeliveryError, "Invalid invitation role" if pool && role.to_s != "practice_only"
       raise DeliveryError, "Invalid invitation configuration" unless URI::MailTo::EMAIL_REGEXP.match?(sender) &&
         host.match?(/\A[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/)
 
@@ -17,6 +18,8 @@ module Apa
       practice = role.to_s == "practice_only"
       subject = practice ? "Activate your APA Practice account" : "Activate your APA Captain account"
       introduction = practice ? "You have been invited to use the APA Practice Tracker:" : "Your administrator invitation:"
+      subject = "Activate your Pool Tracker account" if pool
+      introduction = "You have been invited to use Pool Tracker:" if pool
       payload = {
         FromEmailAddress: sender,
         Destination: { ToAddresses: [email] },
