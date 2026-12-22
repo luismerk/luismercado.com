@@ -64,3 +64,5 @@ Production deployment of these changes has not been independently verified in th
 - Pending production rollout: exact Pool host routing behind POOL_ENABLED=true, existing CloudFront wildcard certificate and distribution; retain APA practice routes until verified.
 
 - Regular scratches advance the shooting turn atomically; positive scratch and defensive counts restricted to current shooter. Terminal 8-ball scratches use finish reason. Pending CI and deployment.
+
+- Pending CI: 9-ball point share, differential, opponent points per rack and points per completed inning, excluding zero-inning racks from inning rates (#89).

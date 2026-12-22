@@ -190,6 +190,11 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     finishKnown: finishBreakdown.reduce((total, row) => total + row.wins + row.losses, 0),
     finishBreakdown,
     nineBallGames: nineBall.length,
+    nineBallEfficiency: (() => {
+      const eligible = nineBall.filter(game => game.innings > 0);
+      const points = sum(nineBall, "points_for"), against = sum(nineBall, "points_against");
+      return { differential: points - against, differentialPerRack: average(points - against, nineBall.length), pointShare: average(points * 100, points + against), opponentPointsPerRack: average(against, nineBall.length), pointsPerInning: average(sum(eligible, "points_for"), sum(eligible, "innings")), opponentPointsPerInning: average(sum(eligible, "points_against"), sum(eligible, "innings")), eligibleRacks: eligible.length };
+    })(),
     pointsFor: sum(nineBall, "points_for"),
     pointsAgainst: sum(nineBall, "points_against"),
     pointsPerRack: average(sum(nineBall, "points_for"), nineBall.length),

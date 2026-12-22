@@ -118,3 +118,17 @@ test("scratch history shows the missing-count legend only when a displayed game 
   assert.deepEqual(scratchHistoryVisibility({ track_scratches: false, games: [recorded, unrecorded] }), mixed);
   assert.deepEqual(scratchHistoryVisibility({ track_scratches: false, games: [unrecorded] }), { showScratches: false, showMissingScratchLegend: false });
 });
+
+ test("nine-ball efficiency uses player perspective and excludes zero innings from rates", () => {
+  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", games: [
+    { ...game("player", 2, 0, 0), point_order: "11112211" },
+    { ...game("opponent", 0, 0, 0), point_order: "122" },
+    { ...game("opponent", 4, 0, 0), player_name: "Example", opponent_name: "Me", point_order: "112222" }
+  ] };
+  const e = practiceStatistics([match], "Me", "Example").nineBallEfficiency;
+  assert.equal(e.differential, 5);
+  assert.equal(e.eligibleRacks, 2);
+  assert.equal(e.pointsPerInning, 10 / 6);
+  assert.equal(e.opponentPointsPerInning, 4 / 6);
+  assert.equal(practiceStatistics([]).nineBallEfficiency.pointsPerInning, null);
+});
