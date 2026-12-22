@@ -66,3 +66,5 @@ Production deployment of these changes has not been independently verified in th
 - Regular scratches advance the shooting turn atomically; positive scratch and defensive counts restricted to current shooter. Terminal 8-ball scratches use finish reason. Pending CI and deployment.
 
 - Pending CI: 9-ball point share, differential, opponent points per rack and points per completed inning, excluding zero-inning racks from inning rates (#89).
+
+- Move standalone Pool Tracker sign-out into the header beside the theme toggle, retaining Rails CSRF-protected DELETE logout.
