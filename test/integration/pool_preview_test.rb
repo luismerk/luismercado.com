@@ -14,7 +14,7 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     assert_select "form"
     assert_includes response.headers["Cache-Control"], "no-store"
     get "/api/practice-matches"
-    assert_response :not_found
+    assert_response :unauthorized
   ensure
     ENV["POOL_PREVIEW_ENABLED"] = previous
     ENV["POOL_HOST"] = previous_host
@@ -36,6 +36,9 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     get "/analytics"
     assert_response :success
     assert_select "#pool-root"
+    get "/api/practice-matches"
+    assert_response :success
+    assert_equal [], response.parsed_body["matches"]
     host! ENV.fetch("APA_HOST")
     get "/practice"
     assert_redirected_to "/login"
@@ -46,6 +49,8 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     assert_redirected_to pool_login_path
     get "/analytics"
     assert_redirected_to pool_login_path
+    get "/api/practice-matches"
+    assert_response :unauthorized
     host! ENV.fetch("APA_HOST")
     get "/practice"
     assert_response :success
