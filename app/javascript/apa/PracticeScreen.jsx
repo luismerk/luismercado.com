@@ -648,7 +648,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
     {matches == null ? (!error && <p>Loading practice matches…</p>) : active ? <MatchDetail key={active.id} match={active} names={names} selfName={selfName} busy={busy} mutate={(match, action, data) => save(api + "/" + match.id, "PATCH", { ...data, action, revision: match.revision })} onBack={() => { setSelected(null); setError(""); onCloseMatch?.(); }} /> : <>
       {section === "settings" && <section className="apa-card"><h2>Player preferences</h2><form className="apa-roster-form apa-practice-form" onSubmit={saveName}><label>My default player name<input maxLength={80} required value={nameSetting} onChange={e => setNameSetting(e.target.value)} /></label><button className="apa-secondary" disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}>Save default name</button></form></section>}
       {(section === "all" || section === "play") && <>
-      {startingMatch ? <section className="apa-card"><h2>New practice match</h2>
+      {startingMatch ? <section className="apa-card apa-new-practice-match"><h2>New practice match</h2>
         <form className="apa-roster-form apa-practice-form" onSubmit={saveName}>
           <label>My default player name<input maxLength={80} required value={nameSetting} onChange={e => setNameSetting(e.target.value)} /></label>
           <button className="apa-secondary" disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}>Save default name</button>
