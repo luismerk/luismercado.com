@@ -1,3 +1,4 @@
+import PracticeScreen from "../apa/PracticeScreen";
 import { NavLink, Route, Routes } from "react-router-dom";
 
 const sections = [
@@ -43,7 +44,8 @@ export default function PoolApp() {
     <main className="apa-main">
       <Routes>
         <Route path="/" element={<Overview />} />
-        {sections.filter(({ path }) => path !== "/").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+        <Route path="/play" element={<PracticeScreen section="play" />} />
+        {sections.filter(({ path }) => path !== "/" && path !== "/play").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
