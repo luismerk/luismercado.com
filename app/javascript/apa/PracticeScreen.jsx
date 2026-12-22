@@ -468,6 +468,18 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   </>;
 }
 
+export function GameBallIcon({ gameType }) {
+  if (!["eight_ball", "nine_ball"].includes(gameType)) return null;
+  const nine = gameType === "nine_ball";
+  return <svg className="apa-history-ball" viewBox="0 0 40 40" role="img" aria-label={nine ? "9-ball" : "8-ball"}>
+    <circle cx="20" cy="20" r="18" fill={nine ? "#fffdf3" : "#171a20"} stroke="#8996a8" />
+    {nine && <path d="M3.88 12 A18 18 0 0 0 3.88 28 H36.12 A18 18 0 0 0 36.12 12 Z" fill="#e8b91d" />}
+    <ellipse cx="13" cy="8" rx="5" ry="2" fill="#fff" opacity=".28" />
+    <circle cx="20" cy="20" r="9" fill="#fff" />
+    <text x="20" y="20" dy=".35em" textAnchor="middle" fontSize="13" fontWeight="700" fill="#151515">{nine ? "9" : "8"}</text>
+  </svg>;
+}
+
 export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onCloseMatch = null }) {
   const [category, setCategory] = useState("overview");
   const [matches, setMatches] = useState(null);
@@ -583,7 +595,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
         {!(section === "history" && statPlayer ? filtered.filter(match => historyMatchesPlayer(match, statPlayer)) : filtered).length && <p className="apa-muted">No matching practice records yet.</p>}
-        {(section === "history" && statPlayer ? filtered.filter(match => historyMatchesPlayer(match, statPlayer)) : filtered).map(match => <div className="apa-practice-history" key={match.id}><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</small></span><button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>View</button></div>)}
+        {(section === "history" && statPlayer ? filtered.filter(match => historyMatchesPlayer(match, statPlayer)) : filtered).map(match => <div className="apa-practice-history" key={match.id}><span className="apa-history-match-label"><GameBallIcon gameType={match.game_type} /><span>{matchTitle(match, selfName)} · {(match.mixed_players || participants(match).length > 2) ? match.games.length + " games" : resultScore(match)}<small>{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</small></span></span><button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>View</button></div>)}
       </section>}
       </>}
     </>}
