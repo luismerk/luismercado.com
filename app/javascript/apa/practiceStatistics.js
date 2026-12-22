@@ -172,18 +172,20 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     mostRacksPerDay: daily.size ? Math.max(...daily.values()) : null,
     eightOnBreak: eightBall.filter(game => game.winner === "player" && game.finish_reason === "eight_on_break").length
   };
-  const breakResults = ["player", "opponent"].map(side => {
-    const rows = games.filter(game => game.breaker === side);
+  const breakSummary = source => ["player", "opponent"].map(side => {
+    const rows = source.filter(game => game.breaker === side);
     const nine = rows.filter(game => game.game_type === "nine_ball");
     const wins = rows.filter(game => game.winner === "player").length;
     return { label: side === "player" ? "Breaking" : "Receiving", games: rows.length, wins,
-      winRate: average(wins * 100, rows.length), nineGames: nine.length,
+      winRate: average(wins * 100, rows.length), averageInnings: average(sum(rows, "innings"), rows.length), nineGames: nine.length,
       pointsPerRack: average(sum(nine, "points_for"), nine.length) };
   });
+  const breakResults = breakSummary(games);
+  const breakByDiscipline = ["eight_ball", "nine_ball"].map(gameType => ({ gameType, rows: breakSummary(games.filter(game => game.game_type === gameType)) }));
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
-    rolling, rollingMatches, consistency, records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    rolling, rollingMatches, consistency, records, breakResults, breakByDiscipline, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
