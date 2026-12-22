@@ -83,3 +83,5 @@ Production deployment of these changes has not been independently verified in th
 - Pool-host practice-only activation, single-use token fragment handling and role restriction under invitation lock (#103, #131). Pending CI; invitation sending and email link migration remain outstanding.
 
 - Administrator-only Pool invitation management linked from Settings; new Pool-issued invitations use Pool activation links. Existing APA delivery remains unchanged. Pending CI and live email verification (#103, #131).
+
+- Overview links directly to individual unfinished matches using Play query parameters; selection resolves only against the signed-in owner's saved matches (#131, #104). Pending CI and visual verification.
