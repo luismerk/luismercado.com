@@ -340,6 +340,20 @@ export function RollingTrends({ rolling, rollingMatches }) {
   </section>;
 }
 
+export function ConsistencyDetails({ consistency }) {
+  return <>
+    <h3>Recent form</h3>
+    <div className="apa-metrics apa-practice-metrics">{consistency.recentForm.map(row => <div className="apa-card" key={row.size}><strong>{number(row.winRate, "%")}</strong><span>Last {row.racks} of {row.size} racks · {row.wins} wins</span></div>)}</div>
+    <h3>Momentum and recovery</h3>
+    {["afterWin", "afterLoss"].map(key => {
+      const row = consistency.transitions[key];
+      const rate = row.racks ? row.wins * 100 / row.racks : null;
+      return <div key={key}><p>{key === "afterWin" ? "Win after a win" : "Win after a loss"}: {row.wins}/{row.racks} · {number(rate, "%")}</p>{rate != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: rate + "%" }} /></div>}</div>;
+    })}
+    <p className="apa-muted">Consecutive qualifying racks in chronological order, including across sessions. These are observed rates, not predictions.</p>
+  </>;
+}
+
 function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   const show = (...categories) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
@@ -409,7 +423,8 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
         ["Longest win streak", stats.longest],
         ["Longest loss streak", stats.consistency.longestLossStreak]
       ].map(([label, value]) => <div key={label} className="apa-card"><strong>{value}</strong><span>{label}</span></div>)}</div>
-      <h3>Session progression</h3>
+      <ConsistencyDetails consistency={stats.consistency} />
+       <h3>Session progression</h3>
       <p className="apa-muted">First versus last half of qualifying racks in {stats.consistency.progression.sessions} finished sessions. Single-rack sessions and odd middle racks are excluded.</p>
       {["early", "late"].map(key => {
         const row = stats.consistency.progression[key];
