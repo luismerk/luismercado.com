@@ -1,6 +1,6 @@
 Rails.application.routes.draw do
   apa_host = ->(request) { request.host == ENV.fetch("APA_HOST", Rails.env.production? ? "apa.luismercado.com" : "apa.localhost") }
-  pool_host = ->(request) { ENV["POOL_PREVIEW_ENABLED"] == "true" && request.host == ENV.fetch("POOL_HOST", "pool.localhost") && !Rails.env.production? }
+  pool_host = ->(request) { (Rails.env.production? ? ENV["POOL_ENABLED"] == "true" : ENV["POOL_PREVIEW_ENABLED"] == "true") && request.host == ENV.fetch("POOL_HOST", Rails.env.production? ? "pool.luismercado.com" : "pool.localhost") }
   html_page = ->(request) { request.format.html? && !request.path.match?(%r{\A/(api|assets|vite(?:-dev|-test)?)(/|$)}) }
 
   get "/up", to: "rails/health#show"

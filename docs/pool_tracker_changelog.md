@@ -60,3 +60,5 @@ Production deployment of these changes has not been independently verified in th
 - Optional advanced shot tracking (#97).
 - Scratch automatically ends the current shooter's turn (#98).
 - Practice versus competitive match classification (#100).
+
+- Pending production rollout: exact Pool host routing behind POOL_ENABLED=true, existing CloudFront wildcard certificate and distribution; retain APA practice routes until verified.
