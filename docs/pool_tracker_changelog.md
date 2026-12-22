@@ -87,3 +87,5 @@ Production deployment of these changes has not been independently verified in th
 - Overview links directly to individual unfinished matches using Play query parameters; selection resolves only against the signed-in owner's saved matches (#131, #104). Pending CI and visual verification.
 
 - Restore activity-calendar to history navigation with date, discipline, player and opponent filters carried into History (#131). Pending CI and visual verification.
+
+- Pool History respects selected player, including rotating rack participants; APA combined history unchanged (#131). Pending CI and browser verification.
