@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
+import { raceFormat, comparisonPeriods } from "./practicePeriods";
 import { activityDays, activityMonths } from "./practiceActivity";
 
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
@@ -378,6 +379,23 @@ export function BreakDetails({ stats }) {
   </section>;
 }
 
+function PeriodComparison({ matches, player, opponent, from, to }) {
+  const periods = comparisonPeriods(from, to, localDate());
+  if (!periods) return null;
+  const statsFor = period => practiceStatistics(matches.filter(match => match.played_on >= period.from && match.played_on <= period.to), player, opponent);
+  const current = statsFor(periods.current), previous = statsFor(periods.previous);
+  const metrics = [["Rack win rate", "gameWinRate", "%"], ["Match win rate", "matchWinRate", "%"], ["Innings per rack", "averageInnings", ""], ["Scratches per tracked rack", "playerScratchRate", ""]];
+  return <section className="apa-card"><h2>Period comparison</h2>
+    <p className="apa-muted">{periods.current.from} – {periods.current.to} vs {periods.previous.from} – {periods.previous.to}. Without a start date, compares 30 days.</p>
+    <p>{current.games} vs {previous.games} racks · {current.matches} vs {previous.matches} completed matches · {current.scratchGames} vs {previous.scratchGames} scratch-tracked racks</p>
+    <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["Metric", "Current", "Previous", "Change"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{metrics.map(([label, key, suffix]) => {
+      const a = current[key], b = previous[key];
+      const delta = a == null || b == null ? null : a - b;
+      return <tr key={key}><th scope="row">{label}</th><td>{number(a, suffix)}</td><td>{number(b, suffix)}</td><td>{delta > 0 ? "+" : ""}{number(delta, suffix ? " pp" : "")}</td></tr>;
+    })}</tbody></table></div>
+  </section>;
+}
+
 function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   const show = (...categories) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
@@ -520,6 +538,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   const [error, setError] = useState("");
   const [filter, setFilter] = useState(initialFilters.opponent || "");
   const [classificationFilter, setClassificationFilter] = useState(initialFilters.classification || "");
+  const [formatFilter, setFormatFilter] = useState(initialFilters.format || "");
   const [discipline, setDiscipline] = useState(initialFilters.game || "");
   const [statPlayer, setStatPlayer] = useState(initialFilters.player || (section === "history" ? "" : SELF));
   const [selfName, setSelfName] = useState(SELF);
@@ -583,7 +602,8 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   }
   const names = [...new Map([SELF, ...(matches || []).flatMap(participants)].map(name => [opponentKey(name), name])).values()].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
   const effectiveDiscipline = section === "analytics" && category === "eight" ? "eight_ball" : section === "analytics" && category === "nine" ? "nine_ball" : discipline;
-  const dated = (matches || []).filter(match => (!classificationFilter || (match.classification || "practice") === classificationFilter) && (!effectiveDiscipline || match.game_type === effectiveDiscipline) && (!from || match.played_on >= from) && (!to || match.played_on <= to));
+  const scoped = (matches || []).filter(match => (!formatFilter || raceFormat(match) === formatFilter) && (!classificationFilter || (match.classification || "practice") === classificationFilter) && (!effectiveDiscipline || match.game_type === effectiveDiscipline)  );
+  const dated = scoped.filter(match => (!from || match.played_on >= from) && (!to || match.played_on <= to));
   const filtered = dated.filter(match => !filter || (!statPlayer && participants(match).some(name => opponentKey(name) === opponentKey(filter))) || match.games.some(game => {
     const rival = gameOpponent(match, game, statPlayer);
     return rival && opponentKey(rival) === opponentKey(filter);
@@ -613,15 +633,17 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
         <label>Classification<select value={classificationFilter} onChange={e => setClassificationFilter(e.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
+        <label>Race format<select value={formatFilter} onChange={e => setFormatFilter(e.target.value)}><option value="">All formats</option><option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option></select></label>
         <label>Game<select value={effectiveDiscipline} disabled={section === "analytics" && ["eight","nine"].includes(category)} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
         <label>{section === "history" ? "Player" : "Statistics for"}<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value); setFilter(""); }}>{section === "history" && <option value="">All players</option>}{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <label>Against<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">All opponents</option>{names.filter(name => opponentKey(name) !== opponentKey(statPlayer)).map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
-        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); setClassificationFilter(""); }}>Clear filters</button>
+        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); setClassificationFilter(""); setFormatFilter(""); }}>Clear filters</button>
       </section>
       {section !== "history" && <>
       {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start); setTo(end); }} />}
-      {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter })}>View matching history</button></div>}
+      {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter, format: formatFilter })}>View matching history</button></div>}
+      {section === "analytics" && category === "overview" && <PeriodComparison matches={scoped} player={statPlayer} opponent={filter} from={from} to={to} />}
       {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} category={section === "analytics" ? category : "all"} />}
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
