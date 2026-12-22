@@ -11,4 +11,4 @@ if (invitationToken && window.location.hash) {
 }
 
 const element = document.getElementById("pool-root");
-if (element) createRoot(element).render(<BrowserRouter><PoolApp logoutPath={element.dataset.logoutPath} logoutToken={element.dataset.logoutToken} /></BrowserRouter>);
+if (element) createRoot(element).render(<BrowserRouter><PoolApp admin={element.dataset.admin === "true"} logoutPath={element.dataset.logoutPath} logoutToken={element.dataset.logoutToken} /></BrowserRouter>);
