@@ -77,9 +77,7 @@ module Apa
           self.class.invalid!("Choose a valid shooter.") unless data.keys == ["side"] && %w[player opponent].include?(data["side"])
           self.class.invalid!("It is the other player's turn.") if @match.current_shooter && @match.current_shooter != data["side"]
           @match.breaker_override = @match.current_breaker if @match.draft_empty?
-          @match.turn_start ||= @match.current_breaker || data["side"]
-          @match.innings += 1 if @match.half_inning?
-          @match.half_inning = !@match.half_inning?
+          advance_turn!(data["side"])
         when "undo_turn"
           require_started!
           empty_payload!(data)
@@ -98,7 +96,12 @@ module Apa
           counter = data["counter"]
           self.class.invalid!("Scratch tracking is disabled for this match.") if SCRATCHES.include?(counter) && !@match.track_scratches?
           @match.breaker_override = @match.current_breaker if @match.draft_empty?
+          side = counter.split("_").first
+          if data["delta"] == 1 && (SCRATCHES.include?(counter) || counter.end_with?("_defensive_shots"))
+            self.class.invalid!("It is the other player’s turn.") unless @match.current_shooter == side
+          end
           @match[counter] += data["delta"]
+          advance_turn!(side) if SCRATCHES.include?(counter) && data["delta"] == 1
         when "point"
           require_started!
           self.class.invalid!("Ball points are available only in 9-ball.") unless @match.nine_ball?
@@ -235,6 +238,12 @@ module Apa
     end
 
     private
+
+    def advance_turn!(side)
+      @match.turn_start ||= @match.current_breaker || side
+      @match.innings += 1 if @match.half_inning?
+      @match.half_inning = !@match.half_inning?
+    end
 
     def assign_metadata(metadata)
       changing_names = NAMES.any? { |key| metadata.key?(key) && !@match[key].casecmp?(metadata[key]) }
