@@ -85,3 +85,5 @@ Production deployment of these changes has not been independently verified in th
 - Administrator-only Pool invitation management linked from Settings; new Pool-issued invitations use Pool activation links. Existing APA delivery remains unchanged. Pending CI and live email verification (#103, #131).
 
 - Overview links directly to individual unfinished matches using Play query parameters; selection resolves only against the signed-in owner's saved matches (#131, #104). Pending CI and visual verification.
+
+- Restore activity-calendar to history navigation with date, discipline, player and opponent filters carried into History (#131). Pending CI and visual verification.
