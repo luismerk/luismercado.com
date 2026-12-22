@@ -44,7 +44,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     if (!rival || (opponent && !same(rival, opponent))) return [];
     const first = same(playerNames(match, game)[0], player);
     return [{
-      ...game, game_type: match.game_type,
+      ...game, played_on: match.played_on, game_type: match.game_type,
       breaker: ["player", "opponent"].includes(game.breaker) ? ((game.breaker === "player") === first ? "player" : "opponent") : null,
       points_for: pointCount(game.point_order, first ? "1" : "2"),
       points_against: pointCount(game.point_order, first ? "2" : "1"),
@@ -90,6 +90,28 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     streak = game.winner === "player" ? streak + 1 : 0;
     longest = Math.max(longest, streak);
   });
+  const daily = new Map();
+  let scratchStreak = 0, longestScratchFree = 0, matchStreak = 0, longestMatchStreak = 0;
+  for (const game of games) {
+    daily.set(game.played_on, (daily.get(game.played_on) || 0) + 1);
+    scratchStreak = game.player_scratches === 0 ? scratchStreak + 1 : 0;
+    longestScratchFree = Math.max(longestScratchFree, scratchStreak);
+  }
+  for (const result of matchResults) {
+    matchStreak = result === "player" ? matchStreak + 1 : 0;
+    longestMatchStreak = Math.max(longestMatchStreak, matchStreak);
+  }
+  const eightWins = eightBall.filter(game => game.winner === "player" && Number.isInteger(game.innings));
+  const efficiency = nineBall.filter(game => game.innings > 0).map(game => game.points_for / game.innings);
+  const records = {
+    longestMatchStreak,
+    fewestWinningInnings: eightWins.length ? Math.min(...eightWins.map(game => game.innings)) : null,
+    mostPoints: nineBall.length ? Math.max(...nineBall.map(game => game.points_for)) : null,
+    bestPointsPerInning: efficiency.length ? Math.max(...efficiency) : null,
+    longestScratchFree: games.some(game => Number.isInteger(game.player_scratches)) ? longestScratchFree : null,
+    mostRacksPerDay: daily.size ? Math.max(...daily.values()) : null,
+    eightOnBreak: eightBall.filter(game => game.winner === "player" && game.finish_reason === "eight_on_break").length
+  };
   const breakResults = ["player", "opponent"].map(side => {
     const rows = games.filter(game => game.breaker === side);
     const nine = rows.filter(game => game.game_type === "nine_ball");
@@ -101,7 +123,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
-    breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
