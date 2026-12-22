@@ -13,6 +13,7 @@ const sections = [
 ];
 
 function Overview() {
+  const [classification, setClassification] = useState("");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -24,7 +25,7 @@ function Overview() {
     return () => controller.abort();
   }, [reload]);
   const percent = value => value == null ? "—" : value.toFixed(1) + "%";
-  const matches = data?.matches || [];
+  const matches = (data?.matches || []).filter(match => !classification || (match.classification || "practice") === classification);
   const active = matches.filter(match => !match.finished);
   const stats = practiceStatistics(matches, SELF, "");
   const streak = stats.consistency.currentStreak;
@@ -41,7 +42,7 @@ function Overview() {
         {active.slice(0, 5).map(match => <p key={match.id}>{match.player_name === SELF ? data.practice_display_name || SELF : match.player_name} vs {match.opponent_name === SELF ? data.practice_display_name || SELF : match.opponent_name} · {match.played_on} · <NavLink to={"/play?match=" + match.id}>Resume</NavLink></p>)}
       </section>
       <section className="apa-card">
-        <h2>Performance overview</h2>
+        <h2>Performance overview</h2><label>Classification <select value={classification} onChange={event => setClassification(event.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
         <p className="apa-muted">All-time results for {data.practice_display_name || SELF}.</p>
         <div className="apa-metrics apa-practice-metrics">{[
           ["Completed matches", stats.matches], ["Match win rate", percent(stats.matchWinRate)],
@@ -64,6 +65,7 @@ function Overview() {
 }
 
 function Players() {
+  const [classification, setClassification] = useState("");
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(SELF);
@@ -78,8 +80,8 @@ function Players() {
   }, []);
   if (error) return <><h1>Players</h1><p role="alert">{error}</p></>;
   if (!data) return <><h1>Players</h1><p role="status">Loading players…</p></>;
-  const matches = data.matches;
-  const names = [...new Map([SELF, ...matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
+  const matches = data.matches.filter(match => !classification || (match.classification || "practice") === classification);
+  const names = [...new Map([SELF, ...data.matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
   const display = name => opponentKey(name) === opponentKey(SELF) ? data.practice_display_name || SELF : name;
   const scoped = discipline ? matches.filter(match => match.game_type === discipline) : matches;
   const stats = practiceStatistics(matches, selected, "");
@@ -90,6 +92,7 @@ function Players() {
   const history = matches.filter(match => participants(match).some(name => opponentKey(name) === opponentKey(selected)));
   return <>
     <h1>Players</h1>
+    <section className="apa-card"><label>Classification <select value={classification} onChange={event => setClassification(event.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label></section>
     <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value); setRival(""); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
     <section className="apa-card"><h2>{display(selected)}</h2><div className="apa-metrics apa-practice-metrics">{[
       ["Match record", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
@@ -121,10 +124,10 @@ function Players() {
         <h2>Recent rack form</h2>
         <p className="apa-muted">Latest {Math.min(10, matchup.result.games)} racks against this opponent</p>
         <p>{matchup.result.consistency.recentResults.slice(-10).join(" · ")}</p>
-        <NavLink to={"/history?" + new URLSearchParams({ player: selected, opponent: matchup.name, game: discipline }).toString()}>View head-to-head history</NavLink>
+        <NavLink to={"/history?" + new URLSearchParams({ player: selected, opponent: matchup.name, game: discipline, classification }).toString()}>View head-to-head history</NavLink>
       </div>}
     </section>
-    <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"} · <NavLink to={"/history?" + new URLSearchParams({ player: selected, match: String(match.id) }).toString()}>View match</NavLink></p>)}<NavLink to={"/history?" + new URLSearchParams({ player: selected }).toString()}>View player history</NavLink></section>
+    <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"} · <NavLink to={"/history?" + new URLSearchParams({ player: selected, match: String(match.id) }).toString()}>View match</NavLink></p>)}<NavLink to={"/history?" + new URLSearchParams({ player: selected, classification }).toString()}>View player history</NavLink></section>
   </>;
 }
 
@@ -136,7 +139,7 @@ function Play() {
 
 function History() {
   const [params, setParams] = useSearchParams();
-  const filters = Object.fromEntries(["from", "to", "game", "player", "opponent"].map(key => [key, params.get(key) || ""]));
+  const filters = Object.fromEntries(["from", "to", "game", "player", "opponent", "classification"].map(key => [key, params.get(key) || ""]));
   return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} resumeMatchId={params.get("match")} onCloseMatch={() => { if (params.has("match")) { const next = new URLSearchParams(params); next.delete("match"); setParams(next, { replace: true }); } }} />;
 }
 
