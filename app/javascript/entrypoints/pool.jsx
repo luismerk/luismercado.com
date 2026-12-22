@@ -4,4 +4,4 @@ import PoolApp from "../pool/PoolApp";
 import "../apa/application.css";
 
 const element = document.getElementById("pool-root");
-if (element) createRoot(element).render(<BrowserRouter><PoolApp /></BrowserRouter>);
+if (element) createRoot(element).render(<BrowserRouter><PoolApp logoutPath={element.dataset.logoutPath} logoutToken={element.dataset.logoutToken} /></BrowserRouter>);
