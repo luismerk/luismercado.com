@@ -304,6 +304,33 @@ function ActivityCalendar({ matches, statPlayer, filter, from, to, onSelect }) {
   </section>;
 }
 
+function RollingTrends({ rolling }) {
+  const [size, setSize] = useState(25);
+  const [metric, setMetric] = useState("winRate");
+  const labels = { winRate: "Rack win rate (%)", innings: "Innings per rack", defenses: "Defenses per rack", scratches: "Scratches per tracked rack", pointsPerInning: "9-ball points per inning" };
+  const rows = rolling.find(item => item.size === size).rows;
+  const values = rows.map(row => row[metric]);
+  const max = metric === "winRate" ? 100 : Math.max(1, ...values.filter(value => value != null));
+  const x = index => 12 + index * 296 / Math.max(1, rows.length - 1);
+  const y = value => 112 - value * 100 / max;
+  const last = rows.at(-1);
+  return <section className="apa-card">
+    <h2>Rolling performance trends</h2>
+    <label>Window <select value={size} onChange={e => setSize(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>{n} racks</option>)}</select></label>
+    <label>Metric <select value={metric} onChange={e => setMetric(e.target.value)}>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+    <p><strong>{number(last?.[metric], metric === "winRate" ? "%" : "")}</strong> · {last?.racks || 0} racks in latest window{metric === "scratches" && " · " + (last?.scratchRacks || 0) + " tracked"}{metric === "pointsPerInning" && " · " + (last?.nineRacks || 0) + " eligible 9-ball racks"}</p>
+    {values.some(value => value != null) ? <svg viewBox="0 0 320 132" width="100%" role="img" aria-label={labels[metric] + " over the last " + rows.length + " qualifying racks"}>
+      <path d="M12 12 V112 H308" stroke="currentColor" fill="none" opacity=".4" />
+      {values.map((value, index) => value != null && <g key={index}>
+        {index > 0 && values[index - 1] != null && <line x1={x(index - 1)} y1={y(values[index - 1])} x2={x(index)} y2={y(value)} stroke="currentColor" strokeWidth="2" />}
+        <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor"><title>{rows[index].date}: {number(value)} ({rows[index].racks} racks)</title></circle>
+      </g>)}
+      <text x="15" y="10" fontSize="9" fill="currentColor">{number(max)}</text><text x="15" y="125" fontSize="9" fill="currentColor">0</text>
+    </svg> : <p className="apa-muted">No recorded data for this metric.</p>}
+    <p className="apa-muted">Last {rows.length} rolling observations, oldest to newest. Early windows use available racks. Missing scratches are excluded, and points per inning uses only 9-ball racks with positive innings.</p>
+  </section>;
+}
+
 function Stats({ matches, statPlayer, filter, selfName }) {
   const stats = practiceStatistics(matches, statPlayer, filter);
   const metrics = [
@@ -376,6 +403,7 @@ function Stats({ matches, statPlayer, filter, selfName }) {
         return <div key={key}><p>{key === "early" ? "Early session" : "Late session"}: {row.wins}/{row.racks} wins · {number(rate, "%")}</p>{rate != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: rate + "%" }} /></div>}</div>;
       })}
     </section>}
+    {!!stats.games && <RollingTrends rolling={stats.rolling} />}
     {!!stats.finishKnown && <section className="apa-card">
       <h2>8-ball finish analysis</h2>
       <p className="apa-muted">Wins and losses by recorded finish reason. Each bar shows its share of known finishes.</p>
