@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     post "login", to: "pool/sessions#create", constraints: pool_host
     delete "logout", to: "pool/sessions#destroy", as: :pool_logout, constraints: pool_host
     get "/", to: "pool/preview#index", as: :pool_preview, constraints: pool_host
+    get "api/official-comparison", to: "pool/practice_matches#official_comparison", constraints: pool_host
     get "api/practice-matches", to: "pool/practice_matches#index", constraints: pool_host
     post "api/practice-matches", to: "pool/practice_matches#create", constraints: pool_host
     patch "api/practice-matches/:id", to: "pool/practice_matches#update", constraints: pool_host
