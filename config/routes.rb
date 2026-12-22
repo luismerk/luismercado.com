@@ -6,6 +6,9 @@ Rails.application.routes.draw do
   get "/up", to: "rails/health#show"
 
   constraints pool_host do
+    get "login", to: "pool/sessions#new", as: :pool_login, constraints: pool_host
+    post "login", to: "pool/sessions#create", constraints: pool_host
+    delete "logout", to: "pool/sessions#destroy", as: :pool_logout, constraints: pool_host
     get "/", to: "pool/preview#index", as: :pool_preview, constraints: pool_host
     get "*path", to: "pool/preview#index", constraints: ->(request) { pool_host.call(request) && html_page.call(request) }
   end
