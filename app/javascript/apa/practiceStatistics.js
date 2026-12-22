@@ -90,6 +90,29 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     streak = game.winner === "player" ? streak + 1 : 0;
     longest = Math.max(longest, streak);
   });
+  const recentResults = games.slice(-40).map(game => game.winner === "player" ? "W" : "L");
+  let currentStreak = 0, longestLossStreak = 0, lossStreak = 0;
+  for (const game of games) {
+    currentStreak = game.winner === "player" ? Math.max(0, currentStreak) + 1 : Math.min(0, currentStreak) - 1;
+    lossStreak = game.winner === "opponent" ? lossStreak + 1 : 0;
+    longestLossStreak = Math.max(longestLossStreak, lossStreak);
+  }
+  const progression = { early: { racks: 0, wins: 0 }, late: { racks: 0, wins: 0 }, sessions: 0 };
+  for (const match of ordered) {
+    if (!match.finished) continue;
+    const eligible = match.games.filter(game => {
+      const rival = gameOpponent(match, game, player);
+      return rival && (!opponent || same(rival, opponent));
+    });
+    const half = Math.floor(eligible.length / 2);
+    if (!half) continue;
+    progression.sessions++;
+    for (const [key, rows] of [["early", eligible.slice(0, half)], ["late", eligible.slice(-half)]]) {
+      progression[key].racks += rows.length;
+      progression[key].wins += rows.filter(game => same(playerNames(match, game)[game.winner === "player" ? 0 : 1], player)).length;
+    }
+  }
+  const consistency = { recentResults, currentStreak, longestLossStreak, progression };
   const daily = new Map();
   let scratchStreak = 0, longestScratchFree = 0, matchStreak = 0, longestMatchStreak = 0;
   for (const game of games) {
@@ -123,7 +146,7 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   const firstBreaks = games.filter(game => game.game_number === 1 && game.breaker);
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   return {
-    records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
+    consistency, records, breakResults, breakKnown: breakResults.reduce((total, row) => total + row.games, 0),
     breakAdvantage: breakResults.every(row => row.games) ? breakResults[0].winRate - breakResults[1].winRate : null,
     firstBreakKnown: firstBreaks.length, firstBreakWins, firstBreakRate: average(firstBreakWins * 100, firstBreaks.length),
     games: games.length, wins: wins.length, losses: losses.length,
