@@ -131,3 +131,5 @@ Production deployment of these changes has not been independently verified in th
 - Expand head-to-head rows with current and longest rack streaks plus 9-ball point differential totals and per-rack rates, using each opponent's actual qualifying racks, including rotated player slots.
 
 - Complete dated personal milestones with streak endpoints, daily rack records, weighted completed-match 9-ball points per inning and source-match drill-down. Missing scratch counts interrupt streaks; rotating/in-progress sessions are excluded from match-level records.
+
+- Compact History and Analytics filters into a two-column grid with a narrow-screen fallback, preserving all controls and filter behavior. Pending CI and visual verification.
