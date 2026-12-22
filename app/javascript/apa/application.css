@@ -1,18 +1,18 @@
 :root {
   color-scheme: dark;
-  --apa-bg: #171513;
-  --apa-text: #f6f1e9;
-  --apa-accent: #87c8f5;
-  --apa-border: #51463c;
-  --apa-white: #f6f1e9;
-  --apa-muted: #c9bfb1;
-  --apa-card: #24211e;
-  --apa-next: #203548;
-  --apa-surface: #302b27;
-  --apa-control-border: #897c6d;
-  --apa-label: #e0d7ca;
+  --apa-bg: #10141b;
+  --apa-text: #eef2f8;
+  --apa-accent: #79baff;
+  --apa-border: #344154;
+  --apa-white: #eef2f8;
+  --apa-muted: #aab8ca;
+  --apa-card: #19212d;
+  --apa-next: #1c3048;
+  --apa-surface: #242f3e;
+  --apa-control-border: #65758a;
+  --apa-label: #d3deec;
   --apa-error: #ffb3ae;
-  --apa-rail: #aa7952;
+  --apa-rail: #405d80;
   --apa-button: #245f94;
 }
 :root[data-apa-theme="light"] {

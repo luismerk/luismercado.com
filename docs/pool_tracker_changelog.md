@@ -101,3 +101,5 @@ Production deployment of these changes has not been independently verified in th
 - History defaults to all players, preserving visibility of matches between other manually entered players. Closing a deep-linked History match clears its URL match parameter. APA and analytics defaults unchanged (#131).
 
 - APA Practice now presents a link to the standalone Pool Tracker after owner approval. Existing accounts, API routes, invitation links and match data remain intact; separate host login is required.
+
+- Refresh shared APA and Pool dark theme with cool graphite, slate surfaces and blue accents; light theme unchanged.
