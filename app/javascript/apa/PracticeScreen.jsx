@@ -466,7 +466,7 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
   </>;
 }
 
-export default function PracticeScreen({ section = "all" }) {
+export default function PracticeScreen({ section = "all", resumeMatchId = null }) {
   const [category, setCategory] = useState("overview");
   const [matches, setMatches] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -482,10 +482,17 @@ export default function PracticeScreen({ section = "all" }) {
   const [to, setTo] = useState("");
   const [reload, setReload] = useState(0);
   const pending = useRef(false);
+  const resumePending = useRef(resumeMatchId);
   useEffect(() => {
     const abort = new AbortController();
     request(api, "GET", undefined, abort.signal).then(result => {
       setMatches(result.matches);
+      if (resumePending.current !== null) {
+        const match = result.matches.find(item => String(item.id) === resumePending.current && !item.finished);
+        if (match) setSelected(match.id);
+        else setError("This unfinished match is no longer available.");
+        resumePending.current = null;
+      }
       setSelfName(result.practice_display_name || SELF);
       setNameSetting(result.practice_display_name || SELF);
     }).catch(err => { if (!abort.signal.aborted) setError(err.message); });
