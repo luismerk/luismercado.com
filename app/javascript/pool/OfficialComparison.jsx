@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { SELF, participants, opponentKey, practiceStatistics } from "../apa/practiceStatistics";
+import { comparisonMatches, comparisonStats, comparisonPercent } from "./officialComparison";
+import { SELF, participants, opponentKey } from "../apa/practiceStatistics";
 
 export default function OfficialComparison() {
   const [data, setData] = useState(null);
@@ -19,12 +20,12 @@ export default function OfficialComparison() {
   const [league, practice] = data;
   const rows = league.teams.flatMap((team, i) => team.players.map((entry, j) => ({ team, entry, key: i + ":" + j })));
   const chosen = rows.find(row => row.key === official);
-  const matches = practice.matches.filter(match => match.game_type === "eight_ball" && match.player_race_to != null && match.opponent_race_to != null && (match.classification || "practice") === "practice");
+  const matches = comparisonMatches(practice.matches);
   const names = [...new Map([SELF, ...matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
-  const stats = practiceStatistics(matches, player);
+  const stats = comparisonStats(matches, player);
   const played = chosen?.entry.matches_played;
   const won = chosen?.entry.matches_won;
-  const percent = (wins, total) => Number.isInteger(wins) && total > 0 ? (100 * wins / total).toFixed(1) + "%" : "—";
+  const percent = comparisonPercent;
   return <section className="apa-card">
     <h2>Official APA vs. practice</h2>
     <p className="apa-muted">8-ball only. Official team statistics and all-time completed fixed-race practice matches are separate samples, not equivalent playing conditions. No automatic player matching.</p>
