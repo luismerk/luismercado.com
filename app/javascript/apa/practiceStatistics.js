@@ -187,8 +187,15 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
   };
   const dailyRecords = new Map();
   for (const game of games) dailyRecords.set(game.played_on, { ...game, count: daily.get(game.played_on) });
+  const eligibleByMatch = new Map();
+  for (const row of nineBall) {
+    if (row.innings <= 0) continue;
+    const eligible = eligibleByMatch.get(row.match_id) || [];
+    eligible.push(row);
+    eligibleByMatch.set(row.match_id, eligible);
+  }
   const matchEfficiency = completed.filter(match => match.game_type === "nine_ball").flatMap(match => {
-    const eligible = nineBall.filter(row => row.match_id === match.id && row.innings > 0);
+    const eligible = eligibleByMatch.get(match.id) || [];
     return eligible.length ? [{ played_on: match.played_on, match_id: match.id, rate: average(sum(eligible, "points_for"), sum(eligible, "innings")) }] : [];
   });
   const bestMatchEfficiency = bestRack(matchEfficiency, row => row.rate, (a, b) => a > b);
