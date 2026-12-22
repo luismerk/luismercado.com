@@ -132,4 +132,6 @@ Production deployment of these changes has not been independently verified in th
 
 - Complete dated personal milestones with streak endpoints, daily rack records, weighted completed-match 9-ball points per inning and source-match drill-down. Missing scratch counts interrupt streaks; rotating/in-progress sessions are excluded from match-level records.
 
-- Monthly activity lists only months with recorded sessions matching the current filters; the daily calendar remains unchanged. Pending CI and visual verification.
+- Compact History and Analytics filters into a two-column grid with a narrow-screen fallback, preserving all controls and filter behavior. Pending CI and visual verification.
+
+- Monthly activity lists only months with recorded sessions matching the current filters; the daily calendar remains unchanged.
