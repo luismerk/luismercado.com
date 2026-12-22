@@ -119,3 +119,5 @@ Production deployment of these changes has not been independently verified in th
 - Expand break advantage with innings, discipline-specific comparisons and opponent-specific breakdowns.
 
 - Show dates of discipline-specific personal records and first recorded 8-ball on the break, within selected filters.
+
+- Add monthly activity summaries with active days, sessions, racks, win rates, playing frequency and month-range filtering.

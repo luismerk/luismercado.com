@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
-import { activityDays } from "./practiceActivity";
+import { activityDays, activityMonths } from "./practiceActivity";
 
 const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"];
 const scratchCounters = ["player_scratches", "opponent_scratches"];
@@ -290,6 +290,7 @@ function ActivityCalendar({ matches, statPlayer, filter, from, to, onSelect }) {
   const [metric, setMetric] = useState("racks");
   const [selected, setSelected] = useState("");
   const day = days.find(item => item.date === selected);
+  const months = activityMonths(days);
   const max = Math.max(1, ...days.map(item => item[metric]));
   return <section className="apa-card">
     <h2>Practice activity</h2>
@@ -302,7 +303,10 @@ function ActivityCalendar({ matches, statPlayer, filter, from, to, onSelect }) {
       </div>
     </div>
     <p className="apa-muted">Sunday to Saturday, top to bottom. Darker cells indicate more activity. Select a day for details.</p>
-    {day && <div><p>{day.date}: {day.racks} racks · {day.matches} sessions</p><button type="button" className="apa-secondary" onClick={() => onSelect(day.date)}>Filter history to this day</button></div>}
+    {day && <div><p>{day.date}: {day.racks} racks · {day.matches} sessions · {day.wins} wins</p><button type="button" className="apa-secondary" onClick={() => onSelect(day.date, day.date)}>Filter history to this day</button></div>}
+    <h3>Monthly activity</h3>
+    <p className="apa-muted">Months reflect the visible calendar range, including partial months.</p>
+    <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Monthly activity"><table className="apa-stat-table"><thead><tr>{["Month", "Active days", "Sessions", "Racks", "Win rate", "Racks/active day", "History"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{months.slice().reverse().map(row => <tr key={row.month}><th scope="row">{row.month}</th><td>{row.activeDays}/{row.days}</td><td>{row.matches}</td><td>{row.racks}</td><td>{number(row.winRate, "%")}</td><td>{number(row.racksPerActiveDay)}</td><td><button type="button" className="apa-secondary" onClick={() => onSelect(row.from, row.to)}>Filter</button></td></tr>)}</tbody></table></div>
   </section>;
 }
 
@@ -616,7 +620,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
         <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); setClassificationFilter(""); }}>Clear filters</button>
       </section>
       {section !== "history" && <>
-      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={date => { setFrom(date); setTo(date); }} />}
+      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start); setTo(end); }} />}
       {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter })}>View matching history</button></div>}
       {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} category={section === "analytics" ? category : "all"} />}
       </>}
