@@ -174,3 +174,14 @@ test("break analysis separates disciplines and excludes unknown breakers", () =>
   assert.equal(stats.breakByDiscipline[1].rows[1].winRate, null);
   assert.equal(practiceStatistics(matches, "Me", "Other").breakKnown, 0);
 });
+
+test("dated records use earliest tied achievement and respect opponent filters", () => {
+  const matches = [2, 1].map(id => ({ id, played_on: "2026-12-" + (19 + id), game_type: "eight_ball", games: [{ ...game("player", 0, 0, 0), finish_reason: "eight_on_break" }] }));
+  const rows = practiceStatistics(matches, "Me", "Example").milestones;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].value, 0);
+  assert.equal(rows[0].date, "2026-12-20");
+  assert.equal(rows[0].matchId, 1);
+  assert.equal(rows[1].date, "2026-12-20");
+  assert.deepEqual(practiceStatistics(matches, "Me", "Other").milestones, []);
+});
