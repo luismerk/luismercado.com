@@ -427,7 +427,7 @@ function PeriodComparison({ matches, player, opponent, from, to }) {
   </section>;
 }
 
-function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
+function Stats({ matches, statPlayer, filter, selfName, category = "all", onOpenMatch, busy }) {
   const show = (...categories) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
   const metrics = [
@@ -483,14 +483,15 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all" }) {
         ["Fewest innings in an 8-ball win", stats.records.fewestWinningInnings],
         ["Most 9-ball points in a rack", stats.records.mostPoints],
         ["Best 9-ball points per inning", number(stats.records.bestPointsPerInning)],
+        ["Best match 9-ball points per inning", number(stats.records.bestMatchPointsPerInning)],
         ["Longest scratch-free rack streak", stats.records.longestScratchFree],
         ["Most racks in one day", stats.records.mostRacksPerDay],
         ["Recorded 8-balls on the break", stats.records.eightOnBreak]
       ].map(([label, value]) => <div key={label} className="apa-card"><strong>{value ?? "—"}</strong><span>{label}</span></div>)}</div>
       <h3>Record dates</h3>
        {!stats.milestones.length && <p className="apa-muted">No qualifying discipline records yet.</p>}
-       {stats.milestones.map(row => <div key={row.label} className="apa-card"><strong>{row.label}</strong><p>{row.label === "First recorded 8-ball on the break" ? row.date : number(row.value) + " · " + row.date}</p></div>)}
-       <p className="apa-muted">Record dates show the earliest qualifying rack within the selected filters when records are tied. Points per inning excludes zero-inning racks. Match streaks exclude rotating sessions.</p>
+       {stats.milestones.map(row => <div key={row.label} className="apa-card"><strong>{row.label}</strong><p>{row.label === "First recorded 8-ball on the break" ? row.date : number(row.value) + " · " + row.date}</p><button type="button" className="apa-secondary" disabled={busy} onClick={() => onOpenMatch(row.matchId)}>View source match</button></div>)}
+       <p className="apa-muted">Record dates show when the best result was first achieved within the selected filters. Daily totals link to the last qualifying rack’s match on that day. Match efficiency uses finished non-rotating 9-ball matches and only positive-inning racks. Match streaks exclude rotating sessions.</p>
     </section>}
     {show("performance") && !!stats.games && <section className="apa-card">
       <h2>Consistency and streaks</h2>
@@ -672,7 +673,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
       {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start); setTo(end); }} />}
       {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter, format: formatFilter })}>View matching history</button></div>}
       {section === "analytics" && category === "overview" && <PeriodComparison matches={scoped} player={statPlayer} opponent={filter} from={from} to={to} />}
-      {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} category={section === "analytics" ? category : "all"} />}
+      {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} onOpenMatch={openSavedMatch} busy={busy} category={section === "analytics" ? category : "all"} />}
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
         {!(section === "history" && statPlayer ? filtered.filter(match => historyMatchesPlayer(match, statPlayer)) : filtered).length && <p className="apa-muted">No matching practice records yet.</p>}
