@@ -1,5 +1,6 @@
 <main class="apa-login">
   <section class="apa-login-card">
+    <button type="button" class="apa-theme-toggle" data-pool-theme-toggle aria-label="Switch color theme">☾</button>
     <h1>Pool Tracker</h1>
     <% if flash[:alert] %><p role="alert" class="apa-error"><%= flash[:alert] %></p><% end %>
     <%= form_with url: pool_login_path, local: true, class: "apa-login-form" do |form| %>
