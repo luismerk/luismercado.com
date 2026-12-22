@@ -209,3 +209,8 @@ export function practiceStatistics(matches, player = SELF, opponent = "") {
     longest
   };
 }
+
+// History includes rotating participants, including players in completed racks.
+export function historyMatchesPlayer(match, player) {
+  return participants(match).some(name => opponentKey(name) === opponentKey(player));
+}
