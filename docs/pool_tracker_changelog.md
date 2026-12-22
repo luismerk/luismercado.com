@@ -25,6 +25,8 @@ Update this file in every feature PR. Record the user-facing change, related iss
 
 - Analytics categories: Overview, Performance, 8-ball, 9-ball, Opponents, Records and Activity; shared filters and existing calculations (preview only).
 
+- Overview dashboard: unfinished sessions, all-time personal statistics, discipline summaries and recent completed sessions (preview only).
+
 ## Existing tracker features
 
 - Manual player selection and open-ended sessions with player changes between racks.
