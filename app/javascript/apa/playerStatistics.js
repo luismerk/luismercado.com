@@ -11,3 +11,17 @@ export function playerMatchMetrics(player) {
 export function selectSnapshotTeam(teams, id) {
   return teams.find(team => team.external_id === id) || teams.find(team => team.in_latest_sync) || teams[0];
 }
+
+export function sortPlayers(players, field) {
+  const value = player => field === "name" || field === "skill_level" ? player[field] : playerMatchMetrics(player)[field];
+  return [...players].sort((a, b) => {
+    const x = value(a), y = value(b);
+    if (x == null && y != null) return 1;
+    if (y == null && x != null) return -1;
+    if (x != null && y != null) {
+      const order = field === "name" ? String(x).localeCompare(String(y)) : y - x;
+      if (order) return order;
+    }
+    return a.name.localeCompare(b.name);
+  });
+}
