@@ -1,3 +1,4 @@
+import OfficialComparison from "./OfficialComparison";
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen, { RollingTrends, ConsistencyDetails, BreakDetails } from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
@@ -148,7 +149,7 @@ function History() {
 
 function Analytics() {
   const navigate = useNavigate();
-  return <PracticeScreen section="analytics" onViewHistory={filters => navigate("/history?" + new URLSearchParams(filters).toString())} />;
+  return <><PracticeScreen section="analytics" onViewHistory={filters => navigate("/history?" + new URLSearchParams(filters).toString())} /><OfficialComparison /></>;
 }
 
 function PendingScreen({ title }) {
