@@ -295,6 +295,32 @@ module Apa
       }
     GRAPHQL
 
+    ALIAS_MEMBERSHIPS_QUERY = <<~GRAPHQL.freeze
+      query CaptainAliasMemberships($id: Int!, $session: Int!) {
+        alias(id: $id) {
+          id
+          players(session: $session, format: EIGHT) {
+            id
+            team { id name }
+          }
+        }
+      }
+    GRAPHQL
+
+    def self.project_alias_memberships(data, alias_id:)
+      identity = data.is_a?(Hash) && data["alias"]
+      unless identity.is_a?(Hash) && identity["id"].to_s == alias_id.to_s && identity["players"].is_a?(Array)
+        raise UnexpectedResponse, "APA returned unsupported alias memberships."
+      end
+      identity["players"].filter_map do |player|
+        next unless player.is_a?(Hash) && player["team"].is_a?(Hash)
+        team = player["team"]
+        next unless [player["id"], team["id"]].all? { |id| id.to_s.match?(/\A[1-9][0-9]{0,9}\z/) }
+        next unless team["name"].is_a?(String)
+        { player_external_id: player["id"].to_s, team_external_id: team["id"].to_s, team_name: team["name"] }
+      end.uniq
+    end
+
     def self.project_alias_sessions(data, alias_id:)
       identity = data.is_a?(Hash) && data["alias"]
       unless identity.is_a?(Hash) && identity["id"].to_s == alias_id.to_s && identity["sessions"].is_a?(Array)
@@ -368,9 +394,15 @@ module Apa
         id = ids.find { |value| value.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && value.to_i <= 2_147_483_647 }
         next unless id
         break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
-        probe.call(label, "CaptainAliasSessions", ALIAS_SESSIONS_QUERY, { id: id.to_i }) do |data|
+        session_result = probe.call(label, "CaptainAliasSessions", ALIAS_SESSIONS_QUERY, { id: id.to_i }) do |data|
           sessions = self.class.project_alias_sessions(data, alias_id: id)
           { count: sessions.size, sessions: sessions }
+        end
+        session = session_result && session_result[:sessions][1]
+        next unless session && session[:external_id].to_i <= 2_147_483_647
+        probe.call(label.sub("sessions", "historical memberships"), "CaptainAliasMemberships", ALIAS_MEMBERSHIPS_QUERY, { id: id.to_i, session: session[:external_id].to_i }) do |data|
+          memberships = self.class.project_alias_memberships(data, alias_id: id)
+          { session: session, count: memberships.size, memberships: memberships }
         end
       end
       report << { label: "Stored player identity coverage", status: "local", result: stored.map { |row|
