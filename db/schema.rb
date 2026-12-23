@@ -59,6 +59,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
     t.index ["user_id"], name: "index_apa_login_sessions_on_user_id"
   end
 
+  create_table "apa_match_plans", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "team_external_id", null: false
+    t.string "match_external_id", null: false
+    t.jsonb "availability", default: {}, null: false
+    t.jsonb "required_player_ids", default: [], null: false
+    t.jsonb "lineup_player_ids", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "team_external_id", "match_external_id"], name: "index_apa_match_plans_on_owner_team_match", unique: true
+    t.index ["owner_id"], name: "index_apa_match_plans_on_owner_id"
+  end
+
   create_table "apa_player_stat_snapshots", force: :cascade do |t|
     t.bigint "team_stat_snapshot_id", null: false
     t.bigint "team_player_id", null: false
@@ -72,19 +85,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
     t.index ["team_stat_snapshot_id"], name: "apa_player_stats_on_snapshot"
     t.check_constraint "matches_played IS NULL AND matches_won IS NULL OR matches_played IS NOT NULL AND matches_won IS NOT NULL AND matches_played >= 0 AND matches_played <= 10000 AND matches_won >= 0 AND matches_won <= matches_played", name: "apa_player_stats_valid_matches"
     t.check_constraint "skill_level IS NULL OR skill_level >= 2 AND skill_level <= 7", name: "apa_player_stats_valid_skill"
-  end
-
-  create_table "apa_match_plans", force: :cascade do |t|
-    t.bigint "owner_id", null: false
-    t.string "team_external_id", null: false
-    t.string "match_external_id", null: false
-    t.jsonb "availability", default: {}, null: false
-    t.jsonb "required_player_ids", default: [], null: false
-    t.jsonb "lineup_player_ids", default: [], null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["owner_id", "team_external_id", "match_external_id"], name: "index_apa_match_plans_on_owner_team_match", unique: true
-    t.index ["owner_id"], name: "index_apa_match_plans_on_owner_id"
   end
 
   create_table "apa_practice_games", force: :cascade do |t|
