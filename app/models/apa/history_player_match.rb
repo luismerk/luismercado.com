@@ -1,6 +1,6 @@
 module Apa
   class HistoryPlayerMatch < ApplicationRecord
-    self.table_name = "apa_history_player_matchs"
+    self.table_name = "apa_history_player_matches"
 
     belongs_to :team_match, class_name: "Apa::HistoryTeamMatch"
     belongs_to :home_membership, class_name: "Apa::HistoryMembership"
