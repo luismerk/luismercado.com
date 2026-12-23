@@ -1,0 +1,35 @@
+import { Link } from "react-router-dom";
+import { lineupCombinations } from "./lineupCombinations";
+
+function RosterColumn({ name, players, statistics }) {
+  const counts = new Map((statistics || []).filter(player => player.external_id).map(player => [player.external_id, player]));
+  const combinations = lineupCombinations(players.map((player, id) => ({ ...player, id })));
+  const totals = combinations.map(lineup => lineup.total_skill);
+  return <div className="apa-scout-roster">
+    <h3>{name}</h3>
+    <p className="apa-muted">{players.length} players · {combinations.length} legal combinations{totals.length > 0 && ` · SL ${Math.min(...totals)}–${Math.max(...totals)}`}</p>
+    <table className="apa-scout-table">
+      <thead><tr><th scope="col">Player</th><th scope="col">SL</th><th scope="col">W/P</th><th scope="col">Win %</th></tr></thead>
+      <tbody>{players.map((player, index) => {
+        const stats = counts.get(player.external_id);
+        const played = stats?.matches_played;
+        const won = stats?.matches_won;
+        const known = Number.isInteger(played) && Number.isInteger(won) && played >= won && won >= 0;
+        return <tr key={player.external_id || index}><td>{player.name}</td><td>{player.skill_level ?? "—"}</td><td>{known ? `${won}/${played}` : "—"}</td><td>{known && played > 0 ? `${Math.round(100 * won / played)}%` : "—"}</td></tr>;
+      })}</tbody>
+    </table>
+  </div>;
+}
+
+export default function OpponentComparison({ team, match }) {
+  const side = [match.home, match.away].find(entry => entry && entry.external_id !== team.external_id);
+  const opponent = side && team.opponent_rosters?.[side.external_id];
+  return <section className="apa-card apa-scout">
+    <h2>Matchup comparison</h2>
+    <div className="apa-scout-grid">
+      <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
+      {opponent ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
+    </div>
+    <p className="apa-muted">Own roster observed {new Date(team.last_seen_at).toLocaleString()}.{team.player_statistics?.synced_at && ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}{opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.</p>
+  </section>;
+}
