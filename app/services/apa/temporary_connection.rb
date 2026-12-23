@@ -141,7 +141,7 @@ module Apa
       ids.select { |id| id.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647 }.first(32).to_h do |id|
         begin
           data = request_data(token: token, operation_name: "CaptainPlayerScores", query: WEEKLY_SCORES_QUERY, variables: { id: id.to_i })
-          scores = WeeklyScoreProjection.call(data["player"], player_id: id)
+          scores = WeeklyScoreProjection.call(data.is_a?(Hash) && data["player"], player_id: id)
           [id.to_s, { scores: scores, status: "complete" }]
         rescue Error => error
           [id.to_s, { status: opponent_error_status(error) }]
