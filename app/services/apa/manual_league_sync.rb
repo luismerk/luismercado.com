@@ -49,12 +49,12 @@ module Apa
         end
       end
 
-      histories = {}
-      if include_player_stats && ENV.fetch("APA_WEEKLY_SCORE_SYNC_ENABLED", "true") == "true"
+      match_histories = {}
+      if include_player_stats && schedules.present? && ENV.fetch("APA_MATCH_SCORE_SYNC_ENABLED", "true") == "true"
         begin
-          histories = @connection.fetch_weekly_scores(token: token, rosters: teams + (opponents || {}).values)
+          match_histories = @connection.fetch_finalized_match_scores(token: token, schedules: schedules)
         rescue TemporaryConnection::Error
-          histories = {}
+          match_histories = {}
         end
       end
 
@@ -97,17 +97,19 @@ module Apa
           end
           record["opponent_rosters"] = scouting if scouting.present?
           history = (previous[id]&.fetch("weekly_scores", {}) || {}).deep_dup
-          roster_ids = (Array(record["players"]) + scouting.values.flat_map { |entry| Array(entry["players"]) }).filter_map { |player| player["external_id"] }
-          histories.slice(*roster_ids).each do |player_id, result|
+          match_ids = Array(schedules&.fetch(id, [])).map { |match| match[:external_id] }
+          match_history = (previous[id]&.fetch("match_score_history", {}) || {}).deep_dup
+          match_histories.slice(*match_ids).each do |match_id, result|
             entry = result.deep_stringify_keys
-            if entry.key?("scores")
-              old = Array(history.dig(player_id, "scores")).index_by { |score| score.fetch("external_id") }
-              entry["scores"].each { |score| old[score.fetch("external_id")] = score }
-              history[player_id] = entry.merge("scores" => old.values, "synced_at" => synced_at.iso8601)
-            else
-              history[player_id] = (history[player_id] || {}).merge(entry)
-            end
-            history[player_id]["attempted_at"] = synced_at.iso8601
+            match_history[match_id] = (match_history[match_id] || {}).merge(entry)
+            match_history[match_id]["attempted_at"] = synced_at.iso8601
+            match_history[match_id]["synced_at"] = synced_at.iso8601 if entry.key?("scores")
+          end
+          record["match_score_history"] = match_history if match_history.present?
+          match_history.values.flat_map { |entry| Array(entry["scores"]) }.group_by { |score| score.fetch("player_external_id") }.each do |player_id, scores|
+            old = Array(history.dig(player_id, "scores")).reject { |score| scores.any? { |fresh| fresh["match_external_id"] == score["match_external_id"] } }
+            history[player_id] = { "scores" => (old + scores).uniq { |score| score.fetch("external_id") },
+              "status" => "complete", "synced_at" => match_history.values.filter_map { |entry| entry["synced_at"] }.max }
           end
           record["weekly_scores"] = history if history.present?
           previous[id] = record
@@ -118,6 +120,7 @@ module Apa
           record.delete("player_statistics") unless include_player_stats
           record.delete("opponent_rosters")
           record.delete("weekly_scores")
+          record.delete("match_score_history")
           record
         end)
         snapshot
