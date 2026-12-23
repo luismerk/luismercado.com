@@ -13,12 +13,17 @@ export function crossSessionEvidence(teams, players) {
   const matches = new Map();
   for (const team of teams) {
     for (const [id, entry] of Object.entries(team.match_score_history || {})) {
+      for (const [playerId, aliasId] of Object.entries(entry.player_aliases || {})) {
+        const old = aliases.get(playerId);
+        if (old && old !== aliasId) ambiguous.add(playerId);
+        aliases.set(playerId, aliasId);
+      }
       if (!matches.has(id) || Array.isArray(entry.scores)) matches.set(id, entry);
     }
   }
   const scores = [...matches.values()].flatMap(entry => entry.scores || []);
   const entries = players.filter(player => player.external_id).map(player => {
-    const alias = player.alias_external_id;
+    const alias = player.alias_external_id || aliases.get(player.external_id);
     const seen = new Set();
     const observations = scores.filter(score => {
       const id = score.player_external_id;
