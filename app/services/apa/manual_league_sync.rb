@@ -25,6 +25,18 @@ module Apa
         raise TemporaryConnection::UnexpectedResponse, "APA returned incomplete player names. Previous data was kept."
       end
 
+      schedules = nil
+      if ENV["APA_SCHEDULE_SYNC_ENABLED"] == "true"
+        begin
+          schedules = Timeout.timeout(40, TemporaryConnection::Unavailable, "APA schedule sync timed out.") do
+            @connection.fetch_own_team_schedules(token: token)
+          end
+        rescue TemporaryConnection::Error
+          # Keep the previously published schedule if the experimental query fails.
+          schedules = nil
+        end
+      end
+
       @owner.with_lock do
         snapshot = LeagueSnapshot.find_or_initialize_by(owner: @owner)
         raise Superseded, "A newer sync has already completed. Reload your teams." if snapshot.synced_at && snapshot.synced_at > started_at
@@ -38,6 +50,16 @@ module Apa
             record["player_statistics"] = { "players" => record.fetch("player_statistics"), "synced_at" => synced_at.iso8601 }
           elsif previous[id]&.key?("player_statistics")
             record["player_statistics"] = previous[id].fetch("player_statistics")
+          end
+          if schedules&.key?(id)
+            old_matches = Array(previous[id]&.dig("schedule", "matches")).index_by { |match| match.fetch("external_id") }
+            schedules.fetch(id).each do |match|
+              normalized = match.deep_stringify_keys
+              old_matches[normalized.fetch("external_id")] = normalized
+            end
+            record["schedule"] = { "matches" => old_matches.values, "synced_at" => synced_at.iso8601 }
+          elsif previous[id]&.key?("schedule")
+            record["schedule"] = previous[id].fetch("schedule")
           end
           previous[id] = record
         end
