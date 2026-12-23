@@ -39,6 +39,8 @@ export default function TeamScreen() {
   const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [historyOnly, setHistoryOnly] = useState(false);
+  const [historyStatus, setHistoryStatus] = useState("");
+  const stopHistory = useRef(false);
   const [includeStats, setIncludeStats] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef(null);
@@ -70,7 +72,7 @@ export default function TeamScreen() {
 
   async function sync(event) {
     event.preventDefault();
-    if (syncing) return;
+    if (activeRequest.current) return;
     const value = tokenField.current?.value;
     if (!value) return;
     tokenField.current.value = "";
@@ -78,7 +80,12 @@ export default function TeamScreen() {
     activeRequest.current = abort;
     setSyncing(true);
     setError("");
+    stopHistory.current = false;
+    setHistoryStatus("");
+    if (historyOnly) closeDialog();
     try {
+      let batches = 0;
+      do {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
@@ -86,7 +93,26 @@ export default function TeamScreen() {
       });
       if (!abort.signal.aborted) {
         setSnapshot(result);
-        closeDialog();
+        if (!historyOnly) { closeDialog(); break; }
+        batches += 1;
+        const batch = result.history_progress?.batch;
+        if (!batch || Object.values(batch).some(stage => stage.status !== "complete_batch")) {
+          setHistoryStatus("Import interrupted. Resume with Sync history.");
+          break;
+        }
+        const requests = Object.values(batch).reduce((sum, stage) => sum + (stage.requests || 0), 0);
+        const imported = (batch.discovery?.imported_sessions || 0) + (batch.schedules?.imported_teams || 0) + (batch.matches?.imported_matches || 0);
+        if (!requests || !imported) {
+          setHistoryStatus(requests ? "No additional records imported in the latest batch. Unavailable matches may remain; resume later." : "All currently eligible batches processed.");
+          break;
+        }
+        setHistoryStatus("Imported " + batches + " batches. Continuing…");
+        if (!stopHistory.current) await new Promise(resolve => setTimeout(resolve, 750));
+      }
+      } while (!abort.signal.aborted && !stopHistory.current && batches < 100);
+      if (historyOnly && !abort.signal.aborted) {
+        if (stopHistory.current) setHistoryStatus("Paused. Imported records retained.");
+        else if (batches >= 100) setHistoryStatus("Session batch limit reached. Resume with Sync history.");
       }
     } catch (failure) {
       if (!abort.signal.aborted) {
@@ -94,6 +120,7 @@ export default function TeamScreen() {
         closeDialog();
       }
     } finally {
+      activeRequest.current = null;
       if (!abort.signal.aborted) setSyncing(false);
     }
   }
@@ -140,7 +167,9 @@ export default function TeamScreen() {
       </section>
       {snapshot?.sync_available && <section className="apa-card">
         <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); dialog.current?.showModal(); }}>Sync history</button></div>
-        <p className="apa-muted">Imports a bounded batch from verified player memberships. Repeat to continue; previously imported results are retained.</p>
+        <p className="apa-muted">Automatically imports successive bounded batches from verified player memberships. Keep this page open; previously imported results are retained.</p>
+        {syncing && historyOnly && <button type="button" onClick={() => { stopHistory.current = true; setHistoryStatus("Pausing after the current batch…"); }}>Stop after current batch</button>}
+        {historyStatus && <p role="status" className="apa-muted">{historyStatus}</p>}
         <div className="apa-team-summary">{[["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Failed matches", "failed_matches"], ["Individual matches", "individual_matches"]].map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
         {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
       </section>}
