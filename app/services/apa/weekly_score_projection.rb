@@ -15,8 +15,7 @@ module Apa
         next unless [row["skillLevel"], opponent["skillLevel"]].all? { |sl| sl.is_a?(Integer) && sl.between?(2, 7) }
         next unless row["forfeited"] == false && opponent["forfeited"] == false
         next unless [row["points"], opponent["points"]].all? { |points| points.is_a?(Integer) && points.between?(0, 3) }
-        next unless row["points"] + opponent["points"] == 3
-        next if row["points"] == opponent["points"]
+        next unless [[3, 0], [2, 0], [2, 1], [0, 3], [0, 2], [1, 2]].include?([row["points"], opponent["points"]])
         {
           external_id: ids[0], match_external_id: ids[1], opponent_external_id: ids[2],
           skill_level: row["skillLevel"], opponent_skill_level: opponent["skillLevel"],
