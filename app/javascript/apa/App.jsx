@@ -6,6 +6,7 @@ import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
 import LineupsScreen from "./LineupsScreen";
+import ScheduleScreen from "./ScheduleScreen";
 
 const sections = [
   { path: "/", label: "Home" },
@@ -87,7 +88,7 @@ export default function App({ email, practiceOnly, admin }) {
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="/lineups" element={<LineupsScreen />} />
-          {sections.filter(({ path }) => path === "/matches").map(({ path, label }) => <Route key={path} path={path} element={<PendingScreen title={label} />} />)}
+          <Route path="/matches" element={<ScheduleScreen />} />
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>}
       </main>
