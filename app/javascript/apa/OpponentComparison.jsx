@@ -21,19 +21,32 @@ function RosterColumn({ name, players, statistics }) {
   </div>;
 }
 
+const historyStatus = {
+  access_rejected: "History access rejected",
+  rate_limited: "Rate limited",
+  unsupported_response: "Unsupported history response",
+  unavailable: "History unavailable",
+  complete: "Synced",
+  token_expired: "Token expired"
+};
+
 function HistoryEvidence({ team, opponent }) {
   const players = [...(team.players || []), ...(opponent?.players || [])];
   const histories = team.weekly_scores || {};
   const entries = players.filter(player => player.external_id).map(player => ({ player, history: histories[player.external_id] }));
+  const rejected = entries.filter(({ history }) => history?.status === "access_rejected").length;
+  const expired = entries.some(({ history }) => history?.status === "token_expired");
   return <section className="apa-history-evidence">
     <h3>Historical matchup evidence</h3>
     <p className="apa-muted">Experimental individual scores, grouped by opponent skill level. Counts are observations, not predictions.</p>
+    {rejected > 0 && <p role="status">APA rejected individual score history for {rejected} of {entries.length} players. This does not invalidate synchronized rosters or schedules. The response does not establish whether the credential or history access is restricted.</p>}
+    {expired && <p role="status">APA explicitly reported an expired token during history sync. Previously retrieved scores remain available.</p>}
     {!entries.some(({ history }) => history) ? <p>No individual score history synchronized yet.</p> : <div className="apa-evidence-scroll"><table className="apa-scout-table">
       <thead><tr><th scope="col">Player</th>{[2, 3, 4, 5, 6, 7].map(sl => <th key={sl} scope="col">SL {sl}</th>)}<th scope="col">Sync status</th></tr></thead>
       <tbody>{entries.map(({ player, history }, index) => <tr key={player.external_id + ":" + index}><td>{player.name}</td>{[2, 3, 4, 5, 6, 7].map(sl => {
         const scores = (history?.scores || []).filter(score => score.opponent_skill_level === sl && score.skill_level === player.skill_level);
         return <td key={sl}>{scores.length ? scores.filter(score => score.won === true).length + "/" + scores.length : "—"}</td>;
-      })}<td>{history?.status?.replaceAll("_", " ") || "Not synced"}{history?.synced_at && <small> · {new Date(history.synced_at).toLocaleDateString()}</small>}</td></tr>)}</tbody>
+      })}<td>{historyStatus[history?.status] || "Not synced"}{history?.synced_at && <small> · {new Date(history.synced_at).toLocaleDateString()}</small>}</td></tr>)}</tbody>
     </table></div>}
     <p className="apa-muted">Cells show wins / matches at the player's current skill level. Missing data is not a loss.</p>
   </section>;
