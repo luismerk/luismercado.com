@@ -38,6 +38,7 @@ export default function TeamScreen() {
   }
   const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
+  const [historyOnly, setHistoryOnly] = useState(false);
   const [includeStats, setIncludeStats] = useState(false);
   const [error, setError] = useState("");
   const dialog = useRef(null);
@@ -81,7 +82,7 @@ export default function TeamScreen() {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify({ confirmed: true, temporary_token: value, include_player_stats: includeStats })
+        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
       });
       if (!abort.signal.aborted) {
         setSnapshot(result);
@@ -103,7 +104,7 @@ export default function TeamScreen() {
       <section className="apa-card apa-team-overview">
         <div className="apa-roster-heading">
           <h2>Your APA teams</h2>
-          {snapshot?.sync_available && <button type="button" onClick={() => dialog.current?.showModal()} disabled={syncing}>Sync APA data</button>}
+          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
         </div>
         {snapshot?.synced_at && <p className="apa-muted">Last successful sync: {new Date(snapshot.synced_at).toLocaleString()} · APA data</p>}
         {!snapshot && !error && <p role="status">Loading synchronized teams…</p>}
@@ -138,6 +139,12 @@ export default function TeamScreen() {
         </>}
       </section>
       {snapshot?.sync_available && <section className="apa-card">
+        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); dialog.current?.showModal(); }}>Sync history</button></div>
+        <p className="apa-muted">Imports a bounded batch from verified player memberships. Repeat to continue; previously imported results are retained.</p>
+        <div className="apa-team-summary">{[["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Individual matches", "individual_matches"]].map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
+        {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests)").join(" · ")}</p>}
+      </section>}
+      {snapshot?.sync_available && <section className="apa-card">
         <details><summary>APA API diagnostics</summary>
           <p className="apa-muted">Read-only checks using your APA authorization. No league records are modified.</p>
           <form className="apa-roster-form" onSubmit={runDiagnostics} autoComplete="off">
@@ -153,21 +160,21 @@ export default function TeamScreen() {
         if (!syncing) closeDialog();
       }}>
         <section className="apa-card">
-          <h2 id="sync-heading">Sync APA data</h2>
+          <h2 id="sync-heading">{historyOnly ? "Sync historical data" : "Sync APA data"}</h2>
           <p>Enter the authorization value from your own APA account. Submitting confirms authorized read-only access and retention of your team and roster data. The token is not saved.</p>
           <form className="apa-roster-form" onSubmit={sync} autoComplete="off">
             <fieldset disabled={syncing}>
               <label htmlFor="sync-token">APA authorization token</label>
               <input id="sync-token" ref={tokenField} type="password" autoComplete="off" spellCheck={false} maxLength={8192} required />
-              <label className="apa-confirm"><input type="checkbox" checked={includeStats} onChange={event => setIncludeStats(event.target.checked)} /> Include player match statistics (experimental)</label>
-              {includeStats && <p className="apa-muted">Imports team-roster statistics and experimental individual score history if supported. If APA rejects the expanded query, previously synchronized data is preserved.</p>}
+              {!historyOnly && <label className="apa-confirm"><input type="checkbox" checked={includeStats} onChange={event => setIncludeStats(event.target.checked)} /> Include player match statistics (experimental)</label>}
+              {!historyOnly && includeStats && <p className="apa-muted">Imports team-roster statistics and experimental individual score history if supported. If APA rejects the expanded query, previously synchronized data is preserved.</p>}
               <div className="apa-roster-actions">
                 <button type="submit">{syncing ? "Syncing…" : "Sync now"}</button>
                 <button type="button" className="apa-secondary" onClick={closeDialog}>Cancel</button>
               </div>
             </fieldset>
           </form>
-          {syncing && <p role="status">Retrieving your teams and rosters. Keep this page open.</p>}
+          {syncing && <p role="status">{historyOnly ? "Importing historical data. Keep this page open." : "Retrieving your teams and rosters. Keep this page open."}</p>}
         </section>
       </dialog>}
     </>
