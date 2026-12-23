@@ -138,12 +138,20 @@ module Apa
     GRAPHQL
 
     # Only consume schedules fetched with the same credential during manual sync.
+    # Schedule flags can be missing or inconsistent; detail projection remains authoritative.
+    def self.match_history_candidate?(match)
+      return true if match[:scored] == true || match[:status] == "COMPLETED" || match[:scores].present?
+      match[:starts_at].present? && Time.iso8601(match[:starts_at]) < Time.current
+    rescue ArgumentError, TypeError
+      false
+    end
+
     def fetch_finalized_match_scores(token:, schedules:, time_budget: 30)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       candidates = schedules.flat_map do |team_id, matches|
         matches.filter_map do |match|
           id = match[:external_id].to_s
-          next unless match[:scored] == true
+          next unless self.class.match_history_candidate?(match)
           next unless id.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647
           next unless [match.dig(:home, :external_id), match.dig(:away, :external_id)].include?(team_id)
           [id, team_id]
