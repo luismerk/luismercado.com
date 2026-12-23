@@ -11,6 +11,7 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     @requests = []
     @schedule_time = "2027-01-06T19:00:00-05:00"
     @schedule_failure = false
+    @schedule_results = nil
     @match_counts = { matchesPlayed: 10, matchesWon: 7 }
     @token = "synthetic-token"
     @teams = [{ id: 12, name: "Example Team", division: { type: "EIGHT" } },
@@ -40,9 +41,9 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
           [429, "private error"]
         else
           [200, JSON.generate(data: { team: { id: id, matches: [
-            { id: id * 100, week: 1, startTime: @schedule_time, status: "UNPLAYED",
+            { id: id * 100, week: 1, startTime: @schedule_time, status: @schedule_results ? "COMPLETED" : "UNPLAYED",
               home: { id: id, name: "Our Team" }, away: { id: 50, name: "Opponent" },
-              location: { name: "Pool Hall" }, isScored: false }
+              location: { name: "Pool Hall" }, isScored: !@schedule_results.nil?, results: @schedule_results }
           ] } })]
         end
       else
@@ -222,6 +223,19 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_empty @requests
     assert_equal updated, response.parsed_body.fetch("teams").first.fetch("schedule")
+  end
+
+  test "schedule scores preserve zero and distinguish incomplete results" do
+    ENV["APA_SCHEDULE_SYNC_ENABLED"] = "true"
+    sign_in(@admin)
+    @schedule_results = [{ homeAway: "HOME", points: { total: 15 } }, { homeAway: "AWAY", points: { total: 0 } }]
+    sync
+    assert_response :success
+    assert_equal({ "home" => 15, "away" => 0 }, @admin.reload.league_snapshot.teams.first.dig("schedule", "matches", 0, "scores"))
+    @schedule_results = [{ homeAway: "HOME", points: { total: 15 } }]
+    sync
+    assert_response :success
+    assert_nil @admin.reload.league_snapshot.teams.first.dig("schedule", "matches", 0, "scores")
   end
 
   test "authorization, opt-in, and fresh explicit token are required" do

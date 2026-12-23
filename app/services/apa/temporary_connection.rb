@@ -69,6 +69,7 @@ module Apa
             home { id name }
             away { id name }
             location { name }
+            results { homeAway points { total } }
           }
         }
       }

@@ -31,9 +31,20 @@ function MatchDetails({ match, team }) {
   </>;
 }
 
+function finalResult(match, team) {
+  if (match.status !== "COMPLETED" || match.scored !== true) return null;
+  const { home, away } = match.scores || {};
+  if (![home, away].every(value => Number.isInteger(value) && value >= 0)) return null;
+  if (!match.home || !match.away) return null;
+  const ours = match.home.external_id === team.external_id ? home : away;
+  const theirs = match.home.external_id === team.external_id ? away : home;
+  return { ours, theirs, outcome: ours > theirs ? "W" : ours < theirs ? "L" : "T" };
+}
+
 function MatchRow({ match, team, upcoming }) {
   const home = match.home?.external_id === team.external_id;
   const opponent = home ? match.away : match.home;
+  const result = finalResult(match, team);
   const date = match.starts_at ? new Date(match.starts_at) : null;
   return <li className="apa-match-row">
     <span className="apa-match-week">{match.week != null ? `Wk ${match.week}` : "—"}</span>
@@ -41,6 +52,7 @@ function MatchRow({ match, team, upcoming }) {
     <span className="apa-match-date">{date ? <time dateTime={match.starts_at}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time> : "Date unavailable"}</span>
     <span className="apa-match-venue">{home ? "Home" : "Away"} · {match.venue || "Venue unavailable"}</span>
     <span className="apa-match-status">{match.status || "Status unavailable"}</span>
+    {result && <strong className="apa-match-action" aria-label={`Result ${result.outcome}, ${result.ours} to ${result.theirs}`}>{result.outcome} {result.ours}–{result.theirs}</strong>}
     {upcoming && <Link className="apa-match-action" to={`/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(match.external_id)}`}>Plan lineup</Link>}
   </li>;
 }
@@ -53,6 +65,10 @@ export default function ScheduleScreen() {
   const matches = [...(schedule?.matches || [])].sort((a, b) => (a.starts_at ? Date.parse(a.starts_at) : Infinity) - (b.starts_at ? Date.parse(b.starts_at) : Infinity));
   const upcoming = matches.filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED");
   const other = matches.filter(match => !upcoming.includes(match)).reverse();
+  const results = selected ? matches.map(match => finalResult(match, selected)).filter(Boolean) : [];
+  const wins = results.filter(result => result.outcome === "W").length;
+  const losses = results.filter(result => result.outcome === "L").length;
+  const ties = results.length - wins - losses;
   return <>
     <h1>Match schedule</h1>
     {error && <p className="apa-error" role="alert">{error}</p>}
@@ -63,6 +79,7 @@ export default function ScheduleScreen() {
       <p className="apa-muted">{schedule ? "Schedule synchronized " + new Date(schedule.synced_at).toLocaleString() : "Schedule unavailable. Synchronize your teams to retrieve matches."}</p>
       <Link to="/team">Synchronize teams</Link>
     </section>}
+    {schedule && <p className="apa-muted">{results.length ? `Scored matches: ${wins}W · ${losses}L · ${ties}T · ${Math.round(100 * wins / results.length)}% wins` : "No confirmed final scores synchronized."}</p>}
     {schedule && [["Upcoming matches", upcoming], ["Past and other matches", other]].map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
       <h2>{title}</h2>
       {!rows.length && <p>No matches available.</p>}
