@@ -368,3 +368,13 @@
   .apa-home-actions { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .apa-home .apa-metrics .apa-card { flex-direction: column; align-items: flex-start; }
 }
+
+.apa-scout { padding: 12px; }
+.apa-scout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.apa-scout-grid > * { min-width: 0; }
+.apa-scout h3 { font-size: .95rem; margin: 4px 0; }
+.apa-scout p { font-size: .78rem; margin: 4px 0 8px; }
+.apa-scout-table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.apa-scout-table th, .apa-scout-table td { padding: 4px; text-align: right; border-bottom: 1px solid var(--apa-border); }
+.apa-scout-table th:first-child, .apa-scout-table td:first-child { text-align: left; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .apa-scout-grid { grid-template-columns: minmax(0, 1fr); } }
