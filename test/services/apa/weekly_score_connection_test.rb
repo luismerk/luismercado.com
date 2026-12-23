@@ -16,4 +16,24 @@ class Apa::WeeklyScoreConnectionTest < ActiveSupport::TestCase
     assert_equal({ scores: [], status: "complete" }, result.fetch("1"))
     assert_equal "unsupported_response", result.fetch("2").fetch(:status)
   end
+  test "preserves completed results and stops on rate limit or expired token" do
+    [
+      [429, "", "rate_limited"],
+      [200, JSON.generate({ errors: [{ extensions: { code: "TOKEN_EXPIRED" } }] }), "access_rejected"]
+    ].each do |status, body, expected|
+      requested = []
+      connection = Apa::TemporaryConnection.new(transport: ->(request) {
+        id = JSON.parse(request.body).first.fetch("variables").fetch("id")
+        requested << id
+        id == 1 ? [200, JSON.generate({ data: { player: { id: 1, scores: [] } } })] : [status, body]
+      })
+      result = connection.fetch_weekly_scores(token: "test-token", rosters: [
+        { players: [1, 2, 3].map { |id| { external_id: id.to_s } } }
+      ])
+      assert_equal [1, 2], requested
+      assert_equal({ scores: [], status: "complete" }, result.fetch("1"))
+      assert_equal expected, result.fetch("2").fetch(:status)
+      refute result.key?("3")
+    end
+  end
 end
