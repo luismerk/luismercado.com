@@ -571,3 +571,24 @@
 .apa-captain-shell .apa-lineup-candidate-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
 .apa-captain-shell[data-section="lineups"] .apa-scout-roster { padding:10px; border:1px solid var(--apa-border); border-radius:10px; background:var(--apa-surface); }
 @media(max-width:600px) { .apa-captain-shell .apa-lineup-heading { padding:12px; } .apa-captain-shell .apa-lineup-summary strong { font-size:1.3rem; } }
+
+/* Historical matchup matrix: scoped to scouting, not the roster tables. */
+.apa-history-evidence { min-width: 0; padding-top: 16px; }
+.apa-evidence-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.apa-evidence-metrics > div { display: grid; gap: 3px; padding: 10px; border: 1px solid var(--apa-border); border-radius: 10px; background: var(--apa-surface); }
+.apa-evidence-metrics strong { font-size: 1.35rem; color: var(--apa-accent); font-variant-numeric: tabular-nums; }
+.apa-evidence-metrics span { font-size: .72rem; color: var(--apa-muted); }
+.apa-evidence-scroll { border: 1px solid var(--apa-border); border-radius: 12px; margin: 12px 0; }
+.apa-evidence-table { min-width: 590px; border-collapse: separate; border-spacing: 0; }
+.apa-evidence-table th, .apa-evidence-table td { padding: 9px 6px; text-align: center; }
+.apa-evidence-table thead th { font-size: .72rem; letter-spacing: .025em; }
+.apa-evidence-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--apa-card); text-align: left; white-space: normal; min-width: 120px; max-width: 150px; padding-left: 12px; }
+.apa-evidence-table thead th:first-child { background: var(--apa-surface); }
+.apa-evidence-table tbody tr:last-child > * { border-bottom: 0; }
+.apa-evidence-cell { display: grid; gap: 5px; min-width: 38px; padding: 5px; border-radius: 6px; background: var(--apa-surface); }
+.apa-evidence-cell[data-empty="true"] { color: var(--apa-muted); background: transparent; }
+.apa-evidence-track { height: 4px; border-radius: 4px; background: var(--apa-border); overflow: hidden; }
+.apa-evidence-track > span { display: block; height: 100%; background: var(--apa-accent); }
+.apa-evidence-table .apa-evidence-status { text-align: left; white-space: normal; min-width: 105px; font-size: .72rem; color: var(--apa-muted); }
+.apa-evidence-status small { display: block; }
+@media (max-width: 600px) { .apa-evidence-metrics > div { padding: 7px; } .apa-evidence-metrics strong { font-size: 1.1rem; } }
