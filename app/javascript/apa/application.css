@@ -544,3 +544,30 @@
 .apa-history-team .apa-stat-table th:first-child { white-space:nowrap; }
 .apa-history-rank { display:inline-flex; align-items:center; justify-content:center; min-width:24px; padding:3px 6px; border-radius:6px; background:var(--apa-surface); font-weight:600; }
 .apa-history-rank[data-first="true"] { background:#854d0e; color:#fef3c7; }
+
+/* Lineup planning workspace, scoped to the captain site. */
+.apa-captain-shell .apa-lineup-heading { padding:16px; border:1px solid var(--apa-border); border-radius:16px; background:linear-gradient(125deg,color-mix(in srgb,var(--section-accent) 12%,var(--apa-card)),var(--apa-card)); }
+.apa-lineup-heading h1 { margin:5px 0 10px; }
+.apa-lineup-rules { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.apa-lineup-rules span { border:1px solid var(--apa-border); border-radius:20px; padding:4px 10px; font-size:.78rem; background:var(--apa-surface); }
+.apa-lineup-heading details { font-size:.8rem; }
+.apa-lineup-heading summary { cursor:pointer; }
+.apa-captain-shell .apa-lineup-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.apa-lineup-toolbar .apa-team-picker { flex:1 1 240px; margin:0; }
+.apa-lineup-toolbar p { flex:1 1 180px; margin:0; font-size:.8rem; }
+.apa-captain-shell .apa-lineup-summary > span { display:grid; gap:3px; padding:10px; }
+.apa-captain-shell .apa-lineup-summary strong { font-size:1.6rem; line-height:1; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player { gap:4px 10px; }
+.apa-lineup-player .apa-team-skill { width:28px; height:28px; font-size:.85rem; }
+.apa-lineup-player[data-unavailable="true"] .apa-team-skill { opacity:.55; }
+.apa-captain-shell .apa-lineup-candidate { border-radius:12px; padding:12px; }
+.apa-lineup-candidate h3 { display:flex; align-items:baseline; justify-content:space-between; gap:6px; }
+.apa-lineup-candidate h3 strong { font-size:1.65rem; }
+.apa-lineup-candidate h3 small { font-size:.85rem; color:var(--apa-muted); }
+.apa-lineup-candidate h3 > span { font-size:.75rem; color:var(--apa-muted); }
+.apa-lineup-candidate li .apa-team-skill { width:25px; height:25px; font-size:.75rem; }
+.apa-lineup-candidate[data-preferred="true"] { box-shadow:inset 0 0 0 1px var(--section-accent); background:color-mix(in srgb,var(--section-accent) 8%,var(--apa-surface)); }
+.apa-lineup-candidate button[aria-pressed="false"] { background:var(--apa-card); color:var(--apa-text); border:1px solid var(--apa-border); }
+.apa-captain-shell .apa-lineup-candidate-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+.apa-captain-shell[data-section="lineups"] .apa-scout-roster { padding:10px; border:1px solid var(--apa-border); border-radius:10px; background:var(--apa-surface); }
+@media(max-width:600px) { .apa-captain-shell .apa-lineup-heading { padding:12px; } .apa-captain-shell .apa-lineup-summary strong { font-size:1.3rem; } }
