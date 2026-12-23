@@ -172,10 +172,11 @@ module Apa
       query = MATCH_IDENTITIES_QUERY.gsub("roster { id alias { id } }", "roster { id displayName alias { id } }").sub("player { id }", "player { id displayName alias { id } }")
       data = request_data(token: token, operation_name: "CaptainMatchScores", query: query, variables: { id: id })
       match = data["match"]
-      scores = MatchScoreProjection.call(match, match_id: id, team_id: home_team_id)
-      unless match.dig("home", "id").to_s == home_team_id.to_s && match.dig("away", "id").to_s == away_team_id.to_s
+      unless match.is_a?(Hash) && match["id"].to_s == id.to_s && match["type"] == "EIGHT" && match.dig("home", "id").to_s == home_team_id.to_s && match.dig("away", "id").to_s == away_team_id.to_s
         raise UnexpectedResponse, "Conflicting historical match teams."
       end
+      return { deferred: true } if match["isFinalized"] == false || match["isScored"] == false
+      scores = MatchScoreProjection.call(match, match_id: id, team_id: home_team_id)
       rosters = %w[home away].to_h do |side|
         rows = match.dig(side, "roster")
         raise UnexpectedResponse, "Missing historical roster." unless rows.is_a?(Array)
