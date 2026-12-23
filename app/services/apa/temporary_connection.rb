@@ -60,6 +60,35 @@ module Apa
       }
     GRAPHQL
 
+    SCHEDULE_QUERY = <<~GRAPHQL.freeze
+      query CaptainOwnTeamSchedule($id: Int!) {
+        team(id: $id) {
+          id
+          matches {
+            id week startTime status isScored
+            home { id name }
+            away { id name }
+            location { name }
+          }
+        }
+      }
+    GRAPHQL
+
+    def fetch_own_team_schedules(token:)
+      fetch_teams(token: token).select { |team| team[:format] == "EIGHT" }.to_h do |team|
+        id = team.fetch(:external_id)
+        unless id.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647
+          raise UnexpectedResponse, "Invalid APA team identifier."
+        end
+        data = request_data(token: token, operation_name: "CaptainOwnTeamSchedule", query: SCHEDULE_QUERY, variables: { id: id.to_i })
+        result = data.is_a?(Hash) && data["team"]
+        unless result.is_a?(Hash) && result["id"].to_s == id
+          raise UnexpectedResponse, "APA did not return the selected team schedule."
+        end
+        [id, ScheduleProjection.call(result["matches"], team_id: id)]
+      end
+    end
+
     def self.roster_enabled?
       enabled? && ENV.fetch("APA_TEMPORARY_ROSTER_ENABLED", "false") == "true"
     end
