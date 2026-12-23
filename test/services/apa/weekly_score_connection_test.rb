@@ -36,4 +36,27 @@ class Apa::WeeklyScoreConnectionTest < ActiveSupport::TestCase
       refute result.key?("3")
     end
   end
+  test "exhausted score budget makes no upstream requests" do
+    connection = Apa::TemporaryConnection.new(transport: ->(_request) { flunk "Unexpected request" })
+    assert_equal({}, connection.fetch_weekly_scores(token: "test-token", rosters: [
+      { players: [{ external_id: "1" }] }
+    ], time_budget: 0))
+  end
+
+  test "score budget timeout preserves completed results" do
+    requested = []
+    connection = Apa::TemporaryConnection.new(transport: ->(request) {
+      id = JSON.parse(request.body).first.fetch("variables").fetch("id")
+      requested << id
+      sleep 2 if id == 2
+      [200, JSON.generate({ data: { player: { id: id, scores: [] } } })]
+    })
+    result = connection.fetch_weekly_scores(token: "test-token", rosters: [
+      { players: [1, 2, 3].map { |id| { external_id: id.to_s } } }
+    ], time_budget: 0.5)
+    assert_equal [1, 2], requested
+    assert_equal({ scores: [], status: "complete" }, result.fetch("1"))
+    assert_equal "unavailable", result.fetch("2").fetch(:status)
+    refute result.key?("3")
+  end
 end
