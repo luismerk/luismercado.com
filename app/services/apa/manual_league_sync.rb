@@ -106,6 +106,16 @@ module Apa
             match_history[match_id]["synced_at"] = synced_at.iso8601 if entry.key?("scores")
           end
           record["match_score_history"] = match_history if match_history.present?
+          if include_player_stats
+            record["match_history_diagnostics"] = { "attempted_at" => synced_at.iso8601,
+              "schedule_available" => schedules&.key?(id) == true,
+              "enabled" => ENV.fetch("APA_MATCH_SCORE_SYNC_ENABLED", "true") == "true",
+              "scored_matches" => Array(schedules&.fetch(id, [])).count { |match| match[:scored] == true },
+              "attempted_matches" => match_histories.slice(*match_ids).size }
+            history.each_value { |entry| entry["status"] = "legacy_history" if entry["status"] == "access_rejected" }
+          elsif previous[id]&.key?("match_history_diagnostics")
+            record["match_history_diagnostics"] = previous[id]["match_history_diagnostics"]
+          end
           match_history.values.flat_map { |entry| Array(entry["scores"]) }.group_by { |score| score.fetch("player_external_id") }.each do |player_id, scores|
             old = Array(history.dig(player_id, "scores")).reject { |score| scores.any? { |fresh| fresh["match_external_id"] == score["match_external_id"] } }
             history[player_id] = { "scores" => (old + scores).uniq { |score| score.fetch("external_id") },
