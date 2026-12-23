@@ -342,10 +342,12 @@
 /* Distinct shapes communicate results without relying on color alone. */
 .apa-match-result { gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .apa-match-result svg { flex-shrink: 0; }
-.apa-match-result-w { color: #16803d; }
-.apa-match-result-l { color: #c53030; }
+.apa-match-result-w { color: #4ade80; }
+.apa-match-result-l { color: #f87171; }
 .apa-match-result-t { color: var(--apa-muted); }
-@media (prefers-color-scheme: dark) {
-  .apa-match-result-w { color: #4ade80; }
-  .apa-match-result-l { color: #f87171; }
+:root[data-apa-theme="light"] .apa-match-result-w { color: #16803d; }
+:root[data-apa-theme="light"] .apa-match-result-l { color: #c53030; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-apa-theme]) .apa-match-result-w { color: #16803d; }
+  :root:not([data-apa-theme]) .apa-match-result-l { color: #c53030; }
 }
