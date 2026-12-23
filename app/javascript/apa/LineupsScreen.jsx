@@ -76,7 +76,7 @@ function TeamLineups({ team, match }) {
         <div className="apa-roster-form apa-lineup-availability-grid">
           {players.map((player) => (
             <fieldset key={player.id} className="apa-lineup-player" data-unavailable={unavailable.includes(player.id)} data-required={required.includes(player.id)}>
-              <legend>{player.name} · SL {player.skill_level ?? "unknown"}</legend>
+              <legend>{player.name}</legend><span className="apa-team-skill" data-level={player.skill_level} aria-label={`Skill level ${player.skill_level ?? "unknown"}`}>{player.skill_level ?? "?"}</span>
               <label className="apa-confirm"><input type="checkbox" checked={!unavailable.includes(player.id)} onChange={() => { toggleAvailability(player.id); setPreferred([]); }} /> Available</label>
               <label className="apa-confirm">
                 <input type="checkbox" checked={required.includes(player.id)}
@@ -95,13 +95,13 @@ function TeamLineups({ team, match }) {
         {candidates.length === 0 && <p>No full five-player lineup fits these selections. Check availability, required players, and saved skill levels. Short-handed matches and local eligibility rules require separate checks.</p>}
         <div className="apa-lineup-candidate-grid">{candidates.map((lineup) => (
           <section className="apa-card apa-roster-preview apa-lineup-candidate" data-preferred={lineup.player_ids.every(id => preferred.includes(id))} key={lineup.player_ids.join("-")}>
-            <h3><strong>{lineup.total_skill}/23</strong> · {lineup.seniors} senior {lineup.seniors === 1 ? "player" : "players"}</h3><div className="apa-lineup-budget" aria-hidden="true"><span style={{ width: (100 * lineup.total_skill / 23) + "%" }} /></div>
+            <h3><strong>{lineup.total_skill}<small>/23</small></strong><span>{lineup.seniors} senior {lineup.seniors === 1 ? "player" : "players"}</span></h3><div className="apa-lineup-budget" aria-hidden="true"><span style={{ width: (100 * lineup.total_skill / 23) + "%" }} /></div>
             <p className="apa-muted">{lineup.remaining_skill} skill points remaining</p>
             {match && <button type="button" aria-pressed={lineup.player_ids.every(id => preferred.includes(id))} onClick={() => setPreferred(lineup.player_ids)}>{lineup.player_ids.every(id => preferred.includes(id)) ? "Preferred lineup" : "Select lineup"}</button>}
             <ul>
               {lineup.player_ids.map((id) => {
                 const player = playerById.get(id);
-                return <li key={id}><span>{player.name}</span><strong>SL {player.skill_level}</strong></li>;
+                return <li key={id}><span>{player.name}</span><span className="apa-team-skill" data-level={player.skill_level} aria-label={`Skill level ${player.skill_level}`}>{player.skill_level}</span></li>;
               })}
             </ul>
           </section>
@@ -131,17 +131,16 @@ export default function LineupsScreen() {
 
   return (
     <>
-      <h1>Lineup planner</h1>
-      <p className="apa-muted">Full open 8-ball matches only: five distinct players, a maximum combined skill level of 23 and at most two SL 6–7 players. Uses synchronized APA roster levels, not live APA data. Confirm current skill levels and official match eligibility before playing. Selections are temporary unless saved for a scheduled match.</p>
+      <header className="apa-lineup-heading"><span className="apa-home-eyebrow">Captain’s room / Match strategy</span><h1>Lineup planner</h1><div className="apa-lineup-rules"><span>5 players</span><span>23 skill cap</span><span>2 seniors max</span></div><details className="apa-muted"><summary>Planning rules and eligibility</summary>Full open 8-ball matches only. Uses synchronized APA roster levels, not live APA data. Confirm current skill levels and official match eligibility before playing. Selections are temporary unless saved for a scheduled match.</details></header>
       {error && <p className="apa-error" role="alert">{error}</p>}
       {snapshot === null && !error && <p>Loading your teams…</p>}
       {snapshot && teams.length === 0 && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">View teams</Link></section>}
       {selected && <>
-        <section className="apa-card">
+        <section className="apa-card apa-lineup-toolbar">
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
           <p className="apa-muted">{selected.in_latest_sync ? "Roster synchronized" : "Previously synchronized team · Last observed"} {new Date(selected.last_seen_at).toLocaleString()}</p>
         </section>
-        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}{match && <OpponentComparison team={selected} match={match} />}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} /></>}
+        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} />{match && <OpponentComparison team={selected} match={match} />}</>}
       </>}
     </>
   );
