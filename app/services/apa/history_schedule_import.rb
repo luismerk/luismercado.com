@@ -42,7 +42,7 @@ module Apa
             end
             match.assign_attributes(home_team: sides[0], away_team: sides[1], week: row[:week], starts_at: row[:starts_at])
             if row[:scores]
-              match.assign_attributes(home_points: row[:scores][:home], away_points: row[:scores][:away])
+              match.assign_attributes(home_points: row[:scores]["home"], away_points: row[:scores]["away"])
             end
             match.save!
           end
