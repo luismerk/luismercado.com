@@ -38,9 +38,9 @@ function evidenceTone(wins, played) {
   return wins * 2 > played ? "positive" : "negative";
 }
 
-function HistoryEvidence({ team, opponent, teams }) {
+function HistoryEvidence({ team, opponent, teams, normalizedHistory }) {
   const players = [...(team.players || []), ...(opponent?.players || [])];
-  const { entries, matchEntries } = crossSessionEvidence(teams, players);
+  const { entries, matchEntries } = crossSessionEvidence(teams, players, normalizedHistory);
   const imported = matchEntries.filter(entry => Array.isArray(entry.scores));
   const individualCount = imported.reduce((sum, entry) => sum + entry.scores.length / 2, 0);
   const failures = matchEntries.filter(entry => entry.status !== "complete");
@@ -82,7 +82,7 @@ function HistoryEvidence({ team, opponent, teams }) {
   </section>;
 }
 
-export default function OpponentComparison({ team, match, teams = [team] }) {
+export default function OpponentComparison({ team, match, teams = [team], normalizedHistory = {} }) {
   const side = [match.home, match.away].find(entry => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
   const status = { access_rejected: "APA rejected access to this opponent roster.", rate_limited: "APA rate limited the opponent request.", unsupported_response: "APA returned an unsupported opponent roster response.", unavailable: "APA opponent retrieval was unavailable.", roster_only: "Opponent roster synchronized; statistics unavailable." }[opponent?.sync_status];
@@ -92,7 +92,7 @@ export default function OpponentComparison({ team, match, teams = [team] }) {
       <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
       {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
     </div>
-    <HistoryEvidence team={team} opponent={opponent} teams={teams} />
+    <HistoryEvidence team={team} opponent={opponent} teams={teams} normalizedHistory={normalizedHistory} />
     {status && <p role="status">{status}{opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}</p>}
     <p className="apa-muted">Own roster observed {new Date(team.last_seen_at).toLocaleString()}.{team.player_statistics?.synced_at && ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}{opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.</p>
   </section>;
