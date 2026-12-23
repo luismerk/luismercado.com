@@ -534,3 +534,13 @@
 .apa-stat-wins { font-weight:600; }
 .apa-stat-losses { color:var(--apa-muted); }
 @media(max-width:600px) { .apa-captain-shell .apa-stats-summary > section { padding:8px; } .apa-stats-summary strong { font-size:1.2rem; } .apa-stats-sort h2 { flex-basis:100%; } }
+
+.apa-captain-shell .apa-history-filter { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; }
+.apa-history-filter select { width:auto; max-width:100%; }
+.apa-history-filter > span { margin-left:auto; font-size:.85rem; }
+.apa-history-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.apa-history-heading h2 { margin:0; }
+.apa-history-team .apa-stat-table th,.apa-history-team .apa-stat-table td { padding:8px 6px; }
+.apa-history-team .apa-stat-table th:first-child { white-space:nowrap; }
+.apa-history-rank { display:inline-flex; align-items:center; justify-content:center; min-width:24px; padding:3px 6px; border-radius:6px; background:var(--apa-surface); font-weight:600; }
+.apa-history-rank[data-first="true"] { background:#854d0e; color:#fef3c7; }
