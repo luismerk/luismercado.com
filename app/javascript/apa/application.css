@@ -415,3 +415,59 @@
 .apa-history-evidence { border-top: 1px solid var(--apa-border); margin-top: 12px; padding-top: 12px; }
 .apa-evidence-scroll { overflow-x: auto; }
 .apa-evidence-scroll th, .apa-evidence-scroll td { white-space: nowrap; }
+
+/* Captain-only visual system; shared Pool Tracker styles are untouched. */
+.apa-captain-shell { --section-accent: #79baff; max-width: 1100px; }
+.apa-captain-shell [data-tab="team"], .apa-captain-shell[data-section="team"] { --section-accent: #5eead4; }
+.apa-captain-shell [data-tab="matches"], .apa-captain-shell[data-section="matches"] { --section-accent: #93c5fd; }
+.apa-captain-shell [data-tab="lineups"], .apa-captain-shell[data-section="lineups"] { --section-accent: #c4b5fd; }
+.apa-captain-shell [data-tab="stats"], .apa-captain-shell[data-section="stats"] { --section-accent: #67e8f9; }
+.apa-captain-shell [data-tab="history"], .apa-captain-shell[data-section="history"] { --section-accent: #f9a8d4; }
+.apa-captain-shell [data-tab="practice"], .apa-captain-shell[data-section="practice"] { --section-accent: #86efac; }
+.apa-captain-shell [data-tab="invite"] { --section-accent: #c4b5fd; }
+:root[data-apa-theme="light"] .apa-captain-shell { --section-accent: #205b9a; }
+:root[data-apa-theme="light"] .apa-captain-shell [data-tab="team"], :root[data-apa-theme="light"] .apa-captain-shell[data-section="team"] { --section-accent: #08766c; }
+:root[data-apa-theme="light"] .apa-captain-shell [data-tab="matches"], :root[data-apa-theme="light"] .apa-captain-shell[data-section="matches"] { --section-accent: #205b9a; }
+:root[data-apa-theme="light"] .apa-captain-shell [data-tab="lineups"], :root[data-apa-theme="light"] .apa-captain-shell[data-section="lineups"], :root[data-apa-theme="light"] .apa-captain-shell [data-tab="invite"] { --section-accent: #6941b4; }
+:root[data-apa-theme="light"] .apa-captain-shell [data-tab="stats"], :root[data-apa-theme="light"] .apa-captain-shell[data-section="stats"] { --section-accent: #08738b; }
+:root[data-apa-theme="light"] .apa-captain-shell [data-tab="history"], :root[data-apa-theme="light"] .apa-captain-shell[data-section="history"] { --section-accent: #a12e70; }
+:root[data-apa-theme="light"] .apa-captain-shell [data-tab="practice"], :root[data-apa-theme="light"] .apa-captain-shell[data-section="practice"] { --section-accent: #167342; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-apa-theme]) .apa-captain-shell { --section-accent: #205b9a; }
+  :root:not([data-apa-theme]) .apa-captain-shell [data-tab="team"], :root:not([data-apa-theme]) .apa-captain-shell[data-section="team"] { --section-accent: #08766c; }
+  :root:not([data-apa-theme]) .apa-captain-shell [data-tab="matches"], :root:not([data-apa-theme]) .apa-captain-shell[data-section="matches"] { --section-accent: #205b9a; }
+  :root:not([data-apa-theme]) .apa-captain-shell [data-tab="lineups"], :root:not([data-apa-theme]) .apa-captain-shell[data-section="lineups"], :root:not([data-apa-theme]) .apa-captain-shell [data-tab="invite"] { --section-accent: #6941b4; }
+  :root:not([data-apa-theme]) .apa-captain-shell [data-tab="stats"], :root:not([data-apa-theme]) .apa-captain-shell[data-section="stats"] { --section-accent: #08738b; }
+  :root:not([data-apa-theme]) .apa-captain-shell [data-tab="history"], :root:not([data-apa-theme]) .apa-captain-shell[data-section="history"] { --section-accent: #a12e70; }
+  :root:not([data-apa-theme]) .apa-captain-shell [data-tab="practice"], :root:not([data-apa-theme]) .apa-captain-shell[data-section="practice"] { --section-accent: #167342; }
+}
+.apa-captain-shell .apa-header { border-bottom: 1px solid var(--apa-border); background: linear-gradient(110deg, var(--apa-next), var(--apa-bg)); }
+.apa-captain-shell .apa-nav { gap: 5px; padding: 8px 12px; background: var(--apa-bg); }
+.apa-captain-shell .apa-nav a { flex-direction: column; gap: 4px; border: 1px solid transparent; border-radius: 10px; min-height: 58px; line-height: 1.15; }
+.apa-captain-shell .apa-nav a svg { color: var(--section-accent); flex-shrink: 0; }
+.apa-captain-shell .apa-nav a.active { background: color-mix(in srgb, var(--section-accent) 13%, var(--apa-card)); border-color: var(--section-accent); color: var(--section-accent); }
+.apa-captain-shell .apa-nav a:hover { background: var(--apa-surface); }
+.apa-captain-shell .apa-main { min-width: 0; padding: 18px 20px 32px; }
+.apa-captain-shell .apa-account { font-size: .75rem; margin: 0 0 12px; }
+.apa-captain-shell .apa-main > h1 { border-left: 4px solid var(--section-accent); padding-left: 12px; margin-bottom: 16px; }
+.apa-captain-shell .apa-main > .apa-card { border-radius: 14px; padding: 16px; min-width: 0; }
+.apa-captain-shell .apa-main > .apa-card > h2 { color: var(--section-accent); }
+.apa-captain-shell .apa-roster-heading h2 { color: var(--section-accent); }
+.apa-captain-shell .apa-metrics .apa-card { background: color-mix(in srgb, var(--section-accent) 7%, var(--apa-surface)); border-color: var(--apa-border); }
+.apa-captain-shell .apa-metrics strong { color: var(--section-accent); }
+.apa-captain-shell .apa-team-picker select { width: 100%; border: 1px solid var(--apa-control-border); border-radius: 10px; font: inherit; cursor: pointer; }
+.apa-captain-shell .apa-roster-form input:focus, .apa-captain-shell .apa-roster-form select:focus { border-color: var(--section-accent); }
+.apa-captain-shell .apa-stat-table thead, .apa-captain-shell .apa-scout-table thead { background: var(--apa-surface); color: var(--section-accent); }
+.apa-captain-shell .apa-stat-table tbody tr:nth-child(even), .apa-captain-shell .apa-scout-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--apa-surface) 45%, transparent); }
+.apa-captain-shell .apa-match-row:hover { background: var(--apa-surface); }
+.apa-captain-shell .apa-match-week { color: var(--section-accent); font-weight: 650; }
+.apa-captain-shell .apa-lineup-player legend, .apa-captain-shell .apa-stat-player legend { color: var(--section-accent); }
+.apa-captain-shell .apa-roster-preview li strong { background: var(--apa-surface); border-radius: 8px; padding: 4px 10px; color: var(--section-accent); }
+@media (max-width: 600px) {
+  .apa-captain-shell .apa-header { flex-wrap: wrap; padding: 12px; }
+  .apa-captain-shell .apa-main { padding: 14px 12px 24px; }
+  .apa-captain-shell .apa-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; }
+  .apa-captain-shell .apa-nav.apa-nav-practice-only { grid-template-columns: 1fr; }
+  .apa-captain-shell .apa-main > .apa-card { padding: 12px; }
+  .apa-captain-shell .apa-stat-player { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
