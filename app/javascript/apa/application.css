@@ -658,3 +658,11 @@
 .apa-evidence-player .apa-secondary:hover { text-decoration:underline; background:transparent; }
 .apa-evidence-player .apa-evidence-skill { grid-template-rows:auto auto 3px; align-content:center; line-height:1.2; }
 .apa-evidence-player .apa-evidence-track { height:3px; }
+
+/* Historical evidence filters use the captain theme controls. */
+.apa-evidence-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:12px 0; }
+.apa-evidence-filters label { display:grid; gap:5px; min-width:0; color:var(--apa-text); font-size:.8rem; font-weight:600; }
+.apa-evidence-filters select { display:block; width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid var(--apa-control-border); border-radius:10px; background:var(--apa-surface); color:var(--apa-text); font:inherit; font-weight:400; cursor:pointer; color-scheme:inherit; }
+.apa-evidence-filters select option { background:var(--apa-surface); color:var(--apa-text); }
+.apa-evidence-filters select:focus-visible { outline:2px solid var(--apa-accent); outline-offset:2px; }
+@media(max-width:480px) { .apa-evidence-filters { grid-template-columns:minmax(0,1fr); gap:8px; } }
