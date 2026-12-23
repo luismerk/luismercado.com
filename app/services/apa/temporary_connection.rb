@@ -492,6 +492,35 @@ module Apa
           { projected_scores: scores.size, aliases: self.class.match_player_aliases(data["match"]).size }
         end
       end
+      # Verify the historical division route using the portal's observed operations.
+      unless report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        query = 'query leagueDivisions($slug: String!, $session: Int) { league(slug: $slug) { id divisions(session: $session) { id name number type isMine session { id name } } } }'
+        divisions = probe.call("Summer 2026 historical divisions", "leagueDivisions", query, { slug: "Philadelphia", session: 139 }) do |data|
+          league = data["league"]
+          raise UnexpectedResponse unless league.is_a?(Hash) && league["id"].to_s == "1060" && league["divisions"].is_a?(Array)
+          league["divisions"].select { |row| row["type"] == "EIGHT" && row["isMine"] == true && row.dig("session", "id").to_s == "139" }
+        end
+        Array(divisions).first(2).each do |division|
+          break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+          id = history_query_id(division["id"])
+          query = 'query divsionStandings($id: Int!) { division(id: $id) { id teams { id name number isBye } } }'
+          teams = probe.call("Historical division #{id} teams", "divsionStandings", query, { id: id }) do |data|
+            row = data["division"]
+            raise UnexpectedResponse unless row.is_a?(Hash) && row["id"].to_s == id.to_s && row["teams"].is_a?(Array)
+            row["teams"].reject { |team| team["isBye"] == true }
+          end
+          Array(teams).sort_by { |team| team["name"] == "Watkins Drinkery" ? 0 : 1 }.first(8).each do |team|
+            break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+            team_id = history_query_id(team["id"])
+            roster = probe.call("Historical roster #{team_id} / #{team['name']}", "CaptainOwnTeamRoster", ROSTER_QUERY, { id: team_id }) do |data|
+              row = data["team"]
+              raise UnexpectedResponse unless row.is_a?(Hash) && row["id"].to_s == team_id.to_s && row["roster"].is_a?(Array)
+              { team_id: team_id, count: row["roster"].size, players: row["roster"].map { |player| player.slice("id", "displayName", "alias", "skillLevel") } }
+            end
+            break if roster && roster[:players].any? { |player| player.dig("alias", "id").to_s == "3368564" }
+          end
+        end
+      end
       # Inspect empty completed memberships without mutating checkpoints.
       checkpoints = HistoryDiscoveryCheckpoint.where(owner: owner, alias_external_id: own_players.filter_map { |player| player["alias_external_id"] }.uniq)
       empty_sessions = checkpoints.flat_map do |checkpoint|
