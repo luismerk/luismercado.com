@@ -59,3 +59,15 @@ export default function ScheduleScreen() {
     </section>)}
   </>;
 }
+
+export function NextMatch() {
+  const { snapshot, error } = useScheduleSnapshot();
+  const [team] = useSnapshotTeam(snapshot?.teams || []);
+  const next = (team?.schedule?.matches || []).filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED").sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+  return <section className="apa-card apa-next">
+    <h2>Next match</h2>
+    {team && <p className="apa-muted">{team.name}</p>}
+    {error ? <p role="alert">{error}</p> : !snapshot ? <p>Loading schedule…</p> : next ? <MatchDetails match={next} team={team} /> : <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable. Synchronize your teams."}</p>}
+    <Link to="/matches">View match schedule</Link>
+  </section>;
+}
