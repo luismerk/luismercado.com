@@ -42,7 +42,7 @@ module Apa
           id
           name
           division { type }
-          roster { displayName skillLevel }
+          roster { id displayName skillLevel }
         }
       }
     GRAPHQL
@@ -55,7 +55,7 @@ module Apa
           id
           name
           division { type }
-          roster { displayName skillLevel matchesPlayed matchesWon }
+          roster { id displayName skillLevel matchesPlayed matchesWon }
         }
       }
     GRAPHQL
