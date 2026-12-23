@@ -101,12 +101,22 @@ export default function ScheduleScreen() {
 
 export function NextMatch() {
   const { snapshot, error } = useScheduleSnapshot();
-  const [team] = useSnapshotTeam(snapshot?.teams || []);
-  const next = (team?.schedule?.matches || []).filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED").sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
-  return <section className="apa-card apa-next">
-    <h2>Next match</h2>
-    {team && <p className="apa-muted">{team.name}</p>}
-    {error ? <p role="alert">{error}</p> : !snapshot ? <p>Loading schedule…</p> : next ? <MatchDetails match={next} team={team} /> : <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable. Synchronize your teams."}</p>}
-    <Link to="/matches">View match schedule</Link>
-  </section>;
+  const [team, choose] = useSnapshotTeam(snapshot?.teams || []);
+  const matches = team?.schedule?.matches || [];
+  const next = matches.filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED" && match.scored !== true).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
+  const recent = team ? [...matches].sort((a, b) => Date.parse(b.starts_at || 0) - Date.parse(a.starts_at || 0)).filter(match => finalResult(match, team)).slice(0, 4) : [];
+  return <div className="apa-home-match-grid">
+    <section className="apa-card apa-next apa-home-hero">
+      <div className="apa-home-hero-top"><h2>Next match</h2>{team && <TeamSelect id="home-team" teams={snapshot.teams} selectedId={team.external_id} onChange={choose} />}</div>
+      {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading schedule…</p> : next ? <>
+        <MatchDetails match={next} team={team} />
+        {team.in_latest_sync && <Link className="apa-home-primary" to={`/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(next.external_id)}`}>Plan matchup <span aria-hidden="true">›</span></Link>}
+      </> : <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable. Synchronize your teams."}</p>}
+      <Link to="/matches">View match schedule</Link>
+    </section>
+    <section className="apa-card apa-home-recent">
+      <div className="apa-home-hero-top"><h2>Recent results</h2><Link to="/matches">All matches</Link></div>
+      {recent.length ? <ul>{recent.map(match => <li key={match.external_id}><span>{(match.home?.external_id === team.external_id ? match.away : match.home)?.name || "Opponent unavailable"}</span><MatchResult result={finalResult(match, team)} /></li>)}</ul> : <p className="apa-muted">No confirmed final scores available.</p>}
+    </section>
+  </div>;
 }

@@ -19,19 +19,28 @@ const sections = [
 ];
 
 function HomeScreen() {
+  const actions = [
+    ["/team", "Roster", "Manage and sync teams", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8"],
+    ["/matches", "Schedule", "Upcoming and past matches", "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"],
+    ["/lineups", "Lineups", "Build legal combinations", "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6"],
+    ["/stats", "Statistics", "Explore player performance", "M4 20h16M7 16V9M12 16V4M17 16v-5"]
+  ];
   return (
     <div className="apa-home">
-      <h1>Captain's Room</h1>
-      <p className="apa-muted">Your 8-ball teams, all in one place.</p>
-      <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
-      <div className="apa-home-actions">
+      <header className="apa-home-heading">
+        <span className="apa-home-eyebrow">8-ball · Captain dashboard</span>
+        <h1>Captain's Room</h1>
+        <p className="apa-muted">Your teams, match nights and game plan.</p>
+      </header>
       <NextMatch />
-      <section className="apa-card">
-        <h2>Team planning</h2>
-        <p>Plan five-player combinations when a team roster is available.</p>
-        <NavLink to="/lineups" className="apa-link">Plan lineups</NavLink>
-      </section>
-      </div>
+      <nav className="apa-home-shortcuts" aria-label="Dashboard shortcuts">
+        {actions.map(([path, title, description, icon]) => <NavLink key={path} to={path} className="apa-home-shortcut">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+          <span><strong>{title}</strong><small>{description}</small></span>
+          <span aria-hidden="true" className="apa-home-arrow">›</span>
+        </NavLink>)}
+      </nav>
+      <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
     </div>
   );
 }
