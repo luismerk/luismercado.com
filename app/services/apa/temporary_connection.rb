@@ -90,6 +90,24 @@ module Apa
       end
     end
 
+    # Only scout opponents from schedules retrieved with the same credential.
+    # Limit the first iteration to the next scheduled opponent per own team.
+    def fetch_next_opponent_rosters(token:, schedules:)
+      opponents = schedules.filter_map do |own_id, matches|
+        next_match = matches.select do |match|
+          match[:starts_at] && Time.iso8601(match[:starts_at]) >= Time.current && match[:status] != "COMPLETED"
+        end.min_by { |match| Time.iso8601(match[:starts_at]) }
+        next unless next_match
+        opponent = [next_match[:home], next_match[:away]].compact.find { |side| side[:external_id] != own_id }
+        next unless opponent && opponent[:external_id].match?(/\A[1-9][0-9]{0,9}\z/) && opponent[:external_id].to_i <= 2_147_483_647
+        opponent
+      end.uniq { |opponent| opponent[:external_id] }.first(4)
+      opponents.to_h do |opponent|
+        roster = fetch_verified_roster(token, opponent, include_player_stats: true).to_h
+        [opponent[:external_id], opponent.merge(players: roster.fetch(:players), player_statistics: roster.fetch(:player_statistics))]
+      end
+    end
+
     def self.roster_enabled?
       enabled? && ENV.fetch("APA_TEMPORARY_ROSTER_ENABLED", "false") == "true"
     end
