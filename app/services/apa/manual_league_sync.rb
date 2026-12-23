@@ -26,7 +26,7 @@ module Apa
       end
 
       schedules = nil
-      if ENV["APA_SCHEDULE_SYNC_ENABLED"] == "true"
+      if ENV.fetch("APA_SCHEDULE_SYNC_ENABLED", "true") == "true"
         begin
           schedules = Timeout.timeout(40, TemporaryConnection::Unavailable, "APA schedule sync timed out.") do
             @connection.fetch_own_team_schedules(token: token)
