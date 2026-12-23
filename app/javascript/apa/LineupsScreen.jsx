@@ -18,7 +18,6 @@ function TeamLineups({ team, match }) {
   const [required, setRequired] = useState([]);
   const players = team.players.map((player, id) => ({ ...player, id: player.external_id || id }));
   const [preferred, setPreferred] = useState([]);
-  const [confirmed, setConfirmed] = useState([]);
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(!match);
   const [saving, setSaving] = useState(false);
@@ -30,7 +29,6 @@ function TeamLineups({ team, match }) {
     readJson(path, abort.signal).then(plan => {
       if (abort.signal.aborted) return;
       setUnavailable(Object.keys(plan.availability).filter(id => plan.availability[id] === "unavailable"));
-      setConfirmed(Object.keys(plan.availability).filter(id => plan.availability[id] === "available"));
       setRequired(plan.required_player_ids);
       setPreferred(plan.lineup_player_ids);
       setReady(true);
@@ -42,7 +40,7 @@ function TeamLineups({ team, match }) {
     setSaving(true);
     setMessage("");
     try {
-      const availability = Object.fromEntries(players.map(player => [player.id, unavailable.includes(player.id) ? "unavailable" : confirmed.includes(player.id) ? "available" : "undecided"]));
+      const availability = Object.fromEntries(players.map(player => [player.id, unavailable.includes(player.id) ? "unavailable" : "available"]));
       const response = await fetch(path, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" }, body: JSON.stringify({ availability, required_player_ids: required, lineup_player_ids: preferred }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to save plan.");
@@ -74,15 +72,12 @@ function TeamLineups({ team, match }) {
       <section className="apa-card apa-lineup-availability">
         <h2>Match-night availability</h2>
         <div className="apa-lineup-summary"><span><strong>{available}</strong> Eligible</span><span><strong>{required.length}</strong> Must play</span><span><strong>{candidates.length}</strong> Valid lineups</span></div>
-        <p className="apa-muted">Undecided players remain eligible. Mark unavailable players or require players in every lineup. Unknown skill levels are excluded.</p>
+        <p className="apa-muted">Everyone is available by default. Uncheck absent players or mark must-play players. Unknown skill levels are excluded.</p>
         <div className="apa-roster-form apa-lineup-availability-grid">
           {players.map((player) => (
             <fieldset key={player.id} className="apa-lineup-player" data-unavailable={unavailable.includes(player.id)} data-required={required.includes(player.id)}>
               <legend>{player.name} · SL {player.skill_level ?? "unknown"}</legend>
-              {match ? <label>Availability <select value={unavailable.includes(player.id) ? "unavailable" : confirmed.includes(player.id) ? "available" : "undecided"} onChange={event => { const state = event.target.value; setUnavailable(current => [...current.filter(id => id !== player.id), ...(state === "unavailable" ? [player.id] : [])]); setConfirmed(current => [...current.filter(id => id !== player.id), ...(state === "available" ? [player.id] : [])]); if (state === "unavailable") setRequired(current => current.filter(id => id !== player.id)); setPreferred([]); }}><option value="undecided">Undecided</option><option value="available">Available</option><option value="unavailable">Unavailable</option></select></label> : <label className="apa-confirm">
-                <input type="checkbox" checked={!unavailable.includes(player.id)}
-                  onChange={() => toggleAvailability(player.id)} /> Available
-              </label>}
+              <label className="apa-confirm"><input type="checkbox" checked={!unavailable.includes(player.id)} onChange={() => { toggleAvailability(player.id); setPreferred([]); }} /> Available</label>
               <label className="apa-confirm">
                 <input type="checkbox" checked={required.includes(player.id)}
                   disabled={!knownSkill(player) || unavailable.includes(player.id)}
@@ -90,7 +85,7 @@ function TeamLineups({ team, match }) {
               </label>
             </fieldset>
           ))}
-          <div className="apa-roster-actions"><button type="button" className="apa-secondary" onClick={() => { setUnavailable([]); setRequired([]); setConfirmed([]); setPreferred([]); }}>Reset availability</button></div>
+          <div className="apa-roster-actions"><button type="button" className="apa-secondary" onClick={() => { setUnavailable([]); setRequired([]); setPreferred([]); }}>Reset availability</button></div>
         </div>
       </section>
       <section className="apa-card apa-lineup-results" aria-live="polite">
