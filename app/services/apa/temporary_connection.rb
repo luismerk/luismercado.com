@@ -289,6 +289,24 @@ module Apa
     end
 
     # Fixed read-only probes. Return structural summaries, never credentials or raw provider errors.
+    ALIAS_SESSIONS_QUERY = <<~GRAPHQL.freeze
+      query CaptainAliasSessions($id: Int!) {
+        alias(id: $id) { id sessions { id name year } }
+      }
+    GRAPHQL
+
+    def self.project_alias_sessions(data, alias_id:)
+      identity = data.is_a?(Hash) && data["alias"]
+      unless identity.is_a?(Hash) && identity["id"].to_s == alias_id.to_s && identity["sessions"].is_a?(Array)
+        raise UnexpectedResponse, "APA returned unsupported alias sessions."
+      end
+      identity["sessions"].filter_map do |session|
+        next unless session.is_a?(Hash) && session["id"].to_s.match?(/\A[1-9][0-9]{0,9}\z/)
+        next unless session["name"].is_a?(String) && session["year"].is_a?(Integer)
+        { external_id: session["id"].to_s, name: session["name"], year: session["year"] }
+      end.uniq { |session| session[:external_id] }
+    end
+
     def diagnose(token:, owner:)
       report = []
       probe = lambda do |label, operation, query, variables = nil, &summarize|
@@ -334,6 +352,25 @@ module Apa
         id = match[:external_id].to_i
         probe.call("Finalized match detail", "CaptainMatchScores", MATCH_SCORES_QUERY, { id: id }) do |data|
           { projected_scores: MatchScoreProjection.call(data["match"], match_id: id.to_s, team_id: team_id).size }
+        end
+      end
+      # Probe one own player and one opponent before enabling bulk history requests.
+      own_players = stored.flat_map { |row| Array(row["players"]) }
+      opponents = stored.flat_map { |row| (row["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) } }
+      historical_aliases = stored.flat_map { |row| (row["match_score_history"] || {}).values.flat_map { |entry| (entry["player_aliases"] || {}).to_a } }.group_by(&:first)
+      [ ["Own player sessions", own_players], ["Opponent sessions", opponents] ].each do |label, players|
+        ids = players.filter_map do |player|
+          candidates = Array(historical_aliases[player["external_id"]]).map(&:last)
+          candidates << player["alias_external_id"] if player["alias_external_id"].present?
+          candidates = candidates.uniq
+          candidates.first if candidates.one?
+        end
+        id = ids.find { |value| value.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && value.to_i <= 2_147_483_647 }
+        next unless id
+        break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        probe.call(label, "CaptainAliasSessions", ALIAS_SESSIONS_QUERY, { id: id.to_i }) do |data|
+          sessions = self.class.project_alias_sessions(data, alias_id: id)
+          { count: sessions.size, sessions: sessions }
         end
       end
       report << { label: "Stored player identity coverage", status: "local", result: stored.map { |row|
