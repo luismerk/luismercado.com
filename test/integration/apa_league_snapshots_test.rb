@@ -5,9 +5,12 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
   setup do
     @admin = Apa::User.create!(email_address: "sync-admin@example.test", password: "example-passphrase", role: :admin)
     @member = Apa::User.create!(email_address: "sync-member@example.test", password: "example-passphrase")
-    @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED].to_h { |key| [key, ENV[key]] }
+    @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED APA_SCHEDULE_SYNC_ENABLED].to_h { |key| [key, ENV[key]] }
     @previous_env.each_key { |key| ENV[key] = "true" }
+    ENV["APA_SCHEDULE_SYNC_ENABLED"] = "false"
     @requests = []
+    @schedule_time = "2027-01-06T19:00:00-05:00"
+    @schedule_failure = false
     @match_counts = { matchesPlayed: 10, matchesWon: 7 }
     @token = "synthetic-token"
     @teams = [{ id: 12, name: "Example Team", division: { type: "EIGHT" } },
@@ -30,6 +33,18 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
           row.merge!(@match_counts)
         end
         [200, JSON.generate(data: { team: team.merge(roster: [row]) })]
+      elsif operation["operationName"] == "CaptainOwnTeamSchedule"
+        id = operation.fetch("variables").fetch("id")
+        assert_includes [12, 13], id
+        if @schedule_failure
+          [429, "private error"]
+        else
+          [200, JSON.generate(data: { team: { id: id, matches: [
+            { id: id * 100, week: 1, startTime: @schedule_time, status: "UNPLAYED",
+              home: { id: id, name: "Our Team" }, away: { id: 50, name: "Opponent" },
+              location: { name: "Pool Hall" }, isScored: false }
+          ] } })]
+        end
       else
         flunk "Unexpected provider operation"
       end
@@ -183,6 +198,30 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_equal previous, @admin.league_snapshot.reload.attributes
     assert_not_includes response.body, "private error"
     assert_equal 1, @admin.league_sync_observations.count
+  end
+
+  test "schedule sync defaults on, updates matches and preserves data on failure" do
+    ENV.delete("APA_SCHEDULE_SYNC_ENABLED")
+    sign_in(@admin)
+    sync
+    assert_response :success
+    assert_equal 2, @requests.count("CaptainOwnTeamSchedule")
+    schedule = @admin.reload.league_snapshot.teams.first.fetch("schedule")
+    assert_equal "1200", schedule.fetch("matches").sole.fetch("external_id")
+    @schedule_time = "2027-01-07T19:00:00-05:00"
+    sync
+    assert_response :success
+    updated = @admin.reload.league_snapshot.teams.first.fetch("schedule")
+    assert_equal @schedule_time, updated.fetch("matches").sole.fetch("starts_at")
+    @schedule_failure = true
+    sync
+    assert_response :success
+    assert_equal updated, @admin.reload.league_snapshot.teams.first.fetch("schedule")
+    @requests.clear
+    get "/api/league-snapshot"
+    assert_response :success
+    assert_empty @requests
+    assert_equal updated, response.parsed_body.fetch("teams").first.fetch("schedule")
   end
 
   test "authorization, opt-in, and fresh explicit token are required" do
