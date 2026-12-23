@@ -50,7 +50,7 @@ module Apa
       end
 
       histories = {}
-      if ENV.fetch("APA_WEEKLY_SCORE_SYNC_ENABLED", "false") == "true"
+      if include_player_stats && ENV.fetch("APA_WEEKLY_SCORE_SYNC_ENABLED", "true") == "true"
         begin
           histories = Timeout.timeout(30, TemporaryConnection::Unavailable, "APA score sync timed out.") do
             @connection.fetch_weekly_scores(token: token, rosters: teams + (opponents || {}).values)

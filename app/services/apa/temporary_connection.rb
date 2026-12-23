@@ -138,13 +138,14 @@ module Apa
     # IDs come exclusively from rosters fetched during this sync.
     def fetch_weekly_scores(token:, rosters:)
       ids = rosters.flat_map { |roster| Array(roster[:players]).map { |player| player[:external_id] } }.compact.uniq
-      ids.select { |id| id.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647 }.first(32).to_h do |id|
+      ids.select { |id| id.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647 }.first(32).each_with_object({}) do |id, results|
         begin
           data = request_data(token: token, operation_name: "CaptainPlayerScores", query: WEEKLY_SCORES_QUERY, variables: { id: id.to_i })
           scores = WeeklyScoreProjection.call(data.is_a?(Hash) && data["player"], player_id: id)
-          [id.to_s, { scores: scores, status: "complete" }]
+          results[id.to_s] = { scores: scores, status: "complete" }
         rescue Error => error
-          [id.to_s, { status: opponent_error_status(error) }]
+          results[id.to_s] = { status: opponent_error_status(error) }
+          break if error.is_a?(Throttled) || error.is_a?(ExpiredToken)
         end
       end
     end
