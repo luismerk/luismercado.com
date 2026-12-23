@@ -625,15 +625,15 @@
 .apa-evidence-groups { display:grid; gap:18px; margin:14px 0; }
 .apa-evidence-group h4 { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 8px; font-size:.95rem; }
 .apa-evidence-group h4 small { color:var(--apa-muted); font-weight:400; font-size:.75rem; }
-.apa-evidence-player-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%, 220px),1fr)); gap:6px; }
-.apa-evidence-player { min-width:0; display:grid; align-content:start; gap:5px; padding:8px; border:1px solid var(--apa-border); border-radius:12px; background:var(--apa-surface); }
+.apa-evidence-player-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%, 280px),1fr)); gap:12px; }
+.apa-evidence-player { min-width:0; display:grid; align-content:start; gap:10px; padding:12px; border:1px solid var(--apa-border); border-radius:10px; background:var(--apa-card); }
 .apa-evidence-player header { display:flex; justify-content:space-between; align-items:center; gap:6px; }
 .apa-evidence-player header > div { min-width:0; }
-.apa-evidence-player header > div > strong { font-size:.85rem; overflow-wrap:anywhere; }
+.apa-evidence-player header > div > strong { font-size:.95rem; overflow-wrap:anywhere; }
 .apa-evidence-player header small { display:block; color:var(--apa-muted); font-size:.72rem; margin-top:3px; }
-.apa-evidence-rate { flex-shrink:0; font-size:.9rem; color:var(--apa-accent); font-variant-numeric:tabular-nums; }
-.apa-evidence-skill-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; }
-.apa-evidence-skill { display:grid; gap:4px; text-align:center; padding:4px 1px; border-radius:5px; background:var(--apa-card); font-variant-numeric:tabular-nums; }
+.apa-evidence-rate { flex-shrink:0; font-size:1.15rem; color:var(--apa-accent); font-variant-numeric:tabular-nums; }
+.apa-evidence-skill-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; }
+.apa-evidence-skill { display:grid; min-width:0; min-height:0; gap:3px; text-align:center; padding:6px 2px; border-radius:6px; background:var(--apa-card); font-variant-numeric:tabular-nums; }
 .apa-evidence-skill small { color:var(--apa-muted); font-size:.65rem; white-space:nowrap; }
 .apa-evidence-skill strong { font-size:.8rem; }
 .apa-evidence-skill[data-empty="true"] { color:var(--apa-muted); background:transparent; }
@@ -646,9 +646,15 @@
 .apa-history-evidence [data-tone="negative"] { --evidence-ink:#b91c1c; --evidence-fill:#ef4444; }
 .apa-history-evidence [data-tone="unknown"] { --evidence-ink:var(--apa-muted); --evidence-fill:var(--apa-border); }
 .apa-history-evidence [data-tone]:not([data-tone="unknown"]) { color:color-mix(in srgb,var(--evidence-ink) 65%,var(--apa-text)); }
-.apa-evidence-skill[data-tone]:not([data-tone="unknown"]), .apa-evidence-legend span[data-tone] { background:color-mix(in srgb,var(--evidence-fill) 17%,var(--apa-card)); border:1px solid color-mix(in srgb,var(--evidence-fill) 35%,var(--apa-border)); }
+.apa-evidence-skill[data-tone]:not([data-tone="unknown"]), .apa-evidence-legend span[data-tone] { background:color-mix(in srgb,var(--evidence-fill) 9%,var(--apa-card)); border:1px solid color-mix(in srgb,var(--evidence-fill) 35%,var(--apa-border)); }
 .apa-evidence-skill[data-tone="unknown"] { border:1px solid transparent; }
 .apa-evidence-skill[data-tone] .apa-evidence-track { background:color-mix(in srgb,#ef4444 45%,var(--apa-border)); }
 .apa-evidence-skill[data-tone] .apa-evidence-track > span { background:#22c55e; }
 .apa-evidence-legend { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
 .apa-evidence-legend span { font-size:.72rem; padding:3px 7px; border-radius:5px; }
+
+/* Compact evidence actions and evenly sized matchup tiles. */
+.apa-evidence-player .apa-secondary { justify-self:start; width:auto; min-height:0; padding:3px 0; border:0; background:transparent; color:var(--apa-accent); font-size:.75rem; font-weight:500; line-height:1.4; text-align:left; }
+.apa-evidence-player .apa-secondary:hover { text-decoration:underline; background:transparent; }
+.apa-evidence-player .apa-evidence-skill { grid-template-rows:auto auto 3px; align-content:center; line-height:1.2; }
+.apa-evidence-player .apa-evidence-track { height:3px; }
