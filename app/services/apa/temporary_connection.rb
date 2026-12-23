@@ -104,11 +104,11 @@ module Apa
       end.uniq { |opponent| opponent[:external_id] }.first(4)
       opponents.to_h do |opponent|
         begin
-          roster = fetch_verified_roster(token, opponent, include_player_stats: true).to_h
+          roster = fetch_verified_roster(token, opponent, include_player_stats: true, alias_fallback: true).to_h
           [opponent[:external_id], opponent.merge(players: roster.fetch(:players), player_statistics: roster.fetch(:player_statistics), sync_status: "complete")]
         rescue UnexpectedResponse
           begin
-            roster = fetch_verified_roster(token, opponent).to_h
+            roster = fetch_verified_roster(token, opponent, alias_fallback: true).to_h
             [opponent[:external_id], opponent.merge(players: roster.fetch(:players), sync_status: "roster_only")]
           rescue Error => error
             [opponent[:external_id], { sync_status: opponent_error_status(error) }]
@@ -328,13 +328,14 @@ module Apa
       end
     end
 
-    def fetch_verified_roster(token, team, include_player_stats: false)
+    def fetch_verified_roster(token, team, include_player_stats: false, alias_fallback: false)
       id = team.fetch(:external_id)
       operation = include_player_stats ? "CaptainOwnTeamRosterStatistics" : "CaptainOwnTeamRoster"
       query = include_player_stats ? ROSTER_STATS_QUERY : ROSTER_QUERY
       data = request_data(token: token, operation_name: operation, query: query, variables: { id: id.to_i })
       normalize_roster(data, id, team.fetch(:name), include_player_stats: include_player_stats)
     rescue UnexpectedResponse
+      raise unless alias_fallback
       # Older roster projection remains available when the alias expansion is unsupported.
       data = request_data(token: token, operation_name: operation, query: query.sub(" alias { id }", ""), variables: { id: id.to_i })
       normalize_roster(data, id, team.fetch(:name), include_player_stats: include_player_stats)
