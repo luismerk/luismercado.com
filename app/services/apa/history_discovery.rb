@@ -18,16 +18,27 @@ module Apa
         next unless alias_id.match?(/\A[1-9][0-9]{0,9}\z/) && alias_id.to_i <= 2_147_483_647
         next if row[:name].blank? || row[:name] == "Name unavailable"
         break if remaining <= 0 || deadline <= Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        remaining -= 1
-        sessions = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), TemporaryConnection::Unavailable) do
-          @connection.fetch_alias_sessions(token: token, alias_id: alias_id)
+        checkpoint = @owner.with_lock do
+          HistoryDiscoveryCheckpoint.find_or_create_by!(owner: @owner, alias_external_id: alias_id)
         end
+        if checkpoint.discovered_at.nil?
+          remaining -= 1
+          sessions = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), TemporaryConnection::Unavailable) do
+            @connection.fetch_alias_sessions(token: token, alias_id: alias_id)
+          end
+          @owner.with_lock do
+            checkpoint.reload
+            checkpoint.update!(sessions: sessions, discovered_at: Time.current)
+          end
+        end
+        sessions = checkpoint.sessions.map(&:deep_symbolize_keys)
         player = @owner.with_lock do
           HistoryPlayer.find_or_initialize_by(owner: @owner, alias_external_id: alias_id).tap do |record|
             record.update!(name: row[:name])
           end
         end
         sessions.sort_by { |session| [session[:year], session[:external_id].to_i] }.reverse_each do |session|
+          next if checkpoint.completed_session_ids.include?(session[:external_id])
           break if remaining <= 0 || deadline <= Process.clock_gettime(Process::CLOCK_MONOTONIC)
           remaining -= 1
           memberships = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), TemporaryConnection::Unavailable) do
@@ -48,6 +59,8 @@ module Apa
               end
               record.update!(player: player)
             end
+            checkpoint.reload
+            checkpoint.update!(completed_session_ids: (checkpoint.completed_session_ids + [session[:external_id]]).uniq)
           end
           imported += 1
         end
