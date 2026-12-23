@@ -307,6 +307,21 @@ module Apa
       }
     GRAPHQL
 
+    # Call only for team IDs established by verified historical memberships.
+    def fetch_historical_team_schedule(token:, team_id:)
+      id = history_query_id(team_id)
+      data = request_data(token: token, operation_name: "CaptainOwnTeamSchedule", query: SCHEDULE_QUERY, variables: { id: id })
+      self.class.project_historical_team_schedule(data, team_id: id)
+    end
+
+    def self.project_historical_team_schedule(data, team_id:)
+      team = data.is_a?(Hash) && data["team"]
+      unless team.is_a?(Hash) && team["id"].to_s == team_id.to_s && team["matches"].is_a?(Array)
+        raise UnexpectedResponse, "APA did not return the historical team schedule."
+      end
+      ScheduleProjection.call(team["matches"], team_id: team_id.to_s)
+    end
+
     def fetch_alias_sessions(token:, alias_id:)
       id = history_query_id(alias_id)
       data = request_data(token: token, operation_name: "CaptainAliasSessions", query: ALIAS_SESSIONS_QUERY, variables: { id: id })
@@ -420,9 +435,18 @@ module Apa
         end
         session = session_result && session_result[:sessions][1]
         next unless session && session[:external_id].to_i <= 2_147_483_647
-        probe.call(label.sub("sessions", "historical memberships"), "CaptainAliasMemberships", ALIAS_MEMBERSHIPS_QUERY, { id: id.to_i, session: session[:external_id].to_i }) do |data|
+        membership_result = probe.call(label.sub("sessions", "historical memberships"), "CaptainAliasMemberships", ALIAS_MEMBERSHIPS_QUERY, { id: id.to_i, session: session[:external_id].to_i }) do |data|
           memberships = self.class.project_alias_memberships(data, alias_id: id)
           { session: session, count: memberships.size, memberships: memberships }
+        end
+        next unless label == "Opponent sessions" && membership_result
+        known_team_ids = stored.map { |row| row["external_id"].to_s } + viewer[:teams].map { |row| row[:external_id].to_s }
+        external = membership_result[:memberships].find { |row| !known_team_ids.include?(row[:team_external_id]) }
+        next unless external && external[:team_external_id].to_i <= 2_147_483_647
+        external_id = external[:team_external_id]
+        probe.call("External historical team schedule", "CaptainOwnTeamSchedule", SCHEDULE_QUERY, { id: external_id.to_i }) do |data|
+          rows = self.class.project_historical_team_schedule(data, team_id: external_id)
+          { team: external[:team_name], team_id: external_id, session: session, count: rows.size, candidates: rows.count { |row| self.class.match_history_candidate?(row) } }
         end
       end
       report << { label: "Stored player identity coverage", status: "local", result: stored.map { |row|
