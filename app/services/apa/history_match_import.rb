@@ -13,7 +13,9 @@ module Apa
       requests = 0
       imported = 0
       failures = 0
+      deferred = 0
       pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
+      pending = pending.where("scores_attempted_at IS NULL OR scores_attempted_at < ? OR scores_failure IS NOT NULL", 1.day.ago)
       matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(Arel.sql("scores_attempted_at ASC NULLS FIRST"), starts_at: :desc, id: :desc)
       matches.each do |match|
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -23,6 +25,11 @@ module Apa
         begin
           result = Timeout.timeout(remaining, TemporaryConnection::Unavailable) do
             @connection.fetch_historical_match(token: token, match_id: match.external_id, home_team_id: match.home_team.external_id, away_team_id: match.away_team.external_id)
+          end
+          if result[:deferred]
+            match.update!(scores_failure: nil)
+            deferred += 1
+            next
           end
           if result.fetch(:scores).empty?
             raise TemporaryConnection::UnexpectedResponse, "No valid historical individual scores."
@@ -75,7 +82,7 @@ module Apa
           failures += 1
         end
       end
-      { imported_matches: imported, requests: requests, failures: failures, eligible_matches: matches.count + imported, status: "complete_batch" }
+      { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, eligible_matches: matches.count + imported, status: "complete_batch" }
     rescue TemporaryConnection::Error
       { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, status: "interrupted" }
     end
