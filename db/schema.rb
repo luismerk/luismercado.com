@@ -10,9 +10,104 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "apa_history_games", force: :cascade do |t|
+    t.bigint "player_match_id", null: false
+    t.integer "number", null: false
+    t.string "winner_side"
+    t.string "breaker_side"
+    t.integer "innings"
+    t.integer "home_defenses"
+    t.integer "away_defenses"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["player_match_id", "number"], name: "apa_hist_games_identity", unique: true
+    t.index ["player_match_id"], name: "index_apa_history_games_on_player_match_id"
+  end
+
+  create_table "apa_history_memberships", force: :cascade do |t|
+    t.bigint "team_id", null: false
+    t.bigint "player_id", null: false
+    t.string "external_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["player_id"], name: "index_apa_history_memberships_on_player_id"
+    t.index ["team_id", "external_id"], name: "apa_hist_memberships_identity", unique: true
+    t.index ["team_id"], name: "index_apa_history_memberships_on_team_id"
+  end
+
+  create_table "apa_history_player_matches", force: :cascade do |t|
+    t.bigint "team_match_id", null: false
+    t.bigint "home_membership_id", null: false
+    t.bigint "away_membership_id", null: false
+    t.integer "position", null: false
+    t.integer "home_skill_level", null: false
+    t.integer "away_skill_level", null: false
+    t.integer "home_racks", null: false
+    t.integer "away_racks", null: false
+    t.integer "home_points", null: false
+    t.integer "away_points", null: false
+    t.string "winner_side", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["away_membership_id"], name: "index_apa_history_player_matches_on_away_membership_id"
+    t.index ["home_membership_id"], name: "index_apa_history_player_matches_on_home_membership_id"
+    t.index ["team_match_id", "position"], name: "apa_hist_player_matches_identity", unique: true
+    t.index ["team_match_id"], name: "index_apa_history_player_matches_on_team_match_id"
+  end
+
+  create_table "apa_history_players", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "alias_external_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "alias_external_id"], name: "apa_hist_players_identity", unique: true
+    t.index ["owner_id"], name: "index_apa_history_players_on_owner_id"
+  end
+
+  create_table "apa_history_sessions", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "external_id", null: false
+    t.string "name", null: false
+    t.integer "year", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "external_id"], name: "apa_hist_sessions_identity", unique: true
+    t.index ["owner_id"], name: "index_apa_history_sessions_on_owner_id"
+  end
+
+  create_table "apa_history_team_matches", force: :cascade do |t|
+    t.bigint "session_id", null: false
+    t.bigint "home_team_id", null: false
+    t.bigint "away_team_id", null: false
+    t.string "external_id", null: false
+    t.integer "week"
+    t.datetime "starts_at"
+    t.integer "home_points"
+    t.integer "away_points"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["away_team_id"], name: "index_apa_history_team_matches_on_away_team_id"
+    t.index ["home_team_id"], name: "index_apa_history_team_matches_on_home_team_id"
+    t.index ["session_id", "external_id"], name: "apa_hist_team_matches_identity", unique: true
+    t.index ["session_id"], name: "index_apa_history_team_matches_on_session_id"
+  end
+
+  create_table "apa_history_teams", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.bigint "session_id", null: false
+    t.string "external_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "external_id"], name: "apa_hist_teams_identity", unique: true
+    t.index ["owner_id"], name: "index_apa_history_teams_on_owner_id"
+    t.index ["session_id"], name: "index_apa_history_teams_on_session_id"
+  end
 
   create_table "apa_invitations", force: :cascade do |t|
     t.datetime "accepted_at"
@@ -222,6 +317,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
     t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_users_valid_role"
   end
 
+  add_foreign_key "apa_history_games", "apa_history_player_matches", column: "player_match_id"
+  add_foreign_key "apa_history_memberships", "apa_history_players", column: "player_id"
+  add_foreign_key "apa_history_memberships", "apa_history_teams", column: "team_id"
+  add_foreign_key "apa_history_player_matches", "apa_history_memberships", column: "away_membership_id"
+  add_foreign_key "apa_history_player_matches", "apa_history_memberships", column: "home_membership_id"
+  add_foreign_key "apa_history_player_matches", "apa_history_team_matches", column: "team_match_id"
+  add_foreign_key "apa_history_players", "apa_users", column: "owner_id"
+  add_foreign_key "apa_history_sessions", "apa_users", column: "owner_id"
+  add_foreign_key "apa_history_team_matches", "apa_history_sessions", column: "session_id"
+  add_foreign_key "apa_history_team_matches", "apa_history_teams", column: "away_team_id"
+  add_foreign_key "apa_history_team_matches", "apa_history_teams", column: "home_team_id"
+  add_foreign_key "apa_history_teams", "apa_history_sessions", column: "session_id"
+  add_foreign_key "apa_history_teams", "apa_users", column: "owner_id"
   add_foreign_key "apa_league_snapshots", "apa_users", column: "owner_id"
   add_foreign_key "apa_league_sync_observations", "apa_users", column: "owner_id"
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
