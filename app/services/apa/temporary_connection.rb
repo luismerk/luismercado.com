@@ -492,6 +492,24 @@ module Apa
           { projected_scores: scores.size, aliases: self.class.match_player_aliases(data["match"]).size }
         end
       end
+      # Inspect empty completed memberships without mutating checkpoints.
+      checkpoints = HistoryDiscoveryCheckpoint.where(owner: owner, alias_external_id: own_players.filter_map { |player| player["alias_external_id"] }.uniq)
+      empty_sessions = checkpoints.flat_map do |checkpoint|
+        known = HistoryMembership.joins(:player, team: :session).where(apa_history_players: { owner_id: owner.id, alias_external_id: checkpoint.alias_external_id }).pluck("apa_history_sessions.external_id")
+        checkpoint.sessions.select { |session| checkpoint.completed_session_ids.include?(session["external_id"]) && !known.include?(session["external_id"]) }.map { |session| [checkpoint.alias_external_id, session] }
+      end
+      empty_sessions.sort_by { |alias_id, session| [alias_id == "3368564" ? 0 : 1, -session["external_id"].to_i] }.first(3).each do |alias_id, session|
+        break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        variables = { id: history_query_id(alias_id), session: history_query_id(session["external_id"]) }
+        [ALIAS_MEMBERSHIPS_QUERY, ALIAS_MEMBERSHIPS_QUERY.sub(", format: EIGHT", "")].each_with_index do |query, index|
+          probe.call("Empty membership #{alias_id} / #{session['name']} (#{index.zero? ? 'EIGHT' : 'unfiltered'})", "CaptainAliasMemberships", query, variables) do |data|
+            rows = data.dig("alias", "players")
+            memberships = self.class.project_alias_memberships(data, alias_id: alias_id)
+            { raw_count: rows.size, projected_count: memberships.size, memberships: memberships, rows: rows.filter_map { |row| row.slice("id", "team") if row.is_a?(Hash) } }
+          end
+          break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        end
+      end
       failed = HistoryTeamMatch.where(session_id: HistorySession.where(owner: owner).select(:id), scores_failure: "unresolved_score_identities").order(:external_id).limit(2)
       failed.each do |record|
         break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
