@@ -262,6 +262,57 @@ module Apa
       end
     end
 
+    # Fixed read-only probes. Return structural summaries, never credentials or raw provider errors.
+    def diagnose(token:, owner:)
+      report = []
+      probe = lambda do |label, operation, query, variables = nil, &summarize|
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        entry = { label: label, query: query, variables: variables }
+        begin
+          data = request_data(token: token, operation_name: operation, query: query, variables: variables)
+          entry[:result] = summarize.call(data)
+          entry[:status] = "ok"
+        rescue Error => error
+          entry[:status] = error.class.name.demodulize
+        ensure
+          entry[:elapsed_ms] = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+          report << entry
+        end
+        entry[:result]
+      end
+      viewer = probe.call("Viewer teams", "CaptainOwnTeams", QUERY) do |data|
+        teams = normalize_teams(data)
+        { teams: teams.map { |team| team.slice(:external_id, :name, :format) } }
+      end
+      return report unless viewer
+      stored = LeagueSnapshot.find_by(owner: owner)&.teams || []
+      team = viewer[:teams].find { |row| row[:format] == "EIGHT" }
+      if team
+        id = team[:external_id].to_i
+        probe.call("Roster with aliases", "CaptainOwnTeamRoster", ROSTER_QUERY, { id: id }) do |data|
+          rows = Array(data.dig("team", "roster"))
+          { count: rows.size, aliases: rows.count { |row| row.dig("alias", "id").present? } }
+        end
+        probe.call("Current schedule", "CaptainOwnTeamSchedule", SCHEDULE_QUERY, { id: id }) do |data|
+          rows = ScheduleProjection.call(data.dig("team", "matches"), team_id: id.to_s)
+          { count: rows.size, candidates: rows.count { |row| self.class.match_history_candidate?(row) } }
+        end
+      end
+      report << { label: "Retained schedules", status: "local", result: stored.map { |row|
+        matches = Array(row.dig("schedule", "matches")).map(&:deep_symbolize_keys)
+        { team: row["name"], count: matches.size, candidates: matches.count { |match| self.class.match_history_candidate?(match) } }
+      } }
+      historical = stored.flat_map { |row| Array(row.dig("schedule", "matches")).map { |match| [row["external_id"], match.deep_symbolize_keys] } }.find { |_, match| self.class.match_history_candidate?(match) }
+      if historical
+        team_id, match = historical
+        id = match[:external_id].to_i
+        probe.call("Finalized match detail", "CaptainMatchScores", MATCH_SCORES_QUERY, { id: id }) do |data|
+          { projected_scores: MatchScoreProjection.call(data["match"], match_id: id.to_s, team_id: team_id).size }
+        end
+      end
+      report
+    end
+
     private
 
     def opponent_error_status(error)
