@@ -10,9 +10,21 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "apa_history_discovery_checkpoints", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "alias_external_id", null: false
+    t.jsonb "sessions", default: [], null: false
+    t.jsonb "completed_session_ids", default: [], null: false
+    t.datetime "discovered_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "alias_external_id"], name: "idx_apa_history_discovery_owner_alias", unique: true
+    t.index ["owner_id"], name: "index_apa_history_discovery_checkpoints_on_owner_id"
+  end
 
   create_table "apa_history_games", force: :cascade do |t|
     t.bigint "player_match_id", null: false
@@ -317,6 +329,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text", name: "apa_users_valid_role"
   end
 
+  add_foreign_key "apa_history_discovery_checkpoints", "apa_users", column: "owner_id"
   add_foreign_key "apa_history_games", "apa_history_player_matches", column: "player_match_id"
   add_foreign_key "apa_history_memberships", "apa_history_players", column: "player_id"
   add_foreign_key "apa_history_memberships", "apa_history_teams", column: "team_id"
