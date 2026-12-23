@@ -9,10 +9,10 @@ class Apa::FinalizedMatchRetrievalTest < ActiveSupport::TestCase
         home: { id: 1 }, away: { id: 2 },
         results: [{ homeAway: "HOME", scores: [] }, { homeAway: "AWAY", scores: [] }] } } }])]
     })
-    match = { external_id: "50", status: "COMPLETED", scored: true,
+    match = { external_id: "50", status: nil, scored: true,
       home: { external_id: "1" }, away: { external_id: "2" } }
     results = connection.fetch_finalized_match_scores(token: "test-token",
-      schedules: { "1" => [match, match.merge(external_id: "51", status: "UNPLAYED")], "2" => [match] })
+      schedules: { "1" => [match, match.merge(external_id: "51", status: "UNPLAYED", scored: false)], "2" => [match] })
     assert_equal 1, calls.size
     assert_equal "CaptainMatchScores", calls.first.fetch("operationName")
     assert_equal({ "id" => 50 }, calls.first.fetch("variables"))
