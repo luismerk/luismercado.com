@@ -24,3 +24,16 @@ test("availability and required players constrain synchronized roster combinatio
   assert.equal(filterLineups(players, [], [6]).length, 0);
   assert.equal(filterLineups(roster([2,2,2,2,2,2,2,2,2])).length, 0);
 });
+
+import { selectSnapshotTeam } from "../../app/javascript/apa/playerStatistics.js";
+
+test("lineups use the selected snapshot roster and fall back to the current team", () => {
+  const teams = [
+    { external_id: "12", in_latest_sync: false, players: roster([7,6,4,4,3]) },
+    { external_id: "13", in_latest_sync: true, players: roster([7,6,4,3,3]) }
+  ];
+  assert.equal(filterLineups(selectSnapshotTeam(teams, "12").players).length, 0);
+  assert.equal(filterLineups(selectSnapshotTeam(teams, "13").players).length, 1);
+  assert.equal(selectSnapshotTeam(teams, "other-owner").external_id, "13");
+  assert.equal(selectSnapshotTeam([], "12"), undefined);
+});
