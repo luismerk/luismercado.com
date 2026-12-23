@@ -36,6 +36,10 @@ export default function TeamScreen() {
   const teams = snapshot?.teams || [];
   const [selected, setSelectedId] = useSnapshotTeam(teams);
 
+  const roster = selected?.players || [];
+  const levels = roster.map(player => player.skill_level).filter(level => Number.isInteger(level) && level >= 2 && level <= 7);
+  const counts = new Map((selected?.player_statistics?.players || []).filter(player => player.external_id).map(player => [player.external_id, player]));
+
   function closeDialog() {
     if (tokenField.current) tokenField.current.value = "";
     dialog.current?.close();
@@ -73,8 +77,8 @@ export default function TeamScreen() {
 
   return (
     <>
-      <h1>Teams</h1>
-      <section className="apa-card">
+      <header className="apa-team-title"><h1>Teams</h1><p className="apa-muted">Manage your rosters and keep league data up to date.</p></header>
+      <section className="apa-card apa-team-overview">
         <div className="apa-roster-heading">
           <h2>Your APA teams</h2>
           {snapshot?.sync_available && <button type="button" onClick={() => dialog.current?.showModal()} disabled={syncing}>Sync APA data</button>}
@@ -87,11 +91,27 @@ export default function TeamScreen() {
         {selected && <>
           <TeamSelect id="synced-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
           {!selected.in_latest_sync && <p className="apa-muted">Not returned by the latest sync. Last observed {new Date(selected.last_seen_at).toLocaleString()}.</p>}
-          <div className="apa-roster-preview apa-team-roster">
-          <h3>Roster</h3>
-          <ul>
-            {selected.players.map((player, index) => <li key={index}><span>{player.name}</span><strong>{player.skill_level == null ? "Unknown SL" : `SL ${player.skill_level}`}</strong></li>)}
-          </ul>
+          <div className="apa-team-summary">
+            <div><small>Players</small><strong>{roster.length}</strong></div>
+            <div><small>Average SL</small><strong>{levels.length ? (levels.reduce((a, b) => a + b, 0) / levels.length).toFixed(1) : "—"}</strong></div>
+            <div><small>Skill range</small><strong>{levels.length ? Math.min(...levels) + "–" + Math.max(...levels) : "—"}</strong></div>
+          </div>
+          <div className="apa-team-roster">
+            <h3>Roster</h3>
+            <div className="apa-team-player-grid">
+              {roster.map((player, index) => {
+                const stats = counts.get(player.external_id);
+                const played = stats?.matches_played;
+                const won = stats?.matches_won;
+                const known = Number.isInteger(played) && Number.isInteger(won) && played >= won && won >= 0;
+                return <article className="apa-team-player-card" key={player.external_id || index}>
+                  <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"} aria-label={player.skill_level == null ? "Unknown skill level" : "Skill level " + player.skill_level}>{player.skill_level ?? "—"}</span>
+                  <div><strong>{player.name}</strong><small>{known ? won + " wins / " + played + " played" : "Statistics unavailable"}</small></div>
+                  {known && played > 0 && <span className="apa-team-win-rate">{Math.round(100 * won / played)}%</span>}
+                </article>;
+              })}
+            </div>
+            {!roster.length && <p className="apa-muted">No roster players available.</p>}
           </div>
         </>}
       </section>
@@ -107,7 +127,7 @@ export default function TeamScreen() {
               <label htmlFor="sync-token">APA authorization token</label>
               <input id="sync-token" ref={tokenField} type="password" autoComplete="off" spellCheck={false} maxLength={8192} required />
               <label className="apa-confirm"><input type="checkbox" checked={includeStats} onChange={event => setIncludeStats(event.target.checked)} /> Include player match statistics (experimental)</label>
-              {includeStats && <p className="apa-muted">Imports team-roster matches played and won if supported. If APA rejects the expanded query, previously synchronized data is preserved.</p>}
+              {includeStats && <p className="apa-muted">Imports team-roster statistics and experimental individual score history if supported. If APA rejects the expanded query, previously synchronized data is preserved.</p>}
               <div className="apa-roster-actions">
                 <button type="submit">{syncing ? "Syncing…" : "Sync now"}</button>
                 <button type="button" className="apa-secondary" onClick={closeDialog}>Cancel</button>

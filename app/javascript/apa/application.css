@@ -471,3 +471,23 @@
   .apa-captain-shell .apa-main > .apa-card { padding: 12px; }
   .apa-captain-shell .apa-stat-player { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.apa-captain-shell .apa-team-title { border-left: 4px solid var(--section-accent); padding-left: 12px; margin-bottom: 16px; }
+.apa-team-title h1, .apa-team-title p { margin: 0 0 5px; }
+.apa-team-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.apa-team-summary > div { display: grid; gap: 4px; background: color-mix(in srgb,var(--section-accent) 9%,var(--apa-surface)); border: 1px solid var(--apa-border); border-radius: 12px; padding: 12px; }
+.apa-team-summary small { color: var(--apa-muted); }
+.apa-team-summary strong { color: var(--section-accent); font-size: 1.45rem; }
+.apa-team-player-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.apa-team-player-card { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--apa-surface); border: 1px solid var(--apa-border); border-radius: 12px; min-width: 0; }
+.apa-team-player-card > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.apa-team-player-card small { display: block; color: var(--apa-muted); margin-top: 4px; }
+.apa-team-skill { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; color: #fff; background: #475569; font-weight: 700; }
+.apa-team-skill[data-level="2"] { background: #1d4ed8; }
+.apa-team-skill[data-level="3"] { background: #0f766e; }
+.apa-team-skill[data-level="4"] { background: #0369a1; }
+.apa-team-skill[data-level="5"] { background: #7e22ce; }
+.apa-team-skill[data-level="6"] { background: #be185d; }
+.apa-team-skill[data-level="7"] { background: #b45309; }
+.apa-team-win-rate { color: var(--section-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .apa-team-player-grid { grid-template-columns: 1fr; } .apa-team-summary > div { padding: 8px; } }
