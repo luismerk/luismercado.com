@@ -15,7 +15,7 @@ module Apa
       failures = 0
       deferred = 0
       pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
-      pending = pending.where("scores_attempted_at IS NULL OR scores_attempted_at < ? OR scores_failure IS NOT NULL", 1.day.ago)
+      pending = pending.where("scores_attempted_at IS NULL OR scores_attempted_at < ?", 1.day.ago)
       matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(Arel.sql("scores_attempted_at ASC NULLS FIRST"), starts_at: :desc, id: :desc)
       matches.each do |match|
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -82,8 +82,9 @@ module Apa
           failures += 1
         end
       end
-      { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, eligible_matches: matches.count + imported, status: "complete_batch" }
+      { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, eligible_matches: matches.count, status: "complete_batch" }
     rescue TemporaryConnection::Error
+      match.update!(scores_attempted_at: nil) if defined?(match) && match && !match.scores_imported_at
       { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, status: "interrupted" }
     end
   end
