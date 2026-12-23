@@ -44,18 +44,23 @@ function HistoryEvidence({ team, opponent }) {
   return <section className="apa-history-evidence">
     <h3>Historical matchup evidence</h3>
     <p className="apa-muted">Experimental individual scores, grouped by opponent skill level. Counts are observations, not predictions.</p>
-    <p role="status">Match-based history: {imported.length} team matches retrieved · {individualCount} individual matchups imported · {failures.length} failed latest attempts.</p>
+    <div className="apa-evidence-metrics" role="status">
+      <div><strong>{imported.length}</strong><span>Team matches</span></div>
+      <div><strong>{individualCount}</strong><span>Individual matchups</span></div>
+      <div><strong>{failures.length}</strong><span>Failed attempts</span></div>
+    </div>
     {failures.length > 0 && <p className="apa-muted">{Object.entries(failures.reduce((counts, entry) => ({ ...counts, [entry.status]: (counts[entry.status] || 0) + 1 }), {})).map(([status, count]) => `${historyStatus[status] || "Unknown status"}: ${count}`).join(" · ")}. Previously imported results are retained.</p>}
     {matchEntries.length === 0 && <p className="apa-muted">No finalized team match retrieval recorded yet. Synchronize with player statistics enabled.</p>}
     {team.match_history_diagnostics && <p role="status">Latest match sync: {new Date(team.match_history_diagnostics.attempted_at).toLocaleString()} · {team.match_history_diagnostics.enabled ? "Enabled" : "Disabled"} · {team.match_history_diagnostics.schedule_available ? "Schedule available" : "Schedule unavailable"} · {team.match_history_diagnostics.scored_matches} match candidates eligible · {team.match_history_diagnostics.attempted_matches} attempted.</p>}
     {matchEntries.length === 0 && rejected > 0 && <p role="status">The previous player-history query was rejected for {rejected} of {entries.length} players. This does not invalidate synchronized rosters or schedules. The response does not establish whether the credential or history access is restricted.</p>}
     {matchEntries.length === 0 && expired && <p role="status">APA explicitly reported an expired token during history sync. Previously retrieved scores remain available.</p>}
-    {!entries.some(({ history }) => history) ? <p>No individual score history synchronized yet.</p> : <div className="apa-evidence-scroll"><table className="apa-scout-table">
+    {!entries.some(({ history }) => history) ? <p>No individual score history synchronized yet.</p> : <div className="apa-evidence-scroll" tabIndex={0} role="region" aria-label="Historical matchup results"><table className="apa-scout-table apa-evidence-table">
       <thead><tr><th scope="col">Player</th>{[2, 3, 4, 5, 6, 7].map(sl => <th key={sl} scope="col">SL {sl}</th>)}<th scope="col">Sync status</th></tr></thead>
-      <tbody>{entries.map(({ player, history }, index) => <tr key={player.external_id + ":" + index}><td>{player.name}</td>{[2, 3, 4, 5, 6, 7].map(sl => {
+      <tbody>{entries.map(({ player, history }, index) => <tr key={player.external_id + ":" + index}><th scope="row">{player.name}</th>{[2, 3, 4, 5, 6, 7].map(sl => {
         const scores = (history?.scores || []).filter(score => score.opponent_skill_level === sl && score.skill_level === player.skill_level);
-        return <td key={sl}>{scores.length ? scores.filter(score => score.won === true).length + "/" + scores.length : "—"}</td>;
-      })}<td>{(matchEntries.length > 0 && !history?.scores?.length ? "No imported results" : historyStatus[history?.status]) || "Not synced"}{history?.synced_at && <small> · {new Date(history.synced_at).toLocaleDateString()}</small>}</td></tr>)}</tbody>
+        const wins = scores.filter(score => score.won === true).length;
+        return <td key={sl}><span className="apa-evidence-cell" data-empty={!scores.length}>{scores.length ? <><strong>{wins}/{scores.length}</strong><span className="apa-evidence-track" aria-hidden="true"><span style={{ width: (100 * wins / scores.length) + "%" }} /></span></> : "—"}</span></td>;
+      })}<td className="apa-evidence-status">{(matchEntries.length > 0 && !history?.scores?.length ? "No imported results" : historyStatus[history?.status]) || "Not synced"}{history?.synced_at && <small> · {new Date(history.synced_at).toLocaleDateString()}</small>}</td></tr>)}</tbody>
     </table></div>}
     <p className="apa-muted">Cells show wins / matches at the player's current skill level. Missing data is not a loss.</p>
   </section>;
