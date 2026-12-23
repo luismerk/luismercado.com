@@ -32,6 +32,12 @@ const historyStatus = {
   token_expired: "Token expired"
 };
 
+function evidenceTone(wins, played) {
+  if (!played) return "unknown";
+  if (wins * 2 === played) return "even";
+  return wins * 2 > played ? "positive" : "negative";
+}
+
 function HistoryEvidence({ team, opponent, teams }) {
   const players = [...(team.players || []), ...(opponent?.players || [])];
   const { entries, matchEntries } = crossSessionEvidence(teams, players);
@@ -60,17 +66,18 @@ function HistoryEvidence({ team, opponent, teams }) {
           const current = (history?.scores || []).filter(score => score.skill_level === player.skill_level);
           const wins = current.filter(score => score.won === true).length;
           return <article className="apa-evidence-player" key={player.external_id + ":" + index}>
-            <header><div><strong>{player.name}</strong><small>SL {player.skill_level ?? "—"} · {current.length ? wins + "/" + current.length + " wins" : "No current-SL results"}</small></div>{current.length > 0 && <strong className="apa-evidence-rate">{Math.round(100 * wins / current.length)}%</strong>}</header>
+            <header><div><strong>{player.name}</strong><small>SL {player.skill_level ?? "—"} · {current.length ? wins + "/" + current.length + " wins" : "No current-SL results"}</small></div>{current.length > 0 && <strong className="apa-evidence-rate" data-tone={evidenceTone(wins, current.length)}>{Math.round(100 * wins / current.length)}%</strong>}</header>
             <div className="apa-evidence-skill-grid">{[2, 3, 4, 5, 6, 7].map(sl => {
               const scores = current.filter(score => score.opponent_skill_level === sl);
               const won = scores.filter(score => score.won === true).length;
-              return <div key={sl} className="apa-evidence-skill" data-empty={!scores.length}><small>SL {sl}</small><strong>{scores.length ? won + "/" + scores.length : "—"}</strong>{scores.length > 0 && <span className="apa-evidence-track" aria-hidden="true"><span style={{ width: (100 * won / scores.length) + "%" }} /></span>}</div>;
+              return <div key={sl} className="apa-evidence-skill" data-empty={!scores.length} data-tone={evidenceTone(won, scores.length)} title={scores.length ? won + " wins, " + (scores.length - won) + " losses" : "No imported matches"}><small>SL {sl}</small><strong>{scores.length ? won + "/" + scores.length : "—"}</strong>{scores.length > 0 && <span className="apa-evidence-track" aria-hidden="true"><span style={{ width: (100 * won / scores.length) + "%" }} /></span>}</div>;
             })}</div>
             {history?.status !== "complete" && <small className="apa-muted">{historyStatus[history?.status] || (matchEntries.length ? "No imported results" : "Not synced")}</small>}
           </article>;
         })}</div>
       </section>)}
     </div>}
+    <div className="apa-evidence-legend"><span data-tone="positive">Above 50%</span><span data-tone="even">50%</span><span data-tone="negative">Below 50%</span><span data-tone="unknown">No data</span></div>
     <p className="apa-muted">Records show wins / matches at the player's current skill level. Missing data is not a loss.</p>
   </section>;
 }
