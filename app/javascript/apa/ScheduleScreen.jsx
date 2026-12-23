@@ -41,6 +41,17 @@ function finalResult(match, team) {
   return { ours, theirs, outcome: ours > theirs ? "W" : ours < theirs ? "L" : "T" };
 }
 
+function MatchResult({ result }) {
+  const label = { W: "Win", L: "Loss", T: "Tie" }[result.outcome];
+  return <strong className={`apa-match-action apa-match-result apa-match-result-${result.outcome.toLowerCase()}`} title={label}>
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      {result.outcome === "W" ? <path d="m8 12 3 3 5-6" /> : result.outcome === "L" ? <path d="m9 9 6 6m0-6-6 6" /> : <path d="M8 10h8M8 14h8" />}
+    </svg>
+    <span aria-label={`${label}, ${result.ours} to ${result.theirs}`}>{result.ours}–{result.theirs}</span>
+  </strong>;
+}
+
 function MatchRow({ match, team, upcoming }) {
   const home = match.home?.external_id === team.external_id;
   const opponent = home ? match.away : match.home;
@@ -52,7 +63,7 @@ function MatchRow({ match, team, upcoming }) {
     <span className="apa-match-date">{date ? <time dateTime={match.starts_at}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time> : "Date unavailable"}</span>
     <span className="apa-match-venue">{home ? "Home" : "Away"} · {match.venue || "Venue unavailable"}</span>
     <span className="apa-match-status">{match.status || "Status unavailable"}</span>
-    {result && <strong className="apa-match-action" aria-label={`Result ${result.outcome}, ${result.ours} to ${result.theirs}`}>{result.outcome} {result.ours}–{result.theirs}</strong>}
+    {result && <MatchResult result={result} />}
     {upcoming && <Link className="apa-match-action" to={`/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(match.external_id)}`}>Plan lineup</Link>}
   </li>;
 }
