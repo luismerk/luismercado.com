@@ -37,6 +37,18 @@ module Apa
         end
       end
 
+      opponents = nil
+      if schedules.present? && ENV.fetch("APA_OPPONENT_SYNC_ENABLED", "true") == "true"
+        begin
+          opponents = Timeout.timeout(20, TemporaryConnection::Unavailable, "APA opponent sync timed out.") do
+            @connection.fetch_next_opponent_rosters(token: token, schedules: schedules)
+          end
+        rescue TemporaryConnection::Error
+          # Opponent access is optional; never discard our own roster or schedule.
+          opponents = nil
+        end
+      end
+
       @owner.with_lock do
         snapshot = LeagueSnapshot.find_or_initialize_by(owner: @owner)
         raise Superseded, "A newer sync has already completed. Reload your teams." if snapshot.synced_at && snapshot.synced_at > started_at
@@ -61,12 +73,21 @@ module Apa
           elsif previous[id]&.key?("schedule")
             record["schedule"] = previous[id].fetch("schedule")
           end
+          scouting = (previous[id]&.fetch("opponent_rosters", {}) || {}).deep_dup
+          if opponents && schedules&.key?(id)
+            opponent_ids = schedules.fetch(id).flat_map { |match| [match[:home], match[:away]].compact.map { |side| side[:external_id] } }.uniq - [id]
+            opponents.slice(*opponent_ids).each do |opponent_id, opponent|
+              scouting[opponent_id] = opponent.deep_stringify_keys.merge("synced_at" => synced_at.iso8601)
+            end
+          end
+          record["opponent_rosters"] = scouting if scouting.present?
           previous[id] = record
         end
         snapshot.update!(teams: previous.values, synced_at: synced_at)
         LeagueSyncObservation.create!(owner: @owner, synced_at: synced_at, teams: teams.map do |team|
           record = previous.fetch(team.fetch(:external_id)).deep_dup
           record.delete("player_statistics") unless include_player_stats
+          record.delete("opponent_rosters")
           record
         end)
         snapshot
