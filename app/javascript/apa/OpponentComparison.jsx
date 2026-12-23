@@ -83,7 +83,24 @@ function HistoryEvidence({ team, opponent, teams, normalizedHistory }) {
       </section>)}
     </div>}
     <div className="apa-evidence-legend"><span data-tone="positive">Above 50%</span><span data-tone="even">50%</span><span data-tone="negative">Below 50%</span><span data-tone="unknown">No data</span></div>
-    <p className="apa-muted">Records show wins / matches at the player's current skill level. Missing data is not a loss.</p>
+    <p className="apa-muted">Records show wins / matches at {allLevels ? "all historical personal skill levels" : "the player's current skill level"}. Missing data is not a loss.</p>
+    {audit && <section className="apa-card">
+      <div className="apa-roster-heading"><h4>{audit.player.name} · {audit.sl ? "vs SL " + audit.sl : "All contributing matches"}</h4><button type="button" onClick={() => setAudit(null)}>Close details</button></div>
+      <p>{audit.scores.filter(score => score.won === true).length} wins / {audit.scores.length} matches · APA alias {audit.player.alias_external_id || "Unavailable"}</p>
+      {!audit.scores.length && <p>No imported matches contribute to this statistic.</p>}
+      <div style={{ overflowX: "auto" }}><table className="apa-scout-table"><thead><tr>{["Date / session", "Team / opponent team", "Opponent", "SL / opponent SL", "Racks", "Points", "Result", "Source"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>
+        {[...audit.scores].sort((a,b) => String(b.starts_at || "").localeCompare(String(a.starts_at || ""))).map(score => <tr key={score.external_id}>
+          <td>{score.starts_at ? new Date(score.starts_at).toLocaleDateString() : "Unknown date"}<br/>{[score.session_name, score.session_year].filter(Boolean).join(" ") || "Unknown session"}</td>
+          <td>{score.team_name || "Unknown team"}<br/>vs {score.opponent_team_name || "Unknown team"}</td>
+          <td>{score.opponent_name || "APA player " + score.opponent_external_id}</td>
+          <td>{score.skill_level} / {score.opponent_skill_level}</td>
+          <td>{score.racks_won ?? "—"} / {score.opponent_racks_won ?? "—"}</td>
+          <td>{score.points ?? "—"} / {score.opponent_points ?? "—"}</td>
+          <td>{score.won ? "Win" : "Loss"}</td>
+          <td><a href={"https://league.poolplayers.com/Philadelphia/match/" + encodeURIComponent(score.match_external_id)} target="_blank" rel="noreferrer">APA #{score.match_external_id}</a><br/>Position {score.match_position ?? "—"}<br/>{score.external_id.startsWith("history:") ? "Historical import" : "Original sync"}</td>
+        </tr>)}
+      </tbody></table></div>
+    </section>}
   </section>;
 }
 
