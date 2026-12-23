@@ -1,39 +1,59 @@
+require "time"
+
 module Apa
-  # Normalizes community-reported match fields; live contract not yet verified.
+  # Community-reported match fields; live contract not yet verified.
   class ScheduleProjection
     def self.call(rows, team_id:)
-      unless rows.is_a?(Array) && rows.length <= 200
-        raise TemporaryConnection::UnexpectedResponse, "Unsupported APA schedule."
-      end
+      invalid! unless rows.is_a?(Array) && rows.length <= 200
       matches = rows.map do |row|
-        unless row.is_a?(Hash) && row["id"].present? &&
-            [row.dig("home", "id"), row.dig("away", "id")].compact.map(&:to_s).include?(team_id.to_s)
-          raise TemporaryConnection::UnexpectedResponse, "Unsupported APA match."
-        end
+        invalid! unless row.is_a?(Hash)
+        home = side(row["home"])
+        away = side(row["away"])
+        invalid! unless [home, away].compact.any? { |entry| entry[:external_id] == team_id.to_s }
         start = row["startTime"]
+        invalid! unless start.nil? || (start.is_a?(String) && start.match?(/(?:Z|[+-]\d{2}:\d{2})\z/))
+        location = row["location"]
+        invalid! unless location.nil? || location.is_a?(Hash)
+        week = row["week"]
+        invalid! unless week.nil? || (week.is_a?(Integer) && week >= 0)
+        scored = row["isScored"]
+        invalid! unless [nil, true, false].include?(scored)
         {
-          external_id: row.fetch("id").to_s,
-          week: row["week"],
-          starts_at: start.present? ? Time.iso8601(start).iso8601 : nil,
-          status: row["status"],
-          home: side(row["home"]),
-          away: side(row["away"]),
-          venue: row.dig("location", "name"),
-          scored: row["isScored"]
+          external_id: identifier(row["id"]),
+          week: week,
+          starts_at: start && Time.iso8601(start).iso8601,
+          status: optional_text(row["status"], 80),
+          home: home,
+          away: away,
+          venue: optional_text(location&.fetch("name", nil), 200),
+          scored: scored
         }
       end
-      if matches.map { |match| match[:external_id] }.uniq.length != matches.length
-        raise TemporaryConnection::UnexpectedResponse, "Duplicate APA matches."
-      end
+      invalid! unless matches.map { |match| match[:external_id] }.uniq.length == matches.length
       matches
     rescue ArgumentError, TypeError
-      raise TemporaryConnection::UnexpectedResponse, "Unsupported APA schedule."
+      invalid!
     end
 
     def self.side(row)
       return nil if row.nil?
-      { external_id: row.fetch("id").to_s, name: row.fetch("name") }
+      invalid! unless row.is_a?(Hash)
+      { external_id: identifier(row["id"]), name: optional_text(row["name"], 200) }
     end
-    private_class_method :side
+
+    def self.identifier(value)
+      invalid! unless (value.is_a?(Integer) || value.is_a?(String)) && value.to_s.match?(/\A[1-9][0-9]{0,19}\z/)
+      value.to_s
+    end
+
+    def self.optional_text(value, limit)
+      invalid! unless value.nil? || (value.is_a?(String) && value.length <= limit && !value.match?(/[[:cntrl:]]/))
+      value
+    end
+
+    def self.invalid!
+      raise TemporaryConnection::UnexpectedResponse, "Unsupported APA schedule."
+    end
+    private_class_method :side, :identifier, :optional_text, :invalid!
   end
 end
