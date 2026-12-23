@@ -26,13 +26,27 @@ module Apa
           home: home,
           away: away,
           venue: optional_text(location&.fetch("name", nil), 200),
-          scored: scored
+          scored: scored,
+          scores: scores(row["results"])
         }
       end
       invalid! unless matches.map { |match| match[:external_id] }.uniq.length == matches.length
       matches
     rescue ArgumentError, TypeError
       invalid!
+    end
+
+    # Only publish complete, unambiguous score pairs.
+    def self.scores(rows)
+      return nil unless rows.is_a?(Array) && rows.size == 2
+      pairs = rows.filter_map do |row|
+        next unless row.is_a?(Hash) && row["points"].is_a?(Hash)
+        side = row["homeAway"].to_s.downcase
+        total = row["points"]["total"]
+        next unless %w[home away].include?(side) && total.is_a?(Integer) && total >= 0
+        [side, total]
+      end.to_h
+      pairs if pairs.keys.sort == %w[away home]
     end
 
     def self.side(row)
@@ -54,6 +68,6 @@ module Apa
     def self.invalid!
       raise TemporaryConnection::UnexpectedResponse, "Unsupported APA schedule."
     end
-    private_class_method :side, :identifier, :optional_text, :invalid!
+    private_class_method :scores, :side, :identifier, :optional_text, :invalid!
   end
 end
