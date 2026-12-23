@@ -9,6 +9,7 @@ module Apa
     has_one :league_snapshot, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
     has_many :teams, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
 
+    has_many :match_plans, foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
     has_many :practice_matches, dependent: :destroy
 
     normalizes :practice_display_name, with: ->(name) { name.strip }

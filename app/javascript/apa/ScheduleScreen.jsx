@@ -54,7 +54,7 @@ export default function ScheduleScreen() {
       {!rows.length && <p>No matches available.</p>}
       {rows.map(match => <section className="apa-card" key={match.external_id}>
         <MatchDetails match={match} team={selected} />
-        {upcoming.includes(match) && <Link to="/lineups">Plan lineup</Link>}
+        {upcoming.includes(match) && <Link to={`/lineups?team=${encodeURIComponent(selected.external_id)}&match=${encodeURIComponent(match.external_id)}`}>Plan lineup</Link>}
       </section>)}
     </section>)}
   </>;
