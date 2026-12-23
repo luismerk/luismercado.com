@@ -1,3 +1,4 @@
+import { crossSessionEvidence } from "./historyEvidence";
 import { Link } from "react-router-dom";
 import { lineupCombinations } from "./lineupCombinations";
 
@@ -31,11 +32,9 @@ const historyStatus = {
   token_expired: "Token expired"
 };
 
-function HistoryEvidence({ team, opponent }) {
+function HistoryEvidence({ team, opponent, teams }) {
   const players = [...(team.players || []), ...(opponent?.players || [])];
-  const histories = team.weekly_scores || {};
-  const entries = players.filter(player => player.external_id).map(player => ({ player, history: histories[player.external_id] }));
-  const matchEntries = Object.values(team.match_score_history || {});
+  const { entries, matchEntries } = crossSessionEvidence(teams, players);
   const imported = matchEntries.filter(entry => Array.isArray(entry.scores));
   const individualCount = imported.reduce((sum, entry) => sum + entry.scores.length / 2, 0);
   const failures = matchEntries.filter(entry => entry.status !== "complete");
@@ -43,7 +42,7 @@ function HistoryEvidence({ team, opponent }) {
   const expired = entries.some(({ history }) => history?.status === "token_expired");
   return <section className="apa-history-evidence">
     <h3>Historical matchup evidence</h3>
-    <p className="apa-muted">Experimental individual scores, grouped by opponent skill level. Counts are observations, not predictions.</p>
+    <p className="apa-muted">Individual scores across synchronized sessions, grouped by opponent skill level. Counts are observations, not predictions.</p>
     <div className="apa-evidence-metrics" role="status">
       <div><strong>{imported.length}</strong><span>Team matches</span></div>
       <div><strong>{individualCount}</strong><span>Individual matchups</span></div>
@@ -51,10 +50,10 @@ function HistoryEvidence({ team, opponent }) {
     </div>
     {failures.length > 0 && <p className="apa-muted">{Object.entries(failures.reduce((counts, entry) => ({ ...counts, [entry.status]: (counts[entry.status] || 0) + 1 }), {})).map(([status, count]) => `${historyStatus[status] || "Unknown status"}: ${count}`).join(" · ")}. Previously imported results are retained.</p>}
     {matchEntries.length === 0 && <p className="apa-muted">No finalized team match retrieval recorded yet. Synchronize with player statistics enabled.</p>}
-    {team.match_history_diagnostics && <p role="status">Latest match sync: {new Date(team.match_history_diagnostics.attempted_at).toLocaleString()} · {team.match_history_diagnostics.enabled ? "Enabled" : "Disabled"} · {team.match_history_diagnostics.schedule_available ? "Schedule available" : "Schedule unavailable"} · {team.match_history_diagnostics.scored_matches} match candidates eligible · {team.match_history_diagnostics.attempted_matches} attempted.</p>}
+    {team.match_history_diagnostics && <p role="status">Selected team schedule sync: {new Date(team.match_history_diagnostics.attempted_at).toLocaleString()} · {team.match_history_diagnostics.enabled ? "Enabled" : "Disabled"} · {team.match_history_diagnostics.schedule_available ? "Schedule available" : "Schedule unavailable"} · {team.match_history_diagnostics.scored_matches} match candidates eligible · {team.match_history_diagnostics.attempted_matches} attempted.</p>}
     {matchEntries.length === 0 && rejected > 0 && <p role="status">The previous player-history query was rejected for {rejected} of {entries.length} players. This does not invalidate synchronized rosters or schedules. The response does not establish whether the credential or history access is restricted.</p>}
     {matchEntries.length === 0 && expired && <p role="status">APA explicitly reported an expired token during history sync. Previously retrieved scores remain available.</p>}
-    {!entries.some(({ history }) => history) ? <p>No individual score history synchronized yet.</p> : <div className="apa-evidence-scroll" tabIndex={0} role="region" aria-label="Historical matchup results"><table className="apa-scout-table apa-evidence-table">
+    {!entries.length ? <p>No roster players available.</p> : <div className="apa-evidence-scroll" tabIndex={0} role="region" aria-label="Historical matchup results"><table className="apa-scout-table apa-evidence-table">
       <thead><tr><th scope="col">Player</th>{[2, 3, 4, 5, 6, 7].map(sl => <th key={sl} scope="col">SL {sl}</th>)}<th scope="col">Sync status</th></tr></thead>
       <tbody>{entries.map(({ player, history }, index) => <tr key={player.external_id + ":" + index}><th scope="row">{player.name}</th>{[2, 3, 4, 5, 6, 7].map(sl => {
         const scores = (history?.scores || []).filter(score => score.opponent_skill_level === sl && score.skill_level === player.skill_level);
@@ -66,7 +65,7 @@ function HistoryEvidence({ team, opponent }) {
   </section>;
 }
 
-export default function OpponentComparison({ team, match }) {
+export default function OpponentComparison({ team, match, teams = [team] }) {
   const side = [match.home, match.away].find(entry => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
   const status = { access_rejected: "APA rejected access to this opponent roster.", rate_limited: "APA rate limited the opponent request.", unsupported_response: "APA returned an unsupported opponent roster response.", unavailable: "APA opponent retrieval was unavailable.", roster_only: "Opponent roster synchronized; statistics unavailable." }[opponent?.sync_status];
@@ -76,7 +75,7 @@ export default function OpponentComparison({ team, match }) {
       <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
       {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
     </div>
-    <HistoryEvidence team={team} opponent={opponent} />
+    <HistoryEvidence team={team} opponent={opponent} teams={teams} />
     {status && <p role="status">{status}{opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}</p>}
     <p className="apa-muted">Own roster observed {new Date(team.last_seen_at).toLocaleString()}.{team.player_statistics?.synced_at && ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}{opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.</p>
   </section>;
