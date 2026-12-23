@@ -72,7 +72,7 @@ function SynchronizedTeam({ team }) {
     <div className="apa-metrics">
       <div className="apa-card"><span className="apa-muted">Roster size</span><strong>{summary.rosterSize}</strong></div>
       <div className="apa-card"><span className="apa-muted">Average SL</span><strong>{summary.averageSkill?.toFixed(1) ?? "—"}</strong></div>
-      <div className="apa-card"><span className="apa-muted">Valid lineups</span><strong>{summary.lineups ?? "—"}</strong></div>
+      {team.in_latest_sync && !(team.schedule?.matches?.length > 0 && team.schedule.matches.every(match => match.status === "COMPLETED" || match.scored === true)) && <div className="apa-card"><span className="apa-muted">Valid lineups</span><strong>{summary.lineups ?? "—"}</strong></div>}
     </div>
     <p className="apa-muted">{summary.knownSkills} of {summary.rosterSize} skill levels known · Full five-player skill combinations only.</p>
     {observation ? <>
