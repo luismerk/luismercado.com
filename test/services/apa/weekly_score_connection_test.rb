@@ -19,7 +19,7 @@ class Apa::WeeklyScoreConnectionTest < ActiveSupport::TestCase
   test "preserves completed results and stops on rate limit or expired token" do
     [
       [429, "", "rate_limited"],
-      [200, JSON.generate({ errors: [{ extensions: { code: "TOKEN_EXPIRED" } }] }), "access_rejected"]
+      [200, JSON.generate({ errors: [{ extensions: { code: "TOKEN_EXPIRED" } }] }), "token_expired"]
     ].each do |status, body, expected|
       requested = []
       connection = Apa::TemporaryConnection.new(transport: ->(request) {
