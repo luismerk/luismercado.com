@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Apa::FinalizedMatchRetrievalTest < ActiveSupport::TestCase
-  test "requests only completed scored matches and deduplicates shared schedules" do
+  test "requests past matches despite missing scored flag and deduplicates shared schedules" do
     calls = []
     connection = Apa::TemporaryConnection.new(transport: ->(request) {
       calls << JSON.parse(request.body).first
@@ -9,10 +9,10 @@ class Apa::FinalizedMatchRetrievalTest < ActiveSupport::TestCase
         home: { id: 1 }, away: { id: 2 },
         results: [{ homeAway: "HOME", scores: [] }, { homeAway: "AWAY", scores: [] }] } } }])]
     })
-    match = { external_id: "50", status: nil, scored: true,
+    match = { external_id: "50", status: nil, scored: false, starts_at: 2.days.ago.iso8601,
       home: { external_id: "1" }, away: { external_id: "2" } }
     results = connection.fetch_finalized_match_scores(token: "test-token",
-      schedules: { "1" => [match, match.merge(external_id: "51", status: "UNPLAYED", scored: false)], "2" => [match] })
+      schedules: { "1" => [match, match.merge(external_id: "51", status: "UNPLAYED", scored: false, starts_at: 2.days.from_now.iso8601)], "2" => [match] })
     assert_equal 1, calls.size
     assert_equal "CaptainMatchScores", calls.first.fetch("operationName")
     assert_equal({ "id" => 50 }, calls.first.fetch("variables"))
