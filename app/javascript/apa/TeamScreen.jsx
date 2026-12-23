@@ -14,6 +14,28 @@ async function snapshotRequest(options = {}) {
 }
 
 export default function TeamScreen() {
+  const [diagnostics, setDiagnostics] = useState(null);
+  const [diagnosing, setDiagnosing] = useState(false);
+  async function runDiagnostics(event) {
+    event.preventDefault();
+    const field = event.currentTarget.elements.namedItem("diagnostic_token");
+    const token = field.value;
+    field.value = "";
+    setDiagnosing(true);
+    setDiagnostics(null);
+    try {
+      const response = await fetch("/api/diagnostics", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
+        body: JSON.stringify({ confirmed: true, temporary_token: token })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Diagnostics failed.");
+      setDiagnostics(result);
+    } catch (error) {
+      setDiagnostics({ error: error.message });
+    } finally { setDiagnosing(false); }
+  }
   const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [includeStats, setIncludeStats] = useState(false);
@@ -115,6 +137,17 @@ export default function TeamScreen() {
           </div>
         </>}
       </section>
+      {snapshot?.sync_available && <section className="apa-card">
+        <details><summary>APA API diagnostics</summary>
+          <p className="apa-muted">Read-only checks using your APA authorization. No league records are modified.</p>
+          <form className="apa-roster-form" onSubmit={runDiagnostics} autoComplete="off">
+            <label htmlFor="diagnostic-token">APA authorization token</label>
+            <input id="diagnostic-token" name="diagnostic_token" type="password" required maxLength={8192} autoComplete="off" />
+            <button disabled={diagnosing}>{diagnosing ? "Running diagnostics…" : "Run diagnostics"}</button>
+          </form>
+          {diagnostics && <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: ".8rem" }}>{JSON.stringify(diagnostics, null, 2)}</pre>}
+        </details>
+      </section>}
       {snapshot?.sync_available && <dialog ref={dialog} className="apa-authorization-dialog" aria-labelledby="sync-heading" onCancel={event => {
         event.preventDefault();
         if (!syncing) closeDialog();
