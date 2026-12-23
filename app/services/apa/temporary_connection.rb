@@ -136,16 +136,21 @@ module Apa
     GRAPHQL
 
     # IDs come exclusively from rosters fetched during this sync.
-    def fetch_weekly_scores(token:, rosters:)
+    def fetch_weekly_scores(token:, rosters:, time_budget: 30)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       ids = rosters.flat_map { |roster| Array(roster[:players]).map { |player| player[:external_id] } }.compact.uniq
       ids.select { |id| id.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647 }.first(32).each_with_object({}) do |id, results|
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        break results if remaining <= 0
         begin
-          data = request_data(token: token, operation_name: "CaptainPlayerScores", query: WEEKLY_SCORES_QUERY, variables: { id: id.to_i })
+          data = Timeout.timeout(remaining, Unavailable, "APA score sync timed out.") do
+            request_data(token: token, operation_name: "CaptainPlayerScores", query: WEEKLY_SCORES_QUERY, variables: { id: id.to_i })
+          end
           scores = WeeklyScoreProjection.call(data.is_a?(Hash) && data["player"], player_id: id)
           results[id.to_s] = { scores: scores, status: "complete" }
         rescue Error => error
           results[id.to_s] = { status: opponent_error_status(error) }
-          break results if error.is_a?(Throttled) || error.is_a?(ExpiredToken)
+          break results if error.is_a?(Throttled) || error.is_a?(ExpiredToken) || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
         end
       end
     end
