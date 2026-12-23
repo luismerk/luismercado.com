@@ -5,9 +5,11 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
   setup do
     @admin = Apa::User.create!(email_address: "sync-admin@example.test", password: "example-passphrase", role: :admin)
     @member = Apa::User.create!(email_address: "sync-member@example.test", password: "example-passphrase")
-    @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED APA_SCHEDULE_SYNC_ENABLED].to_h { |key| [key, ENV[key]] }
+    @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED APA_SCHEDULE_SYNC_ENABLED APA_OPPONENT_SYNC_ENABLED].to_h { |key| [key, ENV[key]] }
     @previous_env.each_key { |key| ENV[key] = "true" }
     ENV["APA_SCHEDULE_SYNC_ENABLED"] = "false"
+    ENV["APA_OPPONENT_SYNC_ENABLED"] = "false"
+    @opponent_failure = false
     @requests = []
     @schedule_time = "2027-01-06T19:00:00-05:00"
     @schedule_failure = false
@@ -25,7 +27,8 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
         [200, JSON.generate(data: { viewer: { __typename: "Member", teams: @teams } })]
       elsif %w[CaptainOwnTeamRoster CaptainOwnTeamRosterStatistics].include?(operation["operationName"])
         id = operation.fetch("variables").fetch("id")
-        team = @teams.find { |entry| entry[:id] == id }
+        next [403, "private error"] if id == 50 && @opponent_failure
+        team = id == 50 ? { id: 50, name: "Opponent", division: { type: "EIGHT" } } : @teams.find { |entry| entry[:id] == id }
         assert_equal "EIGHT", team.fetch(:division).fetch(:type)
         row = { displayName: "Example Player", skillLevel: 4 }
         if operation["operationName"] == "CaptainOwnTeamRosterStatistics"
@@ -223,6 +226,30 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_empty @requests
     assert_equal updated, response.parsed_body.fetch("teams").first.fetch("schedule")
+  end
+
+  test "next opponent scouting is deduplicated, persisted and optional on failure" do
+    ENV["APA_SCHEDULE_SYNC_ENABLED"] = "true"
+    ENV["APA_OPPONENT_SYNC_ENABLED"] = "true"
+    travel_to Time.iso8601("2027-01-01T12:00:00Z") do
+      sign_in(@admin)
+      sync
+      assert_response :success
+      assert_equal 1, @requests.count("CaptainOwnTeamRosterStatistics")
+      teams = response.parsed_body.fetch("teams")
+      assert_equal %w[12 13], teams.map { |team| team.fetch("external_id") }
+      scouting = teams.first.fetch("opponent_rosters").fetch("50")
+      assert_equal 7, scouting.fetch("player_statistics").sole.fetch("matches_won")
+      assert_equal scouting, teams.last.fetch("opponent_rosters").fetch("50")
+      @opponent_failure = true
+      sync
+      assert_response :success
+      assert_equal scouting, response.parsed_body.fetch("teams").first.dig("opponent_rosters", "50")
+      delete "/logout"
+      sign_in(@member)
+      get "/api/league-snapshot"
+      assert_empty response.parsed_body.fetch("teams")
+    end
   end
 
   test "schedule scores preserve zero and distinguish incomplete results" do
