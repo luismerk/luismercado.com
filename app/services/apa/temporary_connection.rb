@@ -119,6 +119,52 @@ module Apa
       end
     end
 
+    MATCH_SCORES_QUERY = <<~GRAPHQL.freeze
+      query CaptainMatchScores($id: Int!) {
+        match(id: $id) {
+          id type isFinalized isScored
+          home { id }
+          away { id }
+          results {
+            homeAway
+            scores {
+              id player { id }
+              matchPositionNumber skillLevel eightBallWins winLoss
+              matchForfeited doublesMatch incompleteMatch eightBallMatchPointsEarned
+            }
+          }
+        }
+      }
+    GRAPHQL
+
+    # Only consume schedules fetched with the same credential during manual sync.
+    def fetch_finalized_match_scores(token:, schedules:, time_budget: 30)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
+      candidates = schedules.flat_map do |team_id, matches|
+        matches.filter_map do |match|
+          id = match[:external_id].to_s
+          next unless match[:status] == "COMPLETED" && match[:scored] == true
+          next unless id.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647
+          next unless [match.dig(:home, :external_id), match.dig(:away, :external_id)].include?(team_id)
+          [id, team_id]
+        end
+      end.uniq(&:first).first(32)
+      candidates.each_with_object({}) do |(id, team_id), results|
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        break results if remaining <= 0
+        begin
+          data = Timeout.timeout(remaining, Unavailable, "APA match sync timed out.") do
+            request_data(token: token, operation_name: "CaptainMatchScores", query: MATCH_SCORES_QUERY, variables: { id: id.to_i })
+          end
+          scores = MatchScoreProjection.call(data.is_a?(Hash) && data["match"], match_id: id, team_id: team_id)
+          results[id] = { scores: scores, status: "complete" }
+        rescue Error => error
+          results[id] = { status: error.is_a?(ExpiredToken) ? "token_expired" : opponent_error_status(error) }
+          break results if error.is_a?(Throttled) || error.is_a?(ExpiredToken) || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        end
+      end
+    end
+
     WEEKLY_SCORES_QUERY = <<~GRAPHQL.freeze
       query CaptainPlayerScores($id: Int!) {
         player(id: $id) {
