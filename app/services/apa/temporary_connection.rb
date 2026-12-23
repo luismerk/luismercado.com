@@ -145,7 +145,7 @@ module Apa
           results[id.to_s] = { scores: scores, status: "complete" }
         rescue Error => error
           results[id.to_s] = { status: opponent_error_status(error) }
-          break if error.is_a?(Throttled) || error.is_a?(ExpiredToken)
+          break results if error.is_a?(Throttled) || error.is_a?(ExpiredToken)
         end
       end
     end
