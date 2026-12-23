@@ -244,7 +244,10 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
       @opponent_failure = true
       sync
       assert_response :success
-      assert_equal scouting, response.parsed_body.fetch("teams").first.dig("opponent_rosters", "50")
+      updated = response.parsed_body.fetch("teams").first.dig("opponent_rosters", "50")
+      assert_equal scouting.fetch("players"), updated.fetch("players")
+      assert_equal scouting.fetch("synced_at"), updated.fetch("synced_at")
+      assert_equal "access_rejected", updated.fetch("sync_status")
       delete "/logout"
       sign_in(@member)
       get "/api/league-snapshot"
