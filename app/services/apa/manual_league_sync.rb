@@ -49,10 +49,18 @@ module Apa
         end
       end
 
+      retained_teams = LeagueSnapshot.find_by(owner: @owner)&.teams || []
+      history_schedules = retained_teams.to_h do |team|
+        [team.fetch("external_id"), Array(team.dig("schedule", "matches")).map(&:deep_symbolize_keys)]
+      end
+      (schedules || {}).each do |id, matches|
+        history_schedules[id] = (Array(history_schedules[id]) + matches).index_by { |match| match[:external_id] }.values
+      end
+
       match_histories = {}
-      if include_player_stats && schedules.present? && ENV.fetch("APA_MATCH_SCORE_SYNC_ENABLED", "true") == "true"
+      if include_player_stats && history_schedules.present? && ENV.fetch("APA_MATCH_SCORE_SYNC_ENABLED", "true") == "true"
         begin
-          match_histories = @connection.fetch_finalized_match_scores(token: token, schedules: schedules)
+          match_histories = @connection.fetch_finalized_match_scores(token: token, schedules: history_schedules)
         rescue TemporaryConnection::Error
           match_histories = {}
         end
@@ -96,9 +104,15 @@ module Apa
             end
           end
           record["opponent_rosters"] = scouting if scouting.present?
-          history = (previous[id]&.fetch("weekly_scores", {}) || {}).deep_dup
-          match_ids = Array(schedules&.fetch(id, [])).map { |match| match[:external_id] }
-          match_history = (previous[id]&.fetch("match_score_history", {}) || {}).deep_dup
+          %w[weekly_scores match_score_history match_history_diagnostics].each do |key|
+            record[key] = previous[id][key] if previous[id]&.key?(key)
+          end
+          previous[id] = record
+        end
+        previous.each do |id, record|
+          history = (record.fetch("weekly_scores", {}) || {}).deep_dup
+          match_ids = Array(history_schedules.fetch(id, [])).map { |match| match[:external_id] }
+          match_history = (record.fetch("match_score_history", {}) || {}).deep_dup
           match_histories.slice(*match_ids).each do |match_id, result|
             entry = result.deep_stringify_keys
             match_history[match_id] = (match_history[match_id] || {}).merge(entry)
@@ -108,13 +122,13 @@ module Apa
           record["match_score_history"] = match_history if match_history.present?
           if include_player_stats
             record["match_history_diagnostics"] = { "attempted_at" => synced_at.iso8601,
-              "schedule_available" => schedules&.key?(id) == true,
+              "schedule_available" => history_schedules.key?(id) == true,
               "enabled" => ENV.fetch("APA_MATCH_SCORE_SYNC_ENABLED", "true") == "true",
-              "scored_matches" => Array(schedules&.fetch(id, [])).count { |match| TemporaryConnection.match_history_candidate?(match) },
+              "scored_matches" => Array(history_schedules.fetch(id, [])).count { |match| TemporaryConnection.match_history_candidate?(match) },
               "attempted_matches" => match_histories.slice(*match_ids).size }
             history.each_value { |entry| entry["status"] = "legacy_history" if entry["status"] == "access_rejected" }
-          elsif previous[id]&.key?("match_history_diagnostics")
-            record["match_history_diagnostics"] = previous[id]["match_history_diagnostics"]
+          elsif record.key?("match_history_diagnostics")
+            record["match_history_diagnostics"] = record["match_history_diagnostics"]
           end
           match_history.values.flat_map { |entry| Array(entry["scores"]) }.group_by { |score| score.fetch("player_external_id") }.each do |player_id, scores|
             old = Array(history.dig(player_id, "scores")).reject { |score| scores.any? { |fresh| fresh["match_external_id"] == score["match_external_id"] } }
@@ -122,7 +136,6 @@ module Apa
               "status" => "complete", "synced_at" => match_history.values.filter_map { |entry| entry["synced_at"] }.max }
           end
           record["weekly_scores"] = history if history.present?
-          previous[id] = record
         end
         snapshot.update!(teams: previous.values, synced_at: synced_at)
         LeagueSyncObservation.create!(owner: @owner, synced_at: synced_at, teams: teams.map do |team|
