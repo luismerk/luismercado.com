@@ -1,0 +1,33 @@
+// Only join verified aliases; never infer identity from names.
+export function crossSessionEvidence(teams, players) {
+  const aliases = new Map();
+  const ambiguous = new Set();
+  for (const team of teams) {
+    for (const player of [...(team.players || []), ...Object.values(team.opponent_rosters || {}).flatMap(roster => roster.players || [])]) {
+      if (!player.external_id || !player.alias_external_id) continue;
+      const old = aliases.get(player.external_id);
+      if (old && old !== player.alias_external_id) ambiguous.add(player.external_id);
+      aliases.set(player.external_id, player.alias_external_id);
+    }
+  }
+  const matches = new Map();
+  for (const team of teams) {
+    for (const [id, entry] of Object.entries(team.match_score_history || {})) {
+      if (!matches.has(id) || Array.isArray(entry.scores)) matches.set(id, entry);
+    }
+  }
+  const scores = [...matches.values()].flatMap(entry => entry.scores || []);
+  const entries = players.filter(player => player.external_id).map(player => {
+    const alias = player.alias_external_id;
+    const seen = new Set();
+    const observations = scores.filter(score => {
+      const id = score.player_external_id;
+      const same = id === player.external_id || (alias && !ambiguous.has(id) && !ambiguous.has(player.external_id) && aliases.get(id) === alias);
+      if (!same || seen.has(score.external_id)) return false;
+      seen.add(score.external_id);
+      return true;
+    });
+    return { player, history: observations.length ? { scores: observations, status: "complete" } : undefined };
+  });
+  return { entries, matchEntries: [...matches.values()] };
+}
