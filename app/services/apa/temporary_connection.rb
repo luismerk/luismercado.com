@@ -119,6 +119,36 @@ module Apa
       end
     end
 
+    WEEKLY_SCORES_QUERY = <<~GRAPHQL.freeze
+      query CaptainPlayerScores($id: Int!) {
+        player(id: $id) {
+          id
+          scores {
+            __typename
+            ... on WeeklyScore {
+              id skillLevel points forfeited
+              opponent { skillLevel points forfeited player { id } }
+              match { id }
+            }
+          }
+        }
+      }
+    GRAPHQL
+
+    # IDs come exclusively from rosters fetched during this sync.
+    def fetch_weekly_scores(token:, rosters:)
+      ids = rosters.flat_map { |roster| Array(roster[:players]).map { |player| player[:external_id] } }.compact.uniq
+      ids.select { |id| id.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647 }.first(32).to_h do |id|
+        begin
+          data = request_data(token: token, operation_name: "CaptainPlayerScores", query: WEEKLY_SCORES_QUERY, variables: { id: id.to_i })
+          scores = WeeklyScoreProjection.call(data["player"], player_id: id)
+          [id.to_s, { scores: scores, status: "complete" }]
+        rescue Error => error
+          [id.to_s, { status: opponent_error_status(error) }]
+        end
+      end
+    end
+
     def self.roster_enabled?
       enabled? && ENV.fetch("APA_TEMPORARY_ROSTER_ENABLED", "false") == "true"
     end
