@@ -41,9 +41,11 @@ function evidenceTone(wins, played) {
 
 function HistoryEvidence({ team, opponent, teams, normalizedHistory }) {
   const [audit, setAudit] = useState(null);
-  const [allLevels, setAllLevels] = useState(false);
+  const [scope, setScope] = useState("current");
+  const [session, setSession] = useState("");
   const players = [...(team.players || []), ...(opponent?.players || [])];
   const { entries, matchEntries } = crossSessionEvidence(teams, players, normalizedHistory);
+  const sessions = [...new Set(entries.flatMap(({ history }) => (history?.scores || []).map(score => score.session_name).filter(Boolean)))].sort();
   const imported = matchEntries.filter(entry => Array.isArray(entry.scores));
   const individualCount = imported.reduce((sum, entry) => sum + entry.scores.length / 2, 0);
   const failures = matchEntries.filter(entry => entry.status !== "complete");
@@ -62,12 +64,13 @@ function HistoryEvidence({ team, opponent, teams, normalizedHistory }) {
     {team.match_history_diagnostics && <details className="apa-evidence-diagnostics"><summary>Synchronization details</summary><p role="status">Selected team schedule sync: {new Date(team.match_history_diagnostics.attempted_at).toLocaleString()} · {team.match_history_diagnostics.enabled ? "Enabled" : "Disabled"} · {team.match_history_diagnostics.schedule_available ? "Schedule available" : "Schedule unavailable"} · {team.match_history_diagnostics.scored_matches} match candidates eligible · {team.match_history_diagnostics.attempted_matches} attempted.</p></details>}
     {matchEntries.length === 0 && rejected > 0 && <p role="status">The previous player-history query was rejected for {rejected} of {entries.length} players. This does not invalidate synchronized rosters or schedules. The response does not establish whether the credential or history access is restricted.</p>}
     {matchEntries.length === 0 && expired && <p role="status">APA explicitly reported an expired token during history sync. Previously retrieved scores remain available.</p>}
-    <label className="apa-confirm"><input type="checkbox" checked={allLevels} onChange={event => { setAllLevels(event.target.checked); setAudit(null); }} /> Include all historical personal skill levels</label>
+    <label>Historical scope <select value={scope} onChange={event => { setScope(event.target.value); setAudit(null); }}><option value="current">All teams · Current skill level</option><option value="all">All teams · All skill levels</option><option value="team">Roster team history · All skill levels</option></select></label>
+    <label>Session <select value={session} onChange={event => { setSession(event.target.value); setAudit(null); }}><option value="">All imported sessions</option>{sessions.map(name => <option key={name}>{name}</option>)}</select></label>
     {!entries.length ? <p>No roster players available.</p> : <div className="apa-evidence-groups">
       {[{ name: team.name, rows: entries.slice(0, (team.players || []).filter(player => player.external_id).length) }, { name: opponent?.name || "Opponent", rows: entries.slice((team.players || []).filter(player => player.external_id).length) }].filter(group => group.rows.length).map((group, groupIndex) => <section key={groupIndex} className="apa-evidence-group">
         <h4>{group.name} <small>{group.rows.length} players</small></h4>
         <div className="apa-evidence-player-grid">{group.rows.map(({ player, history }, index) => {
-          const current = (history?.scores || []).filter(score => allLevels || score.skill_level === player.skill_level);
+          const current = (history?.scores || []).filter(score => (scope !== "current" || score.skill_level === player.skill_level) && (!session || score.session_name === session) && (scope !== "team" || score.team_name === group.name));
           const wins = current.filter(score => score.won === true).length;
           return <article className="apa-evidence-player" key={player.external_id + ":" + index}>
             <header><div><strong>{player.name}</strong><small>SL {player.skill_level ?? "—"} · {current.length ? wins + "/" + current.length + " wins" : "No matching results"}</small></div>{current.length > 0 && <strong className="apa-evidence-rate" data-tone={evidenceTone(wins, current.length)}>{Math.round(100 * wins / current.length)}%</strong>}</header>
@@ -83,7 +86,7 @@ function HistoryEvidence({ team, opponent, teams, normalizedHistory }) {
       </section>)}
     </div>}
     <div className="apa-evidence-legend"><span data-tone="positive">Above 50%</span><span data-tone="even">50%</span><span data-tone="negative">Below 50%</span><span data-tone="unknown">No data</span></div>
-    <p className="apa-muted">Records show wins / matches at {allLevels ? "all historical personal skill levels" : "the player's current skill level"}. Missing data is not a loss.</p>
+    <p className="apa-muted">Records show wins / matches at {scope === "current" ? "the player's current skill level" : "all historical personal skill levels"}. {scope === "team" && " Only matches with the roster team name are included."} Missing data is not a loss.</p>
     {audit && <section className="apa-card">
       <div className="apa-roster-heading"><h4>{audit.player.name} · {audit.sl ? "vs SL " + audit.sl : "All contributing matches"}</h4><button type="button" onClick={() => setAudit(null)}>Close details</button></div>
       <p>{audit.scores.filter(score => score.won === true).length} wins / {audit.scores.length} matches · APA alias {audit.player.alias_external_id || "Unavailable"}</p>
@@ -114,7 +117,7 @@ export default function OpponentComparison({ team, match, teams = [team], normal
       <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
       {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
     </div>
-    <HistoryEvidence team={team} opponent={opponent} teams={teams} normalizedHistory={normalizedHistory} />
+    <HistoryEvidence key={`${team.external_id}:${side?.external_id || ""}`} team={team} opponent={opponent} teams={teams} normalizedHistory={normalizedHistory} />
     {status && <p role="status">{status}{opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}</p>}
     <p className="apa-muted">Own roster observed {new Date(team.last_seen_at).toLocaleString()}.{team.player_statistics?.synced_at && ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}{opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.</p>
   </section>;
