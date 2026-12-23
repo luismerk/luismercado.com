@@ -111,4 +111,36 @@ class ApaTemporaryConnectionTest < ActiveSupport::TestCase
     assert_equal "APA reports that the authorization credential has expired.", error.message
     assert_not_includes error.message, "private-provider-message"
   end
+
+  test "historical scores resolve former players directly from score identities" do
+    home = { id: 101, displayName: "Former Player", alias: { id: 201 } }
+    away = { id: 102, displayName: "Opponent", alias: { id: 202 } }
+    score = { matchPositionNumber: 1, skillLevel: 3, matchForfeited: false,
+      incompleteMatch: false, doublesMatch: false }
+    match = { id: 42, type: "EIGHT", isFinalized: true, isScored: true,
+      home: { id: 12, roster: [] }, away: { id: 13, roster: [away] },
+      results: [
+        { homeAway: "HOME", scores: [score.merge(id: 301, player: home, winLoss: "W", eightBallWins: 2, eightBallMatchPointsEarned: 3)] },
+        { homeAway: "AWAY", scores: [score.merge(id: 302, player: away, winLoss: "L", eightBallWins: 0, eightBallMatchPointsEarned: 0)] }
+      ] }
+    service = client(status: 200, body: JSON.generate(data: { match: match }))
+    result = service.fetch_historical_match(token: "synthetic", match_id: "42", home_team_id: "12", away_team_id: "13")
+    assert_equal 2, result.fetch(:scores).size
+    assert_equal [{ external_id: "101", alias_external_id: "201", name: "Former Player" }], result.fetch(:rosters).fetch("home")
+    assert_equal 1, result.fetch(:rosters).fetch("away").size
+  end
+
+  test "historical match deferral requires verified match and team identity" do
+    match = { id: 42, type: "EIGHT", isFinalized: false, isScored: false,
+      home: { id: 12 }, away: { id: 13 } }
+    service = client(status: 200, body: JSON.generate(data: { match: match }))
+    assert_equal({ deferred: true }, service.fetch_historical_match(token: "synthetic", match_id: "42", home_team_id: "12", away_team_id: "13"))
+    assert_raises(Apa::TemporaryConnection::UnexpectedResponse) do
+      service.fetch_historical_match(token: "synthetic", match_id: "42", home_team_id: "12", away_team_id: "14")
+    end
+    malformed = match.merge(isFinalized: nil, isScored: nil)
+    assert_raises(Apa::TemporaryConnection::UnexpectedResponse) do
+      client(status: 200, body: JSON.generate(data: { match: malformed })).fetch_historical_match(token: "synthetic", match_id: "42", home_team_id: "12", away_team_id: "13")
+    end
+  end
 end
