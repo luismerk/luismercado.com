@@ -310,6 +310,10 @@ module Apa
           { projected_scores: MatchScoreProjection.call(data["match"], match_id: id.to_s, team_id: team_id).size }
         end
       end
+      report << { label: "Stored player identity coverage", status: "local", result: stored.map { |row|
+        { team: row["name"], team_id: row["external_id"], players: Array(row["players"]).map { |player| player.slice("name", "external_id", "alias_external_id", "skill_level") },
+          imported_scores: (row["match_score_history"] || {}).values.flat_map { |entry| Array(entry["scores"]) }.group_by { |score| score["player_external_id"] }.transform_values { |scores| scores.group_by { |score| score["skill_level"] }.transform_values(&:size) } }
+      } }
       report
     end
 
@@ -329,6 +333,10 @@ module Apa
       operation = include_player_stats ? "CaptainOwnTeamRosterStatistics" : "CaptainOwnTeamRoster"
       query = include_player_stats ? ROSTER_STATS_QUERY : ROSTER_QUERY
       data = request_data(token: token, operation_name: operation, query: query, variables: { id: id.to_i })
+      normalize_roster(data, id, team.fetch(:name), include_player_stats: include_player_stats)
+    rescue UnexpectedResponse
+      # Older roster projection remains available when the alias expansion is unsupported.
+      data = request_data(token: token, operation_name: operation, query: query.sub(" alias { id }", ""), variables: { id: id.to_i })
       normalize_roster(data, id, team.fetch(:name), include_player_stats: include_player_stats)
     end
 
