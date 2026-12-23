@@ -4,6 +4,15 @@ import PracticeScreen, { RollingTrends, ConsistencyDetails, BreakDetails } from 
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 
+const navIcons = {
+  "/": "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
+  "/play": "M8 5l12 7-12 7z",
+  "/history": "M3 12a9 9 0 1 0 3-7M3 3v6h6M12 7v5l4 2",
+  "/analytics": "M4 20h16M7 16V9M12 16V4M17 16v-5",
+  "/players": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8",
+  "/settings": "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6"
+};
+
 const sections = [
   { path: "/", label: "Overview" },
   { path: "/play", label: "Play" },
@@ -183,7 +192,7 @@ export default function PoolApp({ logoutPath, logoutToken, admin }) {
       </div>
     </header>
     <nav className="apa-nav" aria-label="Pool Tracker navigation">
-      {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"}>{label}</NavLink>)}
+      {sections.map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg><span>{label}</span></NavLink>)}
     </nav>
     <main className="apa-main">
       <Routes>
