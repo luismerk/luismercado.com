@@ -137,6 +137,26 @@ module Apa
       }
     GRAPHQL
 
+    MATCH_IDENTITIES_QUERY = MATCH_SCORES_QUERY.sub("home { id }", "home { id roster { id alias { id } } }").sub("away { id }", "away { id roster { id alias { id } } }").freeze
+
+    def self.match_player_aliases(match)
+      pairs = %w[home away].flat_map do |side|
+        team = match[side]
+        next [] unless team.is_a?(Hash) && team["roster"].is_a?(Array)
+        team["roster"].filter_map do |player|
+          next unless player.is_a?(Hash) && player["alias"].is_a?(Hash)
+          id = player["id"].to_s
+          alias_id = player["alias"]["id"].to_s
+          next unless id.match?(/\A[1-9][0-9]{0,19}\z/) && alias_id.match?(/\A[1-9][0-9]{0,19}\z/)
+          [id, alias_id]
+        end
+      end
+      pairs.group_by(&:first).filter_map do |id, rows|
+        aliases = rows.map(&:last).uniq
+        [id, aliases.first] if aliases.one?
+      end.to_h
+    end
+
     # Only consume schedules fetched with the same credential during manual sync.
     # Schedule flags can be missing or inconsistent; detail projection remains authoritative.
     def self.match_history_candidate?(match)
@@ -162,10 +182,16 @@ module Apa
         break results if remaining <= 0
         begin
           data = Timeout.timeout(remaining, Unavailable, "APA match sync timed out.") do
-            request_data(token: token, operation_name: "CaptainMatchScores", query: MATCH_SCORES_QUERY, variables: { id: id.to_i })
+            begin
+              request_data(token: token, operation_name: "CaptainMatchScores", query: MATCH_IDENTITIES_QUERY, variables: { id: id.to_i })
+            rescue UnexpectedResponse
+              request_data(token: token, operation_name: "CaptainMatchScores", query: MATCH_SCORES_QUERY, variables: { id: id.to_i })
+            end
           end
           scores = MatchScoreProjection.call(data.is_a?(Hash) && data["match"], match_id: id, team_id: team_id)
+          aliases = self.class.match_player_aliases(data["match"])
           results[id] = { scores: scores, status: "complete" }
+          results[id][:player_aliases] = aliases if aliases.present?
         rescue Error => error
           results[id] = { status: error.is_a?(ExpiredToken) ? "token_expired" : opponent_error_status(error) }
           break results if error.is_a?(Throttled) || error.is_a?(ExpiredToken) || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
