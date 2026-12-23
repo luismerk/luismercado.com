@@ -14,8 +14,8 @@ module Apa
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
       imported = 0
-      teams = HistoryTeam.where(owner: @owner, id: HistoryMembership.select(:team_id))
-        .joins(:session).order("apa_history_sessions.year DESC, apa_history_sessions.external_id DESC", :id)
+      teams = HistoryTeam.where(owner: @owner).where.not(membership_discovered_at: nil)
+        .joins(:session).order(Arel.sql("apa_history_teams.schedule_imported_at ASC NULLS FIRST"), "apa_history_sessions.year DESC, apa_history_sessions.external_id DESC", :id)
       teams.each do |team|
         next if team.schedule_imported_at && team.schedule_imported_at > 1.day.ago
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)

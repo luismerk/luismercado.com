@@ -14,11 +14,12 @@ module Apa
       imported = 0
       failures = 0
       pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
-      matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(starts_at: :desc, id: :desc)
+      matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(Arel.sql("scores_attempted_at ASC NULLS FIRST"), starts_at: :desc, id: :desc)
       matches.each do |match|
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
         break if requests >= max_requests || remaining <= 0
         requests += 1
+        match.update!(scores_attempted_at: Time.current)
         begin
           result = Timeout.timeout(remaining, TemporaryConnection::Unavailable) do
             @connection.fetch_historical_match(token: token, match_id: match.external_id, home_team_id: match.home_team.external_id, away_team_id: match.away_team.external_id)
@@ -51,10 +52,11 @@ module Apa
                 home_skill_level: home[:skill_level], away_skill_level: away[:skill_level], home_racks: home[:racks_won], away_racks: away[:racks_won],
                 home_points: home[:points], away_points: away[:points], winner_side: home[:won] ? "home" : "away")
             end
-            match.update!(scores_imported_at: Time.current)
+            match.update!(scores_imported_at: Time.current, scores_failure: nil)
           end
           imported += 1
         rescue TemporaryConnection::UnexpectedResponse
+          match.update!(scores_failure: "unsupported_response")
           failures += 1
         end
       end

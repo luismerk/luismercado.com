@@ -21,11 +21,11 @@ module Apa
 
     def progress
       sessions = HistorySession.where(owner: @owner)
-      teams = HistoryTeam.where(owner: @owner, id: HistoryMembership.select(:team_id))
+      teams = HistoryTeam.where(owner: @owner).where.not(membership_discovered_at: nil)
       matches = HistoryTeamMatch.where(session_id: sessions.select(:id))
       { players: HistoryPlayer.where(owner: @owner).count, sessions: sessions.count,
         teams: teams.count, schedules_imported: teams.where.not(schedule_imported_at: nil).count,
-        team_matches: matches.count, scored_matches: matches.where.not(scores_imported_at: nil).count,
+        team_matches: matches.count, failed_matches: matches.where.not(scores_failure: nil).count, scored_matches: matches.where.not(scores_imported_at: nil).count,
         individual_matches: HistoryPlayerMatch.where(team_match_id: matches.select(:id)).count }
     end
   end

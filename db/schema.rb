@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_084000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_085000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -104,6 +104,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_084000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "scores_imported_at"
+    t.datetime "scores_attempted_at"
+    t.string "scores_failure"
     t.index ["away_team_id"], name: "index_apa_history_team_matches_on_away_team_id"
     t.index ["home_team_id"], name: "index_apa_history_team_matches_on_home_team_id"
     t.index ["session_id", "external_id"], name: "apa_hist_team_matches_identity", unique: true
@@ -118,6 +120,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_084000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "schedule_imported_at"
+    t.datetime "membership_discovered_at"
     t.index ["owner_id", "external_id"], name: "apa_hist_teams_identity", unique: true
     t.index ["owner_id"], name: "index_apa_history_teams_on_owner_id"
     t.index ["session_id"], name: "index_apa_history_teams_on_session_id"

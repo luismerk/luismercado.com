@@ -52,7 +52,7 @@ module Apa
               if team.persisted? && team.session_id != season.id
                 raise TemporaryConnection::UnexpectedResponse, "Conflicting historical team session."
               end
-              team.update!(session: season, name: membership[:team_name])
+              team.update!(session: season, name: membership[:team_name], membership_discovered_at: Time.current)
               record = HistoryMembership.find_or_initialize_by(team: team, external_id: membership[:player_external_id])
               if record.persisted? && record.player_id != player.id
                 raise TemporaryConnection::UnexpectedResponse, "Conflicting historical player identity."
