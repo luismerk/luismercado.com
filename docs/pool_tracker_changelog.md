@@ -140,3 +140,5 @@ Production deployment of these changes has not been independently verified in th
 - Compact two-column New practice match setup, including default name and conditional race controls; single column at narrow widths, no scoring changes (#176). Pending CI and deployment.
 
 - Show new match setup immediately on Play; remove redundant reveal and cancel controls while retaining the actual Start match submission (#176).
+
+- Match APA Captain primary navigation with icons, per-tab light/dark accents, rounded selected states and existing responsive Pool grid. CI and visual verification pending.
