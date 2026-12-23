@@ -49,6 +49,17 @@ module Apa
         end
       end
 
+      histories = {}
+      if ENV.fetch("APA_WEEKLY_SCORE_SYNC_ENABLED", "false") == "true"
+        begin
+          histories = Timeout.timeout(30, TemporaryConnection::Unavailable, "APA score sync timed out.") do
+            @connection.fetch_weekly_scores(token: token, rosters: teams + (opponents || {}).values)
+          end
+        rescue TemporaryConnection::Error
+          histories = {}
+        end
+      end
+
       @owner.with_lock do
         snapshot = LeagueSnapshot.find_or_initialize_by(owner: @owner)
         raise Superseded, "A newer sync has already completed. Reload your teams." if snapshot.synced_at && snapshot.synced_at > started_at
@@ -87,6 +98,20 @@ module Apa
             end
           end
           record["opponent_rosters"] = scouting if scouting.present?
+          history = (previous[id]&.fetch("weekly_scores", {}) || {}).deep_dup
+          roster_ids = (Array(record["players"]) + scouting.values.flat_map { |entry| Array(entry["players"]) }).filter_map { |player| player["external_id"] }
+          histories.slice(*roster_ids).each do |player_id, result|
+            entry = result.deep_stringify_keys
+            if entry.key?("scores")
+              old = Array(history.dig(player_id, "scores")).index_by { |score| score.fetch("external_id") }
+              entry["scores"].each { |score| old[score.fetch("external_id")] = score }
+              history[player_id] = entry.merge("scores" => old.values, "synced_at" => synced_at.iso8601)
+            else
+              history[player_id] = (history[player_id] || {}).merge(entry)
+            end
+            history[player_id]["attempted_at"] = synced_at.iso8601
+          end
+          record["weekly_scores"] = history if history.present?
           previous[id] = record
         end
         snapshot.update!(teams: previous.values, synced_at: synced_at)
@@ -94,6 +119,7 @@ module Apa
           record = previous.fetch(team.fetch(:external_id)).deep_dup
           record.delete("player_statistics") unless include_player_stats
           record.delete("opponent_rosters")
+          record.delete("weekly_scores")
           record
         end)
         snapshot
