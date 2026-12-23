@@ -37,6 +37,7 @@ Rails.application.routes.draw do
       get "api/teams/:team_id/matches/:match_id/plan", to: "match_plans#show"
       put "api/teams/:team_id/matches/:match_id/plan", to: "match_plans#update"
       get "api/league-snapshot", to: "league_snapshots#show"
+      post "api/diagnostics", to: "diagnostics#create"
       post "api/league-snapshot", to: "league_snapshots#create"
       get "api/team-history", to: "team_history#index"
       post "api/team-history", to: "team_history#create"
