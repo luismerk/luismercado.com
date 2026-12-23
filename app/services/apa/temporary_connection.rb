@@ -166,6 +166,32 @@ module Apa
       false
     end
 
+    # The caller supplies a persisted, membership-discovered schedule match.
+    def fetch_historical_match(token:, match_id:, home_team_id:, away_team_id:)
+      id = history_query_id(match_id)
+      query = MATCH_IDENTITIES_QUERY.gsub("roster { id alias { id } }", "roster { id displayName alias { id } }")
+      data = request_data(token: token, operation_name: "CaptainMatchScores", query: query, variables: { id: id })
+      match = data["match"]
+      scores = MatchScoreProjection.call(match, match_id: id, team_id: home_team_id)
+      unless match.dig("home", "id").to_s == home_team_id.to_s && match.dig("away", "id").to_s == away_team_id.to_s
+        raise UnexpectedResponse, "Conflicting historical match teams."
+      end
+      rosters = %w[home away].to_h do |side|
+        rows = match.dig(side, "roster")
+        raise UnexpectedResponse, "Missing historical roster." unless rows.is_a?(Array)
+        [side, rows.filter_map do |row|
+          next unless row.is_a?(Hash)
+          player_id = row["id"].to_s
+          alias_id = row.dig("alias", "id").to_s
+          name = row["displayName"]
+          next unless [player_id, alias_id].all? { |value| value.match?(/\A[1-9][0-9]{0,19}\z/) }
+          next unless name.is_a?(String) && name.present?
+          { external_id: player_id, alias_external_id: alias_id, name: name }
+        end]
+      end
+      { scores: scores, rosters: rosters }
+    end
+
     def fetch_finalized_match_scores(token:, schedules:, time_budget: 30)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       candidates = schedules.flat_map do |team_id, matches|
