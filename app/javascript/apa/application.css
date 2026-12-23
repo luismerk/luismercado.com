@@ -625,19 +625,21 @@
 .apa-evidence-groups { display:grid; gap:18px; margin:14px 0; }
 .apa-evidence-group h4 { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:0 0 8px; font-size:.95rem; }
 .apa-evidence-group h4 small { color:var(--apa-muted); font-weight:400; font-size:.75rem; }
-.apa-evidence-player-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.apa-evidence-player { min-width:0; display:grid; gap:8px; padding:10px; border:1px solid var(--apa-border); border-radius:12px; background:var(--apa-surface); }
+.apa-evidence-player-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%, 220px),1fr)); gap:6px; }
+.apa-evidence-player { min-width:0; display:grid; align-content:start; gap:5px; padding:8px; border:1px solid var(--apa-border); border-radius:12px; background:var(--apa-surface); }
 .apa-evidence-player header { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+.apa-evidence-player header > div { min-width:0; }
+.apa-evidence-player header > div > strong { font-size:.85rem; overflow-wrap:anywhere; }
 .apa-evidence-player header small { display:block; color:var(--apa-muted); font-size:.72rem; margin-top:3px; }
-.apa-evidence-rate { color:var(--apa-accent); font-variant-numeric:tabular-nums; }
+.apa-evidence-rate { flex-shrink:0; font-size:.9rem; color:var(--apa-accent); font-variant-numeric:tabular-nums; }
 .apa-evidence-skill-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; }
-.apa-evidence-skill { display:grid; gap:4px; text-align:center; padding:5px 2px; border-radius:6px; background:var(--apa-card); font-variant-numeric:tabular-nums; }
+.apa-evidence-skill { display:grid; gap:4px; text-align:center; padding:4px 1px; border-radius:5px; background:var(--apa-card); font-variant-numeric:tabular-nums; }
 .apa-evidence-skill small { color:var(--apa-muted); font-size:.65rem; white-space:nowrap; }
 .apa-evidence-skill strong { font-size:.8rem; }
 .apa-evidence-skill[data-empty="true"] { color:var(--apa-muted); background:transparent; }
 .apa-evidence-diagnostics { color:var(--apa-muted); font-size:.78rem; }
 .apa-evidence-diagnostics summary { cursor:pointer; }
-@media(max-width:700px) { .apa-evidence-player-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:480px) { .apa-evidence-player-grid { grid-template-columns:minmax(0,1fr); } }
 
 .apa-history-evidence [data-tone="positive"] { --evidence-ink:#15803d; --evidence-fill:#22c55e; }
 .apa-history-evidence [data-tone="even"] { --evidence-ink:#a16207; --evidence-fill:#eab308; }
