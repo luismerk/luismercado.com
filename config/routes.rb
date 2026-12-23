@@ -34,6 +34,8 @@ Rails.application.routes.draw do
       get "api/me", to: "dashboard#me", as: :me
       patch "api/practice-preference", to: "practice_matches#update_preference"
       resources :practice_matches, path: "api/practice-matches", only: [:index, :create, :update]
+      get "api/teams/:team_id/matches/:match_id/plan", to: "match_plans#show"
+      put "api/teams/:team_id/matches/:match_id/plan", to: "match_plans#update"
       get "api/league-snapshot", to: "league_snapshots#show"
       post "api/league-snapshot", to: "league_snapshots#create"
       get "api/team-history", to: "team_history#index"
