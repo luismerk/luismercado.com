@@ -13,8 +13,8 @@ module Apa
       requests = 0
       imported = 0
       failures = 0
-      matches = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
-        .where.not(home_points: nil).where.not(away_points: nil).order(starts_at: :desc, id: :desc)
+      pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
+      matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(starts_at: :desc, id: :desc)
       matches.each do |match|
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
         break if requests >= max_requests || remaining <= 0
@@ -58,7 +58,7 @@ module Apa
           failures += 1
         end
       end
-      { imported_matches: imported, requests: requests, failures: failures, status: "complete_batch" }
+      { imported_matches: imported, requests: requests, failures: failures, eligible_matches: matches.count + imported, status: "complete_batch" }
     rescue TemporaryConnection::Error
       { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, status: "interrupted" }
     end
