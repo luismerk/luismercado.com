@@ -24,7 +24,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.integer "away_defenses"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["player_match_id", "number"], unique: true, name: "apa_hist_games_identity"
+    t.index ["player_match_id", "number"], name: "apa_hist_games_identity", unique: true
     t.index ["player_match_id"], name: "index_apa_history_games_on_player_match_id"
   end
 
@@ -35,7 +35,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["player_id"], name: "index_apa_history_memberships_on_player_id"
-    t.index ["team_id", "external_id"], unique: true, name: "apa_hist_memberships_identity"
+    t.index ["team_id", "external_id"], name: "apa_hist_memberships_identity", unique: true
     t.index ["team_id"], name: "index_apa_history_memberships_on_team_id"
   end
 
@@ -55,7 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.datetime "updated_at", null: false
     t.index ["away_membership_id"], name: "index_apa_history_player_matches_on_away_membership_id"
     t.index ["home_membership_id"], name: "index_apa_history_player_matches_on_home_membership_id"
-    t.index ["team_match_id", "position"], unique: true, name: "apa_hist_player_matches_identity"
+    t.index ["team_match_id", "position"], name: "apa_hist_player_matches_identity", unique: true
     t.index ["team_match_id"], name: "index_apa_history_player_matches_on_team_match_id"
   end
 
@@ -65,7 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["owner_id", "alias_external_id"], unique: true, name: "apa_hist_players_identity"
+    t.index ["owner_id", "alias_external_id"], name: "apa_hist_players_identity", unique: true
     t.index ["owner_id"], name: "index_apa_history_players_on_owner_id"
   end
 
@@ -76,7 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.integer "year", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["owner_id", "external_id"], unique: true, name: "apa_hist_sessions_identity"
+    t.index ["owner_id", "external_id"], name: "apa_hist_sessions_identity", unique: true
     t.index ["owner_id"], name: "index_apa_history_sessions_on_owner_id"
   end
 
@@ -93,7 +93,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.datetime "updated_at", null: false
     t.index ["away_team_id"], name: "index_apa_history_team_matches_on_away_team_id"
     t.index ["home_team_id"], name: "index_apa_history_team_matches_on_home_team_id"
-    t.index ["session_id", "external_id"], unique: true, name: "apa_hist_team_matches_identity"
+    t.index ["session_id", "external_id"], name: "apa_hist_team_matches_identity", unique: true
     t.index ["session_id"], name: "index_apa_history_team_matches_on_session_id"
   end
 
@@ -104,7 +104,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_000200) do
     t.string "name", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["owner_id", "external_id"], unique: true, name: "apa_hist_teams_identity"
+    t.index ["owner_id", "external_id"], name: "apa_hist_teams_identity", unique: true
     t.index ["owner_id"], name: "index_apa_history_teams_on_owner_id"
     t.index ["session_id"], name: "index_apa_history_teams_on_session_id"
   end
