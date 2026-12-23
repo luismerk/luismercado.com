@@ -510,3 +510,12 @@
 .apa-lineup-candidate button { width:100%; }
 @media(max-width:600px) { .apa-lineup-candidate-grid { grid-template-columns:1fr; } .apa-lineup-summary > span { padding:8px; } }
 @media(max-width:380px) { .apa-captain-shell .apa-lineup-availability-grid { grid-template-columns:1fr; } }
+
+.apa-captain-shell .apa-lineup-availability-grid { gap:6px; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; padding:6px 8px !important; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player legend { font-size:.85rem; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-confirm { margin:0; font-size:.85rem; min-height:36px; }
+.apa-captain-shell .apa-lineup-summary > span { display:flex; align-items:center; gap:6px; padding:6px 8px; }
+.apa-captain-shell .apa-lineup-summary strong { font-size:1.1rem; }
+.apa-captain-shell .apa-lineup-candidate li { padding:4px 0; }
+.apa-captain-shell .apa-lineup-candidate { padding:10px; }
