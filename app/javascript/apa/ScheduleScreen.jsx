@@ -94,7 +94,7 @@ export default function ScheduleScreen() {
     {schedule && [["Upcoming matches", upcoming], ["Past and other matches", other]].map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
       <h2>{title}</h2>
       {!rows.length && <p>No matches available.</p>}
-      {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} upcoming={upcoming.includes(match)} />)}</ul>}
+      {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} upcoming={selected.in_latest_sync && upcoming.includes(match) && match.scored !== true} />)}</ul>}
     </section>)}
   </>;
 }
