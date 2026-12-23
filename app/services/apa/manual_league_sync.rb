@@ -110,7 +110,7 @@ module Apa
             record["match_history_diagnostics"] = { "attempted_at" => synced_at.iso8601,
               "schedule_available" => schedules&.key?(id) == true,
               "enabled" => ENV.fetch("APA_MATCH_SCORE_SYNC_ENABLED", "true") == "true",
-              "scored_matches" => Array(schedules&.fetch(id, [])).count { |match| match[:scored] == true },
+              "scored_matches" => Array(schedules&.fetch(id, [])).count { |match| TemporaryConnection.match_history_candidate?(match) },
               "attempted_matches" => match_histories.slice(*match_ids).size }
             history.each_value { |entry| entry["status"] = "legacy_history" if entry["status"] == "access_rejected" }
           elsif previous[id]&.key?("match_history_diagnostics")
