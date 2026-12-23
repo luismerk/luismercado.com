@@ -24,6 +24,9 @@ module Apa
           result = Timeout.timeout(remaining, TemporaryConnection::Unavailable) do
             @connection.fetch_historical_match(token: token, match_id: match.external_id, home_team_id: match.home_team.external_id, away_team_id: match.away_team.external_id)
           end
+          if result.fetch(:scores).empty?
+            raise TemporaryConnection::UnexpectedResponse, "No valid historical individual scores."
+          end
           @owner.with_lock do
             memberships = %w[home away].to_h do |side|
               team = side == "home" ? match.home_team : match.away_team
@@ -55,8 +58,20 @@ module Apa
             match.update!(scores_imported_at: Time.current, scores_failure: nil)
           end
           imported += 1
-        rescue TemporaryConnection::UnexpectedResponse
-          match.update!(scores_failure: "unsupported_response")
+        rescue TemporaryConnection::UnexpectedResponse => error
+          reason = {
+            "Invalid finalized APA match." => "invalid_finalized_match",
+            "Invalid APA match results." => "invalid_match_results",
+            "Invalid APA match scores." => "invalid_match_scores",
+            "Conflicting historical match teams." => "conflicting_teams",
+            "Missing historical roster." => "missing_roster",
+            "Conflicting historical player identity." => "conflicting_player_identity",
+            "Unresolved historical score identities." => "unresolved_score_identities",
+            "APA response exceeds the temporary probe limit." => "response_too_large",
+            "APA did not return the expected team data." => "graphql_response_rejected",
+            "No valid historical individual scores." => "no_valid_scores"
+          }.fetch(error.message, "unsupported_response")
+          match.update!(scores_failure: reason)
           failures += 1
         end
       end
