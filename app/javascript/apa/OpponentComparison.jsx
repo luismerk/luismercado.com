@@ -24,12 +24,14 @@ function RosterColumn({ name, players, statistics }) {
 export default function OpponentComparison({ team, match }) {
   const side = [match.home, match.away].find(entry => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
+  const status = { access_rejected: "APA rejected access to this opponent roster.", rate_limited: "APA rate limited the opponent request.", unsupported_response: "APA returned an unsupported opponent roster response.", unavailable: "APA opponent retrieval was unavailable.", roster_only: "Opponent roster synchronized; statistics unavailable." }[opponent?.sync_status];
   return <section className="apa-card apa-scout">
     <h2>Matchup comparison</h2>
     <div className="apa-scout-grid">
       <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
-      {opponent ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
+      {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
     </div>
+    {status && <p role="status">{status}{opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}</p>}
     <p className="apa-muted">Own roster observed {new Date(team.last_seen_at).toLocaleString()}.{team.player_statistics?.synced_at && ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}{opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.</p>
   </section>;
 }

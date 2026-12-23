@@ -77,7 +77,13 @@ module Apa
           if opponents && schedules&.key?(id)
             opponent_ids = schedules.fetch(id).flat_map { |match| [match[:home], match[:away]].compact.map { |side| side[:external_id] } }.uniq - [id]
             opponents.slice(*opponent_ids).each do |opponent_id, opponent|
-              scouting[opponent_id] = opponent.deep_stringify_keys.merge("synced_at" => synced_at.iso8601)
+              entry = opponent.deep_stringify_keys
+              if entry.key?("players")
+                scouting[opponent_id] = entry.merge("synced_at" => synced_at.iso8601)
+              else
+                scouting[opponent_id] = (scouting[opponent_id] || {}).merge(entry)
+              end
+              scouting[opponent_id]["attempted_at"] = synced_at.iso8601
             end
           end
           record["opponent_rosters"] = scouting if scouting.present?
