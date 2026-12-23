@@ -101,13 +101,12 @@ export default function TeamScreen() {
           break;
         }
         const requests = Object.values(batch).reduce((sum, stage) => sum + (stage.requests || 0), 0);
-        const imported = (batch.discovery?.imported_sessions || 0) + (batch.schedules?.imported_teams || 0) + (batch.matches?.imported_matches || 0);
-        if (!batch.discovery?.requests && !batch.schedules?.requests && batch.matches?.eligible_matches === (batch.matches?.imported_matches || 0) && !result.history_progress?.failed_matches) {
+        if (!batch.discovery?.requests && !batch.schedules?.requests && batch.matches?.eligible_matches === 0 && !result.history_progress?.failed_matches) {
           setHistoryStatus("All currently eligible historical matches processed. Unfinalized matches will be retried in a later sync.");
           break;
         }
-        if (!requests || !imported) {
-          setHistoryStatus(requests ? "No additional records imported in the latest batch. Unavailable matches may remain; resume later." : "All currently eligible batches processed.");
+        if (!requests) {
+          setHistoryStatus(result.history_progress?.failed_matches ? "Eligible batches processed. Failed matches remain; retry in a later sync." : "All currently eligible batches processed.");
           break;
         }
         setHistoryStatus("Imported " + batches + " batches. Continuing…");
