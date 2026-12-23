@@ -117,7 +117,11 @@ export default function LineupsScreen() {
   const [search, setSearch] = useSearchParams();
   const [defaultTeam, setSelectedId] = useSnapshotTeam(teams);
   const selected = search.has("team") ? teams.find(team => team.external_id === search.get("team")) : defaultTeam;
-  const match = selected?.schedule?.matches?.find(item => item.external_id === search.get("match"));
+  const matches = selected?.schedule?.matches || [];
+  const match = search.has("match")
+    ? matches.find(item => item.external_id === search.get("match"))
+    : matches.filter(item => item.starts_at && Date.parse(item.starts_at) >= Date.now() && item.status !== "COMPLETED" && item.scored !== true)
+      .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
   const [error, setError] = useState("");
   const planningClosed = selected && (!selected.in_latest_sync || (selected.schedule?.matches?.length > 0 && selected.schedule.matches.every(item => item.status === "COMPLETED" || item.scored === true)) || (match && (match.status === "COMPLETED" || match.scored === true)));
 
@@ -140,7 +144,7 @@ export default function LineupsScreen() {
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
           <p className="apa-muted">{selected.in_latest_sync ? "Roster synchronized" : "Previously synchronized team · Last observed"} {new Date(selected.last_seen_at).toLocaleString()}</p>
         </section>
-        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} />{match && <OpponentComparison team={selected} match={match} />}</>}
+        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} />{match ? <OpponentComparison team={selected} match={match} /> : <section className="apa-card apa-scout"><h2>Matchup comparison</h2><p>No upcoming match synchronized for this team. <Link to="/team">Synchronize teams</Link> or <Link to="/matches">view schedule</Link>.</p></section>}</>}
       </>}
     </>
   );
