@@ -10,6 +10,8 @@ class Apa::WeeklyScoreProjectionTest < ActiveSupport::TestCase
     assert_equal 1, scores.size
     assert_equal 5, scores.first.fetch(:opponent_skill_level)
     assert_equal true, scores.first.fetch(:won)
+    two_zero = row.merge("points" => 2, "opponent" => row.fetch("opponent").merge("points" => 0))
+    assert_equal true, Apa::WeeklyScoreProjection.call(player.merge("scores" => [two_zero]), player_id: "1").first.fetch(:won)
     assert_raises(Apa::TemporaryConnection::UnexpectedResponse) { Apa::WeeklyScoreProjection.call(player, player_id: "2") }
   end
 end

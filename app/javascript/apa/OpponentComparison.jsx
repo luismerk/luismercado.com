@@ -21,6 +21,24 @@ function RosterColumn({ name, players, statistics }) {
   </div>;
 }
 
+function HistoryEvidence({ team, opponent }) {
+  const players = [...(team.players || []), ...(opponent?.players || [])];
+  const histories = team.weekly_scores || {};
+  const entries = players.filter(player => player.external_id).map(player => ({ player, history: histories[player.external_id] }));
+  return <section className="apa-history-evidence">
+    <h3>Historical matchup evidence</h3>
+    <p className="apa-muted">Experimental individual scores, grouped by opponent skill level. Counts are observations, not predictions.</p>
+    {!entries.some(({ history }) => history) ? <p>No individual score history synchronized yet.</p> : <div className="apa-evidence-scroll"><table className="apa-scout-table">
+      <thead><tr><th scope="col">Player</th>{[2, 3, 4, 5, 6, 7].map(sl => <th key={sl} scope="col">SL {sl}</th>)}<th scope="col">Sync status</th></tr></thead>
+      <tbody>{entries.map(({ player, history }, index) => <tr key={player.external_id + ":" + index}><td>{player.name}</td>{[2, 3, 4, 5, 6, 7].map(sl => {
+        const scores = (history?.scores || []).filter(score => score.opponent_skill_level === sl && score.skill_level === player.skill_level);
+        return <td key={sl}>{scores.length ? scores.filter(score => score.won === true).length + "/" + scores.length : "—"}</td>;
+      })}<td>{history?.status?.replaceAll("_", " ") || "Not synced"}{history?.synced_at && <small> · {new Date(history.synced_at).toLocaleDateString()}</small>}</td></tr>)}</tbody>
+    </table></div>}
+    <p className="apa-muted">Cells show wins / matches at the player's current skill level. Missing data is not a loss.</p>
+  </section>;
+}
+
 export default function OpponentComparison({ team, match }) {
   const side = [match.home, match.away].find(entry => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
@@ -31,6 +49,7 @@ export default function OpponentComparison({ team, match }) {
       <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
       {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
     </div>
+    <HistoryEvidence team={team} opponent={opponent} />
     {status && <p role="status">{status}{opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}</p>}
     <p className="apa-muted">Own roster observed {new Date(team.last_seen_at).toLocaleString()}.{team.player_statistics?.synced_at && ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}{opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.</p>
   </section>;
