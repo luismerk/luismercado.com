@@ -213,8 +213,10 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     delete "/logout"
     sign_in(@member)
+    @requests.clear
     get "/api/league-snapshot"
     assert_response :success
+    assert_empty @requests
     assert_empty response.parsed_body.fetch("teams")
     assert_equal false, response.parsed_body["sync_available"]
     host! "luismercado.com"

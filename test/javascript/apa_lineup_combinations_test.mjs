@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineupCombinations } from "../../app/javascript/apa/lineupCombinations.js";
+import { lineupCombinations, filterLineups } from "../../app/javascript/apa/lineupCombinations.js";
 
 const roster = levels => levels.map((skill_level, id) => ({ id, skill_level }));
 test("accepts exactly 23 and rejects over-limit and three seniors", () => {
@@ -13,4 +13,27 @@ test("excludes unknown skills and returns unique five-player combinations", () =
   assert.equal(results.length, 6);
   assert.ok(results.every(row => new Set(row.player_ids).size === 5 && !row.player_ids.includes(6)));
   assert.equal(lineupCombinations(roster([2,3,4,5,null])).length, 0);
+});
+
+test("availability and required players constrain synchronized roster combinations", () => {
+  const players = roster([2,3,4,4,5,5,null]);
+  const results = filterLineups(players, [0], [1]);
+  assert.equal(results.length, 1);
+  assert.deepEqual(results[0].player_ids, [1,2,3,4,5]);
+  assert.equal(filterLineups(players, [0], [0]).length, 0);
+  assert.equal(filterLineups(players, [], [6]).length, 0);
+  assert.equal(filterLineups(roster([2,2,2,2,2,2,2,2,2])).length, 0);
+});
+
+import { selectSnapshotTeam } from "../../app/javascript/apa/playerStatistics.js";
+
+test("lineups use the selected snapshot roster and fall back to the current team", () => {
+  const teams = [
+    { external_id: "12", in_latest_sync: false, players: roster([7,6,4,4,3]) },
+    { external_id: "13", in_latest_sync: true, players: roster([7,6,4,3,3]) }
+  ];
+  assert.equal(filterLineups(selectSnapshotTeam(teams, "12").players).length, 0);
+  assert.equal(filterLineups(selectSnapshotTeam(teams, "13").players).length, 1);
+  assert.equal(selectSnapshotTeam(teams, "other-owner").external_id, "13");
+  assert.equal(selectSnapshotTeam([], "12"), undefined);
 });

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
-import { lineupCombinations, knownSkill } from "./lineupCombinations";
+import { filterLineups, knownSkill } from "./lineupCombinations";
 
 async function readJson(path, signal) {
   const response = await fetch(path, { credentials: "same-origin", cache: "no-store", signal, headers: { Accept: "application/json" } });
@@ -30,9 +30,7 @@ function TeamLineups({ team }) {
   if (players.length > 8) return <section className="apa-card"><p>This roster exceeds the supported eight-player roster size.</p></section>;
 
   const playerById = new Map(players.map((player) => [player.id, player]));
-  const candidates = lineupCombinations(players).filter((lineup) =>
-    lineup.player_ids.every((id) => !unavailable.includes(id)) && required.every((id) => lineup.player_ids.includes(id))
-  );
+  const candidates = filterLineups(players, unavailable, required);
   const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
 
   return (
