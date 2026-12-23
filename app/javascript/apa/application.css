@@ -491,3 +491,22 @@
 .apa-team-skill[data-level="7"] { background: #b45309; }
 .apa-team-win-rate { color: var(--section-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .apa-team-player-grid { grid-template-columns: 1fr; } .apa-team-summary > div { padding: 8px; } }
+
+.apa-captain-shell .apa-lineup-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+.apa-lineup-summary > span { display:grid; gap:4px; padding:10px; border:1px solid var(--apa-border); border-radius:10px; background:color-mix(in srgb,var(--section-accent) 8%,var(--apa-surface)); font-size:.8rem; }
+.apa-lineup-summary strong { font-size:1.5rem; color:var(--section-accent); }
+.apa-captain-shell .apa-lineup-availability-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player { min-width:0; margin:0 !important; padding:10px !important; border:1px solid var(--apa-border) !important; border-radius:10px; background:var(--apa-surface); }
+.apa-captain-shell .apa-lineup-player[data-required="true"] { border-color:var(--section-accent) !important; }
+.apa-captain-shell .apa-lineup-player[data-unavailable="true"] { background:var(--apa-bg); }
+.apa-lineup-availability-grid .apa-roster-actions { grid-column:1/-1; }
+.apa-lineup-candidate-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.apa-captain-shell .apa-lineup-candidate { min-width:0; margin:0; padding:12px; background:var(--apa-surface); }
+.apa-lineup-candidate h3 { font-size:.9rem; margin:0 0 8px; }
+.apa-lineup-candidate h3 strong { color:var(--section-accent); font-size:1.25rem; }
+.apa-lineup-budget { height:6px; background:var(--apa-bg); border-radius:8px; overflow:hidden; }
+.apa-lineup-budget span { display:block; height:100%; background:var(--section-accent); }
+.apa-captain-shell .apa-lineup-candidate[data-preferred="true"] { border-color:var(--section-accent); }
+.apa-lineup-candidate button { width:100%; }
+@media(max-width:600px) { .apa-lineup-candidate-grid { grid-template-columns:1fr; } .apa-lineup-summary > span { padding:8px; } }
+@media(max-width:380px) { .apa-captain-shell .apa-lineup-availability-grid { grid-template-columns:1fr; } }
