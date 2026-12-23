@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_000100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -72,6 +72,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.index ["team_stat_snapshot_id"], name: "apa_player_stats_on_snapshot"
     t.check_constraint "matches_played IS NULL AND matches_won IS NULL OR matches_played IS NOT NULL AND matches_won IS NOT NULL AND matches_played >= 0 AND matches_played <= 10000 AND matches_won >= 0 AND matches_won <= matches_played", name: "apa_player_stats_valid_matches"
     t.check_constraint "skill_level IS NULL OR skill_level >= 2 AND skill_level <= 7", name: "apa_player_stats_valid_skill"
+  end
+
+  create_table "apa_match_plans", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "team_external_id", null: false
+    t.string "match_external_id", null: false
+    t.jsonb "availability", default: {}, null: false
+    t.jsonb "required_player_ids", default: [], null: false
+    t.jsonb "lineup_player_ids", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "team_external_id", "match_external_id"], name: "index_apa_match_plans_on_owner_team_match", unique: true
+    t.index ["owner_id"], name: "index_apa_match_plans_on_owner_id"
   end
 
   create_table "apa_practice_games", force: :cascade do |t|
@@ -212,6 +225,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "apa_league_snapshots", "apa_users", column: "owner_id"
   add_foreign_key "apa_league_sync_observations", "apa_users", column: "owner_id"
   add_foreign_key "apa_login_sessions", "apa_users", column: "user_id"
+  add_foreign_key "apa_match_plans", "apa_users", column: "owner_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_players", column: "team_player_id"
   add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
   add_foreign_key "apa_practice_games", "apa_practice_matches", column: "practice_match_id"
