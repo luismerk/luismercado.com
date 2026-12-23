@@ -9,10 +9,19 @@ module Apa
         @source = source
         @team_name = display_name(team_name) || display_name(fallback_team_name) || "Team name unavailable"
         @players = rows.map do |row|
-          {
+          player = {
             name: display_name(row["displayName"]) || "Name unavailable",
             skill_level: display_skill_level(row["skillLevel"])
           }
+          id = row["id"]
+          if (id.is_a?(Integer) || id.is_a?(String)) && id.to_s.match?(/\A[1-9][0-9]{0,19}\z/)
+            player[:external_id] = id.to_s
+          end
+          player
+        end
+        ids = @players.filter_map { |player| player[:external_id] }
+        if ids.uniq.length != ids.length
+          raise TemporaryConnection::UnexpectedResponse, "APA returned duplicate roster player identifiers."
         end
         @player_statistics = rows.zip(@players).map { |row, player| player.merge(match_counts(row)) } if include_player_stats
       end
