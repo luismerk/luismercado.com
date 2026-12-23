@@ -444,9 +444,16 @@ module Apa
         external = membership_result[:memberships].find { |row| !known_team_ids.include?(row[:team_external_id]) }
         next unless external && external[:team_external_id].to_i <= 2_147_483_647
         external_id = external[:team_external_id]
-        probe.call("External historical team schedule", "CaptainOwnTeamSchedule", SCHEDULE_QUERY, { id: external_id.to_i }) do |data|
+        external_schedule = probe.call("External historical team schedule", "CaptainOwnTeamSchedule", SCHEDULE_QUERY, { id: external_id.to_i }) do |data|
           rows = self.class.project_historical_team_schedule(data, team_id: external_id)
-          { team: external[:team_name], team_id: external_id, session: session, count: rows.size, candidates: rows.count { |row| self.class.match_history_candidate?(row) } }
+          { team: external[:team_name], team_id: external_id, session: session, count: rows.size, candidates: rows.count { |row| self.class.match_history_candidate?(row) }, candidate_ids: rows.select { |row| self.class.match_history_candidate?(row) }.map { |row| row[:external_id] } }
+        end
+        known_match_ids = stored.flat_map { |row| Array(row.dig("schedule", "matches")).map { |match| match["external_id"].to_s } }
+        external_match = external_schedule && external_schedule[:candidate_ids].find { |match_id| !known_match_ids.include?(match_id.to_s) }
+        next unless external_match && external_match.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && external_match.to_i <= 2_147_483_647
+        probe.call("External historical match detail", "CaptainMatchScores", MATCH_IDENTITIES_QUERY, { id: external_match.to_i }) do |data|
+          scores = MatchScoreProjection.call(data["match"], match_id: external_match.to_s, team_id: external_id)
+          { projected_scores: scores.size, aliases: self.class.match_player_aliases(data["match"]).size }
         end
       end
       report << { label: "Stored player identity coverage", status: "local", result: stored.map { |row|
