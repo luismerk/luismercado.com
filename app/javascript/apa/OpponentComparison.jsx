@@ -23,6 +23,7 @@ function RosterColumn({ name, players, statistics }) {
 
 const historyStatus = {
   access_rejected: "History access rejected",
+  legacy_history: "Legacy history unavailable",
   rate_limited: "Rate limited",
   unsupported_response: "Unsupported history response",
   unavailable: "History unavailable",
@@ -46,7 +47,8 @@ function HistoryEvidence({ team, opponent }) {
     <p role="status">Match-based history: {imported.length} team matches retrieved · {individualCount} individual matchups imported · {failures.length} failed latest attempts.</p>
     {failures.length > 0 && <p className="apa-muted">{Object.entries(failures.reduce((counts, entry) => ({ ...counts, [entry.status]: (counts[entry.status] || 0) + 1 }), {})).map(([status, count]) => `${historyStatus[status] || "Unknown status"}: ${count}`).join(" · ")}. Previously imported results are retained.</p>}
     {matchEntries.length === 0 && <p className="apa-muted">No finalized team match retrieval recorded yet. Synchronize with player statistics enabled.</p>}
-    {matchEntries.length === 0 && rejected > 0 && <p role="status">APA rejected individual score history for {rejected} of {entries.length} players. This does not invalidate synchronized rosters or schedules. The response does not establish whether the credential or history access is restricted.</p>}
+    {team.match_history_diagnostics && <p role="status">Latest match sync: {new Date(team.match_history_diagnostics.attempted_at).toLocaleString()} · {team.match_history_diagnostics.enabled ? "Enabled" : "Disabled"} · {team.match_history_diagnostics.schedule_available ? "Schedule available" : "Schedule unavailable"} · {team.match_history_diagnostics.scored_matches} scored matches eligible · {team.match_history_diagnostics.attempted_matches} attempted.</p>}
+    {matchEntries.length === 0 && rejected > 0 && <p role="status">The previous player-history query was rejected for {rejected} of {entries.length} players. This does not invalidate synchronized rosters or schedules. The response does not establish whether the credential or history access is restricted.</p>}
     {matchEntries.length === 0 && expired && <p role="status">APA explicitly reported an expired token during history sync. Previously retrieved scores remain available.</p>}
     {!entries.some(({ history }) => history) ? <p>No individual score history synchronized yet.</p> : <div className="apa-evidence-scroll"><table className="apa-scout-table">
       <thead><tr><th scope="col">Player</th>{[2, 3, 4, 5, 6, 7].map(sl => <th key={sl} scope="col">SL {sl}</th>)}<th scope="col">Sync status</th></tr></thead>
