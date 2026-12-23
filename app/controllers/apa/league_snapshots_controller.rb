@@ -13,11 +13,15 @@ module Apa
       return render json: { error: "HTTPS required." }, status: :forbidden if Rails.env.production? && !request.ssl?
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
       input = request.request_parameters
-      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token]].include?(input.keys.sort) &&
-          input["confirmed"] == true && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
+      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token]].include?(input.keys.sort) &&
+          input["confirmed"] == true && (!input.key?("history_only") || input["history_only"] == true) && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
         return render json: { error: "Provide a fresh authorization value and confirm authorized use." }, status: :unprocessable_entity
       end
       forget_temporary_authorization
+      if input["history_only"] == true
+        history = ManualHistorySync.new(owner: current_user).call(token: input["temporary_token"])
+        return render json: payload(LeagueSnapshot.find_by(owner: current_user)).merge(history_progress: history)
+      end
       snapshot = ManualLeagueSync.new(owner: current_user).call(token: input["temporary_token"], include_player_stats: input["include_player_stats"] == true)
       render json: payload(snapshot)
     rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken
@@ -34,7 +38,8 @@ module Apa
 
     def payload(snapshot)
       { source: "apa_snapshot", teams: snapshot&.teams || [], synced_at: snapshot&.synced_at,
-        sync_available: current_user.admin? && ManualLeagueSync.enabled? }
+        sync_available: current_user.admin? && ManualLeagueSync.enabled?,
+        history_progress: ManualHistorySync.new(owner: current_user).progress }
     end
   end
 end
