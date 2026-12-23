@@ -6,7 +6,7 @@ import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
 import LineupsScreen from "./LineupsScreen";
-import ScheduleScreen from "./ScheduleScreen";
+import ScheduleScreen, { NextMatch } from "./ScheduleScreen";
 
 const sections = [
   { path: "/", label: "Home" },
@@ -24,11 +24,7 @@ function HomeScreen() {
       <h1>Captain's Room</h1>
       <p className="apa-muted">Your 8-ball teams, all in one place.</p>
       <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
-      <section className="apa-card apa-next">
-        <h2>Next match</h2>
-        <p>Schedule unavailable.</p>
-        <p className="apa-muted">APA schedule synchronization is not connected yet.</p>
-      </section>
+      <NextMatch />
       <section className="apa-card">
         <h2>Team planning</h2>
         <p>Plan five-player combinations when a team roster is available.</p>
