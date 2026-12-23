@@ -482,6 +482,30 @@ module Apa
           { projected_scores: scores.size, aliases: self.class.match_player_aliases(data["match"]).size }
         end
       end
+      failed = HistoryTeamMatch.where(session_id: HistorySession.where(owner: owner).select(:id), scores_failure: "unresolved_score_identities").order(:external_id).limit(2)
+      failed.each do |record|
+        break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        id = history_query_id(record.external_id)
+        query = MATCH_IDENTITIES_QUERY.gsub("roster { id alias { id } }", "roster { id displayName alias { id } }")
+        [query, query.sub("player { id }", "player { id displayName alias { id } }")].each_with_index do |candidate, index|
+          probe.call("Failed match #{id}: #{index.zero? ? 'roster identity coverage' : 'scoresheet player aliases'}", "CaptainMatchScores", candidate, { id: id }) do |data|
+            match = data["match"]
+            scores = MatchScoreProjection.call(match, match_id: id, team_id: record.home_team.external_id)
+            roster_ids = %w[home away].to_h do |side|
+              [side, Array(match.dig(side, "roster")).filter_map { |row| row["id"].to_s if row.dig("alias", "id").present? && row["displayName"].present? }]
+            end
+            { projected_scores: scores.size, sides: Array(match["results"]).map do |result|
+              side = result["homeAway"].to_s.downcase
+              rows = Array(result["scores"]).select { |row| scores.any? { |score| score[:external_id] == row["id"].to_s } }
+              { side: side, roster_count: roster_ids.fetch(side, []).size, score_count: rows.size,
+                missing_roster_player_ids: rows.filter_map { |row| row.dig("player", "id").to_s unless roster_ids.fetch(side, []).include?(row.dig("player", "id").to_s) },
+                score_player_alias_count: rows.count { |row| row.dig("player", "alias", "id").present? },
+                score_player_name_count: rows.count { |row| row.dig("player", "displayName").present? } }
+            end }
+          end
+          break if report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        end
+      end
       report << { label: "Stored player identity coverage", status: "local", result: stored.map { |row|
         { team: row["name"], team_id: row["external_id"], players: Array(row["players"]).map { |player| player.slice("name", "external_id", "alias_external_id", "skill_level") },
           imported_scores: (row["match_score_history"] || {}).values.flat_map { |entry| Array(entry["scores"]) }.group_by { |score| score["player_external_id"] }.transform_values { |scores| scores.group_by { |score| score["skill_level"] }.transform_values(&:size) } }
