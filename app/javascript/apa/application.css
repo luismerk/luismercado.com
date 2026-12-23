@@ -317,3 +317,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Compact schedule: aligned desktop rows, naturally wrapping mobile details. */
+.apa-schedule-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px; }
+.apa-schedule-toolbar .apa-team-picker { flex: 1 1 240px; margin: 0; }
+.apa-schedule-toolbar p { flex: 1 1 180px; margin: 0; }
+.apa-schedule-list { padding: 12px; }
+.apa-match-list { list-style: none; margin: 0; padding: 0; }
+.apa-match-row { display: grid; grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, .75fr) 84px; gap: 6px; align-items: center; border-top: 1px solid var(--apa-border); padding: 6px 0; font-size: .82rem; }
+.apa-match-row > * { min-width: 0; overflow-wrap: anywhere; }
+.apa-match-week, .apa-match-date, .apa-match-venue, .apa-match-status { color: var(--apa-muted); }
+.apa-match-status { font-size: .75rem; text-transform: lowercase; }
+.apa-match-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; font-weight: 600; }
+@media (max-width: 700px) {
+  .apa-match-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; }
+  .apa-match-week { grid-column: 1; grid-row: 1; }
+  .apa-match-opponent { grid-column: 2; grid-row: 1; }
+  .apa-match-date { grid-column: 2; grid-row: 2; }
+  .apa-match-venue { grid-column: 2; grid-row: 3; }
+  .apa-match-status { grid-column: 1; grid-row: 2 / 4; align-self: start; }
+  .apa-match-action { grid-column: 3; grid-row: 1 / 4; max-width: 76px; }
+}
