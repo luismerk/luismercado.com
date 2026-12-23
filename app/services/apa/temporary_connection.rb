@@ -143,7 +143,7 @@ module Apa
       candidates = schedules.flat_map do |team_id, matches|
         matches.filter_map do |match|
           id = match[:external_id].to_s
-          next unless match[:status] == "COMPLETED" && match[:scored] == true
+          next unless match[:scored] == true
           next unless id.match?(/\A[1-9][0-9]{0,9}\z/) && id.to_i <= 2_147_483_647
           next unless [match.dig(:home, :external_id), match.dig(:away, :external_id)].include?(team_id)
           [id, team_id]
