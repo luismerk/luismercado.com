@@ -103,8 +103,19 @@ module Apa
         opponent
       end.uniq { |opponent| opponent[:external_id] }.first(4)
       opponents.to_h do |opponent|
-        roster = fetch_verified_roster(token, opponent, include_player_stats: true).to_h
-        [opponent[:external_id], opponent.merge(players: roster.fetch(:players), player_statistics: roster.fetch(:player_statistics))]
+        begin
+          roster = fetch_verified_roster(token, opponent, include_player_stats: true).to_h
+          [opponent[:external_id], opponent.merge(players: roster.fetch(:players), player_statistics: roster.fetch(:player_statistics), sync_status: "complete")]
+        rescue UnexpectedResponse
+          begin
+            roster = fetch_verified_roster(token, opponent).to_h
+            [opponent[:external_id], opponent.merge(players: roster.fetch(:players), sync_status: "roster_only")]
+          rescue Error => error
+            [opponent[:external_id], { sync_status: opponent_error_status(error) }]
+          end
+        rescue Error => error
+          [opponent[:external_id], { sync_status: opponent_error_status(error) }]
+        end
       end
     end
 
@@ -162,6 +173,15 @@ module Apa
     end
 
     private
+
+    def opponent_error_status(error)
+      case error
+      when RejectedToken then "access_rejected"
+      when Throttled then "rate_limited"
+      when UnexpectedResponse then "unsupported_response"
+      else "unavailable"
+      end
+    end
 
     def fetch_verified_roster(token, team, include_player_stats: false)
       id = team.fetch(:external_id)
