@@ -169,7 +169,7 @@ module Apa
     # The caller supplies a persisted, membership-discovered schedule match.
     def fetch_historical_match(token:, match_id:, home_team_id:, away_team_id:)
       id = history_query_id(match_id)
-      query = MATCH_IDENTITIES_QUERY.gsub("roster { id alias { id } }", "roster { id displayName alias { id } }")
+      query = MATCH_IDENTITIES_QUERY.gsub("roster { id alias { id } }", "roster { id displayName alias { id } }").sub("player { id }", "player { id displayName alias { id } }")
       data = request_data(token: token, operation_name: "CaptainMatchScores", query: query, variables: { id: id })
       match = data["match"]
       scores = MatchScoreProjection.call(match, match_id: id, team_id: home_team_id)
@@ -179,7 +179,10 @@ module Apa
       rosters = %w[home away].to_h do |side|
         rows = match.dig(side, "roster")
         raise UnexpectedResponse, "Missing historical roster." unless rows.is_a?(Array)
-        [side, rows.filter_map do |row|
+        score_rows = match["results"].find { |result| result["homeAway"].to_s.downcase == side }.fetch("scores")
+        scored_ids = scores.map { |score| score[:external_id] }
+        rows = rows + score_rows.filter_map { |score| score["player"] if scored_ids.include?(score["id"].to_s) }
+        identities = rows.filter_map do |row|
           next unless row.is_a?(Hash)
           player_id = row["id"].to_s
           alias_id = row.dig("alias", "id").to_s
@@ -187,6 +190,12 @@ module Apa
           next unless [player_id, alias_id].all? { |value| value.match?(/\A[1-9][0-9]{0,19}\z/) }
           next unless name.is_a?(String) && name.present?
           { external_id: player_id, alias_external_id: alias_id, name: name }
+        end
+        [side, identities.group_by { |row| row[:external_id] }.map do |_, candidates|
+          unless candidates.map { |row| row[:alias_external_id] }.uniq.one?
+            raise UnexpectedResponse, "Conflicting historical player identity."
+          end
+          candidates.last
         end]
       end
       { scores: scores, rosters: rosters }
