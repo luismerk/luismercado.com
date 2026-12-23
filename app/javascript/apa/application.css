@@ -592,3 +592,32 @@
 .apa-evidence-table .apa-evidence-status { text-align: left; white-space: normal; min-width: 105px; font-size: .72rem; color: var(--apa-muted); }
 .apa-evidence-status small { display: block; }
 @media (max-width: 600px) { .apa-evidence-metrics > div { padding: 7px; } .apa-evidence-metrics strong { font-size: 1.1rem; } }
+
+/* APA-inspired primary navigation, scoped to Pool Tracker. */
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] { gap: 5px; padding: 8px 12px; background: var(--apa-bg); }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] a { flex-direction: column; gap: 4px; border: 1px solid transparent; border-radius: 10px; min-height: 58px; line-height: 1.15; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] a svg { color: var(--section-accent); flex-shrink: 0; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] a:hover { background: var(--apa-surface); }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] a.active { background: color-mix(in srgb, var(--section-accent) 13%, var(--apa-card)); border-color: var(--section-accent); color: var(--section-accent); }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] a:focus-visible { outline: 2px solid var(--section-accent); outline-offset: 2px; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="home"] { --section-accent: #79baff; }
+:root[data-apa-theme="light"] #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="home"] { --section-accent: #205b9a; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="play"] { --section-accent: #86efac; }
+:root[data-apa-theme="light"] #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="play"] { --section-accent: #167342; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="history"] { --section-accent: #f9a8d4; }
+:root[data-apa-theme="light"] #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="history"] { --section-accent: #a12e70; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="analytics"] { --section-accent: #67e8f9; }
+:root[data-apa-theme="light"] #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="analytics"] { --section-accent: #08738b; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="players"] { --section-accent: #5eead4; }
+:root[data-apa-theme="light"] #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="players"] { --section-accent: #08766c; }
+#pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="settings"] { --section-accent: #c4b5fd; }
+:root[data-apa-theme="light"] #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="settings"] { --section-accent: #6941b4; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-apa-theme]) #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="home"] { --section-accent: #205b9a; }
+  :root:not([data-apa-theme]) #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="play"] { --section-accent: #167342; }
+  :root:not([data-apa-theme]) #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="history"] { --section-accent: #a12e70; }
+  :root:not([data-apa-theme]) #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="analytics"] { --section-accent: #08738b; }
+  :root:not([data-apa-theme]) #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="players"] { --section-accent: #08766c; }
+  :root:not([data-apa-theme]) #pool-root .apa-nav[aria-label="Pool Tracker navigation"] [data-tab="settings"] { --section-accent: #6941b4; }
+}
+@media (max-width: 520px) { #pool-root .apa-nav[aria-label="Pool Tracker navigation"] { padding: 6px; } }
