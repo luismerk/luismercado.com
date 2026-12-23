@@ -20,17 +20,19 @@ const sections = [
 
 function HomeScreen() {
   return (
-    <>
+    <div className="apa-home">
       <h1>Captain's Room</h1>
       <p className="apa-muted">Your 8-ball teams, all in one place.</p>
       <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
+      <div className="apa-home-actions">
       <NextMatch />
       <section className="apa-card">
         <h2>Team planning</h2>
         <p>Plan five-player combinations when a team roster is available.</p>
         <NavLink to="/lineups" className="apa-link">Plan lineups</NavLink>
       </section>
-    </>
+      </div>
+    </div>
   );
 }
 
