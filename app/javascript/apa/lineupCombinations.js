@@ -18,3 +18,9 @@ export function lineupCombinations(players) {
   visit(0, []);
   return results.sort((a, b) => b.total_skill - a.total_skill);
 }
+
+export function filterLineups(players, unavailable = [], required = []) {
+  return lineupCombinations(players).filter(lineup =>
+    lineup.player_ids.every(id => !unavailable.includes(id)) && required.every(id => lineup.player_ids.includes(id))
+  );
+}
