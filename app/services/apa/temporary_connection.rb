@@ -149,7 +149,7 @@ module Apa
           scores = WeeklyScoreProjection.call(data.is_a?(Hash) && data["player"], player_id: id)
           results[id.to_s] = { scores: scores, status: "complete" }
         rescue Error => error
-          results[id.to_s] = { status: opponent_error_status(error) }
+          results[id.to_s] = { status: error.is_a?(ExpiredToken) ? "token_expired" : opponent_error_status(error) }
           break results if error.is_a?(Throttled) || error.is_a?(ExpiredToken) || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
         end
       end
