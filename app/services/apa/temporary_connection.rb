@@ -307,6 +307,26 @@ module Apa
       }
     GRAPHQL
 
+    def fetch_alias_sessions(token:, alias_id:)
+      id = history_query_id(alias_id)
+      data = request_data(token: token, operation_name: "CaptainAliasSessions", query: ALIAS_SESSIONS_QUERY, variables: { id: id })
+      self.class.project_alias_sessions(data, alias_id: id)
+    end
+
+    def fetch_alias_memberships(token:, alias_id:, session_id:)
+      id = history_query_id(alias_id)
+      data = request_data(token: token, operation_name: "CaptainAliasMemberships", query: ALIAS_MEMBERSHIPS_QUERY, variables: { id: id, session: history_query_id(session_id) })
+      self.class.project_alias_memberships(data, alias_id: id)
+    end
+
+    def history_query_id(value)
+      unless value.to_s.match?(/\A[1-9][0-9]{0,9}\z/) && value.to_i <= 2_147_483_647
+        raise UnexpectedResponse, "Invalid APA history identifier."
+      end
+      value.to_i
+    end
+    private :history_query_id
+
     def self.project_alias_memberships(data, alias_id:)
       identity = data.is_a?(Hash) && data["alias"]
       unless identity.is_a?(Hash) && identity["id"].to_s == alias_id.to_s && identity["players"].is_a?(Array)
