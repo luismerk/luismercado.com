@@ -71,12 +71,13 @@ function TeamLineups({ team, match }) {
 
   return (
     <>
-      <section className="apa-card">
+      <section className="apa-card apa-lineup-availability">
         <h2>Match-night availability</h2>
-        <p className="apa-muted">Players are assumed available until unchecked. Require a player to include them in every result. Unknown skill levels cannot be used.</p>
-        <div className="apa-roster-form">
+        <div className="apa-lineup-summary"><span><strong>{available}</strong> Eligible</span><span><strong>{required.length}</strong> Must play</span><span><strong>{candidates.length}</strong> Valid lineups</span></div>
+        <p className="apa-muted">Undecided players remain eligible. Mark unavailable players or require players in every lineup. Unknown skill levels are excluded.</p>
+        <div className="apa-roster-form apa-lineup-availability-grid">
           {players.map((player) => (
-            <fieldset key={player.id} className="apa-lineup-player">
+            <fieldset key={player.id} className="apa-lineup-player" data-unavailable={unavailable.includes(player.id)} data-required={required.includes(player.id)}>
               <legend>{player.name} · SL {player.skill_level ?? "unknown"}</legend>
               {match ? <label>Availability <select value={unavailable.includes(player.id) ? "unavailable" : confirmed.includes(player.id) ? "available" : "undecided"} onChange={event => { const state = event.target.value; setUnavailable(current => [...current.filter(id => id !== player.id), ...(state === "unavailable" ? [player.id] : [])]); setConfirmed(current => [...current.filter(id => id !== player.id), ...(state === "available" ? [player.id] : [])]); if (state === "unavailable") setRequired(current => current.filter(id => id !== player.id)); setPreferred([]); }}><option value="undecided">Undecided</option><option value="available">Available</option><option value="unavailable">Unavailable</option></select></label> : <label className="apa-confirm">
                 <input type="checkbox" checked={!unavailable.includes(player.id)}
@@ -92,14 +93,14 @@ function TeamLineups({ team, match }) {
           <div className="apa-roster-actions"><button type="button" className="apa-secondary" onClick={() => { setUnavailable([]); setRequired([]); setConfirmed([]); setPreferred([]); }}>Reset availability</button></div>
         </div>
       </section>
-      <section className="apa-card" aria-live="polite">
+      <section className="apa-card apa-lineup-results" aria-live="polite">
         {match && <><button type="button" disabled={saving} onClick={save}>Save match plan</button>{message && <p role="status">{message}</p>}{preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits the current roster or selections. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}</>}
         <h2>{candidates.length} valid skill combinations</h2>
         <p className="apa-muted">{available} available with known skill levels · {required.length} required · sorted by highest combined skill, not predicted performance.</p>
         {candidates.length === 0 && <p>No full five-player lineup fits these selections. Check availability, required players, and saved skill levels. Short-handed matches and local eligibility rules require separate checks.</p>}
-        {candidates.map((lineup) => (
-          <section className="apa-card apa-roster-preview" key={lineup.player_ids.join("-")}>
-            <h2>{lineup.total_skill}/23 · {lineup.seniors} senior {lineup.seniors === 1 ? "player" : "players"}</h2>
+        <div className="apa-lineup-candidate-grid">{candidates.map((lineup) => (
+          <section className="apa-card apa-roster-preview apa-lineup-candidate" data-preferred={lineup.player_ids.every(id => preferred.includes(id))} key={lineup.player_ids.join("-")}>
+            <h3><strong>{lineup.total_skill}/23</strong> · {lineup.seniors} senior {lineup.seniors === 1 ? "player" : "players"}</h3><div className="apa-lineup-budget" aria-hidden="true"><span style={{ width: (100 * lineup.total_skill / 23) + "%" }} /></div>
             <p className="apa-muted">{lineup.remaining_skill} skill points remaining</p>
             {match && <button type="button" aria-pressed={lineup.player_ids.every(id => preferred.includes(id))} onClick={() => setPreferred(lineup.player_ids)}>{lineup.player_ids.every(id => preferred.includes(id)) ? "Preferred lineup" : "Select lineup"}</button>}
             <ul>
@@ -109,7 +110,7 @@ function TeamLineups({ team, match }) {
               })}
             </ul>
           </section>
-        ))}
+        ))}</div>
       </section>
     </>
   );
