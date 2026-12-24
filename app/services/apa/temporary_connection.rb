@@ -92,23 +92,34 @@ module Apa
 
     # Only scout opponents from schedules retrieved with the same credential.
     # Limit the first iteration to the next scheduled opponent per own team.
-    def fetch_next_opponent_rosters(token:, schedules:)
-      opponents = schedules.filter_map do |own_id, matches|
-        next_match = matches.select do |match|
-          match[:starts_at] && Time.iso8601(match[:starts_at]) >= Time.current && match[:status] != "COMPLETED"
-        end.min_by { |match| Time.iso8601(match[:starts_at]) }
-        next unless next_match
-        opponent = [next_match[:home], next_match[:away]].compact.find { |side| side[:external_id] != own_id }
-        next unless opponent && opponent[:external_id].match?(/\A[1-9][0-9]{0,9}\z/) && opponent[:external_id].to_i <= 2_147_483_647
-        opponent
-      end.uniq { |opponent| opponent[:external_id] }.first(4)
-      opponents.to_h do |opponent|
-        begin
-          roster = fetch_verified_roster(token, opponent, include_player_stats: true, alias_fallback: true).to_h
+    # Prioritize missing rosters, then oldest observations, with upcoming dates as tie-breakers.
+    def self.scheduled_opponent_candidates(schedules, retained: {}, now: Time.current)
+      schedules.flat_map do |own_id, matches|
+        matches.filter_map do |match|
+          next unless match[:starts_at] && Time.iso8601(match[:starts_at]) >= now && match[:status] != "COMPLETED" && match[:scored] != true
+          opponent = [match[:home], match[:away]].compact.find { |side| side[:external_id] != own_id }
+          next unless opponent && opponent[:external_id].match?(/\A[1-9][0-9]{0,9}\z/) && opponent[:external_id].to_i <= 2_147_483_647
+          next if opponent[:name].to_s.strip.casecmp("Bye").zero?
+          [opponent, Time.iso8601(match[:starts_at])]
+        end
+      end.sort_by { |_, date| date }.uniq { |opponent, _| opponent[:external_id] }.sort_by do |opponent, date|
+        previous = retained.fetch(opponent[:external_id], {})
+        attempted = Time.iso8601(previous["attempted_at"].to_s) rescue Time.at(0)
+        [previous["players"].present? ? 1 : 0, attempted, date]
+      end.map(&:first)
+    end
+
+    def fetch_next_opponent_rosters(token:, schedules:, retained: {})
+      opponents = self.class.scheduled_opponent_candidates(schedules, retained: retained).first(4)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 16
+      opponents.each_with_object({}) do |opponent, results|
+        break results if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        pair = begin
+          roster = Timeout.timeout([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.01].max, Unavailable) { fetch_verified_roster(token, opponent, include_player_stats: true, alias_fallback: true).to_h }
           [opponent[:external_id], opponent.merge(players: roster.fetch(:players), player_statistics: roster.fetch(:player_statistics), sync_status: "complete")]
         rescue UnexpectedResponse
           begin
-            roster = fetch_verified_roster(token, opponent, alias_fallback: true).to_h
+            roster = Timeout.timeout([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0.01].max, Unavailable) { fetch_verified_roster(token, opponent, alias_fallback: true).to_h }
             [opponent[:external_id], opponent.merge(players: roster.fetch(:players), sync_status: "roster_only")]
           rescue Error => error
             [opponent[:external_id], { sync_status: opponent_error_status(error) }]
@@ -116,6 +127,7 @@ module Apa
         rescue Error => error
           [opponent[:external_id], { sync_status: opponent_error_status(error) }]
         end
+        results[pair.first] = pair.last
       end
     end
 
