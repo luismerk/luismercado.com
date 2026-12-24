@@ -7,7 +7,7 @@ module Apa
       @connection = connection
     end
 
-    def call(token:, max_requests: 20, time_budget: 20)
+    def call(token:, max_requests: 20, time_budget: 20, retry_started_at: nil)
       raise TemporaryConnection::Disabled, "History import requires admin access." unless @owner.admin?
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
@@ -15,7 +15,7 @@ module Apa
       failures = 0
       deferred = 0
       pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
-      pending = pending.where("scores_attempted_at IS NULL OR scores_attempted_at < ?", 1.day.ago)
+      pending = pending.where("scores_attempted_at IS NULL OR scores_attempted_at < ?", retry_started_at || 1.day.ago)
       matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(Arel.sql("scores_attempted_at ASC NULLS FIRST"), starts_at: :desc, id: :desc)
       matches.each do |match|
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
