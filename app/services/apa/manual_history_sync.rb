@@ -12,13 +12,13 @@ module Apa
         Array(team["players"]) + (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) }
       end.map(&:deep_symbolize_keys)
       discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8)
-      return progress.merge(batch: { discovery: discovery }) if discovery[:status] == "interrupted"
-      recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players)
-      discovery[:requests] += recovery[:requests]
-      discovery[:division_recovery] = recovery
-      return progress.merge(batch: { discovery: discovery.merge(status: "interrupted") }) if recovery[:status] == "interrupted"
+      if discovery[:status] != "interrupted"
+        recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players)
+        discovery[:requests] += recovery[:requests]
+        discovery[:division_recovery] = recovery
+        discovery[:status] = "interrupted" if recovery[:status] == "interrupted"
+      end
       schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8)
-      return progress.merge(batch: { discovery: discovery, schedules: schedules }) if schedules[:status] == "interrupted"
       matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8)
       progress.merge(batch: { discovery: discovery, schedules: schedules, matches: matches })
     end
