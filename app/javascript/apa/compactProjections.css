@@ -1,0 +1,19 @@
+.apa-projection-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.apa-projection-toolbar h2{margin:0}.apa-projection-toolbar h2 small{font-size:.7em;font-weight:400;opacity:.65;margin-left:6px}
+.apa-projection-toggle{display:flex;gap:3px}.apa-projection-toggle button,.apa-ranking-table button,.apa-ranking-expand{font-size:.78rem;padding:6px 10px;min-height:32px}
+.apa-projection-toggle button[aria-pressed="false"]{background:transparent;color:inherit;border:1px solid currentColor}
+.apa-projection-scroll{overflow-x:auto;margin:10px 0}
+.apa-projection-matrix,.apa-ranking-table{width:100%;border-collapse:separate;border-spacing:4px;font-size:.82rem;font-variant-numeric:tabular-nums}
+.apa-projection-matrix th{font-size:.72rem;font-weight:600;text-align:center;min-width:62px;max-width:105px;line-height:1.25;padding:3px}
+.apa-projection-matrix th:first-child{text-align:left;min-width:100px;position:sticky;left:0;background:var(--apa-card);z-index:1}
+.apa-projection-sl{display:inline-block;border:1px solid currentColor;border-radius:5px;padding:1px 5px;margin-top:3px;opacity:.75}
+.apa-projection-matrix td{padding:0}
+.apa-projection-cell{width:100%;min-height:36px;padding:5px 7px;border-radius:6px;border:1px solid transparent;font-size:.85rem;line-height:1.2;background:rgba(130,140,155,.14);color:inherit}
+.apa-projection-cell[data-tone="positive"]{background:rgba(31,155,104,.19);border-color:rgba(31,155,104,.35);color:inherit}
+.apa-projection-cell[data-tone="negative"]{background:rgba(215,75,85,.15);border-color:rgba(215,75,85,.28);color:inherit}
+.apa-projection-cell[data-tone="unknown"]{opacity:.6}
+.apa-projection-cell:hover,.apa-projection-cell:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.apa-ranking-table{border-spacing:0;min-width:650px}.apa-ranking-table th,.apa-ranking-table td{padding:8px 7px;text-align:left;border-bottom:1px solid rgba(130,140,155,.2);white-space:nowrap}
+.apa-ranking-table th{font-size:.7rem;text-transform:uppercase;opacity:.75}.apa-ranking-table tr[data-chosen="true"]{background:rgba(31,155,104,.12)}
+.apa-ranking-players{display:flex;flex-wrap:wrap;gap:4px;min-width:200px;white-space:normal}.apa-ranking-players span{display:inline-flex;align-items:center;gap:4px;background:rgba(130,140,155,.12);padding:3px 5px;border-radius:5px;font-size:.75rem}.apa-ranking-players b{opacity:.75}
+.apa-ranking-expand{margin-top:6px}

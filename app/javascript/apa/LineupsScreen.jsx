@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import "./compactProjections.css";
 import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
 import TeamSelect from "./TeamSelect";
@@ -25,6 +26,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const [message, setMessage] = useState("");
   const [ready, setReady] = useState(!match);
   const [saving, setSaving] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const path = match && `/api/teams/${encodeURIComponent(team.external_id)}/matches/${encodeURIComponent(match.external_id)}/plan`;
   const identifiable = players.every(player => typeof player.id === "string");
   useEffect(() => {
@@ -104,25 +106,20 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
       </section>
       {match && <MatchupMatrix team={team} match={match} teams={teams} normalizedHistory={normalizedHistory} players={players.filter(player => knownSkill(player) && !unavailable.includes(player.id))} />}
       <section className="apa-card apa-lineup-results" aria-live="polite">
-        {match && <><button type="button" disabled={saving} onClick={save}>Save match plan</button>{message && <p role="status">{message}</p>}{preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits the current roster or selections. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}</>}
-        <h2>{candidates.length} valid skill combinations</h2>
-        <p className="apa-muted">{available} available with known skill levels · {required.length} required · {projected ? "ranked by average projected APA points." : "sorted by highest combined skill; insufficient opponent lineup or points evidence."}</p>
-        {projected && <p className="apa-muted">All {opposingLineups.length} legal opposing lineups and their pairings are equally weighted. Unknown matchups use a neutral 1.5-point prior. Best and worst are extremes of projected scores, not actual score bounds. Bonus points excluded; opponent attendance and captain decisions are unknown.</p>}
-        {candidates.length === 0 && <p>No full five-player lineup fits these selections. Check availability, required players, and saved skill levels. Short-handed matches and local eligibility rules require separate checks.</p>}
-        <div className="apa-lineup-candidate-grid">{candidates.map((lineup) => (
-          <section className="apa-card apa-roster-preview apa-lineup-candidate" data-preferred={lineup.player_ids.every(id => preferred.includes(id))} key={lineup.player_ids.join("-")}>
-            <h3><strong>{lineup.total_skill}<small>/23</small></strong><span>{lineup.seniors} senior {lineup.seniors === 1 ? "player" : "players"}</span></h3><div className="apa-lineup-budget" aria-hidden="true"><span style={{ width: (100 * lineup.total_skill / 23) + "%" }} /></div>
-            {lineup.projection && <div className="apa-evidence-metrics"><div><strong>{lineup.projection.average.toFixed(2)}</strong><span>Average points</span></div><div><strong>{lineup.projection.worst.toFixed(2)}–{lineup.projection.best.toFixed(2)}</strong><span>Scenario range</span></div><div><strong>{Math.round(lineup.projection.coverage*100)}%</strong><span>Points evidence coverage</span></div></div>}
-            <p className="apa-muted">{lineup.remaining_skill} skill points remaining</p>
-            {match && <button type="button" aria-pressed={lineup.player_ids.every(id => preferred.includes(id))} onClick={() => setPreferred(lineup.player_ids)}>{lineup.player_ids.every(id => preferred.includes(id)) ? "Preferred lineup" : "Select lineup"}</button>}
-            <ul>
-              {lineup.player_ids.map((id) => {
-                const player = playerById.get(id);
-                return <li key={id}><span>{player.name}</span><span className="apa-team-skill" data-level={player.skill_level} aria-label={`Skill level ${player.skill_level}`}>{player.skill_level}</span></li>;
-              })}
-            </ul>
-          </section>
-        ))}</div>
+        <div className="apa-projection-toolbar"><h2>Lineup rankings <small>{candidates.length} valid</small></h2>{match && <button type="button" disabled={saving} onClick={save}>Save plan</button>}</div>
+        {message && <p role="status">{message}</p>}
+        {preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}
+        <p className="apa-muted">{available} available · {required.length} required · {projected ? "Ranked by projected points" : "Ranked by skill total"}</p>
+        {projected && <details className="apa-muted"><summary>How projections work</summary>All {opposingLineups.length} legal opposing lineups and their pairings are equally weighted. Unknown matchups use a neutral 1.5-point prior. Range shows extremes of expected scores, not actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid points result against that opponent skill level. Bonus points excluded; attendance and captain decisions unknown. Estimates are provisional.</details>}
+        {!candidates.length ? <p>No legal five-player lineup fits these selections.</p> : <>
+          <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>#</th><th>Players</th><th>SL</th><th>Sr.</th>{projected && <><th>Pts</th><th>Range</th><th>Same SL</th></>}{match && <th>Plan</th>}</tr></thead><tbody>
+            {candidates.map((lineup,index)=>({lineup,index})).filter(({lineup,index})=>showAll || index<5 || (preferred.length===5 && lineup.player_ids.every(id=>preferred.includes(id)))).map(({lineup,index})=>{
+              const chosen=preferred.length===5 && lineup.player_ids.every(id=>preferred.includes(id));
+              return <tr key={lineup.player_ids.join("-")} data-chosen={chosen}><td>{index+1}</td><td><div className="apa-ranking-players">{lineup.player_ids.map(id=>{const p=playerById.get(id);return <span key={id} title={p.name}>{p.name.split(" ").at(-1)} <b>{p.skill_level}</b></span>;})}</div></td><td>{lineup.total_skill}/23</td><td>{lineup.seniors}</td>{projected && <><td><strong>{lineup.projection.average.toFixed(2)}</strong></td><td>{lineup.projection.worst.toFixed(2)}–{lineup.projection.best.toFixed(2)}</td><td>{Math.round(lineup.projection.sameLevelCoverage*100)}%</td></>}{match && <td><button type="button" className="apa-secondary" aria-pressed={chosen} onClick={()=>setPreferred(lineup.player_ids)}>{chosen?"Selected":"Select"}</button></td>}</tr>;
+            })}
+          </tbody></table></div>
+          {candidates.length>5 && <button type="button" className="apa-secondary apa-ranking-expand" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show top 5":"Show all "+candidates.length+" lineups"}</button>}
+        </>}
       </section>
     </>
   );

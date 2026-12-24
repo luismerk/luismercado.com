@@ -6,7 +6,8 @@ import { knownSkill } from "./lineupCombinations";
 
 const percent = value => Math.round(value * 100) + "%";
 const points = value => value.toFixed(2);
-const playerLabel = player => player.alias_external_id ? <Link to={"/players/"+encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name;
+const shortName = player => { const parts=player.name.trim().split(/\\s+/); return parts.length>1 ? parts[0][0]+". "+parts.slice(1).join(" ") : player.name; };
+const playerLabel = player => player.alias_external_id ? <Link title={player.name} to={"/players/"+encodeURIComponent(player.alias_external_id)}>{shortName(player)}</Link> : <span title={player.name}>{shortName(player)}</span>;
 
 export default function MatchupMatrix({team, match, teams, normalizedHistory, players}) {
   const [metric,setMetric] = useState("points");
@@ -22,19 +23,17 @@ export default function MatchupMatrix({team, match, teams, normalizedHistory, pl
   const auditRow = matrix.find(row => row.player.id === selected?.playerId);
   const audit = auditRow?.cells.find(cell => cell.other.external_id === selected?.opponentId);
   return <section className="apa-card apa-scout">
-    <h2>Projected matchups</h2>
-    <p className="apa-muted">Provisional estimates from your players’ imported results at their current skill level. Not calibrated forecasts. Opponent-side form is not included yet.</p>
+    <div className="apa-projection-toolbar"><h2>Projected matchups</h2><div className="apa-projection-toggle" aria-label="Projection metric"><button type="button" aria-pressed={metric==="points"} onClick={()=>setMetric("points")}>Points</button><button type="button" aria-pressed={metric==="win"} onClick={()=>setMetric("win")}>Win %</button></div></div>
     {!opponents.length ? <p>No synchronized opponent players with known skill levels. <Link to="/team">Synchronize teams</Link>.</p> : !players.length ? <p>No available players with known skill levels.</p> : <>
-      <div className="apa-evidence-filters"><label>Display<select value={metric} onChange={event => setMetric(event.target.value)}><option value="points">Expected APA points</option><option value="win">Win probability</option></select></label></div>
-      <div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th scope="col">{team.name}</th>{opponents.map((other,index) => <th scope="col" key={other.external_id || index}>{playerLabel(other)}<br/><small>SL {other.skill_level}</small></th>)}</tr></thead><tbody>{matrix.map(({player,cells}) => <tr key={player.id}><th scope="row">{playerLabel(player)}<br/><small>SL {player.skill_level}</small></th>{cells.map(({other,prediction:p},index) => {
+      <div className="apa-projection-scroll"><table className="apa-projection-matrix"><thead><tr><th scope="col">Our team</th>{opponents.map((other,index) => <th scope="col" key={other.external_id || index}>{playerLabel(other)}<br/><small className="apa-projection-sl">{other.skill_level}</small></th>)}</tr></thead><tbody>{matrix.map(({player,cells}) => <tr key={player.id}><th scope="row">{playerLabel(player)}<br/><small className="apa-projection-sl">{player.skill_level}</small></th>{cells.map(({other,prediction:p},index) => {
         const value = metric === "points" ? p.expectedPoints : p.winProbability;
         const baseline = metric === "points" ? 1.5 : 0.5;
         const count = metric === "points" ? p.pointsSampleSize : p.sampleSize;
         const tone = !count ? "unknown" : Math.abs(value-baseline)<0.005 ? "even" : value>baseline ? "positive" : "negative";
-        return <td key={other.external_id || index}><button type="button" className="apa-evidence-skill" data-tone={tone} data-empty={!count} disabled={!other.external_id} aria-label={player.name+" versus "+other.name+": "+(count ? metric==="points"?points(value):percent(value) : "No evidence")+", "+count+" matches"} onClick={() => setSelected({playerId:player.id,opponentId:other.external_id})}><strong>{count ? metric==="points"?points(value):percent(value) : "—"}</strong><small>{count ? count+" matches" : "No data"}</small></button></td>;
+        return <td key={other.external_id || index}><button type="button" className="apa-projection-cell" data-tone={tone} data-empty={!count} disabled={!other.external_id} aria-label={player.name+" versus "+other.name+": "+(count ? metric==="points"?points(value):percent(value) : "No evidence")+", "+count+" matches"} onClick={() => setSelected({playerId:player.id,opponentId:other.external_id})}><strong>{count ? metric==="points"?points(value):percent(value) : "—"}</strong></button></td>;
       })}</tr>)}</tbody></table></div>
       <div className="apa-evidence-legend"><span data-tone="positive">Above neutral</span><span data-tone="even">Neutral</span><span data-tone="negative">Below neutral</span><span data-tone="unknown">No evidence</span></div>
-      <p className="apa-muted">Click a cell to inspect its evidence. Neutral priors: 1.5 points and 50% win probability. Missing data is not a loss. Estimates exclude matches without a known date or at/after the prediction cutoff.</p>
+      <details className="apa-muted"><summary>About these estimates</summary>Click a cell for evidence. Provisional estimates use current own skill level, not opponent-side form. Neutral priors: 1.5 points and 50% win probability. Undated and future matches excluded. Missing data is not a loss.</details>
       {audit && <section className="apa-card"><div className="apa-roster-heading"><h3>{auditRow.player.name} vs {audit.other.name}</h3><button type="button" className="apa-secondary" onClick={() => setSelected(null)}>Close details</button></div>
         <p>{audit.prediction.sampleSize} observations · {audit.prediction.sameLevelMatches} same opponent SL · {audit.prediction.headToHeadMatches} direct same-SL · {audit.prediction.coverage} coverage</p>
         <p>Expected points: {audit.prediction.pointsSampleSize ? points(audit.prediction.expectedPoints) : "No evidence"} · Win probability: {audit.prediction.sampleSize ? percent(audit.prediction.winProbability) : "No evidence"} · Expected conceded: {audit.prediction.opponentPointsSampleSize ? points(audit.prediction.expectedOpponentPoints) : "No evidence"}</p>
