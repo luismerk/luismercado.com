@@ -11,6 +11,7 @@ module Apa
     def call(token:, players:, max_requests: 12, time_budget: 8)
       requests = 0
       imported = 0
+      context = {}
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       aliases = players.map { |p| p[:alias_external_id].to_s }.uniq
       checkpoints = HistoryDiscoveryCheckpoint.where(owner: @owner, alias_external_id: aliases)
@@ -23,8 +24,11 @@ module Apa
         next if missing.empty?
         state = season.division_recovery_state.deep_symbolize_keys
         while requests < max_requests && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+          context = { stage: "division_recovery", session_id: season.external_id, session_name: season.name,
+            operation: !state.key?(:leagues) ? "leagues" : state[:leagues].any? ? "divisions" : state[:divisions].any? ? "teams" : "roster" }
+          context[:team_id] = state[:teams].first[:id] if context[:operation] == "roster" && state[:teams].any?
           requests += 1
-          Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), TemporaryConnection::Unavailable) do
+          Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), HistoryDiscoveryError::BudgetExpired) do
             if !state.key?(:leagues)
               state[:leagues] = @connection.fetch_history_leagues(token: token)
               state[:divisions] = []
@@ -65,8 +69,8 @@ module Apa
         break if requests >= max_requests || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
       end
       { requests: requests, imported_teams: imported, status: "complete_batch" }
-    rescue TemporaryConnection::Error
-      { requests: requests, imported_teams: imported, status: "interrupted" }
+    rescue TemporaryConnection::Error => error
+      { requests: requests, imported_teams: imported, status: "interrupted", interruption: HistoryDiscoveryError.describe(error).merge(context || {}) }
     end
   end
 end

@@ -13,6 +13,7 @@ module Apa
       remaining = max_requests
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       imported = 0
+      context = {}
       players.uniq { |player| player[:alias_external_id] }.each do |row|
         alias_id = row[:alias_external_id].to_s
         next unless alias_id.match?(/\A[1-9][0-9]{0,9}\z/) && alias_id.to_i <= 2_147_483_647
@@ -21,9 +22,10 @@ module Apa
         checkpoint = @owner.with_lock do
           HistoryDiscoveryCheckpoint.find_or_create_by!(owner: @owner, alias_external_id: alias_id)
         end
+        context = { stage: "alias_sessions", alias_external_id: alias_id, player_name: row[:name] }
         if checkpoint.discovered_at.nil?
           remaining -= 1
-          sessions = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), TemporaryConnection::Unavailable) do
+          sessions = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), HistoryDiscoveryError::BudgetExpired) do
             @connection.fetch_alias_sessions(token: token, alias_id: alias_id)
           end
           @owner.with_lock do
@@ -40,8 +42,9 @@ module Apa
         sessions.sort_by { |session| [session[:year], session[:external_id].to_i] }.reverse_each do |session|
           next if checkpoint.completed_session_ids.include?(session[:external_id])
           break if remaining <= 0 || deadline <= Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          context = { stage: "alias_memberships", alias_external_id: alias_id, player_name: row[:name], session_id: session[:external_id], session_name: session[:name] }
           remaining -= 1
-          memberships = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), TemporaryConnection::Unavailable) do
+          memberships = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), HistoryDiscoveryError::BudgetExpired) do
             @connection.fetch_alias_memberships(token: token, alias_id: alias_id, session_id: session[:external_id])
           end
           @owner.with_lock do
@@ -66,8 +69,8 @@ module Apa
         end
       end
       { imported_sessions: imported, requests: max_requests - remaining, status: "complete_batch" }
-    rescue TemporaryConnection::Error
-      { imported_sessions: imported || 0, requests: max_requests - (remaining || max_requests), status: "interrupted" }
+    rescue TemporaryConnection::Error => error
+      { imported_sessions: imported || 0, requests: max_requests - (remaining || max_requests), status: "interrupted", interruption: HistoryDiscoveryError.describe(error).merge(context || {}) }
     end
   end
 end

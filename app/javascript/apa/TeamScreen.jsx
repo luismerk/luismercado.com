@@ -145,8 +145,10 @@ export default function TeamScreen() {
         const interrupted = Object.values(batch).some(stage => stage.status !== "complete_batch");
         const downstreamProgress = (batch.schedules?.imported_teams || 0) + (batch.matches?.imported_matches || 0) + (batch.matches?.deferred_matches || 0) + (batch.matches?.failures || 0);
         const requests = Object.values(batch).reduce((sum, stage) => sum + (stage.requests || 0), 0);
-        if (interrupted && !downstreamProgress) {
-          setHistoryStatus("Some historical data could not be retrieved. Available results retained; resume with Sync history.");
+        const interruption = batch.discovery?.interruption;
+        const discoveryProgress = (batch.discovery?.imported_sessions || 0) + (batch.discovery?.division_recovery?.imported_teams || 0);
+        if (interrupted && !downstreamProgress && !(interruption?.reason === "batch_time_budget" && discoveryProgress > 0)) {
+          setHistoryStatus(interruption ? "Discovery interrupted: " + interruption.reason.replaceAll("_", " ") + ". Available results retained." : "Some historical data could not be retrieved. Available results retained; resume with Sync history.");
           break;
         }
         if (!requests) {
@@ -229,6 +231,10 @@ export default function TeamScreen() {
         {historyOnly && historyStatus && <p role="status" className="apa-muted">{historyStatus}</p>}
         <div className="apa-team-summary">{[["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Failed matches", "failed_matches"], ["Individual matches", "individual_matches"]].map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
         {Object.keys(snapshot.history_progress?.failure_reasons || {}).length > 0 && <p className="apa-muted">Import failures: {Object.entries(snapshot.history_progress.failure_reasons).map(([reason, count]) => reason.replaceAll("_", " ") + ": " + count).join(" · ")}</p>}
+        {snapshot.history_progress?.batch?.discovery?.interruption && (() => {
+          const issue = snapshot.history_progress.batch.discovery.interruption;
+          return <div role="status"><strong>Discovery interruption: {issue.reason.replaceAll("_", " ")}</strong><p className="apa-muted">{[issue.stage?.replaceAll("_", " "), issue.operation, issue.player_name, issue.alias_external_id && "Alias "+issue.alias_external_id, issue.session_name, issue.team_id && "Team "+issue.team_id].filter(Boolean).join(" · ")}. {issue.retryable ? "May be retried later." : "Requires investigation or fresh authorization before retrying."}</p></div>;
+        })()}
         {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
       </section>}
       {snapshot?.sync_available && <section className="apa-card">
