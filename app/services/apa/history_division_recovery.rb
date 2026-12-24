@@ -20,10 +20,9 @@ module Apa
       sessions.sort_by { |s| -s["external_id"].to_i }.each do |session|
         season = HistorySession.find_by(owner: @owner, external_id: session["external_id"])
         next unless season
-        next if season.division_recovery_completed_at
-        missing = checkpoints.select { |c| c.completed_session_ids.include?(session["external_id"]) }.map(&:alias_external_id) - HistoryMembership.joins(:player, :team).where(apa_history_teams: { session_id: season.id }).pluck("apa_history_players.alias_external_id")
-        next if missing.empty?
         state = season.division_recovery_state.deep_symbolize_keys
+        next if state[:owned_scope_complete]
+        state = { owned_scope: true } unless state[:owned_scope]
         while requests < max_requests && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
           context = { stage: "division_recovery", session_id: season.external_id, session_name: season.name,
             operation: !state.key?(:leagues) ? "leagues" : state[:leagues].any? ? "divisions" : state[:divisions].any? ? "teams" : "roster" }
@@ -38,13 +37,14 @@ module Apa
               state[:divisions].concat(@connection.fetch_history_divisions(token: token, league: state[:leagues].first, session_id: season.external_id))
               state[:leagues].shift
             elsif state[:divisions].any?
-              state[:teams].concat(@connection.fetch_history_division_teams(token: token, division_id: state[:divisions].first))
+              division = state[:divisions].first
+              state[:teams].concat(@connection.fetch_history_division_teams(token: token, division_id: division).map { |team| team.merge(division_id: division) })
               state[:divisions].shift
             elsif state[:teams].any?
               candidate = state[:teams].first
               roster = @connection.fetch_history_roster(token: token, team_id: candidate[:id])
               @owner.with_lock do
-                if roster.any? { |p| aliases.include?(p[:alias_id]) }
+                if candidate[:division_id].present?
                   team = HistoryTeam.find_or_initialize_by(owner: @owner, external_id: candidate[:id].to_s)
                   raise TemporaryConnection::UnexpectedResponse if team.persisted? && team.session_id != season.id
                   team.update!(session: season, name: candidate[:name], membership_discovered_at: Time.current)
@@ -54,6 +54,7 @@ module Apa
                     raise TemporaryConnection::UnexpectedResponse if membership.persisted? && membership.player_id != player.id
                     membership.update!(player: player)
                   end
+                  state[:owned_team_ids] = (Array(state[:owned_team_ids]) + [team.id]).uniq
                   imported += 1
                 end
                 state[:teams].shift
@@ -61,10 +62,10 @@ module Apa
               end
             else
               requests -= 1
-              season.update!(division_recovery_completed_at: Time.current, division_recovery_state: {})
+              season.update!(division_recovery_completed_at: Time.current, division_recovery_state: state.merge(owned_scope_complete: true))
               break
             end
-            season.update!(division_recovery_state: state) unless season.division_recovery_completed_at
+            season.update!(division_recovery_state: state)
           end
         end
         break if requests >= max_requests || Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline

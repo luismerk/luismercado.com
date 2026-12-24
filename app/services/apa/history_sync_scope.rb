@@ -17,8 +17,11 @@ module Apa
     end
 
     def team_ids
-      HistoryMembership.joins(:player, :team).where(apa_history_players: { owner_id: @owner.id, alias_external_id: players.map { |p| p[:alias_external_id].to_s } })
+      memberships = HistoryMembership.joins(:player, :team).where(apa_history_players: { owner_id: @owner.id, alias_external_id: players.map { |p| p[:alias_external_id].to_s } })
         .where(apa_history_teams: { owner_id: @owner.id }).select(:team_id)
+      owned_ids = HistorySession.where(owner: @owner).pluck(:division_recovery_state).flat_map { |state| state["owned_scope"] ? Array(state["owned_team_ids"]) : [] }
+      teams = HistoryTeam.where(owner: @owner)
+      teams.where(id: memberships).or(teams.where(id: owned_ids)).select(:id)
     end
 
     def matches(scope)

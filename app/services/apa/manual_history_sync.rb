@@ -15,6 +15,15 @@ module Apa
       scope = HistorySyncScope.new(owner: @owner)
       players = scope.players
       discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff)
+      if discovery[:status] != "interrupted"
+        recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players, cutoff: cutoff)
+        discovery[:requests] += recovery[:requests]
+        discovery[:division_recovery] = recovery
+        if recovery[:status] == "interrupted"
+          discovery[:status] = "interrupted"
+          discovery[:interruption] = recovery[:interruption]
+        end
+      end
       schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff, team_ids: scope.team_ids)
       matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff, focused: true)
       progress.merge(batch: { discovery: discovery, schedules: schedules, matches: matches })
