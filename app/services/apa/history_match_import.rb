@@ -8,6 +8,7 @@ module Apa
     end
 
     def self.retryable(scope)
+      scope = scope.without_byes
       complete_ids = HistoryPlayerMatch.where(team_match_id: scope.select(:id)).group(:team_match_id).having("COUNT(DISTINCT position) >= 5").select(:team_match_id)
       scope.where(scores_imported_at: nil).or(scope.where.not(id: complete_ids))
     end
@@ -20,7 +21,7 @@ module Apa
       recovered_positions = 0
       failures = 0
       deferred = 0
-      pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id))
+      pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id)).without_byes
       pending = if partial_only
         self.class.retryable(pending).where.not(scores_imported_at: nil)
       elsif match_external_id

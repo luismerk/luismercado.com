@@ -18,12 +18,13 @@ export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistor
   }
   const missing=[...players.values()].filter(p=>!p.alias_external_id||!aliases.has(String(p.alias_external_id)));
   return <section className="apa-card apa-team-coverage"><h2>Data coverage</h2>
-    <p className="apa-muted">Coverage of known records, not all APA history. Future matches are excluded from historical score gaps; partial imports may reflect forfeits or incomplete play.</p>
+    <p className="apa-muted">Coverage of known records, not all APA history. Byes and future matches are excluded from historical score gaps; partial imports may reflect forfeits or incomplete play.</p>
     <div className="apa-team-summary">{[
       ["Opponent rosters",coverage.ready+"/"+coverage.total],
       ["Roster players with history",(players.size-missing.length)+"/"+players.size],
       ["Historical scores",data.imported_matches+"/"+data.eligible_matches],
       ["Missing schedules",data.missing_schedules.length],
+      ["Scheduled byes",data.bye_matches??0],
       ["Partial score imports",data.partial_matches]
     ].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
     {snapshot.sync_available&&<div className="apa-roster-actions apa-coverage-actions"><button disabled={syncing} onClick={onTeams}>Fill roster gaps</button><button disabled={syncing} onClick={onHistory}>Fill history gaps</button><button disabled={syncing} className="apa-secondary" onClick={onRetry}>Retry unresolved scores</button></div>}

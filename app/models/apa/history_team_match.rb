@@ -5,6 +5,15 @@ module Apa
     belongs_to :session, class_name: "Apa::HistorySession"
     belongs_to :home_team, class_name: "Apa::HistoryTeam"
     belongs_to :away_team, class_name: "Apa::HistoryTeam"
+    scope :without_byes, -> {
+      bye_ids = HistoryTeam.where("LOWER(TRIM(name)) = ?", "bye").select(:id)
+      where.not(home_team_id: bye_ids).where.not(away_team_id: bye_ids)
+    }
+
+    def bye?
+      [home_team, away_team].compact.any? { |team| team.name.to_s.strip.casecmp?("bye") }
+    end
+
     validates :external_id, presence: true, uniqueness: { scope: :session_id }
     validates :week, :home_points, :away_points, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
     validate do

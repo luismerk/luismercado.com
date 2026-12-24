@@ -1,6 +1,14 @@
 require "test_helper"
 
 class Apa::HistoryCompletenessTest < ActiveSupport::TestCase
+  test "recognizes explicit bye names without treating ordinary teams as byes" do
+    now = Time.current
+    match = Apa::HistoryTeamMatch.new(starts_at: now - 1.day, home_team: Apa::HistoryTeam.new(name: " BYE "), away_team: Apa::HistoryTeam.new(name: "Bye Bye Birdie"), scores_failure: "no_valid_scores")
+    assert_equal :bye, Apa::HistoryCompleteness.classify(match, [], now: now)
+    match.home_team.name = "Real team"
+    assert_equal :failed, Apa::HistoryCompleteness.classify(match, [], now: now)
+  end
+
   test "classifies stored matches without assuming past unscored matches were played" do
     now = Time.current
     match = Apa::HistoryTeamMatch.new(starts_at: now + 1.day)
