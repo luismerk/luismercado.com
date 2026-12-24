@@ -25,6 +25,8 @@ module Apa
         a, b = pair.map(&:first)
         next [] unless [a, b].all? { |row| valid_score?(row) }
         next [] unless [a["winLoss"], b["winLoss"]].sort == %w[L W]
+        winner, loser = [a, b].sort_by { |row| row["winLoss"] == "W" ? 0 : 1 }
+        next [] unless [[3, 0], [2, 0], [2, 1]].include?([winner["eightBallMatchPointsEarned"], loser["eightBallMatchPointsEarned"]])
         next [] if a["id"].to_s == b["id"].to_s || a.dig("player", "id").to_s == b.dig("player", "id").to_s
         [[a, b], [b, a]].map do |own, other|
           {
