@@ -5,8 +5,12 @@ module Apa
       @connection = connection
     end
 
-    def call(token:)
+    def call(token:, retry_started_at: nil)
       raise TemporaryConnection::Disabled, "History sync requires admin access." unless @owner.admin?
+      if retry_started_at
+        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, retry_started_at: retry_started_at)
+        return progress.merge(batch: { matches: matches })
+      end
       teams = LeagueSnapshot.find_by(owner: @owner)&.teams || []
       players = teams.flat_map do |team|
         Array(team["players"]) + (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) }
