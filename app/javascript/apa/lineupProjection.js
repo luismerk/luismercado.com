@@ -42,7 +42,7 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
         score += p?.scoreDistribution?.expectedPoints ?? p?.expectedPoints ?? 4/3;
         opponentScore += p?.scoreDistribution?.expectedOpponentPoints ?? p?.expectedOpponentPoints ?? 4/3;
         if (p?.pointsSampleSize > 0) covered++;
-        if (p?.contributingMatches?.some(row=>row.weight>=1 && Number.isInteger(row.points) && row.points>=0 && row.points<=3)) sameLevelCovered++;
+        if (p?.contributingMatches?.some(row=>(row.sameLevel ?? row.weight>=1) && Number.isInteger(row.points) && row.points>=0 && row.points<=3)) sameLevelCovered++;
       });
       opponentTotal+=opponentScore;
       const margin=score-opponentScore;
