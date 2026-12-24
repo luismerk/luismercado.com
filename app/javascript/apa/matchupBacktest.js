@@ -31,11 +31,12 @@ export function backtestMatchups(histories,{splitAt,configurations=[{name:"curre
   const models=[{name:"neutral",baseline:true},...configurations];
   const results=models.map(model=>({model,validation:metrics(),test:metrics()}));
   const seen=new Set();
-  let skipped=0;
+  const exclusions={missingPosition:0,invalidDate:0,invalidScore:0,invalidSkill:0,duplicate:0};
   for(const {rows} of histories) {
     for(const row of rows) {
       const time=Date.parse(row.starts_at),id=key(row);
-      if(!id||!Number.isFinite(time)||!legal(row)||!skill(row.skill_level)||!skill(row.opponent_skill_level)||seen.has(id)){skipped++;continue;}
+      const reason=!row.match_external_id||row.match_position==null?"missingPosition":!Number.isFinite(time)?"invalidDate":!legal(row)?"invalidScore":!skill(row.skill_level)||!skill(row.opponent_skill_level)?"invalidSkill":seen.has(id)?"duplicate":null;
+      if(reason){exclusions[reason]++;continue;}
       seen.add(id);
       const player={skill_level:row.skill_level},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
       for(const result of results) {
@@ -44,5 +45,5 @@ export function backtestMatchups(histories,{splitAt,configurations=[{name:"curre
       }
     }
   }
-  return {splitAt,skipped,models:results.map(({model,validation,test})=>({model,validation:finish(validation),test:finish(test)}))};
+  return {splitAt,skipped:Object.values(exclusions).reduce((a,b)=>a+b,0),exclusions,models:results.map(({model,validation,test})=>({model,validation:finish(validation),test:finish(test)}))};
 }
