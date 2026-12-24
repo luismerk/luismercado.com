@@ -26,10 +26,11 @@ function finish(m) {
 }
 // Input: verified player-perspective histories, grouped by stable player identity.
 // Evaluate one perspective per official match position across all groups.
-export function backtestMatchups(histories,{splitAt,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730},{name:"two-sided",halfLifeDays:365,twoSided:true}, ...[2,4,16,32].flatMap(priorWeight=>[{name:`prior ${priorWeight}`,halfLifeDays:365,priorWeight},{name:`two-sided prior ${priorWeight}`,halfLifeDays:365,priorWeight,twoSided:true}])]}={}) {
+export function backtestMatchups(histories,{splitAt,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730},{name:"two-sided",halfLifeDays:365,twoSided:true}, ...[2,4,16,32].flatMap(priorWeight=>[{name:`prior ${priorWeight}`,halfLifeDays:365,priorWeight},{name:`two-sided prior ${priorWeight}`,halfLifeDays:365,priorWeight,twoSided:true}]), ...[0.25,0.5,0.75].flatMap(skillDistanceDecay=>[{name:`distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay},{name:`two-sided distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay,twoSided:true}])]}={}) {
   if(!Number.isFinite(splitAt)) throw new Error("A chronological validation/test cutoff is required.");
   if(configurations.some(c=>c.halfLifeDays!==null&&(!Number.isFinite(c.halfLifeDays)||c.halfLifeDays<=0))) throw new Error("Invalid half-life.");
   if(configurations.some(c=>c.priorWeight!==undefined&&(!Number.isFinite(c.priorWeight)||c.priorWeight<=0))) throw new Error("Invalid prior weight.");
+  if(configurations.some(c=>c.skillDistanceDecay!=null&&(!Number.isFinite(c.skillDistanceDecay)||c.skillDistanceDecay<=0||c.skillDistanceDecay>1))) throw new Error("Invalid skill distance decay.");
   const models=[{name:"neutral",baseline:true},...configurations];
   const results=models.map(model=>({model,validation:metrics(),test:metrics()}));
   const byAlias=new Map();
@@ -47,7 +48,7 @@ export function backtestMatchups(histories,{splitAt,configurations=[{name:"curre
       seen.add(id);
       const player={skill_level:row.skill_level,alias_external_id:row.alias_external_id},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
       for(const result of results) {
-        const options={asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays,priorWeight:result.model.priorWeight};
+        const options={asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays,priorWeight:result.model.priorWeight,skillDistanceDecay:result.model.skillDistanceDecay};
         const d=(result.model.twoSided?predictTwoSided(player,opponent,rows,[...(byAlias.get(opponent.alias_external_id)?.values() || [])],options):predictMatchup(player,opponent,result.model.baseline?[]:rows,options)).scoreDistribution;
         record(time<splitAt?result.validation:result.test,d,row);
       }
