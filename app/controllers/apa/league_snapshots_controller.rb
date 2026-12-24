@@ -19,7 +19,7 @@ module Apa
       end
       if input.key?("match_external_id")
         id = input["match_external_id"]
-        unless id.is_a?(String) && id.match?(/\A[0-9]{1,10}\z/) && HistoryTeamMatch.where(session_id: HistorySession.where(owner: current_user).select(:id), external_id: id, scores_imported_at: nil).where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).exists?
+        unless id.is_a?(String) && id.match?(/\A[0-9]{1,10}\z/) && HistoryMatchImport.retryable(HistoryTeamMatch.where(session_id: HistorySession.where(owner: current_user).select(:id), external_id: id)).where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).exists?
           return render json: { error: "No eligible unresolved match found." }, status: :unprocessable_entity
         end
       end
