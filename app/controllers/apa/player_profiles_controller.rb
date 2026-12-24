@@ -1,5 +1,31 @@
 module Apa
   class PlayerProfilesController < BaseController
+    def index
+      players = HistoryPlayer.where(owner: current_user).order(:name, :id).to_a
+      memberships = HistoryMembership.where(player_id: players.map(&:id)).includes(team: :session).to_a
+      by_player = memberships.group_by(&:player_id)
+      by_membership = memberships.index_by(&:id)
+      stats = Hash.new { |hash, id| hash[id] = { played: 0, wins: 0, points: 0, skill_level: nil } }
+      matches = HistoryPlayerMatch.where(team_match_id: HistoryTeamMatch.where(session_id: HistorySession.where(owner: current_user).select(:id)).select(:id))
+        .includes(:team_match).to_a.sort_by { |row| [row.team_match.starts_at || Time.at(0), row.id] }
+      matches.each do |row|
+        %w[home away].each do |side|
+          membership = by_membership[row.public_send("#{side}_membership_id")]
+          next unless membership
+          entry = stats[membership.player_id]
+          entry[:played] += 1
+          entry[:wins] += 1 if row.winner_side == side
+          entry[:points] += row.public_send("#{side}_points")
+          entry[:skill_level] = row.public_send("#{side}_skill_level")
+        end
+      end
+      render json: { players: players.map { |player|
+        { name: player.name, alias_external_id: player.alias_external_id,
+          memberships: Array(by_player[player.id]).map { |membership| { team_name: membership.team.name, team_external_id: membership.team.external_id,
+            session_name: membership.team.session.name, session_external_id: membership.team.session.external_id } } }.merge(stats[player.id])
+      } }
+    end
+
     def show
       player = HistoryPlayer.find_by(owner: current_user, alias_external_id: params[:alias_id])
       return render json: { error: "No imported player profile yet." }, status: :not_found unless player

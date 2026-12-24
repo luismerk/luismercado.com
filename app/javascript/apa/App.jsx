@@ -1,3 +1,4 @@
+import PlayerDirectoryScreen from "./PlayerDirectoryScreen";
 import PlayerProfileScreen from "./PlayerProfileScreen";
 import { useEffect } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
@@ -11,6 +12,7 @@ import ScheduleScreen, { NextMatch } from "./ScheduleScreen";
 
 const navIcons = {
   "/": "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
+  "/players": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6M15 11h6",
   "/team": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8",
   "/matches": "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18",
   "/lineups": "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6",
@@ -22,6 +24,7 @@ const navIcons = {
 const sections = [
   { path: "/", label: "Home" },
   { path: "/team", label: "Team" },
+  { path: "/players", label: "Players" },
   { path: "/matches", label: "Matches" },
   { path: "/lineups", label: "Lineups" },
   { path: "/stats", label: "Stats" },
@@ -102,6 +105,7 @@ export default function App({ email, practiceOnly, admin }) {
         </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
           <Route path="/team" element={<TeamScreen />} />
+          <Route path="/players" element={<PlayerDirectoryScreen />} />
           <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />

@@ -666,3 +666,7 @@
 .apa-evidence-filters select option { background:var(--apa-surface); color:var(--apa-text); }
 .apa-evidence-filters select:focus-visible { outline:2px solid var(--apa-accent); outline-offset:2px; }
 @media(max-width:480px) { .apa-evidence-filters { grid-template-columns:minmax(0,1fr); gap:8px; } }
+
+.apa-captain-shell .apa-nav [data-tab="players"] { --section-accent: #5eead4; }
+:root[data-apa-theme="light"] .apa-captain-shell .apa-nav [data-tab="players"] { --section-accent: #08766c; }
+.apa-player-directory .apa-evidence-filters input { width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid var(--apa-control-border); border-radius:10px; background:var(--apa-surface); color:var(--apa-text); font:inherit; }
