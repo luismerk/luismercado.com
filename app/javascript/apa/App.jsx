@@ -90,7 +90,7 @@ export default function App({ email, practiceOnly, admin }) {
         <form action="/logout" method="post">
           <input type="hidden" name="_method" value="delete" />
           <input type="hidden" name="authenticity_token" value={csrf || ""} />
-          <button className="apa-signout" type="submit">Sign out</button>
+          <button className="apa-signout" type="submit" title={`Signed in as ${email}`}>Sign out</button>
         </form>
         </div>
       </header>
@@ -99,7 +99,6 @@ export default function App({ email, practiceOnly, admin }) {
         {admin && <a href="/admin/practice-invitations" data-tab="invite"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 21v-2a5 5 0 0 1 10 0v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg><span>Invite players</span></a>}
       </nav>
       <main className="apa-main">
-        <p className="apa-account">Signed in as {email}</p>
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />
