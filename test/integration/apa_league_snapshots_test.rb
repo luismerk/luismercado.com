@@ -184,6 +184,21 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "prediction dataset excludes archived roster entries without removing history" do
+    sign_in(@admin)
+    sync
+    @teams.reject! { |team| team[:id] == 13 }
+    travel 1.minute do
+      sync
+      @requests.clear
+      get "/api/prediction-dataset"
+      assert_response :success
+      assert_equal ["12"], response.parsed_body.fetch("roster").map { |team| team.fetch("external_id") }
+      assert_equal 2, @admin.reload.league_snapshot.teams.size
+      assert_empty @requests
+    end
+  end
+
   test "failed roster sync leaves previous complete snapshot untouched" do
     sign_in(@admin)
     sync
