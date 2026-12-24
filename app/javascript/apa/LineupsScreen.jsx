@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./compactProjections.css";
+import BacktestPanel from "./BacktestPanel";
 import LiveMatchStrategy from "./LiveMatchStrategy";
 import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
@@ -80,7 +81,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const cutoff = Date.parse(match?.starts_at);
   const asOf = Number.isFinite(cutoff) ? Math.min(cutoff,Date.now()) : Date.now();
   const predictions = new Map(players.filter(knownSkill).map(player=>[player.id,new Map(opponents.map(other=>[other.id,predictMatchup(player,other,histories.get(player.id),{asOf})]))]));
-  const hasEvidence = [...predictions.values()].some(row=>[...row.values()].some(p=>p.pointsSampleSize>0));
+  const hasEvidence = [...predictions.values()].some(row=>[...row.values()].some(p=>p.scoreDistribution?.sampleSize>0));
   const candidates = hasEvidence ? projectLineups(legal,opposingLineups,predictions,strategy) : legal;
   const projected = Boolean(candidates[0]?.projection);
   const recommended = projected ? candidates[0] : null;
@@ -90,7 +91,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const strategyLabels={margin:"Highest projected margin",upside:"Highest winning upside",safe:"Lowest downside",points:"Highest projected points",win:"Highest win probability",loss:"Lowest loss probability"};
   const signed=n=>(n>0?"+":"")+n.toFixed(2);
   const selectedRank = candidates.findIndex(lineup => preferred.length === 5 && lineup.player_ids.every(id => preferred.includes(id)));
-  const matchupSuggestions = players.filter(player=>knownSkill(player) && !unavailable.includes(player.id)).map(player=>({player, options:opponents.map(other=>({other,p:predictions.get(player.id)?.get(other.id)})).filter(({p})=>p?.scoreDistribution?.sampleSize>0).map(option=>({...option,sameLevel:option.p.contributingMatches.filter(row=>(row.sameLevel ?? row.weight>=1) && Number.isInteger(row.points) && row.points>=0 && row.points<=3).length})).sort(compareMatchups)}));
+  const matchupSuggestions = players.filter(player=>knownSkill(player) && !unavailable.includes(player.id)).map(player=>({player, options:opponents.map(other=>({other,p:predictions.get(player.id)?.get(other.id)})).filter(({p})=>p?.scoreDistribution?.sampleSize>0).map(option=>({...option,sameLevel:option.p.scoreDistribution.sameLevelSampleSize})).sort(compareMatchups)}));
   const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
 
   return (
@@ -121,7 +122,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         <p className="apa-muted">{pathToVictory.projection.bestMargin>1e-9?"At least one legal pairing has a positive projected margin.":"No legal pairing has a positive projected margin."} This is an estimate, not a limit on actual results.</p>
         <label className="apa-live-select">Ranking strategy<select value={strategy} onChange={e=>setStrategy(e.target.value)}>{Object.entries(strategyLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
         <h3>{pathToVictory.projection.bestMargin>1e-9?"Path to victory":"Best available pairing"}</h3><p><strong>{formatProjectedScore(pathToVictory.projection.bestPairing.mostLikelyScores,pathToVictory.projection.bestPairing.score,pathToVictory.projection.bestPairing.opponentScore)}</strong> · {pathToVictory.total_skill}/23 skill · {pathToVictory.seniors}/2 seniors</p>
-        <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Our player</th><th>Target opponent</th><th>Projected score</th></tr></thead><tbody>{pathToVictory.player_ids.map((id,i)=>{const p=playerById.get(id),other=opponents.find(o=>o.id===pathToVictory.projection.bestPairing.opponentIds[i]),prediction=predictions.get(id)?.get(other.id);return <tr key={id}><td>{p.name} · SL {skillLabel(p)}</td><td>{other.name} · SL {skillLabel(other)}</td><td>{formatMatchupScore(prediction)}{!prediction?.pointsSampleSize && " (prior)"}</td></tr>;})}</tbody></table></div>
+        <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Our player</th><th>Target opponent</th><th>Projected score</th></tr></thead><tbody>{pathToVictory.player_ids.map((id,i)=>{const p=playerById.get(id),other=opponents.find(o=>o.id===pathToVictory.projection.bestPairing.opponentIds[i]),prediction=predictions.get(id)?.get(other.id);return <tr key={id}><td>{p.name} · SL {skillLabel(p)}</td><td>{other.name} · SL {skillLabel(other)}</td><td>{formatMatchupScore(prediction)}{!prediction?.scoreDistribution?.sampleSize && " (prior)"}</td></tr>;})}</tbody></table></div>
         <p className="apa-muted">Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result or a win probability. Bonus points excluded.</p>
         {match && <button type="button" className="apa-secondary" onClick={()=>setPreferred(pathToVictory.player_ids)}>Select best-case lineup</button>}
       </section>}
@@ -189,6 +190,7 @@ export default function LineupsScreen() {
       {error && <p className="apa-error" role="alert">{error}</p>}
       {snapshot === null && !error && <p>Loading your teams…</p>}
       {snapshot && teams.length === 0 && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">View teams</Link></section>}
+      {snapshot && teams.length>0 && <BacktestPanel teams={teams} normalizedHistory={snapshot.history_evidence} />}
       {selected && <>
         <section className="apa-card apa-lineup-toolbar">
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
