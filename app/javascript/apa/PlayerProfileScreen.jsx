@@ -54,7 +54,7 @@ export default function PlayerProfileScreen() {
       <p>{rows.length ? streakLength + " consecutive " + (rows[0].won ? "win(s)" : "loss(es)") + " in imported results" : "No imported matches."}</p></section>
     <PlayerPerformanceCharts rows={rows} allRows={profile.scores} />
     <Breakdown title="Session performance" groups={sessions} rows={profile.scores} field="session_name" />
-    <section className="apa-card"><h2>Team memberships</h2>{profile.memberships.map(row => <p key={row.team_external_id}>{row.session_name} · {row.team_name}</p>)}</section>
+    <section className="apa-card"><h2>Team memberships</h2>{profile.memberships.map(row => <p key={row.team_external_id}>{row.session_name} · <Link to={"/history/teams/" + encodeURIComponent(row.team_external_id)}>{row.team_name}</Link></p>)}</section>
     <Breakdown title="Own skill level" groups={[2,3,4,5,6,7]} rows={rows} field="skill_level" />
     <Breakdown title="Opponent skill level" groups={[2,3,4,5,6,7]} rows={rows} field="opponent_skill_level" />
     <section className="apa-card"><h2>Head-to-head records</h2><p className="apa-muted">Opponents grouped by stable APA alias across teams and sessions.</p>{!headToHead.length && <p>No imported opponents.</p>}<div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr>{["Opponent","Played","Won","Lost","Win %","Points","PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{headToHead.map(([alias, opponent]) => {
