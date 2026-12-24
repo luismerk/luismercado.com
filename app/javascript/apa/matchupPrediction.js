@@ -34,8 +34,8 @@ function observations(player, opponent, rows, asOf, halfLifeDays) {
 // Symmetric Dirichlet prior across legal APA 8-ball score pairs.
 // Partial or contradictory score records cannot establish a joint outcome.
 const SCORE_PAIRS = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]];
-function scoreDistribution(evidence) {
-  const counts = SCORE_PAIRS.map(() => PRIOR_WEIGHT / SCORE_PAIRS.length);
+function scoreDistribution(evidence, priorWeight) {
+  const counts = SCORE_PAIRS.map(() => priorWeight / SCORE_PAIRS.length);
   let sampleSize = 0, sameLevelSampleSize = 0, evidenceWeight = 0;
   for (const {row,weight,sameLevel} of evidence) {
     const index = SCORE_PAIRS.findIndex(([a,b]) => a === row.points && b === row.opponent_points && (a>b) === row.won);
@@ -53,10 +53,11 @@ function scoreDistribution(evidence) {
     winProbability:outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0)};
 }
 
-export function predictMatchup(player, opponent, rows = [], { asOf = null, halfLifeDays = DEFAULT_HALF_LIFE_DAYS } = {}) {
+export function predictMatchup(player, opponent, rows = [], { asOf = null, halfLifeDays = DEFAULT_HALF_LIFE_DAYS, priorWeight = PRIOR_WEIGHT } = {}) {
   if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) return null;
   if (asOf != null && !Number.isFinite(asOf)) return null;
   if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) return null;
+  if (!Number.isFinite(priorWeight) || priorWeight <= 0) return null;
   const evidence = observations(player, opponent, rows, asOf, halfLifeDays);
   const weight = evidence.reduce((sum,item) => sum + item.weight,0);
   const wins = evidence.reduce((sum,item) => sum + item.weight * Number(item.row.won),0);
@@ -67,10 +68,10 @@ export function predictMatchup(player, opponent, rows = [], { asOf = null, halfL
   const concededWeight = conceded.reduce((sum,item) => sum + item.weight,0);
   const concededTotal = conceded.reduce((sum,item) => sum + item.weight * item.row.opponent_points,0);
   return {
-    winProbability: (PRIOR_WEIGHT * 0.5 + wins) / (PRIOR_WEIGHT + weight),
-    expectedPoints: (PRIOR_WEIGHT * 1.5 + pointTotal) / (PRIOR_WEIGHT + pointWeight),
-    expectedOpponentPoints: (PRIOR_WEIGHT * 1.5 + concededTotal) / (PRIOR_WEIGHT + concededWeight),
-    scoreDistribution: scoreDistribution(evidence),
+    winProbability: (priorWeight * 0.5 + wins) / (priorWeight + weight),
+    expectedPoints: (priorWeight * 1.5 + pointTotal) / (priorWeight + pointWeight),
+    expectedOpponentPoints: (priorWeight * 1.5 + concededTotal) / (priorWeight + concededWeight),
+    scoreDistribution: scoreDistribution(evidence, priorWeight),
     sampleSize: evidence.length,
     sameLevelMatches: evidence.filter(item => item.sameLevel).length,
     headToHeadMatches: evidence.filter(item => item.direct).length,
