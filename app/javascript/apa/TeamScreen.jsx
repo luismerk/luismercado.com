@@ -56,6 +56,7 @@ export default function TeamScreen() {
   const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [historyOnly, setHistoryOnly] = useState(false);
+  const [fullHistory,setFullHistory]=useState(false);
   const [retryUnresolved, setRetryUnresolved] = useState(false);
   const [targetMatch,setTargetMatch] = useState(null);
   const [historyStatus, setHistoryStatus] = useState("");
@@ -112,7 +113,7 @@ export default function TeamScreen() {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true, ...(targetMatch ? {match_external_id:String(targetMatch.id)} : retryStartedAt ? { retry_started_at: retryStartedAt } : {}) } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
+        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true, ...(!targetMatch && !retryStartedAt && fullHistory ? {full_history:true} : {}), ...(targetMatch ? {match_external_id:String(targetMatch.id)} : retryStartedAt ? { retry_started_at: retryStartedAt } : {}) } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
       });
       if (!abort.signal.aborted) {
         setSnapshot(result);
@@ -181,7 +182,7 @@ export default function TeamScreen() {
       <section className="apa-card apa-team-overview">
         <div className="apa-roster-heading">
           <h2>Your APA teams</h2>
-          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); setTargetMatch(null); setRetryUnresolved(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
+          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); setFullHistory(false); setTargetMatch(null); setRetryUnresolved(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
         </div>
         {snapshot?.synced_at && <p className="apa-muted">Last successful sync: {new Date(snapshot.synced_at).toLocaleString()} · APA data</p>}
         {!snapshot && !error && <p role="status">Loading synchronized teams…</p>}
@@ -254,11 +255,13 @@ export default function TeamScreen() {
       }}>
         <section className="apa-card">
           <h2 id="sync-heading">{targetMatch ? "Retry "+targetMatch.home+" vs "+targetMatch.away : retryUnresolved ? "Retry unresolved matches" : historyOnly ? "Sync historical data" : "Sync APA data"}</h2>
+          {historyOnly && !targetMatch && !retryUnresolved && <p className="apa-muted">Routine synchronization covers the last five years. Older imported records are retained.</p>}
           <p>Enter the authorization value from your own APA account. Submitting confirms authorized read-only access and retention of your team and roster data. The token is not saved.</p>
           <form className="apa-roster-form" onSubmit={sync} autoComplete="off">
             <fieldset disabled={syncing}>
               <label htmlFor="sync-token">APA authorization token</label>
               <input id="sync-token" ref={tokenField} type="password" autoComplete="off" spellCheck={false} maxLength={8192} required />
+              {historyOnly && !targetMatch && !retryUnresolved && <label className="apa-confirm"><input type="checkbox" checked={fullHistory} onChange={event=>setFullHistory(event.target.checked)}/> Full career history (finish initial import)</label>}
               {!historyOnly && <label className="apa-confirm"><input type="checkbox" checked={includeStats} onChange={event => setIncludeStats(event.target.checked)} /> Include player match statistics (experimental)</label>}
               {!historyOnly && includeStats && <p className="apa-muted">Imports team-roster statistics and experimental individual score history if supported. If APA rejects the expanded query, previously synchronized data is preserved.</p>}
               <div className="apa-roster-actions">
