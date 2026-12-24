@@ -20,7 +20,10 @@ module Apa
         recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players)
         discovery[:requests] += recovery[:requests]
         discovery[:division_recovery] = recovery
-        discovery[:status] = "interrupted" if recovery[:status] == "interrupted"
+        if recovery[:status] == "interrupted"
+          discovery[:status] = "interrupted"
+          discovery[:interruption] = recovery[:interruption]
+        end
       end
       schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8)
       matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8)
