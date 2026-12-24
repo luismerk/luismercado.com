@@ -39,10 +39,11 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
       let score=0, opponentScore=0;
       lineup.player_ids.forEach((id,i) => {
         const p=predictions.get(id)?.get(order[i]);
-        score += p?.scoreDistribution?.expectedPoints ?? p?.expectedPoints ?? 4/3;
-        opponentScore += p?.scoreDistribution?.expectedOpponentPoints ?? p?.expectedOpponentPoints ?? 4/3;
-        if (p?.pointsSampleSize > 0) covered++;
-        if (p?.contributingMatches?.some(row=>(row.sameLevel ?? row.weight>=1) && Number.isInteger(row.points) && row.points>=0 && row.points<=3)) sameLevelCovered++;
+        const outcomes=p?.scoreDistribution?.outcomes ?? neutral;
+        score += outcomes.reduce((sum,o)=>sum+o.points*o.probability,0);
+        opponentScore += outcomes.reduce((sum,o)=>sum+o.opponentPoints*o.probability,0);
+        if (p?.scoreDistribution?.sampleSize > 0) covered++;
+        if (p?.scoreDistribution?.sameLevelSampleSize > 0) sameLevelCovered++;
       });
       opponentTotal+=opponentScore;
       const margin=score-opponentScore;
