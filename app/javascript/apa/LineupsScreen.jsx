@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
@@ -13,7 +14,7 @@ async function readJson(path, signal) {
   return result;
 }
 
-function TeamLineups({ team, match }) {
+function TeamLineups({ team, match, teams, normalizedHistory }) {
   const [unavailable, setUnavailable] = useState([]);
   const [required, setRequired] = useState([]);
   const players = team.players.map((player, id) => ({ ...player, id: player.external_id || id }));
@@ -88,6 +89,7 @@ function TeamLineups({ team, match }) {
           <div className="apa-roster-actions"><button type="button" className="apa-secondary" onClick={() => { setUnavailable([]); setRequired([]); setPreferred([]); }}>Reset availability</button></div>
         </div>
       </section>
+      {match && <MatchupMatrix team={team} match={match} teams={teams} normalizedHistory={normalizedHistory} players={players.filter(player => knownSkill(player) && !unavailable.includes(player.id))} />}
       <section className="apa-card apa-lineup-results" aria-live="polite">
         {match && <><button type="button" disabled={saving} onClick={save}>Save match plan</button>{message && <p role="status">{message}</p>}{preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits the current roster or selections. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}</>}
         <h2>{candidates.length} valid skill combinations</h2>
@@ -144,7 +146,7 @@ export default function LineupsScreen() {
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
           <p className="apa-muted">{selected.in_latest_sync ? "Roster synchronized" : "Previously synchronized team · Last observed"} {new Date(selected.last_seen_at).toLocaleString()}</p>
         </section>
-        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} />{match ? <OpponentComparison team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} /> : <section className="apa-card apa-scout"><h2>Matchup comparison</h2><p>No upcoming match synchronized for this team. <Link to="/team">Synchronize teams</Link> or <Link to="/matches">view schedule</Link>.</p></section>}</>}
+        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} />{match ? <OpponentComparison team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} /> : <section className="apa-card apa-scout"><h2>Matchup comparison</h2><p>No upcoming match synchronized for this team. <Link to="/team">Synchronize teams</Link> or <Link to="/matches">view schedule</Link>.</p></section>}</>}
       </>}
     </>
   );

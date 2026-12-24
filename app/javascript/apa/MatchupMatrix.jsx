@@ -1,0 +1,45 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { crossSessionEvidence } from "./historyEvidence";
+import { predictMatchup } from "./matchupPrediction";
+import { knownSkill } from "./lineupCombinations";
+
+const percent = value => Math.round(value * 100) + "%";
+const points = value => value.toFixed(2);
+const playerLabel = player => player.alias_external_id ? <Link to={"/players/"+encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name;
+
+export default function MatchupMatrix({team, match, teams, normalizedHistory, players}) {
+  const [metric,setMetric] = useState("points");
+  const [selected,setSelected] = useState(null);
+  const side = [match.home,match.away].find(entry => entry && entry.external_id !== team.external_id);
+  const opponent = side && team.opponent_rosters?.[side.external_id];
+  const opponents = (opponent?.players || []).filter(knownSkill);
+  const {entries} = crossSessionEvidence(teams || [team],players,normalizedHistory);
+  const histories = new Map(entries.map(({player,history}) => [player.id,history?.scores || []]));
+  const cutoff = Date.parse(match.starts_at);
+  const options = Number.isFinite(cutoff) ? {asOf:Math.min(cutoff,Date.now())} : {asOf:Date.now()};
+  const matrix = players.map(player => ({player,cells:opponents.map(other => ({other,prediction:predictMatchup(player,other,histories.get(player.id),options)}))}));
+  const auditRow = matrix.find(row => row.player.id === selected?.playerId);
+  const audit = auditRow?.cells.find(cell => cell.other.external_id === selected?.opponentId);
+  return <section className="apa-card apa-scout">
+    <h2>Projected matchups</h2>
+    <p className="apa-muted">Provisional estimates from your players’ imported results at their current skill level. Not calibrated forecasts. Opponent-side form is not included yet.</p>
+    {!opponents.length ? <p>No synchronized opponent players with known skill levels. <Link to="/team">Synchronize teams</Link>.</p> : !players.length ? <p>No available players with known skill levels.</p> : <>
+      <div className="apa-evidence-filters"><label>Display<select value={metric} onChange={event => setMetric(event.target.value)}><option value="points">Expected APA points</option><option value="win">Win probability</option></select></label></div>
+      <div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th scope="col">{team.name}</th>{opponents.map((other,index) => <th scope="col" key={other.external_id || index}>{playerLabel(other)}<br/><small>SL {other.skill_level}</small></th>)}</tr></thead><tbody>{matrix.map(({player,cells}) => <tr key={player.id}><th scope="row">{playerLabel(player)}<br/><small>SL {player.skill_level}</small></th>{cells.map(({other,prediction:p},index) => {
+        const value = metric === "points" ? p.expectedPoints : p.winProbability;
+        const baseline = metric === "points" ? 1.5 : 0.5;
+        const count = metric === "points" ? p.pointsSampleSize : p.sampleSize;
+        const tone = !count ? "unknown" : Math.abs(value-baseline)<0.005 ? "even" : value>baseline ? "positive" : "negative";
+        return <td key={other.external_id || index}><button type="button" className="apa-evidence-skill" data-tone={tone} data-empty={!count} disabled={!other.external_id} aria-label={player.name+" versus "+other.name+": "+(count ? metric==="points"?points(value):percent(value) : "No evidence")+", "+count+" matches"} onClick={() => setSelected({playerId:player.id,opponentId:other.external_id})}><strong>{count ? metric==="points"?points(value):percent(value) : "—"}</strong><small>{count ? count+" matches" : "No data"}</small></button></td>;
+      })}</tr>)}</tbody></table></div>
+      <div className="apa-evidence-legend"><span data-tone="positive">Above neutral</span><span data-tone="even">Neutral</span><span data-tone="negative">Below neutral</span><span data-tone="unknown">No evidence</span></div>
+      <p className="apa-muted">Click a cell to inspect its evidence. Neutral priors: 1.5 points and 50% win probability. Missing data is not a loss. Estimates exclude matches without a known date or at/after the prediction cutoff.</p>
+      {audit && <section className="apa-card"><div className="apa-roster-heading"><h3>{auditRow.player.name} vs {audit.other.name}</h3><button type="button" className="apa-secondary" onClick={() => setSelected(null)}>Close details</button></div>
+        <p>{audit.prediction.sampleSize} observations · {audit.prediction.sameLevelMatches} same opponent SL · {audit.prediction.headToHeadMatches} direct same-SL · {audit.prediction.coverage} coverage</p>
+        <p>Expected points: {audit.prediction.pointsSampleSize ? points(audit.prediction.expectedPoints) : "No evidence"} · Win probability: {audit.prediction.sampleSize ? percent(audit.prediction.winProbability) : "No evidence"} · Expected conceded: {audit.prediction.opponentPointsSampleSize ? points(audit.prediction.expectedOpponentPoints) : "No evidence"}</p>
+        <div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr>{["Date","Opponent","SL","Result","Points","Weight","Source"].map(label => <th key={label}>{label}</th>)}</tr></thead><tbody>{audit.prediction.contributingMatches.map(row => <tr key={row.external_id}><td>{new Date(row.starts_at).toLocaleDateString()}</td><td>{row.opponent_name || row.opponent_external_id || "Unknown"}</td><td>{row.skill_level} / {row.opponent_skill_level}</td><td>{row.won?"Win":"Loss"}</td><td>{row.points ?? "—"} / {row.opponent_points ?? "—"}</td><td>{row.weight}</td><td>{row.match_external_id ? <a href={"https://league.poolplayers.com/Philadelphia/match/"+encodeURIComponent(row.match_external_id)} target="_blank" rel="noreferrer">APA #{row.match_external_id}</a> : "Unavailable"}</td></tr>)}</tbody></table></div>
+      </section>}
+    </>}
+  </section>;
+}
