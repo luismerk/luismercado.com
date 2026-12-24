@@ -892,3 +892,29 @@
 .apa-captain-shell .apa-schedule-screen .apa-schedule-toolbar .apa-team-picker { margin:0; }
 .apa-captain-shell .apa-schedule-screen .apa-match-row { padding:6px 2px; }
 @media(max-width:520px) { .apa-captain-shell .apa-nav { padding:4px 6px; } }
+
+/* Lineup planner: match the approved schedule density; preserve scoring and controls. */
+.apa-captain-shell[data-section="lineups"] .apa-lineup-heading h1 { margin:4px 0 6px; }
+.apa-captain-shell[data-section="lineups"] .apa-lineup-rules { margin-bottom:6px; }
+.apa-captain-shell[data-section="lineups"] .apa-lineup-summary > span { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px; }
+.apa-captain-shell[data-section="lineups"] .apa-lineup-availability-grid { gap:8px; }
+.apa-captain-shell[data-section="lineups"] .apa-roster-actions { margin-top:8px; }
+.apa-captain-shell[data-section="lineups"] .apa-projection-toolbar { gap:8px; margin-bottom:6px; }
+.apa-captain-shell[data-section="lineups"] .apa-projection-scroll { margin:8px 0; }
+.apa-captain-shell[data-section="lineups"] .apa-ranking-table :is(th,td) { padding:6px 7px; }
+.apa-captain-shell[data-section="lineups"] .apa-strategy-metrics { margin:8px 0; }
+.apa-captain-shell[data-section="lineups"] .apa-strategy-metrics > div { padding:8px 10px; gap:2px; }
+.apa-captain-shell[data-section="lineups"] .apa-strategy-roster { margin:8px 0; gap:4px 8px; }
+.apa-captain-shell[data-section="lineups"] .apa-strategy-roster li { padding:6px 8px; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestions { gap:8px; align-items:start; }
+.apa-captain-shell[data-section="lineups"] .apa-player-options { gap:0; }
+.apa-captain-shell[data-section="lineups"] .apa-player-options li { padding:6px 2px; border-bottom:1px solid var(--apa-border); border-radius:0; background:transparent; }
+.apa-captain-shell[data-section="lineups"] .apa-player-options li:last-child { border-bottom:0; }
+.apa-captain-shell[data-section="lineups"] .apa-evidence-groups { gap:10px; margin:8px 0; }
+.apa-captain-shell[data-section="lineups"] .apa-evidence-scroll { margin:8px 0; }
+.apa-captain-shell[data-section="lineups"] .apa-evidence-table :is(th,td) { padding-block:6px; }
+.apa-captain-shell[data-section="lineups"] .apa-strategy-analysis[open] > summary { margin-bottom:8px; }
+@media(max-width:600px), (pointer:coarse) {
+  .apa-captain-shell[data-section="lineups"] .apa-lineup-availability-grid .apa-confirm,
+  .apa-captain-shell[data-section="lineups"] :is(.apa-ranking-table button,.apa-projection-cell,.apa-projection-toggle button) { min-height:44px; }
+}
