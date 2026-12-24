@@ -96,20 +96,22 @@ export default function TeamScreen() {
         if (!historyOnly) { closeDialog(); break; }
         batches += 1;
         const batch = result.history_progress?.batch;
-        if (!batch || Object.values(batch).some(stage => stage.status !== "complete_batch")) {
+        if (!batch) {
           setHistoryStatus("Import interrupted. Resume with Sync history.");
           break;
         }
+        const interrupted = Object.values(batch).some(stage => stage.status !== "complete_batch");
+        const downstreamProgress = (batch.schedules?.imported_teams || 0) + (batch.matches?.imported_matches || 0) + (batch.matches?.deferred_matches || 0) + (batch.matches?.failures || 0);
         const requests = Object.values(batch).reduce((sum, stage) => sum + (stage.requests || 0), 0);
-        if (!batch.discovery?.requests && !batch.schedules?.requests && batch.matches?.eligible_matches === 0 && !result.history_progress?.failed_matches) {
-          setHistoryStatus("All currently eligible historical matches processed. Unfinalized matches will be retried in a later sync.");
+        if (interrupted && !downstreamProgress) {
+          setHistoryStatus("Some historical data could not be retrieved. Available results retained; resume with Sync history.");
           break;
         }
         if (!requests) {
           setHistoryStatus(result.history_progress?.failed_matches ? "Eligible batches processed. Failed matches remain; retry in a later sync." : "All currently eligible batches processed.");
           break;
         }
-        setHistoryStatus("Imported " + batches + " batches. Continuing…");
+        setHistoryStatus("Processed " + batches + " batches. " + (interrupted ? "Some discovery or import requests were interrupted; continuing available work…" : "Continuing…"));
         if (!stopHistory.current) await new Promise(resolve => setTimeout(resolve, 750));
       }
       } while (!abort.signal.aborted && !stopHistory.current && batches < 100);
