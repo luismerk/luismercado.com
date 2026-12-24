@@ -4,6 +4,7 @@ const pageNames = {
   "/players": "Players",
   "/matches": "Matches",
   "/lineups": "Lineup Planner",
+  "/prediction-analytics": "Prediction Analytics",
   "/stats": "Team Statistics",
   "/history": "Team History",
   "/practice": "Practice Tracker",
