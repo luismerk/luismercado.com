@@ -9,6 +9,7 @@ import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
 import DashboardTeamStats from "./DashboardTeamStats";
 import LineupsScreen from "./LineupsScreen";
+import PredictionAnalyticsScreen from "./PredictionAnalyticsScreen";
 import ScheduleScreen, { NextMatch } from "./ScheduleScreen";
 
 const navIcons = {
@@ -112,6 +113,7 @@ export default function App({ email, practiceOnly, admin }) {
           <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="/lineups" element={<LineupsScreen />} />
+          <Route path="/prediction-analytics" element={<PredictionAnalyticsScreen />} />
           <Route path="/matches" element={<ScheduleScreen />} />
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>}
