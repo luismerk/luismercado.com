@@ -8,13 +8,14 @@ module Apa
       sessions = HistorySession.where(owner: @owner)
       teams = HistoryTeam.where(owner: @owner).includes(:session)
       matches = HistoryTeamMatch.where(session_id: sessions.select(:id))
-      eligible = matches.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current)
+      eligible = matches.without_byes.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current)
       pending = eligible.where(scores_imported_at: nil)
       counts = HistoryPlayerMatch.where(team_match_id: matches.select(:id)).group(:team_match_id).count
       session_totals = eligible.group(:session_id).count
       session_imported = eligible.where.not(scores_imported_at: nil).group(:session_id).count
       session_failed = pending.where.not(scores_failure: nil).group(:session_id).count
       {
+        bye_matches: matches.count - matches.without_byes.count,
         eligible_matches: eligible.count,
         imported_matches: eligible.where.not(scores_imported_at: nil).count,
         pending_matches: pending.count,
