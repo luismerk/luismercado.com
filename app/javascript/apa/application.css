@@ -832,7 +832,8 @@
 .apa-captain-shell .apa-schedule-heading > span { font-size:.72rem; }
 .apa-captain-shell .apa-schedule-screen .apa-match-row { border:0; border-top:1px solid var(--apa-border); border-radius:0; padding:6px 2px; gap:8px; font-size:.82rem; }
 .apa-captain-shell .apa-schedule-screen .apa-match-action { min-height:26px; padding:0 3px; }
-.apa-captain-shell .apa-schedule-screen a.apa-match-action { min-height:44px; }
+.apa-captain-shell .apa-schedule-screen a.apa-match-action { min-height:24px; }
+@media (max-width:600px), (pointer:coarse) { .apa-captain-shell .apa-schedule-screen a.apa-match-action { min-height:44px; } }
 .apa-captain-shell .apa-schedule-screen .apa-match-result svg { width:16px; height:16px; }
 @media(max-width:600px) {
   .apa-captain-shell .apa-schedule-screen .apa-match-row { grid-template-columns:34px minmax(0,1fr) auto; gap:2px 8px; padding:6px 0; }
@@ -882,3 +883,12 @@
   .apa-captain-shell[data-section="team"] .apa-team-summary > div,
   .apa-captain-shell .apa-stats-summary > section { padding:8px; }
 }
+
+/* Live layout correction: keep desktop rows compact without shrinking text. */
+.apa-captain-shell .apa-nav { padding:4px 12px; }
+.apa-captain-shell .apa-nav a { min-height:44px; padding:4px 2px; gap:3px; }
+.apa-captain-shell .apa-main { padding-top:12px; }
+.apa-captain-shell .apa-schedule-screen .apa-schedule-toolbar { padding:8px 12px; margin:8px 0; }
+.apa-captain-shell .apa-schedule-screen .apa-schedule-toolbar .apa-team-picker { margin:0; }
+.apa-captain-shell .apa-schedule-screen .apa-match-row { padding:6px 2px; }
+@media(max-width:520px) { .apa-captain-shell .apa-nav { padding:4px 6px; } }
