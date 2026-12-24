@@ -37,3 +37,19 @@ test("zero points count while unknown points do not", () => {
   assert.equal(result.expectedPoints,12/9);
   assert.equal(result.expectedOpponentPoints,15/9);
 });
+
+test("joint score prior is symmetric and normalized over legal pairs", () => {
+  const d = predictMatchup(player,opponent).scoreDistribution;
+  assert.deepEqual(d.outcomes.map(o=>[o.points,o.opponentPoints]),[[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]]);
+  assert.ok(Math.abs(d.outcomes.reduce((s,o)=>s+o.probability,0)-1)<1e-12);
+  assert.ok(Math.abs(d.winProbability-0.5)<1e-12);
+  assert.ok(Math.abs(d.expectedPoints-4/3)<1e-12);
+  assert.equal(d.sampleSize,0);
+});
+test("joint scores exclude incomplete, impossible and contradictory outcomes", () => {
+  const d = predictMatchup(player,opponent,[row("a"),row("b",{points:3,opponent_points:1}),row("c",{opponent_points:null}),row("d",{won:false})]).scoreDistribution;
+  assert.equal(d.sampleSize,1);
+  assert.equal(d.evidenceWeight,1);
+  assert.ok(d.outcomes.find(o=>o.points===2&&o.opponentPoints===1).probability>1/6);
+  assert.ok(d.winProbability>0.5);
+});
