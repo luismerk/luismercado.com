@@ -28,6 +28,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const [ready, setReady] = useState(!match);
   const [saving, setSaving] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [strategy,setStrategy]=useState("margin");
   const path = match && `/api/teams/${encodeURIComponent(team.external_id)}/matches/${encodeURIComponent(match.external_id)}/plan`;
   const identifiable = players.every(player => typeof player.id === "string");
   useEffect(() => {
@@ -80,9 +81,14 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const asOf = Number.isFinite(cutoff) ? Math.min(cutoff,Date.now()) : Date.now();
   const predictions = new Map(players.filter(knownSkill).map(player=>[player.id,new Map(opponents.map(other=>[other.id,predictMatchup(player,other,histories.get(player.id),{asOf})]))]));
   const hasEvidence = [...predictions.values()].some(row=>[...row.values()].some(p=>p.pointsSampleSize>0));
-  const candidates = hasEvidence ? projectLineups(legal,opposingLineups,predictions) : legal;
+  const candidates = hasEvidence ? projectLineups(legal,opposingLineups,predictions,strategy) : legal;
   const projected = Boolean(candidates[0]?.projection);
   const recommended = projected ? candidates[0] : null;
+  const favored=projected?candidates.filter(l=>l.projection.margin>1e-9).length:0;
+  const bestAverage=projected?candidates.reduce((a,b)=>a.projection.margin>=b.projection.margin?a:b):null;
+  const pathToVictory=projected?candidates.reduce((a,b)=>a.projection.bestMargin>=b.projection.bestMargin?a:b):null;
+  const strategyLabels={margin:"Highest projected margin",upside:"Highest winning upside",safe:"Lowest downside",points:"Highest projected points"};
+  const signed=n=>(n>0?"+":"")+n.toFixed(2);
   const selectedRank = candidates.findIndex(lineup => preferred.length === 5 && lineup.player_ids.every(id => preferred.includes(id)));
   const matchupSuggestions = players.filter(player=>knownSkill(player) && !unavailable.includes(player.id)).map(player=>({player, options:opponents.map(other=>({other,p:predictions.get(player.id)?.get(other.id)})).filter(({p})=>p?.pointsSampleSize>0).map(option=>({...option,sameLevel:option.p.contributingMatches.filter(row=>row.weight>=1 && Number.isInteger(row.points) && row.points>=0 && row.points<=3).length})).sort((a,b)=>b.p.expectedPoints-a.p.expectedPoints || b.sameLevel-a.sameLevel)}));
   const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
@@ -109,9 +115,18 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         </div>
       </section>
 
+      {projected && <section className="apa-card apa-strategy-recommendation"><h2>Team outlook</h2><h3 data-tone={favored?"positive":"negative"}>{favored?"Favorable lineups available":bestAverage.projection.margin < -1e-9?"Underdog matchup":"No lineup favored on average"}</h3>
+        <div className="apa-strategy-metrics"><div><strong>{favored}/{candidates.length}</strong><span>Lineups favored on average</span></div><div><strong>{signed(bestAverage.projection.margin)}</strong><span>Best average margin</span></div><div><strong>{signed(pathToVictory.projection.bestMargin)}</strong><span>Best pairing margin</span></div></div>
+        <p className="apa-muted">{pathToVictory.projection.bestMargin>1e-9?"At least one legal pairing has a positive projected margin.":"No legal pairing has a positive projected margin."} This is an estimate, not a limit on actual results.</p>
+        <label className="apa-live-select">Ranking strategy<select value={strategy} onChange={e=>setStrategy(e.target.value)}>{Object.entries(strategyLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+        <h3>{pathToVictory.projection.bestMargin>1e-9?"Path to victory":"Best available pairing"}</h3><p><strong>{pathToVictory.projection.bestPairing.score.toFixed(2)} – {pathToVictory.projection.bestPairing.opponentScore.toFixed(2)}</strong> · {pathToVictory.total_skill}/23 skill · {pathToVictory.seniors}/2 seniors</p>
+        <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Our player</th><th>Target opponent</th><th>Projected score</th></tr></thead><tbody>{pathToVictory.player_ids.map((id,i)=>{const p=playerById.get(id),other=opponents.find(o=>o.id===pathToVictory.projection.bestPairing.opponentIds[i]),prediction=predictions.get(id)?.get(other.id);return <tr key={id}><td>{p.name} · SL {p.skill_level}</td><td>{other.name} · SL {other.skill_level}</td><td>{(prediction?.expectedPoints??1.5).toFixed(2)} – {(prediction?.expectedOpponentPoints??1.5).toFixed(2)}{!prediction?.pointsSampleSize && " (prior)"}</td></tr>;})}</tbody></table></div>
+        <p className="apa-muted">Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result or a win probability. Bonus points excluded.</p>
+        {match && <button type="button" className="apa-secondary" onClick={()=>setPreferred(pathToVictory.player_ids)}>Select best-case lineup</button>}
+      </section>}
       {match && opponents.length>0 && <LiveMatchStrategy players={players} opponents={opponents} unavailable={unavailable} required={required} predictions={predictions} />}
       {recommended && <section className="apa-card apa-strategy-recommendation">
-        <div className="apa-projection-toolbar"><h2>2. Recommended lineup</h2><span className="apa-strategy-tag">Highest projected points</span></div>
+        <div className="apa-projection-toolbar"><h2>2. Recommended lineup</h2><span className="apa-strategy-tag">{strategyLabels[strategy]}</span></div>
         <div className="apa-strategy-metrics"><div><strong>{recommended.projection.average.toFixed(2)} – {recommended.projection.opponentAverage.toFixed(2)}</strong><span>Projected final score (us – them)</span></div><div><strong>{recommended.total_skill}/23</strong><span>Combined skill level</span></div><div><strong>{recommended.seniors}/2</strong><span>Senior players</span></div></div>
         <ul className="apa-strategy-roster">{recommended.player_ids.map(id=>{const p=playerById.get(id);return <li key={id}><span>{p.name}</span><span className="apa-team-skill" data-level={p.skill_level}>{p.skill_level}</span></li>;})}</ul>
         <p className="apa-muted">Estimated from historical results, not a guaranteed score. Small differences between lineups may not be meaningful.</p>
@@ -128,13 +143,13 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         <div className="apa-projection-toolbar"><h2>{recommended?"4. Compare alternative lineups":"Available lineups"} <small>{candidates.length} valid</small></h2>{match && <button type="button" disabled={saving} onClick={save}>Save plan</button>}</div>
         {message && <p role="status">{message}</p>}
         {preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}
-        <p className="apa-muted">{available} available · {required.length} required · {projected ? "Ranked by projected points" : "Ranked by skill total"}</p>
-        {projected && <details className="apa-muted"><summary>How projections work</summary>All {opposingLineups.length} legal opposing lineups and their pairings are equally weighted. Unknown matchups use a neutral 1.5-point prior. Range shows extremes of expected scores, not actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid points result against that opponent skill level. Both sides’ points are estimated independently from imported results; missing points evidence uses 1.5 per side. Scores are averages, not integer outcomes. Bonus points excluded; attendance and captain decisions unknown. Estimates are provisional.</details>}
+        <p className="apa-muted">{available} available · {required.length} required · {projected ? "Ranked by "+strategyLabels[strategy].toLowerCase() : "Ranked by skill total"}</p>
+        {projected && <details className="apa-muted"><summary>How projections work</summary>All {opposingLineups.length} legal opposing lineups and their pairings are equally weighted. Unknown matchups use a neutral 1.5-point prior. Range shows extremes of expected score margins, not actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid points result against that opponent skill level. Both sides’ points are estimated independently from imported results; missing points evidence uses 1.5 per side. Scores are averages, not integer outcomes. Bonus points excluded; attendance and captain decisions unknown. Estimates are provisional.</details>}
         {!candidates.length ? <p>No legal five-player lineup fits these selections.</p> : <>
-          <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>#</th><th>Players</th><th>Skill total</th><th>Seniors</th>{projected && <><th>Projected final (us – them)</th><th>Scenario range</th><th>Evidence</th></>}{match && <th>Plan</th>}</tr></thead><tbody>
+          <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>#</th><th>Players</th><th>Skill total</th><th>Seniors</th>{projected && <><th>Projected final (us – them)</th><th>Margin</th><th>Margin range</th><th>Evidence</th></>}{match && <th>Plan</th>}</tr></thead><tbody>
             {candidates.map((lineup,index)=>({lineup,index})).filter(({lineup,index})=>showAll || index<5 || (preferred.length===5 && lineup.player_ids.every(id=>preferred.includes(id)))).map(({lineup,index})=>{
               const chosen=preferred.length===5 && lineup.player_ids.every(id=>preferred.includes(id));
-              return <tr key={lineup.player_ids.join("-")} data-chosen={chosen}><td>{index+1}</td><td><div className="apa-ranking-players">{lineup.player_ids.map(id=>{const p=playerById.get(id);return <span key={id} title={p.name}>{p.name.split(" ").at(-1)} <b>{p.skill_level}</b></span>;})}</div></td><td>{lineup.total_skill}/23</td><td>{lineup.seniors}</td>{projected && <><td><strong>{lineup.projection.average.toFixed(2)} – {lineup.projection.opponentAverage.toFixed(2)}</strong></td><td>{lineup.projection.worst.toFixed(2)}–{lineup.projection.best.toFixed(2)}</td><td>{Math.round(lineup.projection.sameLevelCoverage*100)}%</td></>}{match && <td><button type="button" className="apa-secondary" aria-pressed={chosen} onClick={()=>setPreferred(lineup.player_ids)}>{chosen?"Selected":"Select"}</button></td>}</tr>;
+              return <tr key={lineup.player_ids.join("-")} data-chosen={chosen}><td>{index+1}</td><td><div className="apa-ranking-players">{lineup.player_ids.map(id=>{const p=playerById.get(id);return <span key={id} title={p.name}>{p.name.split(" ").at(-1)} <b>{p.skill_level}</b></span>;})}</div></td><td>{lineup.total_skill}/23</td><td>{lineup.seniors}</td>{projected && <><td><strong>{lineup.projection.average.toFixed(2)} – {lineup.projection.opponentAverage.toFixed(2)}</strong></td><td data-tone={lineup.projection.margin>1e-9?"positive":lineup.projection.margin< -1e-9?"negative":"even"}>{signed(lineup.projection.margin)}</td><td>{signed(lineup.projection.worstMargin)} to {signed(lineup.projection.bestMargin)}</td><td>{Math.round(lineup.projection.sameLevelCoverage*100)}%</td></>}{match && <td><button type="button" className="apa-secondary" aria-pressed={chosen} onClick={()=>setPreferred(lineup.player_ids)}>{chosen?"Selected":"Select"}</button></td>}</tr>;
             })}
           </tbody></table></div>
           {candidates.length>5 && <button type="button" className="apa-secondary apa-ranking-expand" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show top 5":"Show all "+candidates.length+" lineups"}</button>}
