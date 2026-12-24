@@ -42,3 +42,9 @@
 .apa-player-options li>strong{white-space:nowrap;padding:3px 5px;border-radius:4px}
 .apa-player-options [data-tone="positive"]{background:rgba(31,155,104,.2)}.apa-player-options [data-tone="negative"]{background:rgba(215,75,85,.17)}
 .apa-option-rank{opacity:.65;font-size:.75rem}.apa-player-suggestion summary{font-size:.75rem;cursor:pointer}
+
+.apa-live-select{display:grid;gap:6px;font-size:.85rem;font-weight:600;min-width:0;margin:10px 0}
+.apa-live-select select{box-sizing:border-box;width:100%;min-height:44px;padding:10px 36px 10px 12px;border:1px solid var(--apa-border,rgba(130,140,155,.45));border-radius:10px;background-color:var(--apa-card);color:inherit;font:inherit;appearance:auto;cursor:pointer}
+.apa-live-select select option{background:var(--apa-card);color:var(--apa-text,inherit)}
+.apa-live-select select:focus-visible{outline:2px solid #3696d8;outline-offset:2px}
+.apa-live-strategy .apa-strategy-actions{align-items:end}.apa-live-strategy .apa-strategy-actions .apa-live-select{flex:1;margin:0;min-width:130px}
