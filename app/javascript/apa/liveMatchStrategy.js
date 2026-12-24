@@ -1,4 +1,4 @@
-import { convolveScores, summarizeScores, neutral } from "./lineupProjection.js";
+import { convolveScores, summarizeScores, neutral, matchupSummary } from "./lineupProjection.js";
 import { filterLineups } from "./lineupCombinations.js";
 
 export function liveOptions(players, unavailable, required, completed, opponentId, predictions) {
@@ -8,7 +8,7 @@ export function liveOptions(players, unavailable, required, completed, opponentI
   return players.filter(player=>!played.includes(player.id) && legal.some(lineup=>lineup.player_ids.includes(player.id))).map(player=>{
     const prediction=predictions.get(player.id)?.get(opponentId);
     return {player,prediction,completions:legal.filter(lineup=>lineup.player_ids.includes(player.id)).length};
-  }).sort((a,b)=>(b.prediction?.expectedPoints??1.5)-(a.prediction?.expectedPoints??1.5)||b.completions-a.completions);
+  }).sort((a,b)=>matchupSummary(b.prediction).own-matchupSummary(a.prediction).own||b.completions-a.completions);
 }
 
 export function liveOutlook(players, opponents, unavailable, required, completed, predictions, fixed=null) {
@@ -35,11 +35,11 @@ export function liveOutlook(players, opponents, unavailable, required, completed
       }
       remaining.forEach((opponentId,j)=>{
         const playerId=ids[i],p=predictions.get(playerId)?.get(opponentId);
-        visit(i+1,remaining.filter((_,k)=>j!==k),[...pairs,{playerId,opponentId}],a+(p?.expectedPoints??1.5),b+(p?.expectedOpponentPoints??1.5));
+        visit(i+1,remaining.filter((_,k)=>j!==k),[...pairs,{playerId,opponentId}],a+matchupSummary(p).own,b+matchupSummary(p).away);
       });
     }
     const p=fixed?predictions.get(fixed.playerId)?.get(fixed.opponentId):null;
-    visit(0,rest,fixed?[fixed]:[],own+(fixed?(p?.expectedPoints??1.5):0),away+(fixed?(p?.expectedOpponentPoints??1.5):0));
+    visit(0,rest,fixed?[fixed]:[],own+(fixed?matchupSummary(p).own:0),away+(fixed?matchupSummary(p).away:0));
   }
   return count?{...summarizeScores(scores,count),own:totalOwn/count,away:totalAway/count,margin:(totalOwn-totalAway)/count,best,worst,count,favored}:null;
 }
