@@ -9,7 +9,7 @@ export function recencyWeight(ageDays, halfLifeDays = DEFAULT_HALF_LIFE_DAYS) {
   return 2 ** (-ageDays / halfLifeDays);
 }
 
-function observations(player, opponent, rows, asOf, halfLifeDays) {
+function observations(player, opponent, rows, asOf, halfLifeDays, skillDistanceDecay) {
   const seen = new Set();
   return (rows || []).filter(row => {
     if (!row.external_id || !validSkill(row.skill_level) || !validSkill(row.opponent_skill_level) ||
@@ -24,7 +24,7 @@ function observations(player, opponent, rows, asOf, halfLifeDays) {
     const direct = Boolean(opponent.alias_external_id && row.opponent_alias_external_id === opponent.alias_external_id);
     const sameLevel = row.opponent_skill_level === opponent.skill_level;
     // Mutually exclusive weights: no observation is counted twice.
-    const baseWeight = direct && sameLevel ? 2 : sameLevel ? 1 : 0.25;
+    const baseWeight = direct && sameLevel ? 2 : sameLevel ? 1 : skillDistanceDecay === null ? 0.25 : skillDistanceDecay ** Math.abs(row.opponent_skill_level - opponent.skill_level);
     const recency = asOf == null || halfLifeDays === null ? 1 : recencyWeight((asOf - Date.parse(row.starts_at)) / DAY_MS, halfLifeDays);
     return { row, direct: direct && sameLevel, sameLevel, baseWeight, recency, weight: baseWeight * recency };
   });
@@ -53,11 +53,12 @@ function scoreDistribution(evidence, priorWeight) {
     winProbability:outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0)};
 }
 
-export function predictMatchup(player, opponent, rows = [], { asOf = null, halfLifeDays = DEFAULT_HALF_LIFE_DAYS, priorWeight = PRIOR_WEIGHT } = {}) {
+export function predictMatchup(player, opponent, rows = [], { asOf = null, halfLifeDays = DEFAULT_HALF_LIFE_DAYS, priorWeight = PRIOR_WEIGHT, skillDistanceDecay = null } = {}) {
   if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) return null;
   if (asOf != null && !Number.isFinite(asOf)) return null;
   if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) return null;
   if (!Number.isFinite(priorWeight) || priorWeight <= 0) return null;
+  if (skillDistanceDecay !== null && (!Number.isFinite(skillDistanceDecay) || skillDistanceDecay <= 0 || skillDistanceDecay > 1)) return null;
   const evidence = observations(player, opponent, rows, asOf, halfLifeDays);
   const weight = evidence.reduce((sum,item) => sum + item.weight,0);
   const wins = evidence.reduce((sum,item) => sum + item.weight * Number(item.row.won),0);
