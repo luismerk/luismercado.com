@@ -3,9 +3,13 @@ import { predictMatchup } from "./matchupPrediction.js";
 // Pool independent historical match positions under a single prior.
 // Reverse opponent observations into the focal player's perspective.
 export function predictTwoSided(player, opponent, ownRows, opponentRows, options={}) {
+  const opponentWeight=options.opponentWeight ?? 1;
+  if(!Number.isFinite(opponentWeight)||opponentWeight<0) return null;
   const seen=new Set();
   const rows=[];
+  const multipliers=new Map();
   for(const [source,reverse] of [[ownRows,false],[opponentRows,true]]) {
+    if(reverse && opponentWeight===0) continue;
     for(const row of source || []) {
       if(!row.match_external_id || row.match_position==null || !row.external_id) continue;
       const time=Date.parse(row.starts_at);
@@ -19,8 +23,9 @@ export function predictTwoSided(player, opponent, ownRows, opponentRows, options
       const key=JSON.stringify([row.match_external_id,row.match_position]);
       if(seen.has(key)) continue;
       seen.add(key);
+      if(reverse) multipliers.set(key,opponentWeight);
       rows.push(reverse?{...row,skill_level:ownSkill,opponent_skill_level:otherSkill,points:row.opponent_points,opponent_points:row.points,won:!row.won,opponent_alias_external_id:row.opponent_alias_external_id===player.alias_external_id && player.alias_external_id?opponent.alias_external_id:null}:row);
     }
   }
-  return predictMatchup(player,opponent,rows,options);
+  return predictMatchup(player,opponent,rows,{...options,evidenceMultipliers:multipliers});
 }
