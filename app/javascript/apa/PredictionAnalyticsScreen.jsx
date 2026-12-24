@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import "./compactProjections.css";
 import HistoryIntegrityPanel from "./HistoryIntegrityPanel";
 import BacktestPanel from "./BacktestPanel";
+import PlayerEvidencePanel from "./PlayerEvidencePanel";
 
 export default function PredictionAnalyticsScreen() {
   const [snapshot,setSnapshot]=useState(null);
@@ -31,6 +32,7 @@ export default function PredictionAnalyticsScreen() {
     <HistoryIntegrityPanel />
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading historical evidence…</p>}
+    {snapshot && <PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} />}
     {snapshot && <BacktestPanel teams={[]} normalizedHistory={snapshot.history_evidence} coverage={snapshot.coverage} />}
   </>;
 }
