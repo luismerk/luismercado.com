@@ -7,14 +7,21 @@ module Apa
       @connection = connection
     end
 
+    def self.retryable(scope)
+      complete_ids = HistoryPlayerMatch.where(team_match_id: scope.select(:id)).group(:team_match_id).having("COUNT(DISTINCT position) >= 5").select(:team_match_id)
+      scope.where(scores_imported_at: nil).or(scope.where.not(id: complete_ids))
+    end
+
     def call(token:, max_requests: 20, time_budget: 20, retry_started_at: nil, match_external_id: nil, cutoff: nil)
       raise TemporaryConnection::Disabled, "History import requires admin access." unless @owner.admin?
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
       imported = 0
+      recovered_positions = 0
       failures = 0
       deferred = 0
-      pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id), scores_imported_at: nil)
+      pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id))
+      pending = match_external_id ? self.class.retryable(pending) : pending.where(scores_imported_at: nil)
       pending = pending.where("starts_at >= ?", cutoff) if cutoff && !match_external_id
       pending = if match_external_id
         pending.where(external_id: match_external_id)
@@ -39,7 +46,10 @@ module Apa
           if result.fetch(:scores).empty?
             raise TemporaryConnection::UnexpectedResponse, "No valid historical individual scores."
           end
+          added = 0
           @owner.with_lock do
+            match.reload
+            repairing = match.scores_imported_at.present?
             memberships = %w[home away].to_h do |side|
               team = side == "home" ? match.home_team : match.away_team
               [side, result.fetch(:rosters).fetch(side).group_by { |row| row[:external_id] }.filter_map do |id, rows|
@@ -63,12 +73,15 @@ module Apa
                 raise TemporaryConnection::UnexpectedResponse, "Unresolved historical score identities."
               end
               record = HistoryPlayerMatch.find_or_initialize_by(team_match: match, position: position)
+              next if repairing && record.persisted?
               record.update!(home_membership: memberships["home"].fetch(home[:player_external_id]), away_membership: memberships["away"].fetch(away[:player_external_id]),
                 home_skill_level: home[:skill_level], away_skill_level: away[:skill_level], home_racks: home[:racks_won], away_racks: away[:racks_won],
                 home_points: home[:points], away_points: away[:points], winner_side: home[:won] ? "home" : "away")
+              added += 1
             end
-            match.update!(scores_imported_at: Time.current, scores_failure: nil)
+            match.update!(scores_imported_at: match.scores_imported_at || Time.current, scores_failure: nil)
           end
+          recovered_positions += added
           imported += 1
         rescue TemporaryConnection::UnexpectedResponse => error
           reason = {
@@ -87,7 +100,7 @@ module Apa
           failures += 1
         end
       end
-      { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, eligible_matches: matches.count, status: "complete_batch" }
+      { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, recovered_positions: recovered_positions, eligible_matches: matches.count, status: "complete_batch" }
     rescue TemporaryConnection::Error
       match.update!(scores_attempted_at: nil) if defined?(match) && match && !match.scores_imported_at
       { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, status: "interrupted" }
