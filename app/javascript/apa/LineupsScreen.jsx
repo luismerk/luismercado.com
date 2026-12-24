@@ -101,15 +101,16 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         <p className="apa-muted">Everyone is available by default. Uncheck absent players or mark must-play players. Unrated players count as provisional SL3; confirm any existing or league-assigned handicap before play.</p>
         <div className="apa-roster-form apa-lineup-availability-grid">
           {players.map((player) => (
-            <fieldset key={player.id} className="apa-lineup-player" data-unavailable={unavailable.includes(player.id)} data-required={required.includes(player.id)}>
-              <legend>{player.name}</legend><span className="apa-team-skill" data-level={skillLabel(player)} aria-label={`Skill level ${skillLabel(player)}`}>{skillLabel(player)}</span>
+            <div role="group" aria-label={player.name} key={player.id} className="apa-lineup-player" data-unavailable={unavailable.includes(player.id)} data-required={required.includes(player.id)}>
+              <div className="apa-availability-identity"><span className="apa-team-skill" data-level={player.skill_level} aria-label={`Skill level ${skillLabel(player)}`}>{player.skill_level ?? "?"}</span><div><strong>{player.name}</strong>{player.provisional_skill && <small>Provisional SL3</small>}</div></div><div className="apa-availability-controls">
               <label className="apa-confirm"><input type="checkbox" checked={!unavailable.includes(player.id)} onChange={() => { toggleAvailability(player.id); setPreferred([]); }} /> Available</label>
               <label className="apa-confirm">
                 <input type="checkbox" checked={required.includes(player.id)}
                   disabled={!knownSkill(player) || unavailable.includes(player.id)}
                   onChange={() => { toggleRequired(player.id); setPreferred([]); }} /> Must play
               </label>
-            </fieldset>
+              </div>
+            </div>
           ))}
           <div className="apa-roster-actions"><button type="button" className="apa-secondary" onClick={() => { setUnavailable([]); setRequired([]); setPreferred([]); }}>Reset availability</button></div>
         </div>
