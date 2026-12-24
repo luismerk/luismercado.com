@@ -1,10 +1,17 @@
+export function planningPlayer(player) {
+  return player.skill_level == null ? {...player, skill_level: 3, provisional_skill: true} : player;
+}
+export function skillLabel(player) {
+  return player.provisional_skill ? "3 (Provisional)" : (player.skill_level ?? "?");
+}
+
 export function knownSkill(player) {
   return Number.isInteger(player.skill_level) && player.skill_level >= 2 && player.skill_level <= 7;
 }
 
 export function lineupCombinations(players) {
   if (players.length > 8) return [];
-  const eligible = players.filter(knownSkill);
+  const eligible = players.map(planningPlayer).filter(knownSkill);
   const results = [];
   function visit(start, selected) {
     if (selected.length === 5) {
