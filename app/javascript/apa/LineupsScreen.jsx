@@ -90,7 +90,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const strategyLabels={margin:"Highest projected margin",upside:"Highest winning upside",safe:"Lowest downside",points:"Highest projected points",win:"Highest win probability",loss:"Lowest loss probability"};
   const signed=n=>(n>0?"+":"")+n.toFixed(2);
   const selectedRank = candidates.findIndex(lineup => preferred.length === 5 && lineup.player_ids.every(id => preferred.includes(id)));
-  const matchupSuggestions = players.filter(player=>knownSkill(player) && !unavailable.includes(player.id)).map(player=>({player, options:opponents.map(other=>({other,p:predictions.get(player.id)?.get(other.id)})).filter(({p})=>p?.pointsSampleSize>0).map(option=>({...option,sameLevel:option.p.contributingMatches.filter(row=>row.weight>=1 && Number.isInteger(row.points) && row.points>=0 && row.points<=3).length})).sort((a,b)=>b.p.expectedPoints-a.p.expectedPoints || b.sameLevel-a.sameLevel)}));
+  const matchupSuggestions = players.filter(player=>knownSkill(player) && !unavailable.includes(player.id)).map(player=>({player, options:opponents.map(other=>({other,p:predictions.get(player.id)?.get(other.id)})).filter(({p})=>p?.pointsSampleSize>0).map(option=>({...option,sameLevel:option.p.contributingMatches.filter(row=>(row.sameLevel ?? row.weight>=1) && Number.isInteger(row.points) && row.points>=0 && row.points<=3).length})).sort((a,b)=>b.p.expectedPoints-a.p.expectedPoints || b.sameLevel-a.sameLevel)}));
   const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
 
   return (

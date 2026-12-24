@@ -3,8 +3,13 @@
 const validSkill = value => Number.isInteger(value) && value >= 2 && value <= 7;
 const validPoints = value => Number.isInteger(value) && value >= 0 && value <= 3;
 const PRIOR_WEIGHT = 8;
+export const DEFAULT_HALF_LIFE_DAYS = 365;
+const DAY_MS = 86400000;
+export function recencyWeight(ageDays, halfLifeDays = DEFAULT_HALF_LIFE_DAYS) {
+  return 2 ** (-ageDays / halfLifeDays);
+}
 
-function observations(player, opponent, rows, asOf) {
+function observations(player, opponent, rows, asOf, halfLifeDays) {
   const seen = new Set();
   return (rows || []).filter(row => {
     if (!row.external_id || !validSkill(row.skill_level) || !validSkill(row.opponent_skill_level) ||
@@ -19,7 +24,9 @@ function observations(player, opponent, rows, asOf) {
     const direct = Boolean(opponent.alias_external_id && row.opponent_alias_external_id === opponent.alias_external_id);
     const sameLevel = row.opponent_skill_level === opponent.skill_level;
     // Mutually exclusive weights: no observation is counted twice.
-    return { row, direct: direct && sameLevel, sameLevel, weight: direct && sameLevel ? 2 : sameLevel ? 1 : 0.25 };
+    const baseWeight = direct && sameLevel ? 2 : sameLevel ? 1 : 0.25;
+    const recency = asOf == null || halfLifeDays === null ? 1 : recencyWeight((asOf - Date.parse(row.starts_at)) / DAY_MS, halfLifeDays);
+    return { row, direct: direct && sameLevel, sameLevel, baseWeight, recency, weight: baseWeight * recency };
   });
 }
 
@@ -45,10 +52,11 @@ function scoreDistribution(evidence) {
     winProbability:outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0)};
 }
 
-export function predictMatchup(player, opponent, rows = [], { asOf = null } = {}) {
+export function predictMatchup(player, opponent, rows = [], { asOf = null, halfLifeDays = DEFAULT_HALF_LIFE_DAYS } = {}) {
   if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) return null;
   if (asOf != null && !Number.isFinite(asOf)) return null;
-  const evidence = observations(player, opponent, rows, asOf);
+  if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) return null;
+  const evidence = observations(player, opponent, rows, asOf, halfLifeDays);
   const weight = evidence.reduce((sum,item) => sum + item.weight,0);
   const wins = evidence.reduce((sum,item) => sum + item.weight * Number(item.row.won),0);
   const points = evidence.filter(item => validPoints(item.row.points));
@@ -68,7 +76,9 @@ export function predictMatchup(player, opponent, rows = [], { asOf = null } = {}
     pointsSampleSize: points.length,
     opponentPointsSampleSize: conceded.length,
     evidenceWeight: weight,
-    contributingMatches: evidence.map(({row, weight}) => ({...row, weight})),
+    effectiveSampleSize: weight ? weight ** 2 / evidence.reduce((sum,item)=>sum+item.weight**2,0) : 0,
+    halfLifeDays: asOf == null ? null : halfLifeDays,
+    contributingMatches: evidence.map(({row, weight, baseWeight, recency, sameLevel}) => ({...row, weight, baseWeight, recency, sameLevel})),
     // Coverage labels, not calibrated statistical confidence intervals.
     coverage: evidence.length === 0 ? "none" : evidence.filter(item => item.sameLevel).length < 5 ? "limited" : "developing"
   };
