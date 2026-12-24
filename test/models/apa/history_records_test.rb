@@ -30,4 +30,12 @@ class Apa::HistoryRecordsTest < ActiveSupport::TestCase
     assert match.errors[:home_skill_level].present?
     assert match.errors[:away_skill_level].present?
   end
+  test "historical points must agree with winner and legal score pairs" do
+    match = Apa::HistoryPlayerMatch.new(home_points: 3, away_points: 1, winner_side: "home")
+    assert_not match.valid?
+    assert_includes match.errors[:base], "Points must form a legal APA score consistent with the winner"
+    match.assign_attributes(home_points: 0, away_points: 2, winner_side: "away")
+    match.valid?
+    assert_not_includes match.errors[:base], "Points must form a legal APA score consistent with the winner"
+  end
 end
