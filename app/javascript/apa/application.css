@@ -918,3 +918,16 @@
   .apa-captain-shell[data-section="lineups"] .apa-lineup-availability-grid .apa-confirm,
   .apa-captain-shell[data-section="lineups"] :is(.apa-ranking-table button,.apa-projection-cell,.apa-projection-toggle button) { min-height:44px; }
 }
+
+/* Availability cards: normal card header, numeric badge and aligned controls. */
+.apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px 12px; padding:8px 10px !important; background:var(--apa-card); border-radius:9px; }
+.apa-availability-identity { display:flex; align-items:center; gap:8px; min-width:0; }
+.apa-availability-identity > div { min-width:0; display:grid; gap:2px; }
+.apa-availability-identity strong { font-size:.85rem; color:var(--apa-text); overflow-wrap:anywhere; }
+.apa-availability-identity small { font-size:.72rem; color:var(--apa-muted); }
+.apa-availability-controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-availability-controls .apa-confirm { margin:0; gap:5px; white-space:nowrap; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-roster-actions { justify-content:flex-end; margin-top:0; }
+.apa-captain-shell .apa-lineup-availability-grid .apa-roster-actions button { flex:0 1 auto; width:auto; }
+@media(max-width:900px) { .apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player { grid-template-columns:minmax(0,1fr); gap:2px; } }
+@media(max-width:520px) { .apa-captain-shell .apa-lineup-availability-grid { grid-template-columns:minmax(0,1fr); } }
