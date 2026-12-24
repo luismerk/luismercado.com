@@ -17,17 +17,18 @@ class ApaLineupsTest < ActiveSupport::TestCase
     assert_empty plan(6, 6, 6, 2, 2)
   end
 
-  test "enumerates distinct combinations and never assumes unknown skill" do
+  test "enumerates distinct combinations and uses provisional skill for unrated players" do
     results = plan(3, 3, 3, 3, 3, 3, nil, 3)
-    assert_equal 21, results.size
+    assert_equal 56, results.size
     assert_equal results.map { |row| row[:player_ids] }.uniq, results.map { |row| row[:player_ids] }
-    assert results.all? { |row| row[:player_ids].size == 5 && row[:player_ids].exclude?(7) }
+    assert results.all? { |row| row[:player_ids].size == 5 }
     assert results.all? { |row| row[:total_skill] == 15 && row[:remaining_skill] == 8 }
   end
 
   test "short and invalid rosters cannot produce full lineups" do
     assert_empty plan
-    assert_empty plan(3, 3, 3, 3, nil)
+    assert_equal 1, plan(3, 3, 3, 3, nil).size
+    assert_empty plan(7, 6, 5, 3, nil)
     assert_empty plan(3, 3, 3, 3, 1)
     assert_raises(ArgumentError) { plan(*Array.new(9, 3)) }
   end
