@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./compactProjections.css";
+import LiveMatchStrategy from "./LiveMatchStrategy";
 import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
 import TeamSelect from "./TeamSelect";
@@ -108,6 +109,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         </div>
       </section>
 
+      {match && opponents.length>0 && <LiveMatchStrategy players={players} opponents={opponents} unavailable={unavailable} required={required} predictions={predictions} />}
       {recommended && <section className="apa-card apa-strategy-recommendation">
         <div className="apa-projection-toolbar"><h2>2. Recommended lineup</h2><span className="apa-strategy-tag">Highest projected points</span></div>
         <div className="apa-strategy-metrics"><div><strong>{recommended.projection.average.toFixed(2)}</strong><span>Projected team points</span></div><div><strong>{recommended.total_skill}/23</strong><span>Combined skill level</span></div><div><strong>{recommended.seniors}/2</strong><span>Senior players</span></div></div>
