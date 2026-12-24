@@ -115,7 +115,7 @@ export default function OpponentComparison({ team, match, teams = [team], normal
     <h2>Matchup comparison</h2>
     <div className="apa-scout-grid">
       <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
-      {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting currently targets the next scheduled opponent.</p></div>}
+      {opponent?.players?.length ? <RosterColumn name={opponent.name || side.name} players={opponent.players || []} statistics={opponent.player_statistics} /> : <div><h3>{side?.name || "Opponent unavailable"}</h3><p>No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.</p><p className="apa-muted">Scouting imports upcoming opponents in bounded batches. Repeat team synchronization to fill missing rosters, then synchronize history.</p></div>}
     </div>
     <HistoryEvidence key={`${team.external_id}:${side?.external_id || ""}`} team={team} opponent={opponent} teams={teams} normalizedHistory={normalizedHistory} />
     {status && <p role="status">{status}{opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}</p>}
