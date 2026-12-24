@@ -670,3 +670,18 @@
 .apa-captain-shell .apa-nav [data-tab="players"] { --section-accent: #5eead4; }
 :root[data-apa-theme="light"] .apa-captain-shell .apa-nav [data-tab="players"] { --section-accent: #08766c; }
 .apa-player-directory .apa-evidence-filters input { width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid var(--apa-control-border); border-radius:10px; background:var(--apa-surface); color:var(--apa-text); font:inherit; }
+
+.apa-profile-chart { display:block; width:100%; max-height:250px; color:var(--apa-text); }
+.apa-profile-session { padding:10px 0; border-bottom:1px solid var(--apa-control-border); }
+.apa-profile-session:last-child { border-bottom:0; }
+.apa-profile-bar-row { display:grid; grid-template-columns:64px minmax(0,1fr) 52px; align-items:center; gap:8px; margin:8px 0; font-size:.85rem; }
+.apa-profile-bar-row strong { text-align:right; }
+.apa-profile-track { height:9px; background:var(--apa-surface); border-radius:6px; overflow:hidden; }
+.apa-profile-fill { height:100%; background:var(--apa-accent); border-radius:6px; }
+.apa-profile-fill[data-tone="positive"] { background:#16a34a; }
+.apa-profile-fill[data-tone="negative"] { background:#dc2626; }
+.apa-profile-matchups { display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:8px; }
+.apa-profile-matchup { display:grid; gap:5px; text-align:center; padding:10px 4px; border:1px solid var(--apa-control-border); border-radius:10px; background:var(--apa-surface); }
+.apa-profile-matchup strong { font-size:1.3rem; }
+.apa-profile-matchup[data-tone="positive"] { border-color:#16a34a; background:color-mix(in srgb,#16a34a 12%,var(--apa-card)); }
+.apa-profile-matchup[data-tone="negative"] { border-color:#dc2626; background:color-mix(in srgb,#dc2626 12%,var(--apa-card)); }

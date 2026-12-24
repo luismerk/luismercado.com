@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import PlayerPerformanceCharts from "./PlayerPerformanceCharts";
 
 function summary(rows) {
   const wins = rows.filter(row => row.won === true).length;
@@ -29,7 +30,7 @@ export default function PlayerProfileScreen() {
       .catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
   }, [aliasId]);
-  if (error) return <><Link to="/team">Back to teams</Link><h1>Player profile</h1><p role="alert">{error}</p></>;
+  if (error) return <><Link to="/players">Back to players</Link><h1>Player profile</h1><p role="alert">{error}</p></>;
   if (!profile) return <p role="status">Loading player profile…</p>;
   const sessions = [...new Set([...profile.memberships.map(row => row.session_name), ...profile.scores.map(row => row.session_name)])];
   const rows = profile.scores.filter(row => !session || row.session_name === session);
@@ -45,12 +46,13 @@ export default function PlayerProfileScreen() {
   const recent = rows.slice(0, 10);
   const streak = rows.length ? rows.findIndex(row => row.won !== rows[0].won) : 0;
   const streakLength = streak === -1 ? rows.length : streak;
-  return <><Link to="/team">Back to teams</Link><h1>{profile.name}</h1><p className="apa-muted">APA alias {profile.alias_external_id} · Imported results only. Missing history is not a loss.</p>
+  return <><Link to="/players">Back to players</Link><h1>{profile.name}</h1><p className="apa-muted">APA alias {profile.alias_external_id} · Imported results only. Missing history is not a loss.</p>
     <section className="apa-card"><h2>Performance</h2><div className="apa-evidence-filters"><label>Session<select value={session} onChange={event => setSession(event.target.value)}><option value="">All imported sessions</option>{sessions.map(name => <option key={name}>{name}</option>)}</select></label></div>
       <div className="apa-evidence-metrics">{[[stats.played,"Played"],[stats.wins,"Wins"],[stats.losses,"Losses"],[stats.rate,"Win rate"],[stats.points,"Points earned"],[stats.ppm,"Points per match"]].map(([value,label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div></section>
     <section className="apa-card"><h2>Recent form</h2><p className="apa-muted">Latest imported matches, newest first, within the selected session filter.</p>
       <div className="apa-evidence-legend">{recent.map(row => <span key={row.external_id} data-tone={row.won ? "positive" : "negative"} title={row.opponent_name + " · " + (row.starts_at || "Unknown date")}>{row.won ? "W" : "L"} · {row.points} pts</span>)}</div>
       <p>{rows.length ? streakLength + " consecutive " + (rows[0].won ? "win(s)" : "loss(es)") + " in imported results" : "No imported matches."}</p></section>
+    <PlayerPerformanceCharts rows={rows} allRows={profile.scores} />
     <Breakdown title="Session performance" groups={sessions} rows={profile.scores} field="session_name" />
     <section className="apa-card"><h2>Team memberships</h2>{profile.memberships.map(row => <p key={row.team_external_id}>{row.session_name} · {row.team_name}</p>)}</section>
     <Breakdown title="Own skill level" groups={[2,3,4,5,6,7]} rows={rows} field="skill_level" />

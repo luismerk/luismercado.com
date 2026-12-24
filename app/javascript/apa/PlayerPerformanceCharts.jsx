@@ -1,0 +1,42 @@
+const tone = rate => rate > .5 ? "positive" : rate < .5 ? "negative" : "neutral";
+
+function metrics(rows) {
+  const wins = rows.filter(row => row.won === true).length;
+  const scored = rows.filter(row => Number.isInteger(row.points));
+  return { count: rows.length, wins, rate: rows.length ? wins / rows.length : null,
+    ppm: scored.length ? scored.reduce((sum,row) => sum + row.points,0) / scored.length : null };
+}
+
+function Bar({ value, max, label, kind }) {
+  return <div className="apa-profile-bar-row"><span>{label}</span><div className="apa-profile-track" aria-hidden="true"><div className="apa-profile-fill" data-tone={kind} style={{width: value === null ? "0%" : (100 * value / max) + "%"}} /></div><strong>{value === null ? "—" : max === 1 ? Math.round(value * 100) + "%" : value.toFixed(2)}</strong></div>;
+}
+
+export default function PlayerPerformanceCharts({ rows, allRows }) {
+  const dated = rows.filter(row => row.starts_at && Number.isFinite(Date.parse(row.starts_at)) && Number.isInteger(row.skill_level) && row.skill_level >= 2 && row.skill_level <= 7)
+    .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  const first = dated.length ? Date.parse(dated[0].starts_at) : 0;
+  const last = dated.length ? Date.parse(dated[dated.length - 1].starts_at) : 0;
+  const x = row => first === last ? 330 : 44 + 570 * (Date.parse(row.starts_at) - first) / (last - first);
+  const y = row => 20 + (7 - row.skill_level) * 26;
+  const sessions = new Map();
+  [...allRows].reverse().forEach(row => {
+    if (!sessions.has(row.session_name)) sessions.set(row.session_name, []);
+    sessions.get(row.session_name).push(row);
+  });
+  return <>
+    <section className="apa-card"><h2>Skill-level progression</h2><p className="apa-muted">Recorded match handicaps within the selected session filter. Gaps in imported history do not establish when a handicap changed.</p>
+      {dated.length ? <><svg className="apa-profile-chart" viewBox="0 0 650 185" role="img" aria-label="Recorded skill levels over time">
+        {[2,3,4,5,6,7].map(sl => <g key={sl}><text x="12" y={y({skill_level:sl})+4} fill="currentColor" fontSize="12">{sl}</text><line x1="44" x2="614" y1={y({skill_level:sl})} y2={y({skill_level:sl})} stroke="currentColor" opacity=".15" /></g>)}
+        {dated.map(row => <circle key={row.external_id} cx={x(row)} cy={y(row)} r="4" fill="var(--apa-accent)"><title>{new Date(row.starts_at).toLocaleDateString()} · SL {row.skill_level}</title></circle>)}
+        <text x="44" y="178" fontSize="12" fill="currentColor">{new Date(first).toLocaleDateString()}</text>{first !== last && <text x="614" y="178" textAnchor="end" fontSize="12" fill="currentColor">{new Date(last).toLocaleDateString()}</text>}
+      </svg><p>First observed SL {dated[0].skill_level} · Last observed SL {dated[dated.length-1].skill_level} · {dated.length} dated matches</p></> : <p>No dated skill-level results.</p>}
+    </section>
+    <section className="apa-card"><h2>Session trends</h2><p className="apa-muted">All imported sessions with recorded results. PPM scale: 0–3.</p>
+      {!sessions.size && <p>No imported results.</p>}
+      {[...sessions.entries()].map(([name, matches]) => { const stats = metrics(matches); return <div className="apa-profile-session" key={name}><strong>{name}</strong><small> · {stats.count} matches</small><Bar label="Win rate" value={stats.rate} max={1} kind={tone(stats.rate)} /><Bar label="PPM" value={stats.ppm} max={3} kind="accent" /></div>; })}
+    </section>
+    <section className="apa-card"><h2>Matchup performance</h2><p className="apa-muted">Against opponent skill levels in the selected session. Green: above 50%; red: below 50%; neutral: 50% or no results.</p><div className="apa-profile-matchups">
+      {[2,3,4,5,6,7].map(sl => { const stats = metrics(rows.filter(row => row.opponent_skill_level === sl)); return <div key={sl} className="apa-profile-matchup" data-tone={stats.count ? tone(stats.rate) : "neutral"}><small>SL {sl}</small><strong>{stats.count ? Math.round(stats.rate*100)+"%" : "—"}</strong><small>{stats.count ? stats.wins+"/"+stats.count+" wins" : "No results"}</small><small>PPM {stats.ppm === null ? "—" : stats.ppm.toFixed(2)}</small></div>; })}
+    </div></section>
+  </>;
+}
