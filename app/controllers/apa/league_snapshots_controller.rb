@@ -13,13 +13,24 @@ module Apa
       return render json: { error: "HTTPS required." }, status: :forbidden if Rails.env.production? && !request.ssl?
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
       input = request.request_parameters
-      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token]].include?(input.keys.sort) &&
+      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token], %w[confirmed history_only retry_started_at temporary_token]].include?(input.keys.sort) &&
           input["confirmed"] == true && (!input.key?("history_only") || input["history_only"] == true) && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
         return render json: { error: "Provide a fresh authorization value and confirm authorized use." }, status: :unprocessable_entity
       end
+      retry_started_at = nil
+      if input.key?("retry_started_at")
+        begin
+          retry_started_at = Time.iso8601(input["retry_started_at"].to_s)
+        rescue ArgumentError
+          return render json: { error: "Invalid retry start time." }, status: :unprocessable_entity
+        end
+        unless retry_started_at.between?(2.hours.ago, Time.current)
+          return render json: { error: "Retry session expired or clock is incorrect. Start a new retry." }, status: :unprocessable_entity
+        end
+      end
       forget_temporary_authorization
       if input["history_only"] == true
-        history = ManualHistorySync.new(owner: current_user).call(token: input["temporary_token"])
+        history = ManualHistorySync.new(owner: current_user).call(token: input["temporary_token"], retry_started_at: retry_started_at)
         return render json: payload(LeagueSnapshot.find_by(owner: current_user)).merge(history_progress: history)
       end
       snapshot = ManualLeagueSync.new(owner: current_user).call(token: input["temporary_token"], include_player_stats: input["include_player_stats"] == true)
