@@ -17,7 +17,7 @@ class ApaLineupsIntegrationTest < ActionDispatch::IntegrationTest
     assert_response :see_other
   end
 
-  test "private read-only combinations include local IDs and exclude unknown levels" do
+  test "private read-only combinations include local IDs and include provisional levels" do
     get "/api/teams/#{@team.id}/lineups"
     assert_response :unauthorized
     login(@owner)
@@ -29,7 +29,7 @@ class ApaLineupsIntegrationTest < ActionDispatch::IntegrationTest
     result = response.parsed_body
     assert_equal @team.id, result["team"]["id"]
     assert_equal 6, result["team"]["players"].size
-    assert_equal [23], result["combinations"].map { |row| row["total_skill"] }
+    assert_equal [23, 23, 23, 22, 20, 19], result["combinations"].map { |row| row["total_skill"] }
     assert_equal @team.team_players.order(:id).first(5).map(&:id), result["combinations"].first["player_ids"]
   end
 

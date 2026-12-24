@@ -23,3 +23,6 @@ Official rules:
 - [Open division roster size](https://rules.poolplayers.com/league-structure/league-organization/)
 
 Verification: `node --test test/javascript/apa_lineup_combinations_test.mjs`, `RAILS_ENV=test bin/rails test test/services/apa/lineups_test.rb test/integration/apa_lineups_test.rb`, lint and Vite build.
+
+
+Unrated roster players use provisional SL3 for planning only, including opponent projections and saved-plan validation. Official assigned or existing handicaps take precedence; confirm with league management. No imported skill or historical result is overwritten. See https://rules.poolplayers.com/general-rules/new-players/.

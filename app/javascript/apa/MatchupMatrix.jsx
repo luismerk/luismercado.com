@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { crossSessionEvidence } from "./historyEvidence";
 import { predictMatchup } from "./matchupPrediction";
-import { knownSkill } from "./lineupCombinations";
+import { knownSkill, planningPlayer, skillLabel } from "./lineupCombinations";
 
 const percent = value => Math.round(value * 100) + "%";
 const points = value => value.toFixed(2);
@@ -14,7 +14,7 @@ export default function MatchupMatrix({team, match, teams, normalizedHistory, pl
   const [selected,setSelected] = useState(null);
   const side = [match.home,match.away].find(entry => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
-  const opponents = (opponent?.players || []).filter(knownSkill);
+  const opponents = (opponent?.players || []).map(planningPlayer).filter(knownSkill);
   const {entries} = crossSessionEvidence(teams || [team],players,normalizedHistory);
   const histories = new Map(entries.map(({player,history}) => [player.id,history?.scores || []]));
   const cutoff = Date.parse(match.starts_at);
@@ -25,7 +25,7 @@ export default function MatchupMatrix({team, match, teams, normalizedHistory, pl
   return <section className="apa-card apa-scout">
     <div className="apa-projection-toolbar"><h2>Projected matchups</h2><div className="apa-projection-toggle" aria-label="Projection metric"><button type="button" aria-pressed={metric==="points"} onClick={()=>setMetric("points")}>Points</button><button type="button" aria-pressed={metric==="win"} onClick={()=>setMetric("win")}>Win %</button></div></div>
     {!opponents.length ? <p>No synchronized opponent players with known skill levels. <Link to="/team">Synchronize teams</Link>.</p> : !players.length ? <p>No available players with known skill levels.</p> : <>
-      <div className="apa-projection-scroll"><table className="apa-projection-matrix"><thead><tr><th scope="col">Our team</th>{opponents.map((other,index) => <th scope="col" key={other.external_id || index}>{playerLabel(other)}<br/><small className="apa-projection-sl">{other.skill_level}</small></th>)}</tr></thead><tbody>{matrix.map(({player,cells}) => <tr key={player.id}><th scope="row">{playerLabel(player)}<br/><small className="apa-projection-sl">{player.skill_level}</small></th>{cells.map(({other,prediction:p},index) => {
+      <div className="apa-projection-scroll"><table className="apa-projection-matrix"><thead><tr><th scope="col">Our team</th>{opponents.map((other,index) => <th scope="col" key={other.external_id || index}>{playerLabel(other)}<br/><small className="apa-projection-sl">{skillLabel(other)}</small></th>)}</tr></thead><tbody>{matrix.map(({player,cells}) => <tr key={player.id}><th scope="row">{playerLabel(player)}<br/><small className="apa-projection-sl">{skillLabel(player)}</small></th>{cells.map(({other,prediction:p},index) => {
         const value = metric === "points" ? p.expectedPoints : p.winProbability;
         const baseline = metric === "points" ? 1.5 : 0.5;
         const count = metric === "points" ? p.pointsSampleSize : p.sampleSize;

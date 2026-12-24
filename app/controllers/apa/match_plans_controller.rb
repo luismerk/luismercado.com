@@ -41,7 +41,7 @@ module Apa
       return false if ((plan.required_player_ids | plan.lineup_player_ids) & unavailable).any?
       return true if plan.lineup_player_ids.empty?
       return false unless plan.lineup_player_ids.size == 5 && (plan.required_player_ids - plan.lineup_player_ids).empty?
-      levels = plan.lineup_player_ids.map { |id| players.fetch(id)["skill_level"] }
+      levels = plan.lineup_player_ids.map { |id| Lineups::Planner.planning_skill(players.fetch(id)["skill_level"]) }
       levels.all? { |level| level.is_a?(Integer) && level.between?(2, 7) } &&
         levels.sum <= 23 && levels.count { |level| level >= 6 } <= 2
     end

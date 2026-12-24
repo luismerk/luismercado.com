@@ -15,11 +15,15 @@ module Apa
         raise ArgumentError, "Unsupported roster size" if @players.size > MAX_ROSTER
       end
 
+      def self.planning_skill(level)
+        level.nil? ? 3 : level
+      end
+
       def combinations
-        known = @players.select { |player| player.skill_level.is_a?(Integer) && SKILL_LEVELS.cover?(player.skill_level) }
+        known = @players.select { |player| self.class.planning_skill(player.skill_level).is_a?(Integer) && SKILL_LEVELS.cover?(self.class.planning_skill(player.skill_level)) }
         known.sort_by(&:id).combination(PLAYERS_PER_MATCH).filter_map do |players|
-          total = players.sum(&:skill_level)
-          seniors = players.count { |player| player.skill_level >= SENIOR_SKILL }
+          total = players.sum { |player| self.class.planning_skill(player.skill_level) }
+          seniors = players.count { |player| self.class.planning_skill(player.skill_level) >= SENIOR_SKILL }
           next if total > SKILL_LIMIT || seniors > SENIOR_LIMIT
 
           { player_ids: players.map(&:id), total_skill: total, remaining_skill: SKILL_LIMIT - total, seniors: seniors }
