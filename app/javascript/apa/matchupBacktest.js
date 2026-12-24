@@ -27,7 +27,7 @@ function finish(m) {
 }
 // Input: verified player-perspective histories, grouped by stable player identity.
 // Evaluate one perspective per official match position across all groups.
-export function backtestMatchups(histories,{splitAt,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730},{name:"two-sided",halfLifeDays:365,twoSided:true}, ...[2,4,16,32].flatMap(priorWeight=>[{name:`prior ${priorWeight}`,halfLifeDays:365,priorWeight},{name:`two-sided prior ${priorWeight}`,halfLifeDays:365,priorWeight,twoSided:true}]), ...[0.25,0.5,0.75].flatMap(skillDistanceDecay=>[{name:`distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay},{name:`two-sided distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay,twoSided:true}]), ...[0,0.25,0.5,2].map(opponentWeight=>({name:`opponent weight ${opponentWeight}`,halfLifeDays:365,twoSided:true,opponentWeight}))]}={}) {
+export function backtestMatchups(histories,{splitAt,evaluationIds,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730},{name:"two-sided",halfLifeDays:365,twoSided:true}, ...[2,4,16,32].flatMap(priorWeight=>[{name:`prior ${priorWeight}`,halfLifeDays:365,priorWeight},{name:`two-sided prior ${priorWeight}`,halfLifeDays:365,priorWeight,twoSided:true}]), ...[0.25,0.5,0.75].flatMap(skillDistanceDecay=>[{name:`distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay},{name:`two-sided distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay,twoSided:true}]), ...[0,0.25,0.5,2].map(opponentWeight=>({name:`opponent weight ${opponentWeight}`,halfLifeDays:365,twoSided:true,opponentWeight}))]}={}) {
   if(!Number.isFinite(splitAt)) throw new Error("A chronological validation/test cutoff is required.");
   if(configurations.some(c=>c.halfLifeDays!==null&&(!Number.isFinite(c.halfLifeDays)||c.halfLifeDays<=0))) throw new Error("Invalid half-life.");
   if(configurations.some(c=>c.priorWeight!==undefined&&(!Number.isFinite(c.priorWeight)||c.priorWeight<=0))) throw new Error("Invalid prior weight.");
@@ -48,6 +48,7 @@ export function backtestMatchups(histories,{splitAt,configurations=[{name:"curre
       const reason=!row.match_external_id||row.match_position==null?"missingPosition":!Number.isFinite(time)?"invalidDate":!legal(row)?"invalidScore":!skill(row.skill_level)||!skill(row.opponent_skill_level)?"invalidSkill":seen.has(id)?"duplicate":null;
       if(reason){exclusions[reason]++;continue;}
       seen.add(id);
+      if(evaluationIds && !evaluationIds.has(id)) continue;
       const player={skill_level:row.skill_level,alias_external_id:row.alias_external_id},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
       for(const result of results) {
         const options={asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays,priorWeight:result.model.priorWeight,skillDistanceDecay:result.model.skillDistanceDecay,opponentWeight:result.model.opponentWeight};
