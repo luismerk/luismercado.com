@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {projectLineups,convolveScores} from "../../app/javascript/apa/lineupProjection.js";
+import {projectLineups,convolveScores,summarizeScores,formatProjectedScore} from "../../app/javascript/apa/lineupProjection.js";
 const joint=(outcomes)=>({scoreDistribution:{outcomes:outcomes.map(([points,opponentPoints,probability])=>({points,opponentPoints,probability})),sampleSize:1,sameLevelSampleSize:1}});
 test("evaluates each opponent exactly once per pairing",()=>{
  const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
@@ -54,4 +54,17 @@ test("legacy-only evidence cannot change joint rankings or coverage",()=>{
  assert.ok(Math.abs(p.average-p.expectedPoints)<1e-10);
  assert.ok(Math.abs(p.opponentAverage-p.expectedOpponentPoints)<1e-10);
  assert.equal(p.coverage,0);assert.equal(p.sameLevelCoverage,0);
+});
+
+test("equally probable team scores are all displayed without favoring either side",()=>{
+ const scores=new Float64Array(256);
+ scores[16*7+8]=.4;scores[16*8+7]=.4;scores[16*7+7]=.2;
+ const p=summarizeScores(scores,1);
+ assert.deepEqual(p.mostLikelyScores,[[7,8],[8,7]]);
+ assert.equal(formatProjectedScore(p.mostLikelyScores,p.expectedPoints,p.expectedOpponentPoints),"7 – 8 / 8 – 7 (7.40 – 7.40)");
+ assert.equal(formatProjectedScore([[10,5]],10,5),"10 – 5 (10.00 – 5.00)");
+});
+test("nearby but unequal probabilities do not become tied modes",()=>{
+ const scores=new Float64Array(256);scores[16*7+8]=.499999;scores[16*8+7]=.500001;
+ assert.deepEqual(summarizeScores(scores,1).mostLikelyScores,[[8,7]]);
 });

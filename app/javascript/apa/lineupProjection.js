@@ -16,9 +16,11 @@ export function summarizeScores(scores, scenarios) {
     const p=scores[i]/scenarios,a=i>>4,b=i&15;
     if(a>b) winProbability+=p; else if(a===b) tieProbability+=p; else lossProbability+=p;
     expectedPoints+=a*p; expectedOpponentPoints+=b*p;
-    if(scores[i]>scores[mode]+1e-12) mode=i;
+    if(scores[i]>scores[mode]) mode=i;
   }
-  return {winProbability,tieProbability,lossProbability,avoidLoss:1-lossProbability,mostLikelyScore:[mode>>4,mode&15],mostLikelyProbability:scores[mode]/scenarios,expectedPoints,expectedOpponentPoints};
+  const mostLikelyScores=[];
+  for(let i=0;i<256;i++) if(scores[i]>0 && Math.abs(scores[i]/scenarios-scores[mode]/scenarios)<1e-12) mostLikelyScores.push([i>>4,i&15]);
+  return {winProbability,tieProbability,lossProbability,avoidLoss:1-lossProbability,mostLikelyScores,mostLikelyScore:[mode>>4,mode&15],mostLikelyProbability:scores[mode]/scenarios,expectedPoints,expectedOpponentPoints};
 }
 // All legal opponent lineups and bijective pairings are equally weighted.
 // Extremes are of expected scores, not actual outcome bounds.
@@ -57,7 +59,8 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
 }
 
 export function formatProjectedScore(mode, own, away) {
-  return mode.join(" – ")+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
+  const modes=Array.isArray(mode[0])?mode:[mode];
+  return modes.map(pair=>pair.join(" – ")).join(" / ")+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
 }
 export function matchupSummary(prediction) {
   const outcomes=prediction?.scoreDistribution?.outcomes ?? neutral;
