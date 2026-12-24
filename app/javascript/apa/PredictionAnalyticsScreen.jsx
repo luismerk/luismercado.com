@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./compactProjections.css";
+import HistoryIntegrityPanel from "./HistoryIntegrityPanel";
 import BacktestPanel from "./BacktestPanel";
 
 export default function PredictionAnalyticsScreen() {
@@ -27,6 +28,7 @@ export default function PredictionAnalyticsScreen() {
       <p className="apa-muted">Measure historical prediction accuracy before changing the production model.</p>
       <Link to="/lineups">Back to lineup planner</Link>
     </header>
+    <HistoryIntegrityPanel />
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading historical evidence…</p>}
     {snapshot && <BacktestPanel teams={snapshot.teams || []} normalizedHistory={snapshot.history_evidence} />}
