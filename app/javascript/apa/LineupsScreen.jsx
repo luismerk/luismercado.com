@@ -81,12 +81,15 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   const hasEvidence = [...predictions.values()].some(row=>[...row.values()].some(p=>p.pointsSampleSize>0));
   const candidates = hasEvidence ? projectLineups(legal,opposingLineups,predictions) : legal;
   const projected = Boolean(candidates[0]?.projection);
+  const recommended = projected ? candidates[0] : null;
+  const selectedRank = candidates.findIndex(lineup => preferred.length === 5 && lineup.player_ids.every(id => preferred.includes(id)));
+  const favorable = recommended ? recommended.player_ids.flatMap(id => opponents.map(other => ({player:playerById.get(id),other,p:predictions.get(id)?.get(other.id)}))).filter(({p}) => p?.expectedPoints > 1.5 && p.contributingMatches.some(row => row.weight >= 1 && Number.isInteger(row.points) && row.points >= 0 && row.points <= 3)).sort((a,b)=>b.p.expectedPoints-a.p.expectedPoints).slice(0,3) : [];
   const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
 
   return (
     <>
       <section className="apa-card apa-lineup-availability">
-        <h2>Match-night availability</h2>
+        <h2>1. Who is available?</h2>
         <div className="apa-lineup-summary"><span><strong>{available}</strong> Eligible</span><span><strong>{required.length}</strong> Must play</span><span><strong>{candidates.length}</strong> Valid lineups</span></div>
         <p className="apa-muted">Everyone is available by default. Uncheck absent players or mark must-play players. Unknown skill levels are excluded.</p>
         <div className="apa-roster-form apa-lineup-availability-grid">
@@ -104,15 +107,27 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
           <div className="apa-roster-actions"><button type="button" className="apa-secondary" onClick={() => { setUnavailable([]); setRequired([]); setPreferred([]); }}>Reset availability</button></div>
         </div>
       </section>
-      {match && <MatchupMatrix team={team} match={match} teams={teams} normalizedHistory={normalizedHistory} players={players.filter(player => knownSkill(player) && !unavailable.includes(player.id))} />}
+
+      {recommended && <section className="apa-card apa-strategy-recommendation">
+        <div className="apa-projection-toolbar"><h2>2. Recommended lineup</h2><span className="apa-strategy-tag">Highest projected points</span></div>
+        <div className="apa-strategy-metrics"><div><strong>{recommended.projection.average.toFixed(2)}</strong><span>Projected team points</span></div><div><strong>{recommended.total_skill}/23</strong><span>Combined skill level</span></div><div><strong>{recommended.seniors}/2</strong><span>Senior players</span></div></div>
+        <ul className="apa-strategy-roster">{recommended.player_ids.map(id=>{const p=playerById.get(id);return <li key={id}><span>{p.name}</span><span className="apa-team-skill" data-level={p.skill_level}>{p.skill_level}</span></li>;})}</ul>
+        <p className="apa-muted">Estimated from historical results, not a guaranteed score. Small differences between lineups may not be meaningful.</p>
+        {match && <div className="apa-strategy-actions"><button type="button" aria-pressed={selectedRank===0} onClick={()=>setPreferred(recommended.player_ids)}>{selectedRank===0?"Recommended lineup selected":"Use recommended lineup"}</button><button type="button" className="apa-secondary" disabled={saving} onClick={save}>Save current plan</button></div>}
+        {selectedRank>=0 && <p role="status" className="apa-muted">Current selection: lineup #{selectedRank+1}{selectedRank!==0?" (alternative)":""}. Save to keep your selection.</p>}
+        {message && <p role="status">{message}</p>}
+      </section>}
+      {recommended && <section className="apa-card apa-strategy-favorable"><h2>3. Favorable individual matchups</h2><p className="apa-muted">Options for the recommended players, not a proposed playing order. Each has same-opponent-skill points evidence.</p>
+        {favorable.length ? <ul className="apa-strategy-pairs">{favorable.map(({player,other,p})=><li key={player.id+":"+other.id}><div><strong>{player.name}</strong><span>vs. {other.name} · SL {other.skill_level}</span></div><strong>{p.expectedPoints.toFixed(2)} pts</strong></li>)}</ul> : <p>No above-neutral matchups with same-skill points evidence.</p>}
+      </section>}
       <section className="apa-card apa-lineup-results" aria-live="polite">
-        <div className="apa-projection-toolbar"><h2>Lineup rankings <small>{candidates.length} valid</small></h2>{match && <button type="button" disabled={saving} onClick={save}>Save plan</button>}</div>
+        <div className="apa-projection-toolbar"><h2>{recommended?"4. Compare alternative lineups":"Available lineups"} <small>{candidates.length} valid</small></h2>{match && <button type="button" disabled={saving} onClick={save}>Save plan</button>}</div>
         {message && <p role="status">{message}</p>}
         {preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}
         <p className="apa-muted">{available} available · {required.length} required · {projected ? "Ranked by projected points" : "Ranked by skill total"}</p>
         {projected && <details className="apa-muted"><summary>How projections work</summary>All {opposingLineups.length} legal opposing lineups and their pairings are equally weighted. Unknown matchups use a neutral 1.5-point prior. Range shows extremes of expected scores, not actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid points result against that opponent skill level. Bonus points excluded; attendance and captain decisions unknown. Estimates are provisional.</details>}
         {!candidates.length ? <p>No legal five-player lineup fits these selections.</p> : <>
-          <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>#</th><th>Players</th><th>SL</th><th>Sr.</th>{projected && <><th>Pts</th><th>Range</th><th>Same SL</th></>}{match && <th>Plan</th>}</tr></thead><tbody>
+          <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>#</th><th>Players</th><th>Skill total</th><th>Seniors</th>{projected && <><th>Projected pts</th><th>Scenario range</th><th>Evidence</th></>}{match && <th>Plan</th>}</tr></thead><tbody>
             {candidates.map((lineup,index)=>({lineup,index})).filter(({lineup,index})=>showAll || index<5 || (preferred.length===5 && lineup.player_ids.every(id=>preferred.includes(id)))).map(({lineup,index})=>{
               const chosen=preferred.length===5 && lineup.player_ids.every(id=>preferred.includes(id));
               return <tr key={lineup.player_ids.join("-")} data-chosen={chosen}><td>{index+1}</td><td><div className="apa-ranking-players">{lineup.player_ids.map(id=>{const p=playerById.get(id);return <span key={id} title={p.name}>{p.name.split(" ").at(-1)} <b>{p.skill_level}</b></span>;})}</div></td><td>{lineup.total_skill}/23</td><td>{lineup.seniors}</td>{projected && <><td><strong>{lineup.projection.average.toFixed(2)}</strong></td><td>{lineup.projection.worst.toFixed(2)}–{lineup.projection.best.toFixed(2)}</td><td>{Math.round(lineup.projection.sameLevelCoverage*100)}%</td></>}{match && <td><button type="button" className="apa-secondary" aria-pressed={chosen} onClick={()=>setPreferred(lineup.player_ids)}>{chosen?"Selected":"Select"}</button></td>}</tr>;
@@ -121,6 +136,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
           {candidates.length>5 && <button type="button" className="apa-secondary apa-ranking-expand" onClick={()=>setShowAll(v=>!v)}>{showAll?"Show top 5":"Show all "+candidates.length+" lineups"}</button>}
         </>}
       </section>
+      {match && <details className="apa-card apa-strategy-analysis"><summary>Detailed matchup analysis</summary>{match && <MatchupMatrix team={team} match={match} teams={teams} normalizedHistory={normalizedHistory} players={players.filter(player => knownSkill(player) && !unavailable.includes(player.id))} />}</details>}
     </>
   );
 }
@@ -158,7 +174,7 @@ export default function LineupsScreen() {
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
           <p className="apa-muted">{selected.in_latest_sync ? "Roster synchronized" : "Previously synchronized team · Last observed"} {new Date(selected.last_seen_at).toLocaleString()}</p>
         </section>
-        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} />{match ? <OpponentComparison team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} /> : <section className="apa-card apa-scout"><h2>Matchup comparison</h2><p>No upcoming match synchronized for this team. <Link to="/team">Synchronize teams</Link> or <Link to="/matches">view schedule</Link>.</p></section>}</>}
+        {planningClosed ? <section className="apa-card"><p>Lineup planning is unavailable for completed matches or inactive team sessions. Historical results are preserved.</p><Link to="/matches">View schedule</Link></section> : search.has("match") && !match ? <p role="alert">Scheduled match not found. <Link to="/matches">View schedule</Link></p> : <>{match && <p>Planning week {match.week ?? "unknown"} · {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · <Link to="/matches">Back to schedule</Link></p>}<TeamLineups key={`${selected.external_id}:${match?.external_id || ""}`} team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} />{match ? <details className="apa-card apa-strategy-analysis"><summary>Opponent scouting and historical results</summary><OpponentComparison team={selected} match={match} teams={teams} normalizedHistory={snapshot.history_evidence} /></details> : <section className="apa-card apa-scout"><h2>Matchup comparison</h2><p>No upcoming match synchronized for this team. <Link to="/team">Synchronize teams</Link> or <Link to="/matches">view schedule</Link>.</p></section>}</>}
       </>}
     </>
   );

@@ -17,3 +17,17 @@
 .apa-ranking-table th{font-size:.7rem;text-transform:uppercase;opacity:.75}.apa-ranking-table tr[data-chosen="true"]{background:rgba(31,155,104,.12)}
 .apa-ranking-players{display:flex;flex-wrap:wrap;gap:4px;min-width:200px;white-space:normal}.apa-ranking-players span{display:inline-flex;align-items:center;gap:4px;background:rgba(130,140,155,.12);padding:3px 5px;border-radius:5px;font-size:.75rem}.apa-ranking-players b{opacity:.75}
 .apa-ranking-expand{margin-top:6px}
+
+.apa-strategy-recommendation{border-color:rgba(42,135,205,.5)}
+.apa-strategy-tag{font-size:.75rem;opacity:.8}
+.apa-strategy-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.apa-strategy-metrics>div{display:grid;gap:3px;background:rgba(60,135,200,.1);border-radius:8px;padding:10px}
+.apa-strategy-metrics strong{font-size:1.45rem;line-height:1.2}.apa-strategy-metrics span{font-size:.75rem;opacity:.8}
+.apa-strategy-roster,.apa-strategy-pairs{list-style:none;padding:0;margin:10px 0}
+.apa-strategy-roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.apa-strategy-roster li,.apa-strategy-pairs li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:6px;background:rgba(130,140,155,.09)}
+.apa-strategy-pairs li{margin-bottom:5px}.apa-strategy-pairs li div{display:grid;gap:3px}.apa-strategy-pairs li div span{font-size:.8rem;opacity:.75}
+.apa-strategy-pairs li>strong{white-space:nowrap;color:inherit;border-bottom:2px solid #269c72}
+.apa-strategy-actions{display:flex;flex-wrap:wrap;gap:8px}
+.apa-strategy-analysis>summary{font-weight:600;cursor:pointer;padding:4px 0}.apa-strategy-analysis[open]>summary{margin-bottom:12px}
+@media(max-width:480px){.apa-strategy-roster{grid-template-columns:1fr}.apa-strategy-metrics>div{padding:8px}.apa-strategy-metrics strong{font-size:1.2rem}}
