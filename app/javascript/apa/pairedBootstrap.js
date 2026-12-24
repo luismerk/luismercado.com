@@ -1,0 +1,23 @@
+// Positive differences favor the candidate. Resample whole official team matches.
+export function pairedBootstrap(reference,candidate,{replicates=2000,seed=12345}={}) {
+  if(reference.length!==candidate.length || !Number.isInteger(replicates)||replicates<100)return null;
+  const groups=new Map();
+  for(let i=0;i<reference.length;i++){
+    const a=reference[i],b=candidate[i];
+    if(a.id!==b.id||a.cluster!==b.cluster||!Number.isFinite(a.loss)||!Number.isFinite(b.loss))return null;
+    const g=groups.get(a.cluster)||{sum:0,count:0};
+    g.sum+=a.loss-b.loss;g.count++;groups.set(a.cluster,g);
+  }
+  const clusters=[...groups.values()];
+  if(clusters.length<2)return null;
+  let state=seed>>>0;
+  const random=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+  const samples=[];
+  for(let r=0;r<replicates;r++){
+    let sum=0,count=0;
+    for(let j=0;j<clusters.length;j++){const g=clusters[Math.floor(random()*clusters.length)];sum+=g.sum;count+=g.count;}
+    samples.push(sum/count);
+  }
+  samples.sort((a,b)=>a-b);
+  return {difference:clusters.reduce((s,g)=>s+g.sum,0)/reference.length,lower:samples[Math.floor(.025*(replicates-1))],upper:samples[Math.ceil(.975*(replicates-1))],clusters:clusters.length,count:reference.length};
+}
