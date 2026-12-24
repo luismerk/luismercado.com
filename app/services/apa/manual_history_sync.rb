@@ -9,25 +9,14 @@ module Apa
       raise TemporaryConnection::Disabled, "History sync requires admin access." unless @owner.admin?
       cutoff = full_history ? nil : 5.years.ago
       if retry_started_at || match_external_id || partial_only
-        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id, cutoff: cutoff, partial_only: partial_only)
+        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id, cutoff: cutoff, partial_only: partial_only, focused: !match_external_id)
         return progress.merge(batch: { matches: matches })
       end
-      teams = LeagueSnapshot.find_by(owner: @owner)&.teams || []
-      players = teams.flat_map do |team|
-        Array(team["players"]) + (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) }
-      end.map(&:deep_symbolize_keys)
+      scope = HistorySyncScope.new(owner: @owner)
+      players = scope.players
       discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff)
-      if discovery[:status] != "interrupted"
-        recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players, cutoff: cutoff)
-        discovery[:requests] += recovery[:requests]
-        discovery[:division_recovery] = recovery
-        if recovery[:status] == "interrupted"
-          discovery[:status] = "interrupted"
-          discovery[:interruption] = recovery[:interruption]
-        end
-      end
-      schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff)
-      matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff)
+      schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff, team_ids: scope.team_ids)
+      matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff, focused: true)
       progress.merge(batch: { discovery: discovery, schedules: schedules, matches: matches })
     end
 
