@@ -3,13 +3,15 @@ import { Link, useParams } from "react-router-dom";
 
 function summary(rows) {
   const wins = rows.filter(row => row.won === true).length;
-  return { played: rows.length, wins, losses: rows.length - wins, rate: rows.length ? Math.round(1000 * wins / rows.length) / 10 + "%" : "—" };
+  const scored = rows.filter(row => Number.isInteger(row.points));
+  const points = scored.reduce((total, row) => total + row.points, 0);
+  return { points, ppm: scored.length ? (points / scored.length).toFixed(2) : "—", played: rows.length, wins, losses: rows.length - wins, rate: rows.length ? Math.round(1000 * wins / rows.length) / 10 + "%" : "—" };
 }
 
 function Breakdown({ title, groups, rows, field }) {
-  return <section className="apa-card"><h2>{title}</h2><div style={{overflowX: "auto"}}><table className="apa-scout-table"><thead><tr>{["Group", "Played", "Won", "Lost", "Win %"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{groups.map(group => {
+  return <section className="apa-card"><h2>{title}</h2><div style={{overflowX: "auto"}}><table className="apa-scout-table"><thead><tr>{["Group", "Played", "Won", "Lost", "Win %", "Points", "PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{groups.map(group => {
     const stats = summary(rows.filter(row => row[field] === group));
-    return <tr key={group}><th scope="row">{group}</th><td>{stats.played}</td><td>{stats.wins}</td><td>{stats.losses}</td><td>{stats.rate}</td></tr>;
+    return <tr key={group}><th scope="row">{group}</th><td>{stats.played}</td><td>{stats.wins}</td><td>{stats.losses}</td><td>{stats.rate}</td><td>{stats.points}</td><td>{stats.ppm}</td></tr>;
   })}</tbody></table></div></section>;
 }
 
@@ -32,13 +34,31 @@ export default function PlayerProfileScreen() {
   const sessions = [...new Set([...profile.memberships.map(row => row.session_name), ...profile.scores.map(row => row.session_name)])];
   const rows = profile.scores.filter(row => !session || row.session_name === session);
   const stats = summary(rows);
+  const opponents = new Map();
+  rows.forEach(row => {
+    const key = row.opponent_alias_external_id;
+    if (!key) return;
+    if (!opponents.has(key)) opponents.set(key, { name: row.opponent_name, rows: [] });
+    opponents.get(key).rows.push(row);
+  });
+  const headToHead = [...opponents.entries()].sort((a,b) => b[1].rows.length - a[1].rows.length || a[1].name.localeCompare(b[1].name));
+  const recent = rows.slice(0, 10);
+  const streak = rows.length ? rows.findIndex(row => row.won !== rows[0].won) : 0;
+  const streakLength = streak === -1 ? rows.length : streak;
   return <><Link to="/team">Back to teams</Link><h1>{profile.name}</h1><p className="apa-muted">APA alias {profile.alias_external_id} · Imported results only. Missing history is not a loss.</p>
     <section className="apa-card"><h2>Performance</h2><div className="apa-evidence-filters"><label>Session<select value={session} onChange={event => setSession(event.target.value)}><option value="">All imported sessions</option>{sessions.map(name => <option key={name}>{name}</option>)}</select></label></div>
-      <div className="apa-evidence-metrics">{[[stats.played,"Played"],[stats.wins,"Wins"],[stats.losses,"Losses"],[stats.rate,"Win rate"]].map(([value,label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div></section>
+      <div className="apa-evidence-metrics">{[[stats.played,"Played"],[stats.wins,"Wins"],[stats.losses,"Losses"],[stats.rate,"Win rate"],[stats.points,"Points earned"],[stats.ppm,"Points per match"]].map(([value,label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div></section>
+    <section className="apa-card"><h2>Recent form</h2><p className="apa-muted">Latest imported matches, newest first, within the selected session filter.</p>
+      <div className="apa-evidence-legend">{recent.map(row => <span key={row.external_id} data-tone={row.won ? "positive" : "negative"} title={row.opponent_name + " · " + (row.starts_at || "Unknown date")}>{row.won ? "W" : "L"} · {row.points} pts</span>)}</div>
+      <p>{rows.length ? streakLength + " consecutive " + (rows[0].won ? "win(s)" : "loss(es)") + " in imported results" : "No imported matches."}</p></section>
     <Breakdown title="Session performance" groups={sessions} rows={profile.scores} field="session_name" />
     <section className="apa-card"><h2>Team memberships</h2>{profile.memberships.map(row => <p key={row.team_external_id}>{row.session_name} · {row.team_name}</p>)}</section>
     <Breakdown title="Own skill level" groups={[2,3,4,5,6,7]} rows={rows} field="skill_level" />
     <Breakdown title="Opponent skill level" groups={[2,3,4,5,6,7]} rows={rows} field="opponent_skill_level" />
-    <section className="apa-card"><h2>Individual match history</h2>{!rows.length && <p>No imported results for this selection.</p>}<div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr>{["Date / session","Team / opponent team","Opponent","SL","Racks","Points","Result","Source"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.external_id}><td>{row.starts_at ? new Date(row.starts_at).toLocaleDateString() : "Unknown"}<br/>{row.session_name}</td><td>{row.team_name}<br/>vs {row.opponent_team_name}</td><td>{row.opponent_name}</td><td>{row.skill_level} / {row.opponent_skill_level}</td><td>{row.racks_won} / {row.opponent_racks_won}</td><td>{row.points} / {row.opponent_points}</td><td>{row.won ? "Win" : "Loss"}</td><td><a href={"https://league.poolplayers.com/Philadelphia/match/" + encodeURIComponent(row.match_external_id)} target="_blank" rel="noreferrer">APA #{row.match_external_id}</a></td></tr>)}</tbody></table></div></section>
+    <section className="apa-card"><h2>Head-to-head records</h2><p className="apa-muted">Opponents grouped by stable APA alias across teams and sessions.</p>{!headToHead.length && <p>No imported opponents.</p>}<div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr>{["Opponent","Played","Won","Lost","Win %","Points","PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{headToHead.map(([alias, opponent]) => {
+      const record = summary(opponent.rows);
+      return <tr key={alias}><th scope="row"><Link to={"/players/" + encodeURIComponent(alias)}>{opponent.name}</Link></th><td>{record.played}</td><td>{record.wins}</td><td>{record.losses}</td><td>{record.rate}</td><td>{record.points}</td><td>{record.ppm}</td></tr>;
+    })}</tbody></table></div></section>
+    <section className="apa-card"><h2>Individual match history</h2>{!rows.length && <p>No imported results for this selection.</p>}<div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr>{["Date / session","Team / opponent team","Opponent","SL","Racks","Points","Result","Source"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{rows.map(row => <tr key={row.external_id}><td>{row.starts_at ? new Date(row.starts_at).toLocaleDateString() : "Unknown"}<br/>{row.session_name}</td><td>{row.team_name}<br/>vs {row.opponent_team_name}</td><td>{row.opponent_alias_external_id ? <Link to={"/players/" + encodeURIComponent(row.opponent_alias_external_id)}>{row.opponent_name}</Link> : row.opponent_name}</td><td>{row.skill_level} / {row.opponent_skill_level}</td><td>{row.racks_won} / {row.opponent_racks_won}</td><td>{row.points} / {row.opponent_points}</td><td>{row.won ? "Win" : "Loss"}</td><td><a href={"https://league.poolplayers.com/Philadelphia/match/" + encodeURIComponent(row.match_external_id)} target="_blank" rel="noreferrer">APA #{row.match_external_id}</a></td></tr>)}</tbody></table></div></section>
   </>;
 }
