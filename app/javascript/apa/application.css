@@ -977,3 +977,26 @@
   .apa-captain-shell[data-section="stats"] .apa-stats-summary strong { font-size:1.15rem; }
   .apa-captain-shell[data-section="stats"] .apa-stats-sort select { flex:1 1 140px; min-width:0; min-height:44px; }
 }
+
+/* History: compact directory and archived team profiles. */
+.apa-captain-shell[data-section="history"] .apa-card { min-width:0; }
+.apa-captain-shell[data-section="history"] .apa-card > h2 { margin:0 0 6px; font-size:1rem; }
+.apa-captain-shell[data-section="history"] .apa-card > p { margin:6px 0; font-size:.8rem; line-height:1.45; }
+.apa-captain-shell[data-section="history"] .apa-evidence-filters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; }
+.apa-captain-shell[data-section="history"] .apa-history-filter { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; }
+.apa-captain-shell[data-section="history"] .apa-history-filter select { flex:1 1 180px; width:auto; min-width:0; }
+.apa-captain-shell[data-section="history"] .apa-history-filter > span { font-size:.78rem; }
+.apa-captain-shell[data-section="history"] .apa-stat-table-wrap { max-width:100%; overflow-x:auto; border:1px solid var(--apa-border); border-radius:9px; }
+.apa-captain-shell[data-section="history"] :is(.apa-stat-table,.apa-scout-table) { margin:0; min-width:420px; font-size:.82rem; }
+.apa-captain-shell[data-section="history"] :is(.apa-stat-table,.apa-scout-table) :is(th,td) { padding:6px 8px; vertical-align:middle; }
+.apa-captain-shell[data-section="history"] :is(.apa-stat-table,.apa-scout-table) tbody tr:last-child > * { border-bottom:0; }
+.apa-captain-shell[data-section="history"] .apa-scout-table th[scope="row"] { text-align:left; font-weight:600; }
+.apa-captain-shell[data-section="history"] .apa-history-heading h2 { font-size:1rem; margin:0; }
+.apa-captain-shell[data-section="history"] .apa-evidence-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.apa-captain-shell[data-section="history"] .apa-history-result { display:inline-block; padding:2px 7px; border-radius:5px; font-size:.75rem; font-weight:600; border:1px solid var(--apa-border); }
+.apa-captain-shell[data-section="history"] .apa-history-result[data-result="win"] { background:color-mix(in srgb,#22c55e 14%,var(--apa-card)); border-color:#16a34a; }
+.apa-captain-shell[data-section="history"] .apa-history-result[data-result="loss"] { background:color-mix(in srgb,#ef4444 14%,var(--apa-card)); border-color:#dc2626; }
+@media(max-width:600px) {
+  .apa-captain-shell[data-section="history"] .apa-evidence-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .apa-captain-shell[data-section="history"] .apa-evidence-filters :is(input,select) { min-width:0; width:100%; min-height:44px; }
+}
