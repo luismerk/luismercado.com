@@ -4,7 +4,7 @@ module Apa
       @owner = owner
     end
 
-    def call(teams:)
+    def call(teams: [], all: false)
       aliases = teams.flat_map do |team|
         Array(team["players"]) + (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) }
       end.filter_map { |player| player["alias_external_id"].presence }.uniq
@@ -12,9 +12,22 @@ module Apa
       memberships = HistoryMembership.where(player_id: players.select(:id)).select(:id)
       team_matches = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id))
       rows = HistoryPlayerMatch.where(team_match_id: team_matches.select(:id))
-        .where(home_membership_id: memberships).or(HistoryPlayerMatch.where(team_match_id: team_matches.select(:id)).where(away_membership_id: memberships))
-        .includes(team_match: :session, home_membership: [:player, :team], away_membership: [:player, :team])
-      rows.group_by { |row| row.team_match.external_id }.transform_values do |matches|
+      rows = rows.where(home_membership_id: memberships).or(rows.where(away_membership_id: memberships)) unless all
+      rows = rows.includes(team_match: :session, home_membership: [:player, :team], away_membership: [:player, :team])
+      if all
+        counts = Hash.new(0)
+        rows = rows.to_a.select do |row|
+          counts[:stored] += 1
+          issues = HistoryIntegrity.problems(row, owner_id: @owner.id)
+          issues << :missing_date unless row.team_match.starts_at
+          issues << :future_date if row.team_match.starts_at && row.team_match.starts_at >= Time.current
+          counts[:excluded] += 1 if issues.any?
+          issues.each { |issue| counts[issue] += 1 }
+          issues.empty?
+        end
+        counts[:eligible] = rows.size
+      end
+      evidence = rows.group_by { |row| row.team_match.external_id }.transform_values do |matches|
         { status: "complete", scores: matches.flat_map do |row|
           %w[home away].map do |side|
             other = side == "home" ? "away" : "home"
@@ -34,6 +47,7 @@ module Apa
           end
         end }
       end
+      all ? { history_evidence: evidence, coverage: counts } : evidence
     end
   end
 end
