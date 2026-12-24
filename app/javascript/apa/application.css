@@ -822,24 +822,24 @@
 
 /* Schedule: dense scoreboard, scoped to the schedule page. */
 .apa-captain-shell .apa-schedule-screen { min-width:0; }
-.apa-captain-shell .apa-schedule-screen > .apa-card { padding:6px 8px; margin:6px 0; }
-.apa-captain-shell .apa-schedule-screen .apa-schedule-toolbar { gap:4px 8px; }
+.apa-captain-shell .apa-schedule-screen > .apa-card { padding:10px 12px; margin:10px 0; }
+.apa-captain-shell .apa-schedule-screen .apa-schedule-toolbar { gap:8px 12px; }
 .apa-captain-shell .apa-schedule-screen .apa-schedule-toolbar p { font-size:.75rem; }
-.apa-captain-shell .apa-schedule-summary { font-size:.8rem; margin:4px 0; }
+.apa-captain-shell .apa-schedule-summary { font-size:.8rem; margin:8px 0; }
 .apa-captain-shell .apa-schedule-summary strong { color:var(--apa-text); }
-.apa-captain-shell .apa-schedule-heading { display:flex; align-items:baseline; justify-content:space-between; gap:6px; margin-bottom:2px; }
+.apa-captain-shell .apa-schedule-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; }
 .apa-captain-shell .apa-schedule-heading h2 { margin:0; font-size:1rem; }
 .apa-captain-shell .apa-schedule-heading > span { font-size:.72rem; }
-.apa-captain-shell .apa-schedule-screen .apa-match-row { border:0; border-top:1px solid var(--apa-border); border-radius:0; padding:2px 0; gap:4px; font-size:.78rem; }
-.apa-captain-shell .apa-schedule-screen .apa-match-action { min-height:24px; padding:0 2px; }
+.apa-captain-shell .apa-schedule-screen .apa-match-row { border:0; border-top:1px solid var(--apa-border); border-radius:0; padding:6px 2px; gap:8px; font-size:.82rem; }
+.apa-captain-shell .apa-schedule-screen .apa-match-action { min-height:26px; padding:0 3px; }
 .apa-captain-shell .apa-schedule-screen a.apa-match-action { min-height:44px; }
-.apa-captain-shell .apa-schedule-screen .apa-match-result svg { width:14px; height:14px; }
+.apa-captain-shell .apa-schedule-screen .apa-match-result svg { width:16px; height:16px; }
 @media(max-width:600px) {
-  .apa-captain-shell .apa-schedule-screen .apa-match-row { grid-template-columns:34px minmax(0,1fr) auto; gap:1px 5px; padding:3px 0; }
+  .apa-captain-shell .apa-schedule-screen .apa-match-row { grid-template-columns:34px minmax(0,1fr) auto; gap:2px 8px; padding:6px 0; }
   .apa-captain-shell .apa-schedule-screen .apa-match-week { grid-column:1; grid-row:1; }
   .apa-captain-shell .apa-schedule-screen .apa-match-opponent { grid-column:2; grid-row:1; }
   .apa-captain-shell .apa-schedule-screen .apa-match-date { grid-column:2; grid-row:2; }
   .apa-captain-shell .apa-schedule-screen .apa-match-venue { grid-column:2; grid-row:3; }
-  .apa-captain-shell .apa-schedule-screen .apa-match-status { grid-column:1; grid-row:2 / 4; font-size:.65rem; }
+  .apa-captain-shell .apa-schedule-screen .apa-match-status { grid-column:1; grid-row:2 / 4; font-size:.7rem; }
   .apa-captain-shell .apa-schedule-screen .apa-match-action { grid-column:3; grid-row:1 / 4; max-width:76px; }
 }
