@@ -23,7 +23,7 @@ module Apa
             { external_id: "history:#{row.team_match.external_id}:#{row.position}:#{side}",
               match_external_id: row.team_match.external_id, match_position: row.position,
               player_external_id: membership.external_id, alias_external_id: membership.player.alias_external_id,
-              opponent_external_id: opponent.external_id, opponent_name: opponent.player.name,
+              opponent_external_id: opponent.external_id, opponent_alias_external_id: opponent.player.alias_external_id, opponent_name: opponent.player.name,
               player_name: membership.player.name, team_name: membership.team.name, team_external_id: membership.team.external_id,
               opponent_team_name: opponent.team.name, opponent_team_external_id: opponent.team.external_id,
               session_name: row.team_match.session.name, session_year: row.team_match.session.year, starts_at: row.team_match.starts_at,
