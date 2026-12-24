@@ -1,0 +1,34 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import "./compactProjections.css";
+import BacktestPanel from "./BacktestPanel";
+
+export default function PredictionAnalyticsScreen() {
+  const [snapshot,setSnapshot]=useState(null);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    const abort=new AbortController();
+    async function load(){
+      try {
+        const response=await fetch("/api/league-snapshot",{credentials:"same-origin",cache:"no-store",signal:abort.signal,headers:{Accept:"application/json"}});
+        if(response.status===401) throw new Error("Your session expired. Sign in again.");
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.error || "Unable to load historical evidence.");
+        if(!abort.signal.aborted) setSnapshot(data);
+      } catch(e){if(!abort.signal.aborted) setError(e.message);}
+    }
+    load();
+    return ()=>abort.abort();
+  },[]);
+  return <>
+    <header className="apa-lineup-heading">
+      <span className="apa-home-eyebrow">Captain’s room / Model evaluation</span>
+      <h1>Prediction Analytics</h1>
+      <p className="apa-muted">Measure historical prediction accuracy before changing the production model.</p>
+      <Link to="/lineups">Back to lineup planner</Link>
+    </header>
+    {error && <p className="apa-error" role="alert">{error}</p>}
+    {!snapshot && !error && <p>Loading historical evidence…</p>}
+    {snapshot && <BacktestPanel teams={snapshot.teams || []} normalizedHistory={snapshot.history_evidence} />}
+  </>;
+}
