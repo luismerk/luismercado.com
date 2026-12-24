@@ -4,7 +4,7 @@ class ApaMatchPlansTest < ActionDispatch::IntegrationTest
   setup do
     @owner = Apa::User.create!(email_address: "plan-owner@example.test", password: "example-passphrase")
     @other = Apa::User.create!(email_address: "plan-other@example.test", password: "example-passphrase")
-    @players = (1..6).map { |id| { external_id: id.to_s, name: "Player #{id}", skill_level: 4 } }
+    @players = (1..6).map { |id| { external_id: id.to_s, name: "Player #{id}", skill_level: id == 1 ? nil : 4 } }
     @owner.create_league_snapshot!(synced_at: Time.current, teams: [{ external_id: "12", name: "Team", players: @players, schedule: { matches: [{ external_id: "1200" }] } }])
     @path = "/api/teams/12/matches/1200/plan"
     @plan = { availability: { "6" => "unavailable" }, required_player_ids: ["1"], lineup_player_ids: %w[1 2 3 4 5] }
