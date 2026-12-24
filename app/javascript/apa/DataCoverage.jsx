@@ -1,0 +1,36 @@
+import {useState} from "react";
+import {Link} from "react-router-dom";
+
+export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistory,onRetry}) {
+  const [onlyGaps,setOnlyGaps]=useState(true);
+  const data=snapshot.data_coverage;
+  if(!data)return null;
+  const scores=Object.values(snapshot.history_evidence||{}).flatMap(entry=>entry.scores||[]);
+  const aliases=new Set(scores.map(row=>String(row.alias_external_id)));
+  const players=new Map();
+  for(const team of (snapshot.teams||[]).filter(t=>t.in_latest_sync)){
+    for(const roster of [team,...Object.values(team.opponent_rosters||{})]){
+      for(const player of roster.players||[]){
+        const key=player.alias_external_id?"alias:"+player.alias_external_id:"member:"+player.external_id;
+        players.set(key,player);
+      }
+    }
+  }
+  const missing=[...players.values()].filter(p=>!p.alias_external_id||!aliases.has(String(p.alias_external_id)));
+  return <section className="apa-card"><h2>Data coverage</h2>
+    <p className="apa-muted">Coverage of known records, not all APA history. Future matches are excluded from historical score gaps; partial imports may reflect forfeits or incomplete play.</p>
+    <div className="apa-team-summary">{[
+      ["Opponent rosters",coverage.ready+"/"+coverage.total],
+      ["Roster players with history",(players.size-missing.length)+"/"+players.size],
+      ["Historical scores",data.imported_matches+"/"+data.eligible_matches],
+      ["Missing schedules",data.missing_schedules.length],
+      ["Partial score imports",data.partial_matches]
+    ].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+    {snapshot.sync_available&&<div className="apa-roster-actions"><button disabled={syncing} onClick={onTeams}>Fill roster gaps</button><button disabled={syncing} onClick={onHistory}>Fill history gaps</button><button disabled={syncing} onClick={onRetry}>Retry unresolved scores</button></div>}
+    <details open={coverage.missing.length>0}><summary>Missing opponent rosters ({coverage.missing.length})</summary>{coverage.missing.length?<p>{[...new Set(coverage.missing.map(p=>p.name))].join(", ")}</p>:<p>No known upcoming roster gaps.</p>}</details>
+    <details><summary>Roster players without imported results ({missing.length})</summary><ul>{missing.map((p,i)=><li key={i}>{p.alias_external_id?<Link to={"/players/"+encodeURIComponent(p.alias_external_id)}>{p.name}</Link>:p.name}{!p.alias_external_id?" · identity unavailable":""}</li>)}</ul><p className="apa-muted">No imported results does not establish that a player has played before.</p></details>
+    <details><summary>Session score coverage</summary><label><input type="checkbox" checked={onlyGaps} onChange={e=>setOnlyGaps(e.target.checked)}/> Only sessions with score gaps</label><div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th>Session</th><th>Imported / eligible</th><th>Missing</th><th>Failed</th></tr></thead><tbody>{data.sessions.filter(s=>!onlyGaps||s.imported<s.eligible).map(s=><tr key={s.id}><td>{s.name}</td><td>{s.imported}/{s.eligible}</td><td>{s.eligible-s.imported}</td><td>{s.failed}</td></tr>)}</tbody></table></div></details>
+    <details><summary>Missing team schedules ({data.missing_schedules.length})</summary><ul>{data.missing_schedules.map(t=><li key={t.id}>{t.name} · {t.session}</li>)}</ul></details>
+    <details><summary>Unresolved matches ({data.pending_matches})</summary><p className="apa-muted">Showing up to 100 most recent unresolved matches.</p><div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th>Match</th><th>Session</th><th>Date</th><th>Status</th></tr></thead><tbody>{data.unresolved_matches.map(m=><tr key={m.id}><td>{m.home} vs {m.away}</td><td>{m.session}</td><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString():"Unknown"}</td><td>{m.failure?.replaceAll("_"," ")||(m.attempted_at?"Awaiting finalized scores / retry":"Not attempted")}</td></tr>)}</tbody></table></div></details>
+  </section>;
+}

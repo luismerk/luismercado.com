@@ -1,3 +1,4 @@
+import DataCoverage from "./DataCoverage";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import TeamSelect from "./TeamSelect";
@@ -210,6 +211,10 @@ export default function TeamScreen() {
           </div>
         </>}
       </section>
+      {snapshot&&<DataCoverage snapshot={snapshot} coverage={coverage} syncing={syncing}
+        onTeams={()=>{setHistoryOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
+        onHistory={()=>{setHistoryOnly(true);setRetryUnresolved(false);dialog.current?.showModal();}}
+        onRetry={()=>{setHistoryOnly(true);setRetryUnresolved(true);dialog.current?.showModal();}}/>}
       {snapshot?.sync_available && <section className="apa-card">
         <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button><button className="apa-secondary" disabled={syncing} onClick={() => { setHistoryOnly(true); setRetryUnresolved(true); dialog.current?.showModal(); }}>Retry unresolved matches</button></div>
         <p className="apa-muted">Automatically imports successive bounded batches from verified player memberships. Keep this page open; previously imported results are retained.</p>
