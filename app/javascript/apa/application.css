@@ -931,3 +931,6 @@
 .apa-captain-shell .apa-lineup-availability-grid .apa-roster-actions button { flex:0 1 auto; width:auto; }
 @media(max-width:900px) { .apa-captain-shell .apa-lineup-availability-grid .apa-lineup-player { grid-template-columns:minmax(0,1fr); gap:2px; } }
 @media(max-width:520px) { .apa-captain-shell .apa-lineup-availability-grid { grid-template-columns:minmax(0,1fr); } }
+
+.apa-captain-shell .apa-matchup-result { display:grid; justify-items:end; gap:3px; text-align:right; min-width:0; }
+.apa-captain-shell .apa-matchup-result small { color:var(--apa-muted); overflow-wrap:anywhere; }
