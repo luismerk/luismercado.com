@@ -843,3 +843,42 @@
   .apa-captain-shell .apa-schedule-screen .apa-match-status { grid-column:1; grid-row:2 / 4; font-size:.7rem; }
   .apa-captain-shell .apa-schedule-screen .apa-match-action { grid-column:3; grid-row:1 / 4; max-width:76px; }
 }
+
+/* Shared comfortable density: match schedule rhythm across Captain data views. */
+.apa-captain-shell { --captain-panel-padding:10px 12px; --captain-gap:10px; }
+.apa-captain-shell :is(.apa-stat-table,.apa-scout-table) :is(th,td) { padding:6px; }
+.apa-captain-shell .apa-evidence-filters { gap:8px 12px; margin:8px 0; }
+.apa-captain-shell .apa-player-filters .apa-evidence-filters { margin-bottom:0; }
+.apa-captain-shell .apa-evidence-metrics { gap:8px; margin:8px 0; }
+.apa-captain-shell .apa-evidence-metrics > div { padding:8px 10px; gap:2px; }
+.apa-captain-shell .apa-home .apa-home-match-grid > .apa-card { padding:12px; }
+.apa-captain-shell .apa-home-shortcuts { margin:10px 0 12px; }
+.apa-captain-shell .apa-home-shortcut { padding:8px 10px; }
+.apa-captain-shell .apa-team-overview .apa-team-picker { margin:10px 0 8px; }
+.apa-captain-shell .apa-team-overview .apa-team-roster { margin-top:10px; }
+.apa-captain-shell .apa-team-overview .apa-team-player-card { padding:8px 10px; }
+.apa-captain-shell[data-section="team"] .apa-team-summary > div { padding:8px 10px; }
+.apa-captain-shell .apa-team-coverage .apa-coverage-actions { margin:8px 0 10px; }
+.apa-captain-shell .apa-profile-session { padding:8px 10px; margin:6px 0; }
+.apa-captain-shell .apa-profile-memberships > p { padding:6px 2px; margin:0; border:0; border-bottom:1px solid var(--apa-border); border-radius:0; background:transparent; }
+.apa-captain-shell .apa-profile-memberships > p:last-child { border-bottom:0; }
+.apa-captain-shell .apa-profile-bar-row { margin:6px 0; }
+.apa-captain-shell .apa-lineup-heading { padding:10px 12px; }
+.apa-captain-shell .apa-lineup-summary { margin:8px 0; }
+.apa-captain-shell .apa-lineup-summary > span { padding:8px 10px; gap:2px; }
+.apa-captain-shell .apa-lineup-candidate { padding:10px 12px; }
+.apa-captain-shell .apa-lineup-candidate li { padding:6px 0; }
+.apa-captain-shell .apa-lineup-toolbar { gap:8px 12px; }
+.apa-captain-shell .apa-evidence-player-grid { gap:8px; }
+.apa-captain-shell .apa-evidence-player { padding:10px; gap:8px; }
+.apa-captain-shell .apa-stats-summary > section { padding:8px 10px; }
+.apa-captain-shell .apa-stats-sort { margin:8px 0; }
+.apa-captain-shell .apa-stat-player { margin-top:10px !important; }
+.apa-captain-shell .apa-history-heading { margin-bottom:6px; }
+.apa-captain-shell .apa-history-fields { gap:8px 12px; margin:8px 0; }
+@media(max-width:600px) {
+  .apa-captain-shell { --captain-panel-padding:10px; --captain-gap:8px; }
+  .apa-captain-shell .apa-evidence-metrics > div,
+  .apa-captain-shell[data-section="team"] .apa-team-summary > div,
+  .apa-captain-shell .apa-stats-summary > section { padding:8px; }
+}
