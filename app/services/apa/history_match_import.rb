@@ -12,7 +12,7 @@ module Apa
       scope.where(scores_imported_at: nil).or(scope.where.not(id: complete_ids))
     end
 
-    def call(token:, max_requests: 20, time_budget: 20, retry_started_at: nil, match_external_id: nil, cutoff: nil)
+    def call(token:, max_requests: 20, time_budget: 20, retry_started_at: nil, match_external_id: nil, cutoff: nil, partial_only: false)
       raise TemporaryConnection::Disabled, "History import requires admin access." unless @owner.admin?
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
@@ -21,7 +21,13 @@ module Apa
       failures = 0
       deferred = 0
       pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id))
-      pending = match_external_id ? self.class.retryable(pending) : pending.where(scores_imported_at: nil)
+      pending = if partial_only
+        self.class.retryable(pending).where.not(scores_imported_at: nil)
+      elsif match_external_id
+        self.class.retryable(pending)
+      else
+        pending.where(scores_imported_at: nil)
+      end
       pending = pending.where("starts_at >= ?", cutoff) if cutoff && !match_external_id
       pending = if match_external_id
         pending.where(external_id: match_external_id)
@@ -102,8 +108,8 @@ module Apa
       end
       { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, recovered_positions: recovered_positions, eligible_matches: matches.count, status: "complete_batch" }
     rescue TemporaryConnection::Error
-      match.update!(scores_attempted_at: nil) if defined?(match) && match && !match.scores_imported_at
-      { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, status: "interrupted" }
+      match.update!(scores_attempted_at: nil) if defined?(match) && match && (partial_only || !match.scores_imported_at)
+      { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, recovered_positions: recovered_positions || 0, status: "interrupted" }
     end
   end
 end
