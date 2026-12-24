@@ -23,3 +23,12 @@ test("projects both sides over identical pairing scenarios",()=>{
  assert.equal(p.average,10);assert.equal(p.opponentAverage,2.5);
  assert.equal(projectLineups(own,opp,new Map())[0].projection.opponentAverage,7.5);
 });
+
+test("ranks by margin and retains legal best pairing",()=>{
+ const own=[{player_ids:[1,2,3,4,5],total_skill:15},{player_ids:[6,7,8,9,10],total_skill:15}];
+ const opp=[{player_ids:[1,2,3,4,5]}];
+ const predictions=new Map(own.flatMap(l=>l.player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:id<=5?2:1.5,expectedOpponentPoints:id<=5?1.5:0.5}]))])));
+ const result=projectLineups(own,opp,predictions);
+ assert.equal(result[0].player_ids[0],6);assert.equal(result[0].projection.margin,5);assert.equal(result[0].projection.favorable,120);assert.equal(new Set(result[0].projection.bestPairing.opponentIds).size,5);
+ assert.equal(projectLineups(own,opp,predictions,"points")[0].player_ids[0],1);
+});
