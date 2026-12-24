@@ -12,7 +12,7 @@ module Apa
         { id: match.external_id, session: match.session.name, session_id: match.session.external_id,
           home: match.home_team.name, away: match.away_team.name, starts_at: match.starts_at,
           imported_at: match.scores_imported_at, positions: scores.size,
-          failure: match.scores_failure, team_points: [match.home_points, match.away_points],
+          failure: match.bye? && scores.empty? ? nil : match.scores_failure, team_points: [match.home_points, match.away_points],
           signature: self.class.signature(scores) }
       end
       scored = entries.select { |entry| entry[:positions] > 0 }
