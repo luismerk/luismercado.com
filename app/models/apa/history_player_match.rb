@@ -11,6 +11,10 @@ module Apa
     validates :home_racks, :away_racks, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validates :winner_side, inclusion: { in: %w[home away] }
     validate do
+      if %w[home away].include?(winner_side)
+        pair = winner_side == "home" ? [home_points, away_points] : [away_points, home_points]
+        errors.add(:base, "Points must form a legal APA score consistent with the winner") unless [[3, 0], [2, 0], [2, 1]].include?(pair)
+      end
       if team_match && home_membership && away_membership
         errors.add(:base, "Memberships must match their respective teams") unless home_membership.team_id == team_match.home_team_id && away_membership.team_id == team_match.away_team_id
         errors.add(:base, "Players must be distinct") if home_membership.player_id == away_membership.player_id
