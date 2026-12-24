@@ -685,3 +685,68 @@
 .apa-profile-matchup strong { font-size:1.3rem; }
 .apa-profile-matchup[data-tone="positive"] { border-color:#16a34a; background:color-mix(in srgb,#16a34a 12%,var(--apa-card)); }
 .apa-profile-matchup[data-tone="negative"] { border-color:#dc2626; background:color-mix(in srgb,#dc2626 12%,var(--apa-card)); }
+
+
+/* Captain visual foundation: shared primitives, scoped away from Pool Tracker. */
+.apa-captain-shell {
+  --captain-radius: 12px;
+  --captain-gap: 12px;
+  --captain-panel-padding: 16px;
+}
+.apa-captain-shell[data-section="players"] { --section-accent: #5eead4; }
+:root[data-apa-theme="light"] .apa-captain-shell[data-section="players"] { --section-accent: #08766c; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-apa-theme]) .apa-captain-shell[data-section="players"],
+  :root:not([data-apa-theme]) .apa-captain-shell .apa-nav [data-tab="players"] { --section-accent: #08766c; }
+}
+.apa-captain-shell .apa-main > h1,
+.apa-captain-shell .apa-player-directory > h1 {
+  font-size: clamp(1.65rem, 4vw, 2.1rem);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  border-left: 4px solid var(--section-accent);
+  padding-left: 12px;
+  margin: 8px 0 12px;
+}
+.apa-captain-shell .apa-card { min-width: 0; border-radius: var(--captain-radius); }
+.apa-captain-shell .apa-main > .apa-card,
+.apa-captain-shell .apa-player-directory > .apa-card {
+  padding: var(--captain-panel-padding);
+  margin: var(--captain-gap) 0;
+  border-radius: var(--captain-radius);
+}
+.apa-captain-shell .apa-card > h2 { font-size: 1.05rem; line-height: 1.35; color: var(--section-accent); }
+.apa-captain-shell .apa-card > h2 + .apa-muted { margin-top: 4px; }
+.apa-captain-shell .apa-main :is(select, input:not([type]), input[type="text"], input[type="search"], input[type="number"], input[type="date"], input[type="password"], textarea) {
+  max-width: 100%; min-width: 0; min-height: 44px;
+  border: 1px solid var(--apa-control-border); border-radius: 10px;
+  background: var(--apa-surface); color: var(--apa-text); font: inherit;
+  padding: 9px 12px;
+}
+.apa-captain-shell .apa-main select { cursor: pointer; }
+.apa-captain-shell .apa-main select :is(option,optgroup) { background: var(--apa-card); color: var(--apa-text); }
+.apa-captain-shell .apa-main :is(input[type="checkbox"],input[type="radio"]) { accent-color: var(--apa-accent); }
+.apa-captain-shell .apa-main :is(select,input,textarea):focus-visible { outline: 2px solid var(--apa-accent); outline-offset: 2px; }
+.apa-captain-shell .apa-evidence-filters { gap: var(--captain-gap); }
+.apa-captain-shell .apa-evidence-filters label { font-size: .85rem; color: var(--apa-label); }
+.apa-captain-shell .apa-evidence-metrics > div,
+.apa-captain-shell .apa-team-summary > div {
+  min-width: 0; border-radius: 10px;
+  background: color-mix(in srgb,var(--section-accent) 7%,var(--apa-surface));
+}
+.apa-captain-shell .apa-evidence-metrics strong { color: var(--section-accent); }
+.apa-captain-shell .apa-evidence-metrics span { font-size: .8rem; overflow-wrap: anywhere; }
+.apa-captain-shell :is(.apa-stat-table,.apa-scout-table) { font-variant-numeric: tabular-nums; }
+.apa-captain-shell :is(.apa-stat-table,.apa-scout-table) thead th { font-weight: 650; }
+.apa-captain-shell :is(.apa-stat-table,.apa-scout-table) tbody tr:hover { background: color-mix(in srgb,var(--section-accent) 7%,var(--apa-card)); }
+.apa-captain-shell .apa-main > a:first-of-type { display: inline-block; font-size: .85rem; margin-bottom: 4px; }
+.apa-captain-shell .apa-main details > summary { cursor: pointer; }
+.apa-captain-shell .apa-main details > summary:focus-visible { outline-offset: 3px; }
+@media (max-width: 600px) {
+  .apa-captain-shell { --captain-panel-padding: 12px; --captain-gap: 10px; }
+  .apa-captain-shell .apa-evidence-metrics > div { padding: 8px; }
+  .apa-captain-shell .apa-evidence-metrics span { font-size: .75rem; }
+}
+@media (max-width: 360px) {
+  .apa-captain-shell .apa-evidence-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
