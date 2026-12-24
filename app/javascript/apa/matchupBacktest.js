@@ -1,0 +1,48 @@
+import { predictMatchup } from "./matchupPrediction.js";
+
+const legal = row => Number.isInteger(row.points) && Number.isInteger(row.opponent_points) &&
+  [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]].some(([a,b])=>a===row.points&&b===row.opponent_points) &&
+  row.won === (row.points>row.opponent_points);
+const skill = n => Number.isInteger(n)&&n>=2&&n<=7;
+const key = row => row.match_external_id && row.match_position!=null
+  ? JSON.stringify([row.match_external_id,row.match_position]) : row.external_id;
+function metrics() { return {count:0,brier:0,logLoss:0,scoreLogLoss:0,pointsMAE:0,exactScoreAccuracy:0,bins:Array.from({length:10},()=>({count:0,predicted:0,observed:0}))}; }
+function record(m,d,row) {
+  const p=d.winProbability,y=Number(row.won);
+  const actual=d.outcomes.find(o=>o.points===row.points&&o.opponentPoints===row.opponent_points);
+  const max=Math.max(...d.outcomes.map(o=>o.probability));
+  const modes=d.outcomes.filter(o=>Math.abs(o.probability-max)<1e-12);
+  m.count++;m.brier+=(p-y)**2;m.logLoss-=Math.log(Math.max(1e-15,y?p:1-p));
+  m.scoreLogLoss-=Math.log(Math.max(1e-15,actual.probability));
+  m.pointsMAE+=(Math.abs(d.expectedPoints-row.points)+Math.abs(d.expectedOpponentPoints-row.opponent_points))/2;
+  m.exactScoreAccuracy+=modes.includes(actual)?1/modes.length:0;
+  const bin=m.bins[Math.min(9,Math.floor(p*10))];bin.count++;bin.predicted+=p;bin.observed+=y;
+}
+function finish(m) {
+  const {count,bins,...sums}=m;
+  return {count,...Object.fromEntries(Object.entries(sums).map(([k,v])=>[k,count?v/count:null])),
+    calibration:bins.map((b,i)=>({lower:i/10,upper:(i+1)/10,count:b.count,predicted:b.count?b.predicted/b.count:null,observed:b.count?b.observed/b.count:null}))};
+}
+// Input: verified player-perspective histories, grouped by stable player identity.
+// Evaluate one perspective per official match position across all groups.
+export function backtestMatchups(histories,{splitAt,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730}]}={}) {
+  if(!Number.isFinite(splitAt)) throw new Error("A chronological validation/test cutoff is required.");
+  if(configurations.some(c=>c.halfLifeDays!==null&&(!Number.isFinite(c.halfLifeDays)||c.halfLifeDays<=0))) throw new Error("Invalid half-life.");
+  const models=[{name:"neutral",baseline:true},...configurations];
+  const results=models.map(model=>({model,validation:metrics(),test:metrics()}));
+  const seen=new Set();
+  let skipped=0;
+  for(const {rows} of histories) {
+    for(const row of rows) {
+      const time=Date.parse(row.starts_at),id=key(row);
+      if(!id||!Number.isFinite(time)||!legal(row)||!skill(row.skill_level)||!skill(row.opponent_skill_level)||seen.has(id)){skipped++;continue;}
+      seen.add(id);
+      const player={skill_level:row.skill_level},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
+      for(const result of results) {
+        const d=predictMatchup(player,opponent,result.model.baseline?[]:rows,{asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays}).scoreDistribution;
+        record(time<splitAt?result.validation:result.test,d,row);
+      }
+    }
+  }
+  return {splitAt,skipped,models:results.map(({model,validation,test})=>({model,validation:finish(validation),test:finish(test)}))};
+}
