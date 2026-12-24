@@ -5,6 +5,7 @@ import HistoryIntegrityPanel from "./HistoryIntegrityPanel";
 import BacktestPanel from "./BacktestPanel";
 import PlayerEvidencePanel from "./PlayerEvidencePanel";
 import DatasetCoveragePanel from "./DatasetCoveragePanel";
+import DatasetBacktestPanel from "./DatasetBacktestPanel";
 
 export default function PredictionAnalyticsScreen() {
   const [snapshot,setSnapshot]=useState(null);
@@ -35,6 +36,7 @@ export default function PredictionAnalyticsScreen() {
     {!snapshot && !error && <p>Loading historical evidence…</p>}
     {snapshot && <DatasetCoveragePanel broad={snapshot.coverage} focused={snapshot.focused_coverage} />}
     {snapshot && <PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} />}
+    {snapshot && <DatasetBacktestPanel broad={snapshot.history_evidence} focused={snapshot.focused_history_evidence} />}
     {snapshot && <BacktestPanel teams={[]} normalizedHistory={snapshot.history_evidence} coverage={snapshot.coverage} />}
   </>;
 }
