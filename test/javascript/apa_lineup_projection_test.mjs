@@ -14,3 +14,12 @@ test("missing evidence uses neutral prior; no opponent lineups preserves input",
  const p=projectLineups(own,[{player_ids:[1,2,3,4,5]}],new Map())[0].projection;
  assert.equal(p.average,7.5);assert.equal(p.coverage,0);
 });
+
+test("projects both sides over identical pairing scenarios",()=>{
+ const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
+ const opp=[{player_ids:[1,2,3,4,5]}];
+ const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:2,expectedOpponentPoints:0.5}]))]));
+ const p=projectLineups(own,opp,predictions)[0].projection;
+ assert.equal(p.average,10);assert.equal(p.opponentAverage,2.5);
+ assert.equal(projectLineups(own,opp,new Map())[0].projection.opponentAverage,7.5);
+});
