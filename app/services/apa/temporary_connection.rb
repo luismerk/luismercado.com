@@ -485,6 +485,18 @@ module Apa
           { projected_scores: MatchScoreProjection.call(data["match"], match_id: id.to_s, team_id: team_id).size }
         end
       end
+      # Inspect a known, owner-scoped historical match that the portal displays as final.
+      record = HistoryTeamMatch.where(session_id: HistorySession.where(owner: owner).select(:id)).find_by(external_id: "50268635")
+      if record && !report.any? { |entry| %w[ExpiredToken Throttled RejectedToken].include?(entry[:status]) }
+        query = MATCH_IDENTITIES_QUERY.gsub("roster { id alias { id } }", "roster { id displayName alias { id } }").sub("player { id }", "player { id displayName alias { id } }")
+        probe.call("Deferred May 13 match completion and individual results", "CaptainMatchScores", query, { id: 50268635 }) do |data|
+          match = data["match"]
+          raise UnexpectedResponse unless match.is_a?(Hash) && match["id"].to_s == record.external_id && match.dig("home", "id").to_s == record.home_team.external_id && match.dig("away", "id").to_s == record.away_team.external_id
+          { flags: match.slice("id", "type", "isFinalized", "isScored"), results: Array(match["results"]).map { |side|
+            { side: side["homeAway"], scores: Array(side["scores"]).map { |score| score.slice("id", "player", "matchPositionNumber", "skillLevel", "eightBallWins", "winLoss", "matchForfeited", "doublesMatch", "incompleteMatch", "eightBallMatchPointsEarned") } }
+          } }
+        end
+      end
       # Probe one own player and one opponent before enabling bulk history requests.
       own_players = stored.flat_map { |row| Array(row["players"]) }
       opponents = stored.flat_map { |row| (row["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) } }
