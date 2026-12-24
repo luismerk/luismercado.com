@@ -53,3 +53,17 @@ test("joint scores exclude incomplete, impossible and contradictory outcomes", (
   assert.ok(d.outcomes.find(o=>o.points===2&&o.opponentPoints===1).probability>1/6);
   assert.ok(d.winProbability>0.5);
 });
+
+test("recency decay combines with skill weights without changing evidence counts", () => {
+  const asOf = Date.parse("2026-01-01");
+  const rows = [row("recent",{starts_at:new Date(asOf-86400000).toISOString()}),row("old",{starts_at:new Date(asOf-365*86400000).toISOString(),opponent_alias_external_id:"opponent"}),row("older",{starts_at:new Date(asOf-730*86400000).toISOString()})];
+  const result = predictMatchup(player,opponent,rows,{asOf});
+  assert.equal(result.sameLevelMatches,3);
+  assert.equal(result.contributingMatches[1].weight,1);
+  assert.equal(result.contributingMatches[2].weight,0.25);
+  assert.ok(result.contributingMatches[0].recency > result.contributingMatches[1].recency);
+  assert.ok(result.effectiveSampleSize <= 3);
+  assert.equal(predictMatchup(player,opponent,rows,{asOf,halfLifeDays:null}).evidenceWeight,4);
+  assert.equal(predictMatchup(player,opponent,rows,{asOf,halfLifeDays:0}),null);
+  assert.equal(predictMatchup(player,opponent,[],{asOf}).winProbability,0.5);
+});
