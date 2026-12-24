@@ -8,7 +8,7 @@ module Apa
       @owner, @connection = owner, connection
     end
 
-    def call(token:, players:, max_requests: 12, time_budget: 8)
+    def call(token:, players:, max_requests: 12, time_budget: 8, cutoff: nil)
       requests = 0
       imported = 0
       context = {}
@@ -16,6 +16,7 @@ module Apa
       aliases = players.map { |p| p[:alias_external_id].to_s }.uniq
       checkpoints = HistoryDiscoveryCheckpoint.where(owner: @owner, alias_external_id: aliases)
       sessions = checkpoints.flat_map(&:sessions).uniq { |s| s["external_id"] }
+      sessions = sessions.select { |session| session["year"].to_i >= cutoff.year } if cutoff
       sessions.sort_by { |s| -s["external_id"].to_i }.each do |session|
         season = HistorySession.find_by(owner: @owner, external_id: session["external_id"])
         next unless season
