@@ -6,7 +6,11 @@ module Apa
         { external_id: team["external_id"], name: team["name"], players: Array(team["players"]).map { |player| player.slice("name", "alias_external_id", "skill_level") } }
       end
       stored_players = HistoryPlayer.where(owner: current_user).pluck(:alias_external_id, :name).map { |alias_id, name| { alias_external_id: alias_id, name: name } }
-      render json: HistoryEvidence.new(owner: current_user).call(all: true).merge(roster: roster, stored_players: stored_players)
+      evidence = HistoryEvidence.new(owner: current_user)
+      broad = evidence.call(all: true)
+      focused = evidence.call(all: true, focused: true)
+      render json: broad.merge(roster: roster, stored_players: stored_players,
+        focused_history_evidence: focused[:history_evidence], focused_coverage: focused[:coverage])
     end
   end
 end
