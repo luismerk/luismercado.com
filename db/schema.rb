@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_085000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -88,6 +88,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_085000) do
     t.integer "year", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "division_recovery_state", default: {}, null: false
+    t.datetime "division_recovery_completed_at"
     t.index ["owner_id", "external_id"], name: "apa_hist_sessions_identity", unique: true
     t.index ["owner_id"], name: "index_apa_history_sessions_on_owner_id"
   end
