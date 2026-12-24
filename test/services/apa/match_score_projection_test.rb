@@ -25,4 +25,13 @@ class Apa::MatchScoreProjectionTest < ActiveSupport::TestCase
       Apa::MatchScoreProjection.call(match, match_id: "50", team_id: "3")
     end
   end
+  test "rejects illegal joint scores and scores inconsistent with winner" do
+    [[3, 1], [1, 0], [0, 2], [2, 2]].each do |winner_points, loser_points|
+      match = { "id" => 50, "type" => "EIGHT", "isFinalized" => true, "isScored" => true,
+        "home" => { "id" => 1 }, "away" => { "id" => 2 },
+        "results" => [{ "homeAway" => "HOME", "scores" => [score(11, 101, 1, true, winner_points)] },
+          { "homeAway" => "AWAY", "scores" => [score(21, 201, 1, false, loser_points)] }] }
+      assert_empty Apa::MatchScoreProjection.call(match, match_id: "50", team_id: "1")
+    end
+  end
 end
