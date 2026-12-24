@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./compactProjections.css";
-import BacktestPanel from "./BacktestPanel";
 import LiveMatchStrategy from "./LiveMatchStrategy";
 import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
@@ -190,7 +189,7 @@ export default function LineupsScreen() {
       {error && <p className="apa-error" role="alert">{error}</p>}
       {snapshot === null && !error && <p>Loading your teams…</p>}
       {snapshot && teams.length === 0 && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">View teams</Link></section>}
-      {snapshot && teams.length>0 && <BacktestPanel teams={teams} normalizedHistory={snapshot.history_evidence} />}
+      <p className="apa-muted"><Link to="/prediction-analytics">Prediction analytics and historical validation</Link></p>
       {selected && <>
         <section className="apa-card apa-lineup-toolbar">
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
