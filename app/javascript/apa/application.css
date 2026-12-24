@@ -934,3 +934,20 @@
 
 .apa-captain-shell .apa-matchup-result { display:grid; justify-items:end; gap:3px; text-align:right; min-width:0; }
 .apa-captain-shell .apa-matchup-result small { color:var(--apa-muted); overflow-wrap:anywhere; }
+
+/* Matchup cards: readable two-column layout, compact empty states, stable score alignment. */
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:10px; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion { min-width:0; padding:10px; display:flex; flex-direction:column; gap:6px; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion .apa-projection-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin:0; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion h3 { display:flex; align-items:center; gap:8px; margin:0; min-width:0; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion h3 > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.apa-captain-shell .apa-provisional-label { display:block; color:var(--apa-muted); font-size:.72rem; font-weight:400; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion .apa-player-options li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px 10px; padding:8px 0; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion .apa-player-options li:has(.apa-option-rank) { grid-template-columns:14px minmax(0,1fr) auto; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion .apa-player-options li > div { min-width:0; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion .apa-matchup-result { max-width:150px; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion .apa-matchup-result small { font-size:.78rem; line-height:1.35; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion details { margin-top:auto; }
+.apa-captain-shell[data-section="lineups"] .apa-player-suggestion:has(> p.apa-muted) { align-self:start; }
+.apa-captain-shell[data-section="lineups"] .apa-strategy-roster li > span:first-child { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:760px) { .apa-captain-shell[data-section="lineups"] .apa-player-suggestions { grid-template-columns:minmax(0,1fr); } }
