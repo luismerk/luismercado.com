@@ -192,7 +192,7 @@ export default function TeamScreen() {
         {coverage.total>0&&<div className="apa-team-summary"><div><small>Upcoming opponent coverage</small><strong>{coverage.ready}/{coverage.total}</strong></div><div><small>Missing rosters</small><strong>{coverage.missing.length}</strong></div></div>}
         {coverage.missing.length>0&&<p className="apa-muted">Awaiting roster: {[...new Set(coverage.missing.map(entry=>entry.name))].join(", ")}</p>}
         {syncing&&!historyOnly&&<button type="button" onClick={()=>{stopHistory.current=true;setHistoryStatus("Pausing after current batch…");}}>Stop after current batch</button>}
-        {!historyOnly&&historyStatus&&<p role="status" className="apa-muted">{historyStatus}</p>}
+        {!historyOnly&&historyStatus&&<p role="status" className="apa-muted apa-sync-status">{historyStatus}</p>}
         {selected && <>
           <TeamSelect id="synced-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
           {!selected.in_latest_sync && <p className="apa-muted">Not returned by the latest sync. Last observed {new Date(selected.last_seen_at).toLocaleString()}.</p>}
@@ -225,20 +225,20 @@ export default function TeamScreen() {
         onHistory={()=>{setHistoryOnly(true);setTargetMatch(null); setRetryUnresolved(false);dialog.current?.showModal();}}
         onMatch={match=>{setHistoryOnly(true);setRetryUnresolved(false);setTargetMatch(match);dialog.current?.showModal();}}
         onRetry={()=>{setHistoryOnly(true);setTargetMatch(null); setRetryUnresolved(true);dialog.current?.showModal();}}/>}
-      {snapshot?.sync_available && <section className="apa-card">
+      {snapshot?.sync_available && <section className="apa-card apa-team-import">
         <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button><button className="apa-secondary" disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setRetryUnresolved(true); dialog.current?.showModal(); }}>Retry unresolved matches</button></div>
         <p className="apa-muted">Automatically imports successive bounded batches from verified player memberships. Keep this page open; previously imported results are retained.</p>
         {syncing && historyOnly && <button type="button" onClick={() => { stopHistory.current = true; setHistoryStatus("Pausing after the current batch…"); }}>Stop after current batch</button>}
-        {historyOnly && historyStatus && <p role="status" className="apa-muted">{historyStatus}</p>}
+        {historyOnly && historyStatus && <p role="status" className="apa-muted apa-sync-status">{historyStatus}</p>}
         <div className="apa-team-summary">{[["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Failed matches", "failed_matches"], ["Individual matches", "individual_matches"]].map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
         {Object.keys(snapshot.history_progress?.failure_reasons || {}).length > 0 && <p className="apa-muted">Import failures: {Object.entries(snapshot.history_progress.failure_reasons).map(([reason, count]) => reason.replaceAll("_", " ") + ": " + count).join(" · ")}</p>}
         {snapshot.history_progress?.batch?.discovery?.interruption && (() => {
           const issue = snapshot.history_progress.batch.discovery.interruption;
-          return <div role="status"><strong>Discovery interruption: {issue.reason.replaceAll("_", " ")}</strong><p className="apa-muted">{[issue.stage?.replaceAll("_", " "), issue.operation, issue.player_name, issue.alias_external_id && "Alias "+issue.alias_external_id, issue.session_name, issue.team_id && "Team "+issue.team_id].filter(Boolean).join(" · ")}. {issue.retryable ? "May be retried later." : "Requires investigation or fresh authorization before retrying."}</p></div>;
+          return <div role="status" className="apa-sync-status"><strong>Discovery interruption: {issue.reason.replaceAll("_", " ")}</strong><p className="apa-muted">{[issue.stage?.replaceAll("_", " "), issue.operation, issue.player_name, issue.alias_external_id && "Alias "+issue.alias_external_id, issue.session_name, issue.team_id && "Team "+issue.team_id].filter(Boolean).join(" · ")}. {issue.retryable ? "May be retried later." : "Requires investigation or fresh authorization before retrying."}</p></div>;
         })()}
         {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
       </section>}
-      {snapshot?.sync_available && <section className="apa-card">
+      {snapshot?.sync_available && <section className="apa-card apa-team-diagnostics">
         <details><summary>APA API diagnostics</summary>
           <p className="apa-muted">Read-only checks using your APA authorization. No league records are modified.</p>
           <form className="apa-roster-form" onSubmit={runDiagnostics} autoComplete="off">
