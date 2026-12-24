@@ -1,7 +1,7 @@
 module Apa
   class HistoryIntegrityController < BaseController
     def show
-      render json: HistoryIntegrity.new(owner: current_user).call
+      render json: HistoryIntegrity.new(owner: current_user).call.merge(completeness: HistoryCompleteness.new(owner: current_user).call)
     end
   end
 end
