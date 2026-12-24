@@ -1,4 +1,5 @@
 import { predictMatchup } from "./matchupPrediction.js";
+import { predictTwoSided } from "./twoSidedPrediction.js";
 
 const legal = row => Number.isInteger(row.points) && Number.isInteger(row.opponent_points) &&
   [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]].some(([a,b])=>a===row.points&&b===row.opponent_points) &&
@@ -25,11 +26,16 @@ function finish(m) {
 }
 // Input: verified player-perspective histories, grouped by stable player identity.
 // Evaluate one perspective per official match position across all groups.
-export function backtestMatchups(histories,{splitAt,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730}]}={}) {
+export function backtestMatchups(histories,{splitAt,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730},{name:"two-sided",halfLifeDays:365,twoSided:true}]}={}) {
   if(!Number.isFinite(splitAt)) throw new Error("A chronological validation/test cutoff is required.");
   if(configurations.some(c=>c.halfLifeDays!==null&&(!Number.isFinite(c.halfLifeDays)||c.halfLifeDays<=0))) throw new Error("Invalid half-life.");
   const models=[{name:"neutral",baseline:true},...configurations];
   const results=models.map(model=>({model,validation:metrics(),test:metrics()}));
+  const byAlias=new Map();
+  for(const {rows} of histories) for(const row of rows) if(row.alias_external_id) {
+    if(!byAlias.has(row.alias_external_id)) byAlias.set(row.alias_external_id,new Map());
+    byAlias.get(row.alias_external_id).set(key(row),row);
+  }
   const seen=new Set();
   const exclusions={missingPosition:0,invalidDate:0,invalidScore:0,invalidSkill:0,duplicate:0};
   for(const {rows} of histories) {
@@ -38,9 +44,10 @@ export function backtestMatchups(histories,{splitAt,configurations=[{name:"curre
       const reason=!row.match_external_id||row.match_position==null?"missingPosition":!Number.isFinite(time)?"invalidDate":!legal(row)?"invalidScore":!skill(row.skill_level)||!skill(row.opponent_skill_level)?"invalidSkill":seen.has(id)?"duplicate":null;
       if(reason){exclusions[reason]++;continue;}
       seen.add(id);
-      const player={skill_level:row.skill_level},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
+      const player={skill_level:row.skill_level,alias_external_id:row.alias_external_id},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
       for(const result of results) {
-        const d=predictMatchup(player,opponent,result.model.baseline?[]:rows,{asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays}).scoreDistribution;
+        const options={asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays};
+        const d=(result.model.twoSided?predictTwoSided(player,opponent,rows,[...(byAlias.get(opponent.alias_external_id)?.values() || [])],options):predictMatchup(player,opponent,result.model.baseline?[]:rows,options)).scoreDistribution;
         record(time<splitAt?result.validation:result.test,d,row);
       }
     }
