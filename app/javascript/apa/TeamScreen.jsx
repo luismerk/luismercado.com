@@ -39,6 +39,7 @@ export default function TeamScreen() {
   const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [historyOnly, setHistoryOnly] = useState(false);
+  const [retryUnresolved, setRetryUnresolved] = useState(false);
   const [historyStatus, setHistoryStatus] = useState("");
   const stopHistory = useRef(false);
   const [includeStats, setIncludeStats] = useState(false);
@@ -85,11 +86,12 @@ export default function TeamScreen() {
     if (historyOnly) closeDialog();
     try {
       let batches = 0;
+      const retryStartedAt = retryUnresolved ? new Date().toISOString() : null;
       do {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
+        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true, ...(retryStartedAt ? { retry_started_at: retryStartedAt } : {}) } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
       });
       if (!abort.signal.aborted) {
         setSnapshot(result);
@@ -136,7 +138,7 @@ export default function TeamScreen() {
       <section className="apa-card apa-team-overview">
         <div className="apa-roster-heading">
           <h2>Your APA teams</h2>
-          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
+          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); setRetryUnresolved(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
         </div>
         {snapshot?.synced_at && <p className="apa-muted">Last successful sync: {new Date(snapshot.synced_at).toLocaleString()} · APA data</p>}
         {!snapshot && !error && <p role="status">Loading synchronized teams…</p>}
@@ -171,7 +173,7 @@ export default function TeamScreen() {
         </>}
       </section>
       {snapshot?.sync_available && <section className="apa-card">
-        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); dialog.current?.showModal(); }}>Sync history</button></div>
+        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button><button className="apa-secondary" disabled={syncing} onClick={() => { setHistoryOnly(true); setRetryUnresolved(true); dialog.current?.showModal(); }}>Retry unresolved matches</button></div>
         <p className="apa-muted">Automatically imports successive bounded batches from verified player memberships. Keep this page open; previously imported results are retained.</p>
         {syncing && historyOnly && <button type="button" onClick={() => { stopHistory.current = true; setHistoryStatus("Pausing after the current batch…"); }}>Stop after current batch</button>}
         {historyStatus && <p role="status" className="apa-muted">{historyStatus}</p>}
@@ -195,7 +197,7 @@ export default function TeamScreen() {
         if (!syncing) closeDialog();
       }}>
         <section className="apa-card">
-          <h2 id="sync-heading">{historyOnly ? "Sync historical data" : "Sync APA data"}</h2>
+          <h2 id="sync-heading">{retryUnresolved ? "Retry unresolved matches" : historyOnly ? "Sync historical data" : "Sync APA data"}</h2>
           <p>Enter the authorization value from your own APA account. Submitting confirms authorized read-only access and retention of your team and roster data. The token is not saved.</p>
           <form className="apa-roster-form" onSubmit={sync} autoComplete="off">
             <fieldset disabled={syncing}>
