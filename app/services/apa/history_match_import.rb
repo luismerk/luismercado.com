@@ -13,7 +13,7 @@ module Apa
       scope.where(scores_imported_at: nil).or(scope.where.not(id: complete_ids))
     end
 
-    def call(token:, max_requests: 20, time_budget: 20, retry_started_at: nil, match_external_id: nil, cutoff: nil, partial_only: false)
+    def call(token:, max_requests: 20, time_budget: 20, retry_started_at: nil, match_external_id: nil, cutoff: nil, partial_only: false, focused: false)
       raise TemporaryConnection::Disabled, "History import requires admin access." unless @owner.admin?
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
@@ -22,6 +22,7 @@ module Apa
       failures = 0
       deferred = 0
       pending = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id)).without_byes
+      pending = HistorySyncScope.new(owner: @owner).matches(pending) if focused
       pending = if partial_only
         self.class.retryable(pending).where.not(scores_imported_at: nil)
       elsif match_external_id
