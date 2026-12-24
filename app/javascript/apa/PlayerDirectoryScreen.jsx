@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
+export default function PlayerDirectoryScreen() {
+  const [players, setPlayers] = useState(null);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [team, setTeam] = useState("");
+  const [session, setSession] = useState("");
+  const [skill, setSkill] = useState("");
+  const [sort, setSort] = useState("name");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/players", { signal: controller.signal, headers: { Accept: "application/json" } })
+      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load players."); return data.players; })
+      .then(data => { if (!controller.signal.aborted) setPlayers(data); })
+      .catch(err => { if (!controller.signal.aborted) setError(err.message); });
+    return () => controller.abort();
+  }, []);
+  if (error) return <p role="alert">{error}</p>;
+  if (!players) return <p role="status">Loading players…</p>;
+  const memberships = players.flatMap(player => player.memberships);
+  const teams = [...new Map(memberships.map(row => [row.team_external_id, row.team_name + " · " + row.session_name])).entries()].sort((a,b) => a[1].localeCompare(b[1]));
+  const sessions = [...new Map(memberships.map(row => [row.session_external_id, row.session_name])).entries()].sort((a,b) => Number(b[0]) - Number(a[0]));
+  const rows = players.filter(player => player.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!skill || String(player.skill_level ?? "unknown") === skill) &&
+    ((!team && !session) || player.memberships.some(row => (!team || row.team_external_id === team) && (!session || row.session_external_id === session))));
+  const metric = player => sort === "played" ? player.played : !player.played ? -1 : sort === "win" ? player.wins / player.played : player.points / player.played;
+  rows.sort((a,b) => (sort === "name" ? 0 : metric(b) - metric(a)) || a.name.localeCompare(b.name));
+  return <div className="apa-player-directory"><h1>Players</h1><p className="apa-muted">Explore imported players across all known teams and sessions. Statistics are career-wide imported results; filters select players, not their contributing matches.</p>
+    <section className="apa-card"><div className="apa-evidence-filters">
+      <label>Search name<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Player name" /></label>
+      <label>Session<select value={session} onChange={event => { setSession(event.target.value); setTeam(""); }}><option value="">All sessions</option>{sessions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>Team<select value={team} onChange={event => setTeam(event.target.value)}><option value="">All teams</option>{teams.filter(([id]) => !session || memberships.some(row => row.team_external_id === id && row.session_external_id === session)).map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
+      <label>Last recorded match SL<select value={skill} onChange={event => setSkill(event.target.value)}><option value="">All skill levels</option>{[2,3,4,5,6,7].map(sl => <option key={sl}>{sl}</option>)}<option value="unknown">Unknown</option></select></label>
+      <label>Sort by<select value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="played">Matches played</option><option value="win">Win percentage</option><option value="ppm">Points per match</option></select></label>
+    </div><p role="status">{rows.length} of {players.length} players · {rows.filter(row => row.played > 0).length} with imported results</p>
+    <div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr>{["Player","Last SL","Played","Won","Win %","PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{rows.map(player => <tr key={player.alias_external_id}><th scope="row"><Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link></th><td>{player.skill_level ?? "—"}</td><td>{player.played}</td><td>{player.played ? player.wins : "—"}</td><td>{player.played ? Math.round(1000 * player.wins / player.played) / 10 + "%" : "—"}</td><td>{player.played ? (player.points / player.played).toFixed(2) : "—"}</td></tr>)}</tbody></table></div>{!rows.length && <p>No players match these filters.</p>}</section>
+  </div>;
+}
