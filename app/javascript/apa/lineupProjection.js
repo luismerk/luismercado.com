@@ -58,10 +58,20 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
 export function formatProjectedScore(mode, own, away) {
   return mode.join(" – ")+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
 }
-export function formatMatchupScore(prediction) {
+export function matchupSummary(prediction) {
   const outcomes=prediction?.scoreDistribution?.outcomes ?? neutral;
-  const mode=outcomes.reduce((a,b)=>b.probability>a.probability+1e-12?b:a);
+  const max=Math.max(...outcomes.map(o=>o.probability));
+  const modes=outcomes.filter(o=>Math.abs(o.probability-max)<1e-12);
   const own=outcomes.reduce((s,o)=>s+o.points*o.probability,0);
   const away=outcomes.reduce((s,o)=>s+o.opponentPoints*o.probability,0);
-  return formatProjectedScore([mode.points,mode.opponentPoints],own,away);
+  const winProbability=outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0);
+  return {modes,own,away,margin:own-away,winProbability,tone:Math.abs(winProbability-.5)<.005?"even":winProbability>.5?"positive":"negative"};
+}
+export function formatMatchupScore(prediction) {
+  const {modes,own,away}=matchupSummary(prediction);
+  return (modes.length===6?"No unique score":modes.map(o=>o.points+" – "+o.opponentPoints).join(" / "))+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
+}
+export function compareMatchups(a,b) {
+  const x=matchupSummary(a.p),y=matchupSummary(b.p);
+  return y.winProbability-x.winProbability || y.margin-x.margin || b.sameLevel-a.sameLevel;
 }
