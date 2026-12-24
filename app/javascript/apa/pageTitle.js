@@ -1,6 +1,7 @@
 const pageNames = {
   "/": "Captain's Room",
   "/team": "Teams",
+  "/players": "Players",
   "/matches": "Matches",
   "/lineups": "Lineup Planner",
   "/stats": "Team Statistics",
