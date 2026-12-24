@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
 
-export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistory,onRetry}) {
+export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistory,onRetry,onMatch}) {
   const [onlyGaps,setOnlyGaps]=useState(true);
   const data=snapshot.data_coverage;
   if(!data)return null;
@@ -31,6 +31,6 @@ export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistor
     <details><summary>Roster players without imported results ({missing.length})</summary><ul>{missing.map((p,i)=><li key={i}>{p.alias_external_id?<Link to={"/players/"+encodeURIComponent(p.alias_external_id)}>{p.name}</Link>:p.name}{!p.alias_external_id?" · identity unavailable":""}</li>)}</ul><p className="apa-muted">No imported results does not establish that a player has played before.</p></details>
     <details><summary>Session score coverage</summary><label><input type="checkbox" checked={onlyGaps} onChange={e=>setOnlyGaps(e.target.checked)}/> Only sessions with score gaps</label><div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th>Session</th><th>Imported / eligible</th><th>Missing</th><th>Failed</th></tr></thead><tbody>{data.sessions.filter(s=>!onlyGaps||s.imported<s.eligible).map(s=><tr key={s.id}><td>{s.name}</td><td>{s.imported}/{s.eligible}</td><td>{s.eligible-s.imported}</td><td>{s.failed}</td></tr>)}</tbody></table></div></details>
     <details><summary>Missing team schedules ({data.missing_schedules.length})</summary><ul>{data.missing_schedules.map(t=><li key={t.id}>{t.name} · {t.session}</li>)}</ul></details>
-    <details><summary>Unresolved matches ({data.pending_matches})</summary><p className="apa-muted">Showing up to 100 most recent unresolved matches.</p><div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th>Match</th><th>Session</th><th>Date</th><th>Status</th></tr></thead><tbody>{data.unresolved_matches.map(m=><tr key={m.id}><td>{m.home} vs {m.away}</td><td>{m.session}</td><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString():"Unknown"}</td><td>{m.failure?.replaceAll("_"," ")||(m.attempted_at?"Awaiting finalized scores / retry":"Not attempted")}</td></tr>)}</tbody></table></div></details>
+    <details><summary>Unresolved matches ({data.pending_matches})</summary><p className="apa-muted">Showing up to 100 most recent unresolved matches.</p><div style={{overflowX:"auto"}}><table className="apa-scout-table"><thead><tr><th>Match</th><th>Session</th><th>Date</th><th>Status</th>{snapshot.sync_available&&<th>Action</th>}</tr></thead><tbody>{data.unresolved_matches.map(m=><tr key={m.id}><td>{m.home} vs {m.away}</td><td>{m.session}</td><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString():"Unknown"}</td><td>{m.failure?.replaceAll("_"," ")||(m.attempted_at?"Awaiting finalized scores / retry":"Not attempted")}</td>{snapshot.sync_available&&<td><button disabled={syncing} onClick={()=>onMatch(m)}>Retry match</button></td>}</tr>)}</tbody></table></div></details>
   </section>;
 }

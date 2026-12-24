@@ -5,10 +5,10 @@ module Apa
       @connection = connection
     end
 
-    def call(token:, retry_started_at: nil)
+    def call(token:, retry_started_at: nil, match_external_id: nil)
       raise TemporaryConnection::Disabled, "History sync requires admin access." unless @owner.admin?
-      if retry_started_at
-        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, retry_started_at: retry_started_at)
+      if retry_started_at || match_external_id
+        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id)
         return progress.merge(batch: { matches: matches })
       end
       teams = LeagueSnapshot.find_by(owner: @owner)&.teams || []

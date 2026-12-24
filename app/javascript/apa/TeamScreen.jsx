@@ -57,6 +57,7 @@ export default function TeamScreen() {
   const [syncing, setSyncing] = useState(false);
   const [historyOnly, setHistoryOnly] = useState(false);
   const [retryUnresolved, setRetryUnresolved] = useState(false);
+  const [targetMatch,setTargetMatch] = useState(null);
   const [historyStatus, setHistoryStatus] = useState("");
   const stopHistory = useRef(false);
   const [includeStats, setIncludeStats] = useState(false);
@@ -111,7 +112,7 @@ export default function TeamScreen() {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true, ...(retryStartedAt ? { retry_started_at: retryStartedAt } : {}) } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
+        body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true, ...(targetMatch ? {match_external_id:String(targetMatch.id)} : retryStartedAt ? { retry_started_at: retryStartedAt } : {}) } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
       });
       if (!abort.signal.aborted) {
         setSnapshot(result);
@@ -132,6 +133,11 @@ export default function TeamScreen() {
         }
         batches += 1;
         const batch = result.history_progress?.batch;
+        if(targetMatch){
+          const m=batch?.matches;
+          setHistoryStatus(m?.imported_matches ? "Selected match imported." : m?.failures ? "Selected match failed. See unresolved matches for the reason." : m?.deferred_matches ? "Selected match has no finalized scores available." : "Selected match was not imported; it may already be resolved or the request was interrupted.");
+          break;
+        }
         if (!batch) {
           setHistoryStatus("Import interrupted. Resume with Sync history.");
           break;
@@ -173,7 +179,7 @@ export default function TeamScreen() {
       <section className="apa-card apa-team-overview">
         <div className="apa-roster-heading">
           <h2>Your APA teams</h2>
-          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); setRetryUnresolved(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
+          {snapshot?.sync_available && <button type="button" onClick={() => { setHistoryOnly(false); setTargetMatch(null); setRetryUnresolved(false); dialog.current?.showModal(); }} disabled={syncing}>Sync APA data</button>}
         </div>
         {snapshot?.synced_at && <p className="apa-muted">Last successful sync: {new Date(snapshot.synced_at).toLocaleString()} · APA data</p>}
         {!snapshot && !error && <p role="status">Loading synchronized teams…</p>}
@@ -212,11 +218,12 @@ export default function TeamScreen() {
         </>}
       </section>
       {snapshot&&<DataCoverage snapshot={snapshot} coverage={coverage} syncing={syncing}
-        onTeams={()=>{setHistoryOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
-        onHistory={()=>{setHistoryOnly(true);setRetryUnresolved(false);dialog.current?.showModal();}}
-        onRetry={()=>{setHistoryOnly(true);setRetryUnresolved(true);dialog.current?.showModal();}}/>}
+        onTeams={()=>{setHistoryOnly(false);setTargetMatch(null); setRetryUnresolved(false);dialog.current?.showModal();}}
+        onHistory={()=>{setHistoryOnly(true);setTargetMatch(null); setRetryUnresolved(false);dialog.current?.showModal();}}
+        onMatch={match=>{setHistoryOnly(true);setRetryUnresolved(false);setTargetMatch(match);dialog.current?.showModal();}}
+        onRetry={()=>{setHistoryOnly(true);setTargetMatch(null); setRetryUnresolved(true);dialog.current?.showModal();}}/>}
       {snapshot?.sync_available && <section className="apa-card">
-        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button><button className="apa-secondary" disabled={syncing} onClick={() => { setHistoryOnly(true); setRetryUnresolved(true); dialog.current?.showModal(); }}>Retry unresolved matches</button></div>
+        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button><button className="apa-secondary" disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setRetryUnresolved(true); dialog.current?.showModal(); }}>Retry unresolved matches</button></div>
         <p className="apa-muted">Automatically imports successive bounded batches from verified player memberships. Keep this page open; previously imported results are retained.</p>
         {syncing && historyOnly && <button type="button" onClick={() => { stopHistory.current = true; setHistoryStatus("Pausing after the current batch…"); }}>Stop after current batch</button>}
         {historyOnly && historyStatus && <p role="status" className="apa-muted">{historyStatus}</p>}
@@ -240,7 +247,7 @@ export default function TeamScreen() {
         if (!syncing) closeDialog();
       }}>
         <section className="apa-card">
-          <h2 id="sync-heading">{retryUnresolved ? "Retry unresolved matches" : historyOnly ? "Sync historical data" : "Sync APA data"}</h2>
+          <h2 id="sync-heading">{targetMatch ? "Retry "+targetMatch.home+" vs "+targetMatch.away : retryUnresolved ? "Retry unresolved matches" : historyOnly ? "Sync historical data" : "Sync APA data"}</h2>
           <p>Enter the authorization value from your own APA account. Submitting confirms authorized read-only access and retention of your team and roster data. The token is not saved.</p>
           <form className="apa-roster-form" onSubmit={sync} autoComplete="off">
             <fieldset disabled={syncing}>
