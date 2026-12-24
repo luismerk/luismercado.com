@@ -80,7 +80,7 @@ export default function ScheduleScreen() {
   const wins = results.filter(result => result.outcome === "W").length;
   const losses = results.filter(result => result.outcome === "L").length;
   const ties = results.length - wins - losses;
-  return <>
+  return <div className="apa-schedule-screen">
     <h1>Match schedule</h1>
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading schedule…</p>}
@@ -90,13 +90,13 @@ export default function ScheduleScreen() {
       <p className="apa-muted">{schedule ? "Schedule synchronized " + new Date(schedule.synced_at).toLocaleString() : "Schedule unavailable. Synchronize your teams to retrieve matches."}</p>
       <Link to="/team">Synchronize teams</Link>
     </section>}
-    {schedule && <p className="apa-muted">{results.length ? `Scored matches: ${wins}W · ${losses}L · ${ties}T · ${Math.round(100 * wins / results.length)}% wins` : "No confirmed final scores synchronized."}</p>}
+    {schedule && <section className="apa-card apa-schedule-summary"><h2>Confirmed results</h2>{results.length ? <div className="apa-evidence-metrics">{[[wins,"Wins"],[losses,"Losses"],[ties,"Ties"],[Math.round(100 * wins / results.length) + "%","Win rate"]].map(([value,label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div> : <p className="apa-muted">No confirmed final scores synchronized.</p>}</section>}
     {schedule && [["Upcoming matches", upcoming], ["Past and other matches", other]].map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
-      <h2>{title}</h2>
+      <div className="apa-schedule-heading"><h2>{title}</h2><span className="apa-muted">{rows.length} matches</span></div>
       {!rows.length && <p>No matches available.</p>}
       {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} upcoming={selected.in_latest_sync && upcoming.includes(match) && match.scored !== true} />)}</ul>}
     </section>)}
-  </>;
+  </div>;
 }
 
 export function NextMatch() {
