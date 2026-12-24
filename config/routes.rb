@@ -36,6 +36,7 @@ Rails.application.routes.draw do
       resources :practice_matches, path: "api/practice-matches", only: [:index, :create, :update]
       get "api/teams/:team_id/matches/:match_id/plan", to: "match_plans#show"
       put "api/teams/:team_id/matches/:match_id/plan", to: "match_plans#update"
+      get "api/prediction-dataset", to: "prediction_datasets#show"
       get "api/history-integrity", to: "history_integrity#show"
       get "api/history-teams", to: "history_team_profiles#index"
       get "api/history-teams/:team_id", to: "history_team_profiles#show"
