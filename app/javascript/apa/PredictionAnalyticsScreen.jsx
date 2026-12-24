@@ -11,7 +11,7 @@ export default function PredictionAnalyticsScreen() {
     const abort=new AbortController();
     async function load(){
       try {
-        const response=await fetch("/api/league-snapshot",{credentials:"same-origin",cache:"no-store",signal:abort.signal,headers:{Accept:"application/json"}});
+        const response=await fetch("/api/prediction-dataset",{credentials:"same-origin",cache:"no-store",signal:abort.signal,headers:{Accept:"application/json"}});
         if(response.status===401) throw new Error("Your session expired. Sign in again.");
         const data=await response.json();
         if(!response.ok) throw new Error(data.error || "Unable to load historical evidence.");
@@ -31,6 +31,6 @@ export default function PredictionAnalyticsScreen() {
     <HistoryIntegrityPanel />
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading historical evidence…</p>}
-    {snapshot && <BacktestPanel teams={snapshot.teams || []} normalizedHistory={snapshot.history_evidence} />}
+    {snapshot && <BacktestPanel teams={[]} normalizedHistory={snapshot.history_evidence} coverage={snapshot.coverage} />}
   </>;
 }
