@@ -9,13 +9,14 @@ module Apa
 
     # Only membership-discovered teams are eligible; schedule opponents do not
     # expand the discovery frontier.
-    def call(token:, max_requests: 20, time_budget: 20)
+    def call(token:, max_requests: 20, time_budget: 20, cutoff: nil)
       raise TemporaryConnection::Disabled, "History import requires admin access." unless @owner.admin?
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
       imported = 0
       teams = HistoryTeam.where(owner: @owner).where.not(membership_discovered_at: nil)
         .joins(:session).order(Arel.sql("apa_history_teams.schedule_imported_at ASC NULLS FIRST"), "apa_history_sessions.year DESC, apa_history_sessions.external_id DESC", :id)
+      teams = teams.where("apa_history_sessions.year >= ?", cutoff.year) if cutoff
       teams.each do |team|
         next if team.schedule_imported_at && team.schedule_imported_at > 1.day.ago
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -27,6 +28,7 @@ module Apa
         @owner.with_lock do
           rows.each do |row|
             next unless row[:home] && row[:away]
+            next if cutoff && row[:starts_at].present? && Time.iso8601(row[:starts_at].to_s) < cutoff
             sides = [:home, :away].map do |side|
               identity = row.fetch(side)
               record = HistoryTeam.find_or_initialize_by(owner: @owner, external_id: identity.fetch(:external_id))
