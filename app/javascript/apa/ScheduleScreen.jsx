@@ -90,7 +90,7 @@ export default function ScheduleScreen() {
       <p className="apa-muted">{schedule ? "Schedule synchronized " + new Date(schedule.synced_at).toLocaleString() : "Schedule unavailable. Synchronize your teams to retrieve matches."}</p>
       <Link to="/team">Synchronize teams</Link>
     </section>}
-    {schedule && <section className="apa-card apa-schedule-summary"><h2>Confirmed results</h2>{results.length ? <div className="apa-evidence-metrics">{[[wins,"Wins"],[losses,"Losses"],[ties,"Ties"],[Math.round(100 * wins / results.length) + "%","Win rate"]].map(([value,label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div> : <p className="apa-muted">No confirmed final scores synchronized.</p>}</section>}
+    {schedule && <div className="apa-schedule-summary apa-muted">{results.length ? <><strong>{wins}W · {losses}L · {ties}T</strong><span> · {Math.round(100 * wins / results.length)}% wins</span></> : "No confirmed final scores synchronized."}</div>}
     {schedule && [["Upcoming matches", upcoming], ["Past and other matches", other]].map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
       <div className="apa-schedule-heading"><h2>{title}</h2><span className="apa-muted">{rows.length} matches</span></div>
       {!rows.length && <p>No matches available.</p>}
