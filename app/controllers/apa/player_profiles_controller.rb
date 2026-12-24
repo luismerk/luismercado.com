@@ -19,7 +19,8 @@ module Apa
           entry[:skill_level] = row.public_send("#{side}_skill_level")
         end
       end
-      render json: { players: players.map { |player|
+      own_team_ids = Array(LeagueSnapshot.find_by(owner: current_user)&.teams).filter_map { |team| team["external_id"].to_s.presence }
+      render json: { own_team_ids: own_team_ids, players: players.map { |player|
         { name: player.name, alias_external_id: player.alias_external_id,
           memberships: Array(by_player[player.id]).map { |membership| { team_name: membership.team.name, team_external_id: membership.team.external_id,
             session_name: membership.team.session.name, session_external_id: membership.team.session.external_id } } }.merge(stats[player.id])
