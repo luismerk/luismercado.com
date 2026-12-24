@@ -1,3 +1,4 @@
+import PlayerProfileScreen from "./PlayerProfileScreen";
 import { useEffect } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
@@ -101,6 +102,7 @@ export default function App({ email, practiceOnly, admin }) {
         </Routes> : <Routes>
           <Route path="/" element={<HomeScreen />} />
           <Route path="/team" element={<TeamScreen />} />
+          <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
