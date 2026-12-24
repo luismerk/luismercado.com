@@ -358,6 +358,40 @@ module Apa
       ScheduleProjection.call(team["matches"], team_id: team_id.to_s)
     end
 
+    def fetch_history_leagues(token:)
+      data = request_data(token: token, operation_name: "CaptainHistoryLeagues", query: 'query CaptainHistoryLeagues { viewer { ... on Member { leagues { id slug } } } }')
+      rows = data.dig("viewer", "leagues")
+      raise UnexpectedResponse unless rows.is_a?(Array)
+      rows.map { |row| { id: history_query_id(row["id"]), slug: row.fetch("slug") } }
+    end
+
+    def fetch_history_divisions(token:, league:, session_id:)
+      session = history_query_id(session_id)
+      data = request_data(token: token, operation_name: "leagueDivisions", query: 'query leagueDivisions($slug: String!, $session: Int) { league(slug: $slug) { id divisions(session: $session) { id type isMine session { id } } } }', variables: { slug: league[:slug], session: session })
+      row = data["league"]
+      raise UnexpectedResponse unless row.is_a?(Hash) && row["id"].to_s == league[:id].to_s && row["divisions"].is_a?(Array)
+      row["divisions"].select { |division| division["type"] == "EIGHT" && division["isMine"] == true && division.dig("session", "id").to_s == session.to_s }.map { |division| history_query_id(division["id"]) }
+    end
+
+    def fetch_history_division_teams(token:, division_id:)
+      id = history_query_id(division_id)
+      data = request_data(token: token, operation_name: "divsionStandings", query: 'query divsionStandings($id: Int!) { division(id: $id) { id teams { id name isBye } } }', variables: { id: id })
+      row = data["division"]
+      raise UnexpectedResponse unless row.is_a?(Hash) && row["id"].to_s == id.to_s && row["teams"].is_a?(Array)
+      row["teams"].reject { |team| team["isBye"] == true }.map { |team| { id: history_query_id(team["id"]), name: team.fetch("name") } }
+    end
+
+    def fetch_history_roster(token:, team_id:)
+      id = history_query_id(team_id)
+      data = request_data(token: token, operation_name: "CaptainOwnTeamRoster", query: ROSTER_QUERY, variables: { id: id })
+      row = data["team"]
+      raise UnexpectedResponse unless row.is_a?(Hash) && row["id"].to_s == id.to_s && row.dig("division", "type") == "EIGHT" && row["roster"].is_a?(Array)
+      row["roster"].map do |player|
+        raise UnexpectedResponse unless player["displayName"].is_a?(String) && player["displayName"].present?
+        { id: history_query_id(player["id"]).to_s, alias_id: history_query_id(player.dig("alias", "id")).to_s, name: player["displayName"] }
+      end
+    end
+
     def fetch_alias_sessions(token:, alias_id:)
       id = history_query_id(alias_id)
       data = request_data(token: token, operation_name: "CaptainAliasSessions", query: ALIAS_SESSIONS_QUERY, variables: { id: id })
