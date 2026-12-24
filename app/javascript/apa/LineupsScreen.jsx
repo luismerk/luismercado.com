@@ -4,7 +4,10 @@ import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
-import { filterLineups, knownSkill } from "./lineupCombinations";
+import { projectLineups } from "./lineupProjection";
+import { crossSessionEvidence } from "./historyEvidence";
+import { predictMatchup } from "./matchupPrediction";
+import { filterLineups, lineupCombinations, knownSkill } from "./lineupCombinations";
 
 async function readJson(path, signal) {
   const response = await fetch(path, { credentials: "same-origin", cache: "no-store", signal, headers: { Accept: "application/json" } });
@@ -65,7 +68,17 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
   if (match && !identifiable) return <section className="apa-card"><p>Synchronize your roster to obtain player identifiers before saving match plans.</p><Link to="/team">View teams</Link></section>;
   if (match && !ready) return <p role="status">{message || "Loading match plan…"}</p>;
   const playerById = new Map(players.map((player) => [player.id, player]));
-  const candidates = filterLineups(players, unavailable, required);
+  const legal = filterLineups(players, unavailable, required);
+  const side = match && [match.home,match.away].find(entry => entry && entry.external_id !== team.external_id);
+  const opponents = (side && team.opponent_rosters?.[side.external_id]?.players || []).filter(knownSkill).map((player,id)=>({...player,id}));
+  const opposingLineups = lineupCombinations(opponents);
+  const histories = new Map(crossSessionEvidence(teams || [team],players,normalizedHistory).entries.map(({player,history})=>[player.id,history?.scores || []]));
+  const cutoff = Date.parse(match?.starts_at);
+  const asOf = Number.isFinite(cutoff) ? Math.min(cutoff,Date.now()) : Date.now();
+  const predictions = new Map(players.filter(knownSkill).map(player=>[player.id,new Map(opponents.map(other=>[other.id,predictMatchup(player,other,histories.get(player.id),{asOf})]))]));
+  const hasEvidence = [...predictions.values()].some(row=>[...row.values()].some(p=>p.pointsSampleSize>0));
+  const candidates = hasEvidence ? projectLineups(legal,opposingLineups,predictions) : legal;
+  const projected = Boolean(candidates[0]?.projection);
   const available = players.filter((player) => knownSkill(player) && !unavailable.includes(player.id)).length;
 
   return (
@@ -93,11 +106,13 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
       <section className="apa-card apa-lineup-results" aria-live="polite">
         {match && <><button type="button" disabled={saving} onClick={save}>Save match plan</button>{message && <p role="status">{message}</p>}{preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits the current roster or selections. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}</>}
         <h2>{candidates.length} valid skill combinations</h2>
-        <p className="apa-muted">{available} available with known skill levels · {required.length} required · sorted by highest combined skill, not predicted performance.</p>
+        <p className="apa-muted">{available} available with known skill levels · {required.length} required · {projected ? "ranked by average projected APA points." : "sorted by highest combined skill; insufficient opponent lineup or points evidence."}</p>
+        {projected && <p className="apa-muted">All {opposingLineups.length} legal opposing lineups and their pairings are equally weighted. Unknown matchups use a neutral 1.5-point prior. Best and worst are extremes of projected scores, not actual score bounds. Bonus points excluded; opponent attendance and captain decisions are unknown.</p>}
         {candidates.length === 0 && <p>No full five-player lineup fits these selections. Check availability, required players, and saved skill levels. Short-handed matches and local eligibility rules require separate checks.</p>}
         <div className="apa-lineup-candidate-grid">{candidates.map((lineup) => (
           <section className="apa-card apa-roster-preview apa-lineup-candidate" data-preferred={lineup.player_ids.every(id => preferred.includes(id))} key={lineup.player_ids.join("-")}>
             <h3><strong>{lineup.total_skill}<small>/23</small></strong><span>{lineup.seniors} senior {lineup.seniors === 1 ? "player" : "players"}</span></h3><div className="apa-lineup-budget" aria-hidden="true"><span style={{ width: (100 * lineup.total_skill / 23) + "%" }} /></div>
+            {lineup.projection && <div className="apa-evidence-metrics"><div><strong>{lineup.projection.average.toFixed(2)}</strong><span>Average points</span></div><div><strong>{lineup.projection.worst.toFixed(2)}–{lineup.projection.best.toFixed(2)}</strong><span>Scenario range</span></div><div><strong>{Math.round(lineup.projection.coverage*100)}%</strong><span>Points evidence coverage</span></div></div>}
             <p className="apa-muted">{lineup.remaining_skill} skill points remaining</p>
             {match && <button type="button" aria-pressed={lineup.player_ids.every(id => preferred.includes(id))} onClick={() => setPreferred(lineup.player_ids)}>{lineup.player_ids.every(id => preferred.includes(id)) ? "Preferred lineup" : "Select lineup"}</button>}
             <ul>
