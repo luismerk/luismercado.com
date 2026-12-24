@@ -789,3 +789,31 @@
   .apa-captain-shell .apa-team-import .apa-roster-heading h2 { flex-basis:100%; }
   .apa-captain-shell .apa-team-import .apa-roster-heading button { flex:1 1 130px; }
 }
+
+/* Players: consistent directory and profile panels. */
+.apa-captain-shell :is(.apa-player-directory,.apa-player-profile) { min-width:0; }
+.apa-captain-shell .apa-player-profile .apa-team-title h1 { font-size:clamp(1.65rem,4vw,2.1rem); letter-spacing:-.025em; overflow-wrap:anywhere; }
+.apa-captain-shell .apa-profile-back { display:inline-block; margin-bottom:10px; font-size:.85rem; }
+.apa-captain-shell .apa-player-profile > .apa-card { padding:var(--captain-panel-padding); margin:var(--captain-gap) 0; }
+.apa-captain-shell .apa-player-filters .apa-evidence-filters { grid-template-columns:repeat(3,minmax(0,1fr)); margin-bottom:0; }
+.apa-captain-shell .apa-player-table-wrap { overflow-x:auto; max-width:100%; border:1px solid var(--apa-border); border-radius:10px; }
+.apa-captain-shell .apa-player-table-wrap table { min-width:500px; margin:0; }
+.apa-captain-shell .apa-player-table-wrap th[scope="row"] { text-align:left; }
+.apa-captain-shell .apa-player-table-wrap td .apa-team-skill { width:27px; height:27px; font-size:.78rem; margin:auto; }
+.apa-captain-shell .apa-player-profile .apa-evidence-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.apa-captain-shell .apa-player-profile .apa-profile-chart { background:var(--apa-surface); border:1px solid var(--apa-border); border-radius:10px; }
+.apa-captain-shell .apa-profile-session { padding:12px; margin:8px 0; border:1px solid var(--apa-border); border-radius:10px; background:var(--apa-surface); }
+.apa-captain-shell .apa-profile-session:last-child { border-bottom:1px solid var(--apa-border); }
+.apa-captain-shell .apa-profile-session .apa-profile-track { background:var(--apa-border); }
+.apa-captain-shell .apa-profile-memberships > p { padding:10px 12px; margin:6px 0; border:1px solid var(--apa-border); border-radius:8px; background:var(--apa-surface); }
+.apa-captain-shell .apa-profile-result,
+.apa-captain-shell .apa-profile-form .apa-evidence-legend span { display:inline-block; border-radius:6px; padding:4px 8px; font-size:.78rem; font-weight:600; }
+.apa-captain-shell .apa-player-profile [data-tone="positive"]:is(.apa-profile-result,.apa-evidence-legend span) { background:color-mix(in srgb,#22c55e 14%,var(--apa-card)); border:1px solid #16a34a; color:var(--apa-text); }
+.apa-captain-shell .apa-player-profile [data-tone="negative"]:is(.apa-profile-result,.apa-evidence-legend span) { background:color-mix(in srgb,#ef4444 14%,var(--apa-card)); border:1px solid #dc2626; color:var(--apa-text); }
+@media(max-width:600px) {
+  .apa-captain-shell .apa-player-filters .apa-evidence-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .apa-captain-shell .apa-player-profile .apa-evidence-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:360px) {
+  .apa-captain-shell .apa-player-filters .apa-evidence-filters { grid-template-columns:minmax(0,1fr); }
+}
