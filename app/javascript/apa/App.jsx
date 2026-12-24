@@ -95,7 +95,7 @@ export default function App({ email, practiceOnly, admin }) {
         </div>
       </header>
       <nav className={"apa-nav" + (admin ? " apa-nav-admin" : practiceOnly ? " apa-nav-practice-only" : "")} aria-label={practiceOnly ? "Practice navigation" : "Captain navigation"}>
-        {sections.filter(({ path }) => !practiceOnly || path === "/practice").map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg><span>{label}</span></NavLink>)}
+        {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg><span>{label}</span></NavLink>)}
         {admin && <a href="/admin/practice-invitations" data-tab="invite"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 21v-2a5 5 0 0 1 10 0v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg><span>Invite players</span></a>}
       </nav>
       <main className="apa-main">
