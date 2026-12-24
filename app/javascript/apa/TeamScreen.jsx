@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
@@ -163,7 +164,7 @@ export default function TeamScreen() {
                 const known = Number.isInteger(played) && Number.isInteger(won) && played >= won && won >= 0;
                 return <article className="apa-team-player-card" key={player.external_id || index}>
                   <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"} aria-label={player.skill_level == null ? "Unknown skill level" : "Skill level " + player.skill_level}>{player.skill_level ?? "—"}</span>
-                  <div><strong>{player.name}</strong><small>{known ? won + " wins / " + played + " played" : "Statistics unavailable"}</small></div>
+                  <div><strong>{player.alias_external_id ? <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name}</strong><small>{known ? won + " wins / " + played + " played" : "Statistics unavailable"}</small></div>
                   {known && played > 0 && <span className="apa-team-win-rate">{Math.round(100 * won / played)}%</span>}
                 </article>;
               })}
