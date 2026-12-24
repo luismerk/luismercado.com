@@ -1,3 +1,4 @@
+import { formatMatchupScore } from "./lineupProjection";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { crossSessionEvidence } from "./historyEvidence";
@@ -30,7 +31,7 @@ export default function MatchupMatrix({team, match, teams, normalizedHistory, pl
         const baseline = metric === "points" ? 1.5 : 0.5;
         const count = metric === "points" ? p.pointsSampleSize : p.sampleSize;
         const tone = !count ? "unknown" : Math.abs(value-baseline)<0.005 ? "even" : value>baseline ? "positive" : "negative";
-        return <td key={other.external_id || index}><button type="button" className="apa-projection-cell" data-tone={tone} data-empty={!count} disabled={!other.external_id} aria-label={player.name+" versus "+other.name+": "+(count ? metric==="points"?points(value):percent(value) : "No evidence")+", "+count+" matches"} onClick={() => setSelected({playerId:player.id,opponentId:other.external_id})}><strong>{count ? metric==="points"?points(value):percent(value) : "—"}</strong></button></td>;
+        return <td key={other.external_id || index}><button type="button" className="apa-projection-cell" data-tone={tone} data-empty={!count} disabled={!other.external_id} aria-label={player.name+" versus "+other.name+": "+(count ? metric==="points"?formatMatchupScore(p):percent(value) : "No evidence")+", "+count+" matches"} onClick={() => setSelected({playerId:player.id,opponentId:other.external_id})}><strong>{count ? metric==="points"?formatMatchupScore(p):percent(value) : "—"}</strong></button></td>;
       })}</tr>)}</tbody></table></div>
       <div className="apa-evidence-legend"><span data-tone="positive">Above neutral</span><span data-tone="even">Neutral</span><span data-tone="negative">Below neutral</span><span data-tone="unknown">No evidence</span></div>
       <details className="apa-muted"><summary>About these estimates</summary>Click a cell for evidence. Provisional estimates use current own skill level, not opponent-side form. Neutral priors: 1.5 points and 50% win probability. Undated and future matches excluded. Historical evidence decays with a provisional 365-day half-life. Missing data is not a loss.</details>
