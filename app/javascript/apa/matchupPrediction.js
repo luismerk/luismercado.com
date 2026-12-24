@@ -23,6 +23,28 @@ function observations(player, opponent, rows, asOf) {
   });
 }
 
+
+// Symmetric Dirichlet prior across legal APA 8-ball score pairs.
+// Partial or contradictory score records cannot establish a joint outcome.
+const SCORE_PAIRS = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]];
+function scoreDistribution(evidence) {
+  const counts = SCORE_PAIRS.map(() => PRIOR_WEIGHT / SCORE_PAIRS.length);
+  let sampleSize = 0, evidenceWeight = 0;
+  for (const {row,weight} of evidence) {
+    const index = SCORE_PAIRS.findIndex(([a,b]) => a === row.points && b === row.opponent_points && (a>b) === row.won);
+    if (index < 0) continue;
+    counts[index] += weight;
+    sampleSize++;
+    evidenceWeight += weight;
+  }
+  const total = counts.reduce((a,b)=>a+b,0);
+  const outcomes = SCORE_PAIRS.map(([points,opponentPoints],i)=>({points,opponentPoints,probability:counts[i]/total}));
+  return {outcomes,sampleSize,evidenceWeight,
+    expectedPoints:outcomes.reduce((s,o)=>s+o.points*o.probability,0),
+    expectedOpponentPoints:outcomes.reduce((s,o)=>s+o.opponentPoints*o.probability,0),
+    winProbability:outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0)};
+}
+
 export function predictMatchup(player, opponent, rows = [], { asOf = null } = {}) {
   if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) return null;
   if (asOf != null && !Number.isFinite(asOf)) return null;
@@ -39,6 +61,7 @@ export function predictMatchup(player, opponent, rows = [], { asOf = null } = {}
     winProbability: (PRIOR_WEIGHT * 0.5 + wins) / (PRIOR_WEIGHT + weight),
     expectedPoints: (PRIOR_WEIGHT * 1.5 + pointTotal) / (PRIOR_WEIGHT + pointWeight),
     expectedOpponentPoints: (PRIOR_WEIGHT * 1.5 + concededTotal) / (PRIOR_WEIGHT + concededWeight),
+    scoreDistribution: scoreDistribution(evidence),
     sampleSize: evidence.length,
     sameLevelMatches: evidence.filter(item => item.sameLevel).length,
     headToHeadMatches: evidence.filter(item => item.direct).length,
