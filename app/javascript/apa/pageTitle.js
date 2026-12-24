@@ -15,5 +15,5 @@ const pageNames = {
 export function apaPageTitle(pathname) {
   // Match the router's case-insensitive paths and optional trailing slash.
   const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
-  return `${pageNames[path] || (/^\/players\/[^/]+$/.test(path) ? "Player Profile" : "Page Not Found")} | APA Captain`;
+  return `${pageNames[path] || (/^\/history\/teams\/[^/]+$/.test(path) ? "Team Profile" : null) || (/^\/players\/[^/]+$/.test(path) ? "Player Profile" : "Page Not Found")} | APA Captain`;
 }

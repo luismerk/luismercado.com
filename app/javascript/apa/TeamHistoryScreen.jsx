@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import HistoryTeamDirectory from "./HistoryTeamDirectory";
 
 const seasonName = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 async function request({ signal } = {}) {
@@ -41,7 +42,8 @@ export default function TeamHistoryScreen() {
   return <>
     <h1>Team history</h1>
     <p>Compare results across past sessions for any team you belonged to.</p>
-    <p className="apa-muted">Automatic APA history synchronization is not connected yet. Previously saved results remain read-only.</p>
+    <HistoryTeamDirectory />
+    <h2>Legacy team history</h2><p className="apa-muted">Previously saved manual results remain separate and read-only.</p>
     {teams === null && !error && <p>Loading history…</p>}
     {teams?.length > 0 && <section className="apa-card apa-roster-form apa-history-filter">
       <label htmlFor="history-filter">Show team</label>
