@@ -29,7 +29,7 @@ module Apa
             teams {
               id
               name
-              division { type }
+              division { id type session { id } }
             }
           }
         }
@@ -786,7 +786,12 @@ module Apa
         end
 
         # External IDs remain strings; the separate manual sync can persist them.
-        { external_id: id.to_s, name: name, format: format }
+        { external_id: id.to_s, name: name, format: format }.tap do |record|
+          if division.is_a?(Hash)
+            record[:division_external_id] = division["id"].to_s if division["id"].present?
+            record[:session_external_id] = division.dig("session", "id").to_s if division.dig("session", "id").present?
+          end
+        end
       end
     end
 
