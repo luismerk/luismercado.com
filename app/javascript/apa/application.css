@@ -750,3 +750,42 @@
 @media (max-width: 360px) {
   .apa-captain-shell .apa-evidence-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+/* Teams: compact operational panels with the same visual rhythm as Home. */
+.apa-captain-shell[data-section="team"] .apa-team-title h1 { font-size:clamp(1.65rem,4vw,2.1rem); letter-spacing:-.025em; }
+.apa-captain-shell[data-section="team"] .apa-card > .apa-roster-heading { margin:0 0 10px; gap:8px; }
+.apa-captain-shell[data-section="team"] .apa-roster-heading h2 { flex:1 1 150px; }
+.apa-captain-shell[data-section="team"] .apa-roster-heading button,
+.apa-captain-shell[data-section="team"] .apa-coverage-actions button { padding:8px 12px; font-size:.85rem; }
+.apa-captain-shell[data-section="team"] .apa-team-summary { grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr)); gap:8px; }
+.apa-captain-shell[data-section="team"] .apa-team-summary > div { padding:10px 12px; gap:3px; align-content:start; }
+.apa-captain-shell[data-section="team"] .apa-team-summary small { font-size:.75rem; line-height:1.3; overflow-wrap:anywhere; }
+.apa-captain-shell[data-section="team"] .apa-team-summary strong { font-size:1.35rem; line-height:1.2; font-variant-numeric:tabular-nums; }
+.apa-captain-shell .apa-team-overview .apa-team-picker { margin:14px 0 10px; }
+.apa-captain-shell .apa-team-overview .apa-team-roster { margin-top:14px; }
+.apa-captain-shell .apa-team-overview .apa-team-player-card { padding:10px; border-radius:10px; }
+.apa-captain-shell .apa-team-overview .apa-team-player-card strong { font-size:.95rem; }
+.apa-captain-shell .apa-team-overview .apa-team-player-card small { font-size:.78rem; }
+.apa-captain-shell .apa-team-overview .apa-team-win-rate { font-size:.9rem; }
+.apa-captain-shell .apa-team-coverage .apa-coverage-actions { margin:12px 0 16px; gap:8px; }
+.apa-captain-shell .apa-team-coverage details { margin:6px 0; border:1px solid var(--apa-border); border-radius:10px; background:var(--apa-surface); padding:0 12px; min-width:0; }
+.apa-captain-shell .apa-team-coverage details > summary,
+.apa-captain-shell .apa-team-diagnostics summary { padding:10px 0; font-weight:600; font-size:.9rem; color:var(--apa-text); }
+.apa-captain-shell .apa-team-coverage details[open] { padding-bottom:10px; }
+.apa-captain-shell .apa-team-coverage details[open] > summary { border-bottom:1px solid var(--apa-border); margin-bottom:8px; color:var(--section-accent); }
+.apa-captain-shell .apa-team-coverage details ul { padding-left:20px; font-size:.85rem; }
+.apa-captain-shell .apa-coverage-table-wrap { overflow-x:auto; max-width:100%; margin:8px 0 0; border-radius:8px; }
+.apa-captain-shell .apa-coverage-table-wrap .apa-scout-table { min-width:420px; }
+.apa-captain-shell .apa-coverage-table-wrap button { white-space:nowrap; font-size:.8rem; padding:6px 10px; }
+.apa-captain-shell .apa-sync-status { padding:10px 12px; border:1px solid var(--apa-border); border-left:3px solid var(--section-accent); border-radius:8px; background:var(--apa-surface); overflow-wrap:anywhere; }
+.apa-captain-shell .apa-sync-status p { margin:4px 0 0; }
+.apa-captain-shell .apa-team-diagnostics form { display:grid; gap:8px; }
+.apa-captain-shell .apa-team-diagnostics form button { justify-self:start; }
+.apa-captain-shell .apa-team-diagnostics pre { padding:12px; border-radius:8px; background:var(--apa-bg); border:1px solid var(--apa-border); }
+@media(max-width:600px) {
+  .apa-captain-shell[data-section="team"] .apa-team-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .apa-captain-shell[data-section="team"] .apa-team-summary > div { padding:8px; }
+  .apa-captain-shell[data-section="team"] .apa-team-summary strong { font-size:1.15rem; }
+  .apa-captain-shell .apa-team-import .apa-roster-heading h2 { flex-basis:100%; }
+  .apa-captain-shell .apa-team-import .apa-roster-heading button { flex:1 1 130px; }
+}
