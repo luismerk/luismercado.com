@@ -45,6 +45,7 @@ export function predictMatchup(player, opponent, rows = [], { asOf = null } = {}
     pointsSampleSize: points.length,
     opponentPointsSampleSize: conceded.length,
     evidenceWeight: weight,
+    contributingMatches: evidence.map(({row, weight}) => ({...row, weight})),
     // Coverage labels, not calibrated statistical confidence intervals.
     coverage: evidence.length === 0 ? "none" : evidence.filter(item => item.sameLevel).length < 5 ? "limited" : "developing"
   };
