@@ -1,3 +1,4 @@
+import HistoryTeamProfileScreen from "./HistoryTeamProfileScreen";
 import PlayerDirectoryScreen from "./PlayerDirectoryScreen";
 import PlayerProfileScreen from "./PlayerProfileScreen";
 import { useEffect } from "react";
@@ -109,6 +110,7 @@ export default function App({ email, practiceOnly, admin }) {
           <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
           <Route path="/stats" element={<StatsScreen />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
+          <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="/lineups" element={<LineupsScreen />} />
           <Route path="/matches" element={<ScheduleScreen />} />
