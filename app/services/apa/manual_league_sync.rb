@@ -37,11 +37,15 @@ module Apa
         end
       end
 
+      retained_teams = LeagueSnapshot.find_by(owner: @owner)&.teams || []
+      retained_opponents = retained_teams.flat_map { |team| (team["opponent_rosters"] || {}).to_a }.group_by(&:first).transform_values do |entries|
+        entries.map(&:last).max_by { |entry| [entry["players"].present? ? 1 : 0, entry["attempted_at"].to_s] }
+      end
       opponents = nil
       if schedules.present? && ENV.fetch("APA_OPPONENT_SYNC_ENABLED", "true") == "true"
         begin
           opponents = Timeout.timeout(20, TemporaryConnection::Unavailable, "APA opponent sync timed out.") do
-            @connection.fetch_next_opponent_rosters(token: token, schedules: schedules)
+            @connection.fetch_next_opponent_rosters(token: token, schedules: schedules, retained: retained_opponents)
           end
         rescue TemporaryConnection::Error
           # Opponent access is optional; never discard our own roster or schedule.
@@ -49,7 +53,6 @@ module Apa
         end
       end
 
-      retained_teams = LeagueSnapshot.find_by(owner: @owner)&.teams || []
       history_schedules = retained_teams.to_h do |team|
         [team.fetch("external_id"), Array(team.dig("schedule", "matches")).map(&:deep_symbolize_keys)]
       end
@@ -93,6 +96,7 @@ module Apa
           scouting = (previous[id]&.fetch("opponent_rosters", {}) || {}).deep_dup
           if opponents && schedules&.key?(id)
             opponent_ids = schedules.fetch(id).flat_map { |match| [match[:home], match[:away]].compact.map { |side| side[:external_id] } }.uniq - [id]
+            retained_opponents.slice(*opponent_ids).each { |opponent_id, entry| scouting[opponent_id] ||= entry.deep_dup }
             opponents.slice(*opponent_ids).each do |opponent_id, opponent|
               entry = opponent.deep_stringify_keys
               if entry.key?("players")
