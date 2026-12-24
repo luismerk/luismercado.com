@@ -17,7 +17,7 @@ function RosterColumn({ name, players, statistics }) {
         const played = stats?.matches_played;
         const won = stats?.matches_won;
         const known = Number.isInteger(played) && Number.isInteger(won) && played >= won && won >= 0;
-        return <tr key={player.external_id || index}><td>{player.name}</td><td>{player.skill_level ?? "—"}</td><td>{known ? `${won}/${played}` : "—"}</td><td>{known && played > 0 ? `${Math.round(100 * won / played)}%` : "—"}</td></tr>;
+        return <tr key={player.external_id || index}><td>{player.alias_external_id ? <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name}</td><td>{player.skill_level ?? "—"}</td><td>{known ? `${won}/${played}` : "—"}</td><td>{known && played > 0 ? `${Math.round(100 * won / played)}%` : "—"}</td></tr>;
       })}</tbody>
     </table>
   </div>;
@@ -73,7 +73,7 @@ function HistoryEvidence({ team, opponent, teams, normalizedHistory }) {
           const current = (history?.scores || []).filter(score => (scope !== "current" || score.skill_level === player.skill_level) && (!session || score.session_name === session) && (scope !== "team" || score.team_name === group.name));
           const wins = current.filter(score => score.won === true).length;
           return <article className="apa-evidence-player" key={player.external_id + ":" + index}>
-            <header><div><strong>{player.name}</strong><small>SL {player.skill_level ?? "—"} · {current.length ? wins + "/" + current.length + " wins" : "No matching results"}</small></div>{current.length > 0 && <strong className="apa-evidence-rate" data-tone={evidenceTone(wins, current.length)}>{Math.round(100 * wins / current.length)}%</strong>}</header>
+            <header><div><strong>{player.alias_external_id ? <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name}</strong><small>SL {player.skill_level ?? "—"} · {current.length ? wins + "/" + current.length + " wins" : "No matching results"}</small></div>{current.length > 0 && <strong className="apa-evidence-rate" data-tone={evidenceTone(wins, current.length)}>{Math.round(100 * wins / current.length)}%</strong>}</header>
             <div className="apa-evidence-skill-grid">{[2, 3, 4, 5, 6, 7].map(sl => {
               const scores = current.filter(score => score.opponent_skill_level === sl);
               const won = scores.filter(score => score.won === true).length;
