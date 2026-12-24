@@ -1,10 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {projectLineups,convolveScores} from "../../app/javascript/apa/lineupProjection.js";
+const joint=(outcomes)=>({scoreDistribution:{outcomes:outcomes.map(([points,opponentPoints,probability])=>({points,opponentPoints,probability})),sampleSize:1,sameLevelSampleSize:1}});
 test("evaluates each opponent exactly once per pairing",()=>{
  const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
  const opp=[{player_ids:[1,2,3,4,5]}];
- const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:id===other?3:0,pointsSampleSize:1}]))]));
+ const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,joint([id===other?[3,0,1]:[0,3,1]])]))]));
  const p=projectLineups(own,opp,predictions)[0].projection;
  assert.equal(p.scenarios,120);assert.equal(p.average,3);assert.equal(p.best,15);assert.equal(p.worst,0);assert.equal(p.coverage,1);
 });
@@ -18,7 +19,7 @@ test("missing evidence uses neutral prior; no opponent lineups preserves input",
 test("projects both sides over identical pairing scenarios",()=>{
  const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
  const opp=[{player_ids:[1,2,3,4,5]}];
- const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:2,expectedOpponentPoints:0.5}]))]));
+ const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,joint([[2,0,.5],[2,1,.5]])]))]));
  const p=projectLineups(own,opp,predictions)[0].projection;
  assert.equal(p.average,10);assert.equal(p.opponentAverage,2.5);
  assert.ok(Math.abs(projectLineups(own,opp,new Map())[0].projection.opponentAverage-20/3)<1e-10);
@@ -27,9 +28,9 @@ test("projects both sides over identical pairing scenarios",()=>{
 test("ranks by margin and retains legal best pairing",()=>{
  const own=[{player_ids:[1,2,3,4,5],total_skill:15},{player_ids:[6,7,8,9,10],total_skill:15}];
  const opp=[{player_ids:[1,2,3,4,5]}];
- const predictions=new Map(own.flatMap(l=>l.player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:id<=5?2:1.5,expectedOpponentPoints:id<=5?1.5:0.5}]))])));
+ const predictions=new Map(own.flatMap(l=>l.player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,joint(id<=5?[[2,1,1]]:[[2,0,.875],[0,2,.125]])]))])));
  const result=projectLineups(own,opp,predictions);
- assert.equal(result[0].player_ids[0],6);assert.equal(result[0].projection.margin,5);assert.equal(result[0].projection.favorable,120);assert.equal(new Set(result[0].projection.bestPairing.opponentIds).size,5);
+ assert.equal(result[0].player_ids[0],6);assert.equal(result[0].projection.margin,7.5);assert.equal(result[0].projection.favorable,120);assert.equal(new Set(result[0].projection.bestPairing.opponentIds).size,5);
  assert.equal(projectLineups(own,opp,predictions,"points")[0].player_ids[0],1);
 });
 
@@ -44,4 +45,13 @@ test("neutral team probabilities normalize and are symmetric",()=>{
  assert.ok(Math.abs(p.winProbability+p.tieProbability+p.lossProbability-1)<1e-10);
  assert.ok(Math.abs(p.winProbability-p.lossProbability)<1e-10);
  assert.ok(p.mostLikelyScore.every(Number.isInteger));
+});
+
+test("legacy-only evidence cannot change joint rankings or coverage",()=>{
+ const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
+ const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(own[0].player_ids.map(other=>[other,{expectedPoints:3,expectedOpponentPoints:0,pointsSampleSize:99}]))]));
+ const p=projectLineups(own,own,predictions)[0].projection;
+ assert.ok(Math.abs(p.average-p.expectedPoints)<1e-10);
+ assert.ok(Math.abs(p.opponentAverage-p.expectedOpponentPoints)<1e-10);
+ assert.equal(p.coverage,0);assert.equal(p.sameLevelCoverage,0);
 });
