@@ -1,4 +1,4 @@
-const neutral = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]].map(([points,opponentPoints])=>({points,opponentPoints,probability:1/6}));
+export const neutral = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]].map(([points,opponentPoints])=>({points,opponentPoints,probability:1/6}));
 // Encode score pairs in a 16x16 grid (five matches, maximum 15 points).
 export function convolveScores(distributions) {
   let current = new Float64Array(256); current[0]=1;
@@ -10,7 +10,7 @@ export function convolveScores(distributions) {
   }
   return current;
 }
-function summarizeScores(scores, scenarios) {
+export function summarizeScores(scores, scenarios) {
   let winProbability=0,tieProbability=0,lossProbability=0,mode=0,expectedPoints=0,expectedOpponentPoints=0;
   for(let i=0;i<256;i++) {
     const p=scores[i]/scenarios,a=i>>4,b=i&15;
@@ -47,10 +47,21 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
       opponentTotal+=opponentScore;
       const margin=score-opponentScore;
       if(margin>1e-9) favorable++;
-      if(margin>bestMargin){bestMargin=margin;bestPairing={opponentIds:order,score,opponentScore};}
+      if(margin>bestMargin){bestMargin=margin;bestPairing={opponentIds:order,score,opponentScore,...summarizeScores(distribution,1)};}
       worstMargin=Math.min(worstMargin,margin);
       min=Math.min(min,score); max=Math.max(max,score); total+=score;
     }
     return {...lineup, projection:{...summarizeScores(scores,orders.length),average:total/orders.length,opponentAverage:opponentTotal/orders.length,margin:(total-opponentTotal)/orders.length,bestMargin,worstMargin,favorable,bestPairing,best:max,worst:min,scenarios:orders.length,coverage:covered/(orders.length*5),sameLevelCoverage:sameLevelCovered/(orders.length*5)}};
   }).sort((a,b)=>b.projection[({margin:"margin",upside:"bestMargin",safe:"worstMargin",points:"average",win:"winProbability",loss:"avoidLoss"})[strategy] || "margin"]-a.projection[({margin:"margin",upside:"bestMargin",safe:"worstMargin",points:"average",win:"winProbability",loss:"avoidLoss"})[strategy] || "margin"] || b.projection.margin-a.projection.margin || b.total_skill-a.total_skill);
+}
+
+export function formatProjectedScore(mode, own, away) {
+  return mode.join(" – ")+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
+}
+export function formatMatchupScore(prediction) {
+  const outcomes=prediction?.scoreDistribution?.outcomes ?? neutral;
+  const mode=outcomes.reduce((a,b)=>b.probability>a.probability+1e-12?b:a);
+  const own=outcomes.reduce((s,o)=>s+o.points*o.probability,0);
+  const away=outcomes.reduce((s,o)=>s+o.opponentPoints*o.probability,0);
+  return formatProjectedScore([mode.points,mode.opponentPoints],own,away);
 }
