@@ -951,3 +951,29 @@
 .apa-captain-shell[data-section="lineups"] .apa-player-suggestion:has(> p.apa-muted) { align-self:start; }
 .apa-captain-shell[data-section="lineups"] .apa-strategy-roster li > span:first-child { min-width:0; overflow-wrap:anywhere; }
 @media(max-width:760px) { .apa-captain-shell[data-section="lineups"] .apa-player-suggestions { grid-template-columns:minmax(0,1fr); } }
+
+/* Stats: compact roster metrics and readable performance table, Captain only. */
+.apa-captain-shell[data-section="stats"] .apa-player-stats { min-width:0; }
+.apa-captain-shell[data-section="stats"] .apa-player-stats > .apa-muted { font-size:.8rem; line-height:1.45; margin:6px 0; }
+.apa-captain-shell[data-section="stats"] .apa-player-stats .apa-team-picker { margin:0 0 8px; }
+.apa-captain-shell[data-section="stats"] .apa-stats-summary { margin:10px 0; gap:8px; }
+.apa-captain-shell[data-section="stats"] .apa-stats-summary > section { display:grid; align-content:start; gap:3px; min-width:0; padding:8px 10px; border-radius:9px; }
+.apa-captain-shell[data-section="stats"] .apa-stats-summary .apa-muted { font-size:.75rem; line-height:1.3; }
+.apa-captain-shell[data-section="stats"] .apa-stats-summary strong { font-size:1.35rem; line-height:1.2; font-variant-numeric:tabular-nums; }
+.apa-captain-shell[data-section="stats"] .apa-stats-sort { gap:6px 10px; margin:12px 0 8px; }
+.apa-captain-shell[data-section="stats"] .apa-stats-sort h2 { font-size:1rem; }
+.apa-captain-shell[data-section="stats"] .apa-stats-sort label { font-size:.8rem; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table-wrap { max-width:100%; border:1px solid var(--apa-border); border-radius:9px; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table { margin:0; min-width:420px; font-size:.85rem; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table :is(th,td) { padding:6px 8px; vertical-align:middle; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table tbody tr:last-child > * { border-bottom:0; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table :is(th,td):nth-child(2) { text-align:center; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table th[scope="row"] { font-weight:600; overflow-wrap:anywhere; }
+.apa-captain-shell[data-section="stats"] .apa-stat-table .apa-team-skill { width:26px; height:26px; font-size:.75rem; margin:auto; }
+.apa-captain-shell[data-section="stats"] .apa-stat-rate { gap:3px; min-width:54px; }
+.apa-captain-shell[data-section="stats"] .apa-stat-track { height:4px; }
+@media(max-width:600px) {
+  .apa-captain-shell[data-section="stats"] .apa-stats-summary > section { padding:8px; }
+  .apa-captain-shell[data-section="stats"] .apa-stats-summary strong { font-size:1.15rem; }
+  .apa-captain-shell[data-section="stats"] .apa-stats-sort select { flex:1 1 140px; min-width:0; min-height:44px; }
+}
