@@ -59,7 +59,7 @@ export function predictMatchup(player, opponent, rows = [], { asOf = null, halfL
   if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) return null;
   if (!Number.isFinite(priorWeight) || priorWeight <= 0) return null;
   if (skillDistanceDecay !== null && (!Number.isFinite(skillDistanceDecay) || skillDistanceDecay <= 0 || skillDistanceDecay > 1)) return null;
-  const evidence = observations(player, opponent, rows, asOf, halfLifeDays);
+  const evidence = observations(player, opponent, rows, asOf, halfLifeDays, skillDistanceDecay);
   const weight = evidence.reduce((sum,item) => sum + item.weight,0);
   const wins = evidence.reduce((sum,item) => sum + item.weight * Number(item.row.won),0);
   const points = evidence.filter(item => validPoints(item.row.points));
