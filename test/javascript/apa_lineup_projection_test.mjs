@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {projectLineups} from "../../app/javascript/apa/lineupProjection.js";
+import {projectLineups,convolveScores} from "../../app/javascript/apa/lineupProjection.js";
 test("evaluates each opponent exactly once per pairing",()=>{
  const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
  const opp=[{player_ids:[1,2,3,4,5]}];
@@ -12,7 +12,7 @@ test("missing evidence uses neutral prior; no opponent lineups preserves input",
  const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
  assert.equal(projectLineups(own,[],new Map()),own);
  const p=projectLineups(own,[{player_ids:[1,2,3,4,5]}],new Map())[0].projection;
- assert.equal(p.average,7.5);assert.equal(p.coverage,0);
+ assert.ok(Math.abs(p.average-20/3)<1e-10);assert.equal(p.coverage,0);
 });
 
 test("projects both sides over identical pairing scenarios",()=>{
@@ -21,7 +21,7 @@ test("projects both sides over identical pairing scenarios",()=>{
  const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:2,expectedOpponentPoints:0.5}]))]));
  const p=projectLineups(own,opp,predictions)[0].projection;
  assert.equal(p.average,10);assert.equal(p.opponentAverage,2.5);
- assert.equal(projectLineups(own,opp,new Map())[0].projection.opponentAverage,7.5);
+ assert.ok(Math.abs(projectLineups(own,opp,new Map())[0].projection.opponentAverage-20/3)<1e-10);
 });
 
 test("ranks by margin and retains legal best pairing",()=>{
@@ -31,4 +31,17 @@ test("ranks by margin and retains legal best pairing",()=>{
  const result=projectLineups(own,opp,predictions);
  assert.equal(result[0].player_ids[0],6);assert.equal(result[0].projection.margin,5);assert.equal(result[0].projection.favorable,120);assert.equal(new Set(result[0].projection.bestPairing.opponentIds).size,5);
  assert.equal(projectLineups(own,opp,predictions,"points")[0].player_ids[0],1);
+});
+
+test("deterministic legal outcomes convolve to integer team scores",()=>{
+ const d=convolveScores(Array.from({length:5},()=>[{points:2,opponentPoints:1,probability:1}]));
+ assert.equal(d[16*10+5],1);
+ assert.equal(d.reduce((a,b)=>a+b,0),1);
+});
+test("neutral team probabilities normalize and are symmetric",()=>{
+ const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
+ const p=projectLineups(own,own,new Map(),"win")[0].projection;
+ assert.ok(Math.abs(p.winProbability+p.tieProbability+p.lossProbability-1)<1e-10);
+ assert.ok(Math.abs(p.winProbability-p.lossProbability)<1e-10);
+ assert.ok(p.mostLikelyScore.every(Number.isInteger));
 });
