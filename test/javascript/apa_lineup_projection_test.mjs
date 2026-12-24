@@ -1,0 +1,16 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {projectLineups} from "../../app/javascript/apa/lineupProjection.js";
+test("evaluates each opponent exactly once per pairing",()=>{
+ const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
+ const opp=[{player_ids:[1,2,3,4,5]}];
+ const predictions=new Map(own[0].player_ids.map(id=>[id,new Map(opp[0].player_ids.map(other=>[other,{expectedPoints:id===other?3:0,pointsSampleSize:1}]))]));
+ const p=projectLineups(own,opp,predictions)[0].projection;
+ assert.equal(p.scenarios,120);assert.equal(p.average,3);assert.equal(p.best,15);assert.equal(p.worst,0);assert.equal(p.coverage,1);
+});
+test("missing evidence uses neutral prior; no opponent lineups preserves input",()=>{
+ const own=[{player_ids:[1,2,3,4,5],total_skill:15}];
+ assert.equal(projectLineups(own,[],new Map()),own);
+ const p=projectLineups(own,[{player_ids:[1,2,3,4,5]}],new Map())[0].projection;
+ assert.equal(p.average,7.5);assert.equal(p.coverage,0);
+});
