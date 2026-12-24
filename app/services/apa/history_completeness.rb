@@ -21,12 +21,13 @@ module Apa
             starts_at: match.starts_at, missing_positions: (1..5).to_a - present }
         end
       end
-      { counts: %i[complete partial future failed awaiting_import past_unscored unknown_date].to_h { |key| [key, counts[key]] },
+      { counts: %i[complete partial bye future failed awaiting_import past_unscored unknown_date].to_h { |key| [key, counts[key]] },
         failures: failures, partial_matches: partials.sort_by { |row| row[:id].to_s }.first(100) }
     end
 
     def self.classify(match, positions, now:)
       return positions.sort == (1..5).to_a ? :complete : :partial if match.scores_imported_at
+      return :bye if match.bye? && positions.empty?
       scored = !match.home_points.nil? && !match.away_points.nil?
       return :future if !scored && match.starts_at && match.starts_at > now
       return :failed if match.scores_failure.present?
