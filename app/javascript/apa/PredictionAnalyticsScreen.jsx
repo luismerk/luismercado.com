@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./compactProjections.css";
-import HistoryIntegrityPanel from "./HistoryIntegrityPanel";
 import BacktestPanel from "./BacktestPanel";
 import PlayerEvidencePanel from "./PlayerEvidencePanel";
 import DatasetCoveragePanel from "./DatasetCoveragePanel";
@@ -38,6 +37,6 @@ export default function PredictionAnalyticsScreen() {
     {snapshot && <PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} />}
     {snapshot && <><section className="apa-card"><label htmlFor="prediction-dataset">Model evaluation dataset</label><select id="prediction-dataset" value={dataset} onChange={event=>setDataset(event.target.value)}><option value="focused">Division-focused (recommended)</option><option value="broad">Broad historical evidence</option></select><p className="apa-muted">Backtests and optimization use the selected dataset. Production predictions are unchanged.</p></section><BacktestPanel key={dataset} dataset={dataset} teams={[]} normalizedHistory={dataset==="focused"?snapshot.focused_history_evidence:snapshot.history_evidence} coverage={dataset==="focused"?snapshot.focused_coverage:snapshot.coverage} /></>}
     {snapshot && <details className="apa-card"><summary>Dataset comparison</summary><DatasetBacktestPanel broad={snapshot.history_evidence} focused={snapshot.focused_history_evidence} /></details>}
-    <details className="apa-card"><summary>Advanced data diagnostics</summary><HistoryIntegrityPanel /></details>
+
   </>;
 }
