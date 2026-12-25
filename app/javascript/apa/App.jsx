@@ -1,7 +1,7 @@
 import HistoryTeamProfileScreen from "./HistoryTeamProfileScreen";
 import PlayerDirectoryScreen from "./PlayerDirectoryScreen";
 import PlayerProfileScreen from "./PlayerProfileScreen";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
 import DataManagementScreen from "./DataManagementScreen";
@@ -44,6 +44,28 @@ function NavIcon({ path }) {
 
 function NavigationLink({ path, label }) {
   return <NavLink to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><NavIcon path={path} /><span>{label}</span></NavLink>;
+}
+
+function ToolMenu({ label, paths, children }) {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const trigger = useRef(null);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const outside = event => { if (!ref.current?.contains(event.target)) setOpen(false); };
+    const escape = event => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  return <div className="apa-header-menu" ref={ref} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+    <button ref={trigger} type="button" className={"apa-header-menu-trigger" + (paths.includes(pathname) ? " active" : "")} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+      <NavIcon path={paths[0]} /><span>{label}</span><span aria-hidden="true" className="apa-menu-chevron">⌄</span>
+    </button>
+    {open && <nav className="apa-header-menu-panel" aria-label={label} onClick={() => setOpen(false)}>{children}</nav>}
+  </div>;
 }
 
 function HomeScreen() {
@@ -98,6 +120,15 @@ export default function App({ email, practiceOnly, admin, captainTools }) {
     <div className="apa-shell apa-captain-shell" data-section={pathname.split("/")[1] || "home"}>
       <header className="apa-header">
         <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span></NavLink>
+        {!practiceOnly && (captainTools || admin) && <div className="apa-header-tools">
+          <NavLink to="/lineups" className="apa-header-menu-trigger"><NavIcon path="/lineups" /><span>Lineup Planner</span></NavLink>
+          {admin && <ToolMenu label="Administration" paths={["/data-management", "/diagnostics", "/prediction-analytics"]}>
+            <NavigationLink path="/data-management" label="Data Management" />
+            <NavigationLink path="/diagnostics" label="Diagnostics" />
+            <NavigationLink path="/prediction-analytics" label="Prediction Analytics" />
+            <a href="/admin/practice-invitations"><NavIcon path="/invite" /><span>Invite players</span></a>
+          </ToolMenu>}
+        </div>}
         <div className="apa-header-actions">
         <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">◐</button>
         <form action="/logout" method="post">
@@ -110,19 +141,6 @@ export default function App({ email, practiceOnly, admin, captainTools }) {
       <nav className={"apa-nav apa-member-nav" + (practiceOnly ? " apa-nav-practice-only" : "")} aria-label={practiceOnly ? "Practice navigation" : "Team navigation"}>
         {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavigationLink key={path} path={path} label={label} />)}
       </nav>
-      {!practiceOnly && (captainTools || admin) && <div className="apa-tools-nav">
-        <nav className="apa-tool-group" aria-label="Captain tools">
-          <span className="apa-tool-label">Captain</span>
-          <NavigationLink path="/lineups" label="Lineup Planner" />
-        </nav>
-        {admin && <nav className="apa-tool-group" aria-label="Administration">
-          <span className="apa-tool-label">Admin</span>
-          <NavigationLink path="/data-management" label="Data Management" />
-          <NavigationLink path="/diagnostics" label="Diagnostics" />
-          <NavigationLink path="/prediction-analytics" label="Prediction Analytics" />
-          <a href="/admin/practice-invitations" data-tab="invite"><NavIcon path="/invite" /><span>Invite players</span></a>
-        </nav>}
-      </div>}
       <main className="apa-main">
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeMovedScreen />} />
