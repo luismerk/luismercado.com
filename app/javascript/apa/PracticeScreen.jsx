@@ -164,7 +164,7 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }) {
   </form>;
 }
 
-function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
+export function MatchDetail({ match, names, selfName, busy, mutate, onBack }) {
   const [editing, setEditing] = useState(null);
   const [confirm, setConfirm] = useState("");
   const [finishWinner, setFinishWinner] = useState(null);
