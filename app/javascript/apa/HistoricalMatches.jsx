@@ -1,6 +1,6 @@
 import { useEffect,useState } from "react";
 import { Link } from "react-router-dom";
-import { summarizeResults } from "./teamAnalytics";
+function summarizeResults(rows){const played=rows.length,points=rows.reduce((s,r)=>s+r.points,0);return {played,points,wins:rows.filter(r=>r.outcome==="W").length,losses:rows.filter(r=>r.outcome==="L").length,ties:rows.filter(r=>r.outcome==="T").length,average:played?points/played:null};}
 
 export function useHistoricalProfile(id) {
   const [state,setState]=useState({});
