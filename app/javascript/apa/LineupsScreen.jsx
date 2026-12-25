@@ -96,8 +96,8 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
 
   return (
     <>
-      <section className="apa-card"><h2>Match workflow</h2><div className="apa-lineup-summary" role="group" aria-label="Planning stage">{[["prepare","1. Preparation"],["strategy","2. Matchup strategy"],...(match&&opponents.length>0?[["live","3. Live match"]]:[])].map(([key,label])=><button key={key} type="button" className={stage===key?"":"apa-secondary"} aria-pressed={stage===key} onClick={()=>setStage(key)}>{label}</button>)}</div><p className="apa-muted">{available} eligible · {candidates.length} legal lineups · {preferred.length===5?"Lineup selected":"No lineup selected"}</p>{match&&<button type="button" className="apa-secondary" disabled={saving} onClick={save}>Save current plan</button>}{message&&<p role="status">{message}</p>}</section>
-      <div hidden={stage!=="prepare"}>
+      <section className="apa-card"><h2>Match workflow</h2><div className="apa-workflow-stages" role="group" aria-label="Planning stage">{[["prepare","1. Preparation"],["strategy","2. Matchup strategy"],...(match&&opponents.length>0?[["live","3. Live match"]]:[])].map(([key,label])=><button key={key} type="button" className={stage===key?"":"apa-secondary"} aria-pressed={stage===key} onClick={()=>setStage(key)}>{label}</button>)}</div><p className="apa-muted">{available} eligible · {candidates.length} legal lineups · {preferred.length===5?"Lineup selected":"No lineup selected"}</p>{match&&<button type="button" className="apa-secondary" disabled={saving} onClick={save}>Save current plan</button>}{message&&<p role="status">{message}</p>}</section>
+      <div className="apa-workflow-panel" hidden={stage!=="prepare"}>
       <section className="apa-card apa-lineup-availability">
         <h2>1. Who is available?</h2>
         <div className="apa-lineup-summary"><span><strong>{available}</strong> Eligible</span><span><strong>{required.length}</strong> Must play</span><span><strong>{candidates.length}</strong> Valid lineups</span></div>
@@ -120,7 +120,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
       </section>
 
       <button type="button" onClick={()=>setStage("strategy")}>Continue to matchup strategy</button></div>
-      <div hidden={stage!=="strategy"}>
+      <div className="apa-workflow-panel" hidden={stage!=="strategy"}>
       {projected && <section className="apa-card apa-strategy-recommendation"><h2>Team outlook</h2><h3 data-tone={favored?"positive":"negative"}>{favored?"Favorable lineups available":bestAverage.projection.margin < -1e-9?"Underdog matchup":"No lineup favored on average"}</h3>
         <div className="apa-strategy-metrics"><div><strong>{favored}/{candidates.length}</strong><span>Lineups favored on average</span></div><div><strong>{signed(bestAverage.projection.margin)}</strong><span>Best average margin</span></div><div><strong>{signed(pathToVictory.projection.bestMargin)}</strong><span>Best pairing margin</span></div></div>
         <p className="apa-muted">{pathToVictory.projection.bestMargin>1e-9?"At least one legal pairing has a positive projected margin.":"No legal pairing has a positive projected margin."} This is an estimate, not a limit on actual results.</p>
@@ -163,7 +163,7 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
       </section>
       {match && <details className="apa-card apa-strategy-analysis"><summary>Detailed matchup analysis</summary>{match && <MatchupMatrix team={team} match={match} teams={teams} normalizedHistory={normalizedHistory} players={players.filter(player => knownSkill(player) && !unavailable.includes(player.id))} />}</details>}
       {match&&opponents.length>0&&<button type="button" onClick={()=>setStage("live")}>Continue to live match</button>}</div>
-      {match&&opponents.length>0&&<div hidden={stage!=="live"}><LiveMatchStrategy players={players} opponents={opponents} unavailable={unavailable} required={required} predictions={predictions} /></div>}
+      {match&&opponents.length>0&&<div className="apa-workflow-panel" hidden={stage!=="live"}><LiveMatchStrategy players={players} opponents={opponents} unavailable={unavailable} required={required} predictions={predictions} /></div>}
     </>
   );
 }
