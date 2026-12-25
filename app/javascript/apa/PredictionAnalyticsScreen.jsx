@@ -26,7 +26,7 @@ export default function PredictionAnalyticsScreen() {
   },[]);
   return <>
     <header className="apa-lineup-heading">
-      <span className="apa-home-eyebrow">Captain’s room / Model evaluation</span>
+      <span className="apa-home-eyebrow">Administration / Model evaluation</span>
       <h1>Prediction Analytics</h1>
       <p className="apa-muted">Measure historical prediction accuracy before changing the production model.</p>
       <Link to="/lineups">Back to lineup planner</Link>
@@ -34,7 +34,7 @@ export default function PredictionAnalyticsScreen() {
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading historical evidence…</p>}
     {snapshot && <DatasetCoveragePanel broad={snapshot.coverage} focused={snapshot.focused_coverage} />}
-    {snapshot && <PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} />}
+    {snapshot && <details className="apa-card"><summary>Player evidence coverage</summary><PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} /></details>}
     {snapshot && <><section className="apa-card"><label htmlFor="prediction-dataset">Model evaluation dataset</label><select id="prediction-dataset" value={dataset} onChange={event=>setDataset(event.target.value)}><option value="focused">Division-focused (recommended)</option><option value="broad">Broad historical evidence</option></select><p className="apa-muted">Backtests and optimization use the selected dataset. Production predictions are unchanged.</p></section><BacktestPanel key={dataset} dataset={dataset} teams={[]} normalizedHistory={dataset==="focused"?snapshot.focused_history_evidence:snapshot.history_evidence} coverage={dataset==="focused"?snapshot.focused_coverage:snapshot.coverage} /></>}
     {snapshot && <details className="apa-card"><summary>Dataset comparison</summary><DatasetBacktestPanel broad={snapshot.history_evidence} focused={snapshot.focused_history_evidence} /></details>}
 
