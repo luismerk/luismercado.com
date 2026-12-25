@@ -45,7 +45,7 @@ jobs:
       - run: npm run lint
       - run: node --experimental-test-coverage --test test/javascript/*_test.js test/javascript/*_test.mjs
       - name: React component rendering tests
-        run: node --experimental-test-coverage --test test/components/*_test.mjs
+        run: node --test test/components/*_test.mjs
       - run: bin/vite build
       - name: Verify production Vite build
         run: RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
