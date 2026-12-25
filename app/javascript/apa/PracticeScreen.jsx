@@ -52,7 +52,7 @@ function PlayerFields({ first, second, setFirst, setSecond, names, selfName, dis
   </>;
 }
 
-function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
+export function MatchForm({ match, names, selfName, busy, onSave, onCancel }) {
   const [first, setFirst] = useState(displayName(match?.player_name ?? SELF, selfName));
   const [second, setSecond] = useState(match ? displayName(match.opponent_name, selfName) : "");
   const [gameType, setGameType] = useState(match?.game_type || "eight_ball");
