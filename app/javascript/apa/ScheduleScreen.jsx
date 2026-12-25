@@ -52,7 +52,7 @@ function MatchResult({ result }) {
   </strong>;
 }
 
-function MatchRow({ match, team, upcoming }) {
+function MatchRow({ match, team }) {
   const home = match.home?.external_id === team.external_id;
   const opponent = home ? match.away : match.home;
   const result = finalResult(match, team);
@@ -64,7 +64,6 @@ function MatchRow({ match, team, upcoming }) {
     <span className="apa-match-venue">{home ? "Home" : "Away"} · {match.venue || "Venue unavailable"}</span>
     <span className="apa-match-status">{match.status || "Status unavailable"}</span>
     {result && <MatchResult result={result} />}
-    {upcoming && <Link className="apa-match-action" to={`/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(match.external_id)}`}>Plan lineup</Link>}
   </li>;
 }
 
@@ -84,17 +83,16 @@ export default function ScheduleScreen() {
     <h1>Match schedule</h1>
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading schedule…</p>}
-    {snapshot && !selected && <p>No synchronized teams. <Link to="/team">View teams</Link></p>}
+    {snapshot && !selected && <p>No teams available. <Link to="/team">View teams</Link></p>}
     {selected && <section className="apa-card apa-schedule-toolbar">
       <TeamSelect id="schedule-team" teams={teams} selectedId={selected.external_id} onChange={choose} />
-      <p className="apa-muted">{schedule ? "Schedule synchronized " + new Date(schedule.synced_at).toLocaleString() : "Schedule unavailable. Synchronize your teams to retrieve matches."}</p>
-      <Link to="/team">Synchronize teams</Link>
+      <p className="apa-muted">{schedule ? "Schedule updated " + new Date(schedule.synced_at).toLocaleString() : "Schedule unavailable."}</p>
     </section>}
-    {schedule && <div className="apa-schedule-summary apa-muted">{results.length ? <><strong>{wins}W · {losses}L · {ties}T</strong><span> · {Math.round(100 * wins / results.length)}% wins</span></> : "No confirmed final scores synchronized."}</div>}
+    {schedule && <div className="apa-schedule-summary apa-muted">{results.length ? <><strong>{wins}W · {losses}L · {ties}T</strong><span> · {Math.round(100 * wins / results.length)}% wins</span></> : "No confirmed final scores available."}</div>}
     {schedule && [["Upcoming matches", upcoming], ["Past and other matches", other]].map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
       <div className="apa-schedule-heading"><h2>{title}</h2><span className="apa-muted">{rows.length} matches</span></div>
       {!rows.length && <p>No matches available.</p>}
-      {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} upcoming={selected.in_latest_sync && upcoming.includes(match) && match.scored !== true} />)}</ul>}
+      {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} />)}</ul>}
     </section>)}
   </div>;
 }
@@ -110,8 +108,7 @@ export function NextMatch() {
       <div className="apa-home-hero-top"><h2>Next match</h2>{team && <TeamSelect id="home-team" teams={snapshot.teams} selectedId={team.external_id} onChange={choose} />}</div>
       {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading schedule…</p> : next ? <>
         <MatchDetails match={next} team={team} />
-        {team.in_latest_sync && <Link className="apa-home-primary" to={`/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(next.external_id)}`}>Plan matchup <span aria-hidden="true">›</span></Link>}
-      </> : <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable. Synchronize your teams."}</p>}
+      </> : <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>}
       <Link to="/matches">View match schedule</Link>
     </section>
     <section className="apa-card apa-home-recent">
