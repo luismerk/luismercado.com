@@ -56,8 +56,8 @@ module Apa
     def payload(snapshot)
       { source: "apa_snapshot", teams: snapshot&.teams || [], synced_at: snapshot&.synced_at,
         sync_available: current_user.admin? && ManualLeagueSync.enabled?,
-        history_progress: ManualHistorySync.new(owner: current_user).progress,
-        data_coverage: DataCoverage.new(owner: current_user).call,
+        history_progress: current_user.admin? ? ManualHistorySync.new(owner: current_user).progress : nil,
+        data_coverage: current_user.admin? ? DataCoverage.new(owner: current_user).call : nil,
         history_evidence: HistoryEvidence.new(owner: current_user).call(teams: snapshot&.teams || []) }
     end
   end

@@ -1,5 +1,6 @@
 module Apa
   class MatchPlansController < BaseController
+    before_action :require_captain_tools
     wrap_parameters false
 
     def show

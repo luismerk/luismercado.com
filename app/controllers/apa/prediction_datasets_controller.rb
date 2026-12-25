@@ -1,5 +1,7 @@
 module Apa
   class PredictionDatasetsController < BaseController
+    before_action :require_administrator
+
     def show
       snapshot = LeagueSnapshot.find_by(owner: current_user)
       roster = Array(snapshot&.teams).reject { |team| team["in_latest_sync"] == false }.map do |team|
