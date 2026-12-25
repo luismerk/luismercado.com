@@ -48,18 +48,20 @@ class Apa::MatchScoreProjectionTest < ActiveSupport::TestCase
   test "all legal point outcomes preserve reciprocal player identities, racks, skills and winner" do
     [[3, 0], [2, 0], [2, 1]].each do |winner_points, loser_points|
       [true, false].each do |home_wins|
-        home = score(11, 101, 1, home_wins, home_wins ? winner_points : loser_points).merge("skillLevel" => 3, "eightBallWins" => 1)
-        away = score(21, 201, 1, !home_wins, home_wins ? loser_points : winner_points).merge("skillLevel" => 5, "eightBallWins" => 3)
+        home_racks = home_wins ? 2 : (winner_points == 3 ? 0 : 1)
+        away_racks = home_wins ? (winner_points == 3 ? 0 : 2) : 4
+        home = score(11, 101, 1, home_wins, home_wins ? winner_points : loser_points).merge("skillLevel" => 3, "eightBallWins" => home_racks)
+        away = score(21, 201, 1, !home_wins, home_wins ? loser_points : winner_points).merge("skillLevel" => 5, "eightBallWins" => away_racks)
         match = finalized_match([home], [away])
 
         expected = [
           { external_id: "11", match_external_id: "50", player_external_id: "101", opponent_external_id: "201",
             skill_level: 3, opponent_skill_level: 5, points: home.fetch("eightBallMatchPointsEarned"),
-            opponent_points: away.fetch("eightBallMatchPointsEarned"), racks_won: 1, opponent_racks_won: 3,
+            opponent_points: away.fetch("eightBallMatchPointsEarned"), racks_won: home_racks, opponent_racks_won: away_racks,
             won: home_wins, match_position: 1 },
           { external_id: "21", match_external_id: "50", player_external_id: "201", opponent_external_id: "101",
             skill_level: 5, opponent_skill_level: 3, points: away.fetch("eightBallMatchPointsEarned"),
-            opponent_points: home.fetch("eightBallMatchPointsEarned"), racks_won: 3, opponent_racks_won: 1,
+            opponent_points: home.fetch("eightBallMatchPointsEarned"), racks_won: away_racks, opponent_racks_won: home_racks,
             won: !home_wins, match_position: 1 }
         ]
 
