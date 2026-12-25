@@ -35,23 +35,23 @@ export default function StatsScreen() {
 
   return (
     <>
-      <h1>Player statistics</h1><p className="apa-muted">Compare individual performance across your synchronized teams.</p>
-      {!snapshot && !error && <p role="status">Loading synchronized teams…</p>}
+      <h1>Player statistics</h1><p className="apa-muted">Compare individual performance across your teams.</p>
+      {!snapshot && !error && <p role="status">Loading teams…</p>}
       {error && <p className="apa-error" role="alert">{error}</p>}
-      {snapshot && !selected && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">Sync APA data</Link></section>}
+      {snapshot && !selected && <section className="apa-card"><p>No teams available yet.</p><Link to="/team">View teams</Link></section>}
       {selected && <section className="apa-card apa-player-stats">
         <TeamSelect id="stats-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
-        {!selected.in_latest_sync && <p className="apa-muted">Previously synchronized team · Last observed {new Date(selected.last_seen_at).toLocaleString()}.</p>}
+        {!selected.in_latest_sync && <p className="apa-muted">Archived team · Last updated {new Date(selected.last_seen_at).toLocaleString()}.</p>}
         {observation ? <>
           <p className="apa-muted">APA team-roster statistics · Synced {new Date(observation.synced_at).toLocaleString()}. Not lifetime totals.</p>
-          {observation.synced_at !== selected.last_seen_at && <p className="apa-muted">This statistics observation predates the most recent roster sync.</p>}
+          {observation.synced_at !== selected.last_seen_at && <p className="apa-muted">Statistics may not reflect recent roster changes.</p>}
           <div className="apa-metrics apa-stats-summary">
             <section className="apa-card"><span className="apa-muted">Player matches</span><strong>{known.length ? played : "—"}</strong></section>
             <section className="apa-card"><span className="apa-muted">Player wins</span><strong>{known.length ? won : "—"}</strong></section>
             <section className="apa-card"><span className="apa-muted">Win rate</span><strong>{played > 0 ? `${(100 * won / played).toFixed(1)}%` : "—"}</strong></section>
           </div>
           <p className="apa-muted">{known.length} of {players.length} players have known match counts. These are individual player matches, not team match results.</p>
-        </> : <p className="apa-muted">Match statistics have not been synchronized. On <Link to="/team">Teams</Link>, sync with Include player match statistics selected.</p>}
+        </> : <p className="apa-muted">Match statistics are not available yet.</p>}
         <div className="apa-roster-form apa-stats-sort"><h2>Player performance</h2><label htmlFor="player-sort">Sort players</label><select id="player-sort" value={sort} onChange={event => setSort(event.target.value)}>{[["name", "Name (A–Z)"], ["skill_level", "Skill level"], ["played", "Matches played"], ["won", "Wins"], ["lost", "Losses"], ["winRate", "Win percentage"]].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
         <div className="apa-stat-table-wrap">
           <table className="apa-stat-table">
@@ -62,7 +62,7 @@ export default function StatsScreen() {
             })}</tbody>
           </table>
         </div>
-        <p className="apa-muted">— means unavailable. Career and historical session statistics are not yet imported.</p>
+        <p className="apa-muted">— means unavailable. For historical results, explore player profiles.</p>
       </section>}
       <p><Link to="/history">View archived team results</Link></p>
     </>
