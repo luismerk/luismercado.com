@@ -20,7 +20,7 @@ async function readJson(path, signal) {
   return result;
 }
 
-function TeamLineups({ team, match, teams, normalizedHistory }) {
+export function TeamLineups({ team, match, teams, normalizedHistory }) {
   const [stage,setStage] = useState("prepare");
   const [unavailable, setUnavailable] = useState([]);
   const [required, setRequired] = useState([]);
