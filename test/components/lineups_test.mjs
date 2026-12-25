@@ -13,14 +13,14 @@ const routerBridge = {
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
   load(id) {
     if (id !== "\0test-router-bridge") return;
-    return `import { createRequire } from "node:module";\nconst router = createRequire(${JSON.stringify(import.meta.url)})("react-router-dom");\n${Object.keys(require("react-router-dom")).filter(key => /^[A-Za-z_$][\\w$]*$/.test(key) && key !== "default" && key !== "__esModule").map(key => "export const " + key + " = router[" + JSON.stringify(key) + "];").join("\n")}`;
+    return `import { createRequire } from "node:module";\nconst router = createRequire(${JSON.stringify(import.meta.url)})("react-router-dom");\n${Object.keys(require("react-router-dom")).filter(key => /^[A-Za-z_$][\w$]*$/.test(key) && key !== "default" && key !== "__esModule").map(key => "export const " + key + " = router[" + JSON.stringify(key) + "];").join("\n")}`;
   }
 };
 
 let server;
 let TeamLineups;
 before(async () => {
-  server = await createServer({ configFile: false, plugins: [routerBridge, react()], server: { middlewareMode: true, hmr: false }, appType: "custom" });
+  server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
   TeamLineups = (await server.ssrLoadModule("/app/javascript/apa/LineupsScreen.jsx")).TeamLineups;
 });
 after(async () => { await server?.close(); });
