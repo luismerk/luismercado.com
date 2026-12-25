@@ -12,6 +12,14 @@ module Apa
         .uniq { |player| player[:alias_external_id].to_s }
     end
 
+    def self.teammates(teams)
+      players(teams.map { |team| team.except("opponent_rosters") })
+    end
+
+    def teammates
+      self.class.teammates(LeagueSnapshot.find_by(owner: @owner)&.teams || [])
+    end
+
     def players
       self.class.players(LeagueSnapshot.find_by(owner: @owner)&.teams || [])
     end
@@ -34,7 +42,7 @@ module Apa
     end
 
     def team_ids
-      memberships = HistoryMembership.joins(:player, :team).where(apa_history_players: { owner_id: @owner.id, alias_external_id: players.map { |p| p[:alias_external_id].to_s } })
+      memberships = HistoryMembership.joins(:player, :team).where(apa_history_players: { owner_id: @owner.id, alias_external_id: teammates.map { |p| p[:alias_external_id].to_s } })
         .where(apa_history_teams: { owner_id: @owner.id }).select(:team_id)
       teams = HistoryTeam.where(owner: @owner)
       teams.where(id: memberships).or(teams.where(id: owned_team_ids)).select(:id)
