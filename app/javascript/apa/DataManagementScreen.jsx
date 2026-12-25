@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import DataCoverage from "./DataCoverage";
 import HistoryIntegrityPanel from "./HistoryIntegrityPanel";
 import { useEffect, useRef, useState } from "react";
@@ -166,24 +167,17 @@ export default function DataManagementScreen({diagnostics=false}) {
       <header className="apa-team-title"><h1>{diagnostics?"Diagnostics":"Data Management"}</h1><p className="apa-muted">{diagnostics?"Inspect historical evidence and recover missing records.":"Synchronize APA teams and historical results."}</p></header>
       {!snapshot && !error && <p role="status">Loading APA data…</p>}
       {error && <p className="apa-error" role="alert">{error}</p>}
-      <section className="apa-card">
+      {(!diagnostics || syncing || historyStatus) && <section className="apa-card">
         {!diagnostics && <><h2>APA synchronization</h2>{snapshot?.synced_at && <p>Last successful sync: {new Date(snapshot.synced_at).toLocaleString()}</p>}
         {snapshot?.sync_available && <button disabled={syncing} onClick={()=>{setHistoryOnly(false);setFullHistory(false);setTargetMatch(null);setPartialOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}>Sync APA data</button>}</>}
         {syncing && <button type="button" onClick={()=>{stopHistory.current=true;setHistoryStatus("Pausing after current batch…");}}>Stop after current batch</button>}
         {historyStatus && <p role="status">{historyStatus}</p>}
-      </section>
+      </section>}
       {!diagnostics && snapshot?.sync_available && <section className="apa-card apa-team-import">
         <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button></div>
         <p className="apa-muted">Imports five years of teammate history and verified divisions in bounded batches. Previously imported records from other leagues remain available for analytics. Keep this page open until synchronization finishes.</p>
-        {syncing && historyOnly && <button type="button" onClick={() => { stopHistory.current = true; setHistoryStatus("Pausing after the current batch…"); }}>Stop after current batch</button>}
-        {historyOnly && historyStatus && <p role="status" className="apa-muted apa-sync-status">{historyStatus}</p>}
         <div className="apa-team-summary">{[["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Failed matches", "failed_matches"], ["Individual matches", "individual_matches"]].map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
-        {Object.keys(snapshot.history_progress?.failure_reasons || {}).length > 0 && <p className="apa-muted">Import failures: {Object.entries(snapshot.history_progress.failure_reasons).map(([reason, count]) => reason.replaceAll("_", " ") + ": " + count).join(" · ")}</p>}
-        {snapshot.history_progress?.batch?.discovery?.interruption && (() => {
-          const issue = snapshot.history_progress.batch.discovery.interruption;
-          return <div role="status" className="apa-sync-status"><strong>Discovery interruption: {issue.reason.replaceAll("_", " ")}</strong><p className="apa-muted">{[issue.stage?.replaceAll("_", " "), issue.operation, issue.player_name, issue.alias_external_id && "Alias "+issue.alias_external_id, issue.session_name, issue.team_id && "Team "+issue.team_id].filter(Boolean).join(" · ")}. {issue.retryable ? "May be retried later." : "Requires investigation or fresh authorization before retrying."}</p></div>;
-        })()}
-        {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
+        <p><Link to="/diagnostics">View data coverage and troubleshoot imports</Link></p>
       </section>}
       {diagnostics&&snapshot&&<DataCoverage snapshot={snapshot} coverage={coverage} syncing={syncing}
         onTeams={()=>{setHistoryOnly(false);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
@@ -191,6 +185,13 @@ export default function DataManagementScreen({diagnostics=false}) {
         onMatch={match=>{setHistoryOnly(true);setPartialOnly(false);setRetryUnresolved(false);setTargetMatch(match);dialog.current?.showModal();}}
         onPartial={()=>{setHistoryOnly(true);setTargetMatch(null);setRetryUnresolved(false);setPartialOnly(true);dialog.current?.showModal();}}
         onRetry={()=>{setHistoryOnly(true);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(true);dialog.current?.showModal();}}/>}
+      {diagnostics && snapshot && <details className="apa-card"><summary>Latest import details</summary>        {Object.keys(snapshot.history_progress?.failure_reasons || {}).length > 0 && <p className="apa-muted">Import failures: {Object.entries(snapshot.history_progress.failure_reasons).map(([reason, count]) => reason.replaceAll("_", " ") + ": " + count).join(" · ")}</p>}
+        {snapshot.history_progress?.batch?.discovery?.interruption && (() => {
+          const issue = snapshot.history_progress.batch.discovery.interruption;
+          return <div role="status" className="apa-sync-status"><strong>Discovery interruption: {issue.reason.replaceAll("_", " ")}</strong><p className="apa-muted">{[issue.stage?.replaceAll("_", " "), issue.operation, issue.player_name, issue.alias_external_id && "Alias "+issue.alias_external_id, issue.session_name, issue.team_id && "Team "+issue.team_id].filter(Boolean).join(" · ")}. {issue.retryable ? "May be retried later." : "Requires investigation or fresh authorization before retrying."}</p></div>;
+        })()}
+        {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
+</details>}
       {diagnostics && <HistoryIntegrityPanel />}
       {snapshot?.sync_available && <dialog ref={dialog} className="apa-authorization-dialog" aria-labelledby="sync-heading" onCancel={event => {
         event.preventDefault();
