@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import TeamSelect from "./TeamSelect";
 import { playerMatchMetrics, sortPlayers } from "./playerStatistics";
+import { dashboardResults, dashboardContributions } from "./homeDashboard";
+import { summarizeResults, skillBreakdown } from "./teamAnalytics";
 
 import { useSnapshotTeam } from "./useSnapshotTeam";
 
@@ -33,15 +35,32 @@ export default function StatsScreen() {
   const played = known.reduce((sum, metrics) => sum + metrics.played, 0);
   const won = known.reduce((sum, metrics) => sum + metrics.won, 0);
 
+  const results = selected ? dashboardResults(selected) : [];
+  const totals = summarizeResults(results);
+  const contributions = selected ? dashboardContributions(selected,snapshot.history_evidence) : [];
+  const skills = selected ? skillBreakdown(snapshot.history_evidence,selected.external_id) : [];
+  const maxScore = Math.max(1,...results.flatMap(r=>[r.points,r.against]));
   return (
     <>
-      <h1>Player statistics</h1><p className="apa-muted">Compare individual performance across your teams.</p>
+      <h1>Team statistics</h1><p className="apa-muted">Scoring trends, match performance and player contributions.</p>
       {!snapshot && !error && <p role="status">Loading teams…</p>}
       {error && <p className="apa-error" role="alert">{error}</p>}
       {snapshot && !selected && <section className="apa-card"><p>No teams available yet.</p><Link to="/team">View teams</Link></section>}
       {selected && <section className="apa-card apa-player-stats">
         <TeamSelect id="stats-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
         {!selected.in_latest_sync && <p className="apa-muted">Archived team · Last updated {new Date(selected.last_seen_at).toLocaleString()}.</p>}
+        <h2>Session performance</h2>
+        <div className="apa-dashboard-metrics">{[["Points scored",totals.played?totals.points:"—"],["Points conceded",totals.played?totals.against:"—"],["Average points",totals.average?.toFixed(1)??"—"],["Win rate",totals.played?(100*totals.wins/totals.played).toFixed(1)+"%":"—"]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+        <h3>Scoring by match</h3>
+        {results.length ? <><p className="apa-muted">Blue: team · Gray: opponent. Confirmed scores, including any bonus points.</p><div className="apa-analytics-trend">{[...results].reverse().map(r=><div className="apa-analytics-fixture" key={r.external_id}><Link to={"/matches/"+encodeURIComponent(selected.external_id)+"/"+encodeURIComponent(r.external_id)}>{r.week!=null?"Week "+r.week+" · ":""}{r.opponent}</Link><div className="apa-analytics-bars">{[[r.points,"ours"],[r.against,"theirs"]].map(([value,side])=><div className="apa-analytics-bar-row" key={side}><span className="apa-analytics-track"><span data-side={side} style={{width:100*value/maxScore+"%"}}/></span><strong>{value}</strong></div>)}</div></div>)}</div></> : <p>No confirmed scores available.</p>}
+        <h3>Home and away</h3>
+        <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["Venue","Played","W–L–T","Points / match"].map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{[true,false].map(home=>{const t=summarizeResults(results.filter(r=>(r.home.external_id===selected.external_id)===home));return <tr key={String(home)}><th scope="row">{home?"Home":"Away"}</th><td>{t.played}</td><td>{t.wins}–{t.losses}–{t.ties}</td><td>{t.average?.toFixed(1)??"—"}</td></tr>})}</tbody></table></div>
+        <h2>Individual scoring contributions</h2>
+        <p className="apa-muted">Imported individual results for this team session only. Missing scoresheets are not counted as losses.</p>
+        <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["Player","Played","Won","Points","Points / match"].map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{[...contributions].sort((a,b)=>b.points-a.points).map((p,i)=><tr key={p.external_id||i}><th scope="row">{p.alias_external_id?<Link to={"/players/"+encodeURIComponent(p.alias_external_id)}>{p.name}</Link>:p.name}</th><td>{p.played||"—"}</td><td>{p.played?p.wins:"—"}</td><td>{p.played?p.points:"—"}</td><td>{p.played?(p.points/p.played).toFixed(2):"—"}</td></tr>)}</tbody></table></div>
+        <h3>Performance by skill level at time of play</h3>
+        {skills.length ? <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["SL","Played","Win %","Points / match"].map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{skills.map(r=><tr key={r.level}><th scope="row">{r.level}</th><td>{r.played}</td><td>{(100*r.wins/r.played).toFixed(1)}%</td><td>{(r.points/r.played).toFixed(2)}</td></tr>)}</tbody></table></div>:<p>No imported individual results available.</p>}
+        <details className="apa-analytics-official"><summary>Official APA roster statistics</summary>
         {observation ? <>
           <p className="apa-muted">APA team-roster statistics · Synced {new Date(observation.synced_at).toLocaleString()}. Not lifetime totals.</p>
           {observation.synced_at !== selected.last_seen_at && <p className="apa-muted">Statistics may not reflect recent roster changes.</p>}
@@ -63,6 +82,7 @@ export default function StatsScreen() {
           </table>
         </div>
         <p className="apa-muted">— means unavailable. For historical results, explore player profiles.</p>
+        </details>
       </section>}
       <p><Link to="/history">View archived team results</Link></p>
     </>
