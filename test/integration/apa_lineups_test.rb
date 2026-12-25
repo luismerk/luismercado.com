@@ -2,8 +2,8 @@ require "test_helper"
 
 class ApaLineupsIntegrationTest < ActionDispatch::IntegrationTest
   setup do
-    @owner = Apa::User.create!(email_address: "lineups-owner@example.test", password: "example-passphrase")
-    @other = Apa::User.create!(email_address: "lineups-other@example.test", password: "example-passphrase")
+    @owner = Apa::User.create!(email_address: "lineups-owner@example.test", password: "example-passphrase", role: :captain)
+    @other = Apa::User.create!(email_address: "lineups-other@example.test", password: "example-passphrase", role: :captain)
     @team = @owner.teams.create!(name: "Example Team")
     [7, 6, 4, 3, 3, nil].each_with_index do |level, index|
       @team.team_players.create!(name: "Example Player #{index}", skill_level: level)
@@ -46,6 +46,17 @@ class ApaLineupsIntegrationTest < ActionDispatch::IntegrationTest
     practice_team = practice_user.teams.create!(name: "Example Practice Team")
     login(practice_user)
     get "/api/teams/#{practice_team.id}/lineups"
+    assert_response :forbidden
+  end
+
+  test "member cannot access captain lineups or admin analytics" do
+    @owner.update!(role: :member)
+    login(@owner)
+    get "/api/teams/#{@team.id}/lineups"
+    assert_response :forbidden
+    get "/api/prediction-dataset"
+    assert_response :forbidden
+    get "/api/history-integrity"
     assert_response :forbidden
   end
 
