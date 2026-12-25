@@ -31,28 +31,6 @@ function opponentCoverage(teams, now=Date.now()) {
 }
 
 export default function TeamScreen() {
-  const [diagnostics, setDiagnostics] = useState(null);
-  const [diagnosing, setDiagnosing] = useState(false);
-  async function runDiagnostics(event) {
-    event.preventDefault();
-    const field = event.currentTarget.elements.namedItem("diagnostic_token");
-    const token = field.value;
-    field.value = "";
-    setDiagnosing(true);
-    setDiagnostics(null);
-    try {
-      const response = await fetch("/api/diagnostics", {
-        method: "POST", credentials: "same-origin", cache: "no-store",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify({ confirmed: true, temporary_token: token })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "Diagnostics failed.");
-      setDiagnostics(result);
-    } catch (error) {
-      setDiagnostics({ error: error.message });
-    } finally { setDiagnosing(false); }
-  }
   const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [historyOnly, setHistoryOnly] = useState(false);
@@ -234,14 +212,8 @@ export default function TeamScreen() {
           </div>
         </>}
       </section>
-      {snapshot&&<DataCoverage snapshot={snapshot} coverage={coverage} syncing={syncing}
-        onTeams={()=>{setHistoryOnly(false);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
-        onHistory={()=>{setHistoryOnly(true);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
-        onMatch={match=>{setHistoryOnly(true);setPartialOnly(false);setRetryUnresolved(false);setTargetMatch(match);dialog.current?.showModal();}}
-        onPartial={()=>{setHistoryOnly(true);setTargetMatch(null);setRetryUnresolved(false);setPartialOnly(true);dialog.current?.showModal();}}
-        onRetry={()=>{setHistoryOnly(true);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(true);dialog.current?.showModal();}}/>}
       {snapshot?.sync_available && <section className="apa-card apa-team-import">
-        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button><button className="apa-secondary" disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(true); dialog.current?.showModal(); }}>Retry unresolved matches</button></div>
+        <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button></div>
         <p className="apa-muted">Imports five years of teammate history and verified divisions in bounded batches. Previously imported records from other leagues remain available for analytics. Keep this page open until synchronization finishes.</p>
         {syncing && historyOnly && <button type="button" onClick={() => { stopHistory.current = true; setHistoryStatus("Pausing after the current batch…"); }}>Stop after current batch</button>}
         {historyOnly && historyStatus && <p role="status" className="apa-muted apa-sync-status">{historyStatus}</p>}
@@ -253,17 +225,12 @@ export default function TeamScreen() {
         })()}
         {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
       </section>}
-      {snapshot?.sync_available && <section className="apa-card apa-team-diagnostics">
-        <details><summary>APA API diagnostics</summary>
-          <p className="apa-muted">Read-only checks using your APA authorization. No league records are modified.</p>
-          <form className="apa-roster-form" onSubmit={runDiagnostics} autoComplete="off">
-            <label htmlFor="diagnostic-token">APA authorization token</label>
-            <input id="diagnostic-token" name="diagnostic_token" type="password" required maxLength={8192} autoComplete="off" />
-            <button disabled={diagnosing}>{diagnosing ? "Running diagnostics…" : "Run diagnostics"}</button>
-          </form>
-          {diagnostics && <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", fontSize: ".8rem" }}>{JSON.stringify(diagnostics, null, 2)}</pre>}
-        </details>
-      </section>}
+      {snapshot&&<details className="apa-card"><summary>Advanced import controls and coverage</summary><DataCoverage snapshot={snapshot} coverage={coverage} syncing={syncing}
+        onTeams={()=>{setHistoryOnly(false);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
+        onHistory={()=>{setHistoryOnly(true);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false);dialog.current?.showModal();}}
+        onMatch={match=>{setHistoryOnly(true);setPartialOnly(false);setRetryUnresolved(false);setTargetMatch(match);dialog.current?.showModal();}}
+        onPartial={()=>{setHistoryOnly(true);setTargetMatch(null);setRetryUnresolved(false);setPartialOnly(true);dialog.current?.showModal();}}
+        onRetry={()=>{setHistoryOnly(true);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(true);dialog.current?.showModal();}}/></details>}
       {snapshot?.sync_available && <dialog ref={dialog} className="apa-authorization-dialog" aria-labelledby="sync-heading" onCancel={event => {
         event.preventDefault();
         if (!syncing) closeDialog();
