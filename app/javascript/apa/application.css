@@ -1090,3 +1090,8 @@
 .apa-player-profile .apa-profile-matchups { gap:8px; }
 .apa-player-profile .apa-profile-session { padding:10px 0; border-bottom:1px solid var(--apa-border); }
 .apa-player-profile .apa-profile-session:last-child { border-bottom:0; }
+
+.apa-directory-heading,.apa-directory-pagination { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.apa-directory-pagination { margin-top:12px; }
+.apa-directory-sort { background:transparent; border:0; color:inherit; font:inherit; padding:4px 0; cursor:pointer; white-space:nowrap; }
+.apa-directory-sort:focus-visible { outline:2px solid var(--apa-accent); }
