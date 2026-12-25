@@ -1,5 +1,7 @@
 module Apa
   class LineupsController < BaseController
+    before_action :require_captain_tools
+
     def index
       team = current_user.teams.find_by(id: params[:team_id])
       return render json: { error: "Team not found." }, status: :not_found unless team
