@@ -43,7 +43,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: node --test test/javascript/*_test.js
+      - run: node --test test/javascript/*_test.js test/javascript/*_test.mjs
       - run: bin/vite build
       - name: Verify production Vite build
         run: RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
