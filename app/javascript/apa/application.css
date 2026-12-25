@@ -1082,3 +1082,11 @@
 .apa-score-chart-label small { display:grid; min-width:3.4rem; gap:2px; }
 .apa-score-played { display:block; color:var(--apa-accent); font-size:.72rem; font-weight:600; }
 .apa-score-identity { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0; }
+
+/* Player profile overview */
+.apa-profile-overview { display:flex; align-items:center; gap:12px; margin:12px 0; }
+.apa-profile-overview p { margin:4px 0 0; }
+.apa-profile-level { display:grid; place-items:center; min-width:64px; min-height:56px; border:1px solid var(--apa-border); border-radius:12px; color:var(--apa-accent); font-size:1.35rem; font-weight:750; flex-shrink:0; }
+.apa-player-profile .apa-profile-matchups { gap:8px; }
+.apa-player-profile .apa-profile-session { padding:10px 0; border-bottom:1px solid var(--apa-border); }
+.apa-player-profile .apa-profile-session:last-child { border-bottom:0; }
