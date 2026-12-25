@@ -31,12 +31,12 @@ export default function PredictionAnalyticsScreen() {
       <p className="apa-muted">Measure historical prediction accuracy before changing the production model.</p>
       <Link to="/lineups">Back to lineup planner</Link>
     </header>
-    <HistoryIntegrityPanel />
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading historical evidence…</p>}
     {snapshot && <DatasetCoveragePanel broad={snapshot.coverage} focused={snapshot.focused_coverage} />}
     {snapshot && <PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} />}
-    {snapshot && <DatasetBacktestPanel broad={snapshot.history_evidence} focused={snapshot.focused_history_evidence} />}
     {snapshot && <BacktestPanel teams={[]} normalizedHistory={snapshot.history_evidence} coverage={snapshot.coverage} />}
+    {snapshot && <details className="apa-card"><summary>Dataset comparison</summary><DatasetBacktestPanel broad={snapshot.history_evidence} focused={snapshot.focused_history_evidence} /></details>}
+    <details className="apa-card"><summary>Advanced data diagnostics</summary><HistoryIntegrityPanel /></details>
   </>;
 }
