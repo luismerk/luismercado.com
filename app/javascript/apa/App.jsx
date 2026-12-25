@@ -8,10 +8,10 @@ import DataManagementScreen from "./DataManagementScreen";
 import { apaPageTitle } from "./pageTitle";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
-import DashboardTeamStats from "./DashboardTeamStats";
+import HomeDashboard from "./HomeDashboard";
 import LineupsScreen from "./LineupsScreen";
 import PredictionAnalyticsScreen from "./PredictionAnalyticsScreen";
-import ScheduleScreen, { NextMatch } from "./ScheduleScreen";
+import ScheduleScreen from "./ScheduleScreen";
 
 const navIcons = {
   "/": "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
@@ -68,33 +68,6 @@ function ToolMenu({ label, paths, children }) {
   </div>;
 }
 
-function HomeScreen() {
-  const actions = [
-    ["/team", "Roster", "Explore team rosters", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8"],
-    ["/matches", "Schedule", "Upcoming and past matches", "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"],
-    ["/players", "Players", "Explore player profiles", navIcons["/players"]],
-    ["/stats", "Statistics", "Explore player performance", "M4 20h16M7 16V9M12 16V4M17 16v-5"]
-  ];
-  return (
-    <div className="apa-home">
-      <header className="apa-home-heading">
-        <span className="apa-home-eyebrow">8-ball · Team dashboard</span>
-        <h1>Captain's Room</h1>
-        <p className="apa-muted">Your teams, match nights and results.</p>
-      </header>
-      <NextMatch />
-      <nav className="apa-home-shortcuts" aria-label="Dashboard shortcuts">
-        {actions.map(([path, title, description, icon]) => <NavLink key={path} to={path} className="apa-home-shortcut">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
-          <span><strong>{title}</strong><small>{description}</small></span>
-          <span aria-hidden="true" className="apa-home-arrow">›</span>
-        </NavLink>)}
-      </nav>
-      <div className="apa-dashboard-stats"><DashboardTeamStats /></div>
-    </div>
-  );
-}
-
 function PracticeMovedScreen() {
   return (
     <>
@@ -146,7 +119,7 @@ export default function App({ email, practiceOnly, admin, captainTools }) {
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />
         </Routes> : <Routes>
-          <Route path="/" element={<HomeScreen />} />
+          <Route path="/" element={<HomeDashboard captainTools={captainTools || admin} />} />
           <Route path="/team" element={<TeamScreen />} />
           <Route path="/players" element={<PlayerDirectoryScreen />} />
           <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
