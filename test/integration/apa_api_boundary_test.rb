@@ -3,9 +3,10 @@ require "minitest/mock"
 
 class ApaApiBoundaryTest < ActionDispatch::IntegrationTest
   setup do
-    @previous = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED POOL_PREVIEW_ENABLED POOL_HOST].to_h { |key| [key, ENV[key]] }
+    @previous = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED POOL_PREVIEW_ENABLED POOL_HOST].to_h { |key| [key, ENV[key]] }
     ENV["APA_MANUAL_SYNC_ENABLED"] = "true"
     ENV["APA_TEMPORARY_CONNECTION_ENABLED"] = "true"
+    ENV["APA_TEMPORARY_ROSTER_ENABLED"] = "true"
     ENV["POOL_PREVIEW_ENABLED"] = "true"
     ENV["POOL_HOST"] = "pool.localhost"
     @admin = Apa::User.create!(email_address: "boundary-admin@example.test", password: "example-passphrase", role: :admin)
