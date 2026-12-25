@@ -20,7 +20,7 @@ export default function DatasetBacktestPanel({broad,focused}) {
       setResult({b,f});setError("");
     } catch(e) {setResult(null);setError(e.message);}
   }
-  const fmt = n=>n==null?"—":n.toFixed(3);
+  const fmt = n=>n==null?"—":Number(n.toFixed(3)).toFixed(3);
   return <section className="apa-card apa-strategy-analysis">
     <h2>Matched dataset backtest</h2>
     <p className="apa-muted">Evaluate the same focused matches with the same date cutoff, using either broad or focused earlier histories. Model settings are held constant.</p>
@@ -32,11 +32,11 @@ export default function DatasetBacktestPanel({broad,focused}) {
         <h3>{period==="validation"?"Validation":"Held-out test"} · {result.f.models[0][period].count} shared matches</h3>
         <div className="apa-projection-scroll"><table className="apa-ranking-table">
           <thead><tr><th>Model</th><th>Broad score loss</th><th>Focused score loss</th><th>Broad − focused</th></tr></thead>
-          <tbody>{result.f.models.map((m,i)=><tr key={m.model.name}><td>{m.model.name}</td><td>{fmt(result.b.models[i][period].scoreLogLoss)}</td><td>{fmt(m[period].scoreLogLoss)}</td><td>{m[period].count?fmt(result.b.models[i][period].scoreLogLoss-m[period].scoreLogLoss):"—"}</td></tr>)}</tbody>
+          <tbody>{result.f.models.map((m,i)=><tr key={m.model.name}><td>{m.model.name}</td><td>{fmt(result.b.models[i][period].scoreLogLoss)}</td><td>{fmt(m[period].scoreLogLoss)}</td><td>{m[period].count?Number((result.b.models[i][period].scoreLogLoss-m[period].scoreLogLoss).toFixed(4)).toFixed(4):"—"}</td></tr>)}</tbody>
         </table></div>
       </div>)}
-      <UncertaintyPanel reference={result.b.models[1]} candidate={result.f.models[1]}/>
-      <UncertaintyPanel reference={result.b.models[2]} candidate={result.f.models[2]}/>
+      <UncertaintyPanel title="Current model · dataset uncertainty" description="Broad versus focused evidence." reference={result.b.models[1]} candidate={result.f.models[1]}/>
+      <UncertaintyPanel title="Two-sided model · dataset uncertainty" description="Broad versus focused evidence." reference={result.b.models[2]} candidate={result.f.models[2]}/>
       <p className="apa-muted">Positive differences favor focused evidence. This is retrospective, exploratory evaluation; no production model changes.</p>
     </>}
   </section>;
