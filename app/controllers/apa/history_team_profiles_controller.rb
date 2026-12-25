@@ -7,7 +7,16 @@ module Apa
       connected_ids = connected.flat_map do |team|
         [team["external_id"], *Array(team.dig("schedule", "matches")).flat_map { |match| [match.dig("home", "external_id"), match.dig("away", "external_id")] }]
       end.compact.map(&:to_s).to_set
-      render json: { teams: teams.map { |team| identity(team).merge(in_my_divisions: verified_ids.include?(team.id) || connected_ids.include?(team.external_id.to_s)) } }
+      session_ids = teams.map(&:session_id).uniq
+      dated_matches = HistoryTeamMatch.where(session_id: session_ids).where.not(starts_at: nil)
+      last_dates = dated_matches.group(:session_id).maximum(:starts_at)
+      active_team_ids = connected.select do |team|
+        next false unless team["in_latest_sync"]
+        fixtures = Array(team.dig("schedule", "matches"))
+        fixtures.empty? || fixtures.any? { |match| match["status"] != "COMPLETED" && match["scored"] != true }
+      end.map { |team| team["external_id"].to_s }.to_set
+      active_session_ids = teams.select { |team| active_team_ids.include?(team.external_id.to_s) }.map(&:session_id).to_set
+      render json: { teams: teams.map { |team| identity(team).merge(session_completed: last_dates[team.session_id].present? && last_dates[team.session_id] < Time.current && !active_session_ids.include?(team.session_id), in_my_divisions: verified_ids.include?(team.id) || connected_ids.include?(team.external_id.to_s)) } }
     end
 
     def show
