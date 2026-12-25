@@ -76,6 +76,16 @@ module Apa
       end
     end
 
+    def require_captain_tools
+      return if current_user&.captain_tools?
+      render json: { error: "Captain access required." }, status: :forbidden
+    end
+
+    def require_administrator
+      return if current_user&.admin?
+      render json: { error: "Administrator access required." }, status: :forbidden
+    end
+
     def prevent_caching
       response.headers["Cache-Control"] = "private, no-store"
     end
