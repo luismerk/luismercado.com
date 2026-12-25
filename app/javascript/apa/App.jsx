@@ -21,6 +21,10 @@ const navIcons = {
   "/lineups": "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6",
   "/stats": "M4 20h16M7 16V9M12 16V4M17 16v-5",
   "/history": "M3 12a9 9 0 1 0 3-7M3 3v6h6M12 7v5l4 2",
+  "/data-management": "M4 6c0-4 16-4 16 0v12c0 4-16 4-16 0zM4 6c0 4 16 4 16 0M4 12c0 4 16 4 16 0",
+  "/diagnostics": "M3 12h4l3-7 4 14 3-7h4",
+  "/prediction-analytics": "M3 20h18M4 15l5-5 4 3 7-9M15 4h5v5",
+  "/invite": "M3 21v-2a5 5 0 0 1 10 0v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8",
   "/practice": "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"
 };
 
@@ -33,6 +37,14 @@ const sections = [
   { path: "/history", label: "History" },
   { path: "/practice", label: "Practice" }
 ];
+
+function NavIcon({ path }) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg>;
+}
+
+function NavigationLink({ path, label }) {
+  return <NavLink to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><NavIcon path={path} /><span>{label}</span></NavLink>;
+}
 
 function HomeScreen() {
   const actions = [
@@ -95,12 +107,22 @@ export default function App({ email, practiceOnly, admin, captainTools }) {
         </form>
         </div>
       </header>
-      <nav className={"apa-nav" + (admin ? " apa-nav-admin" : practiceOnly ? " apa-nav-practice-only" : "")} aria-label={practiceOnly ? "Practice navigation" : "Captain navigation"}>
-        {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg><span>{label}</span></NavLink>)}
-        {admin && <a href="/admin/practice-invitations" data-tab="invite"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 21v-2a5 5 0 0 1 10 0v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg><span>Invite players</span></a>}
+      <nav className={"apa-nav apa-member-nav" + (practiceOnly ? " apa-nav-practice-only" : "")} aria-label={practiceOnly ? "Practice navigation" : "Team navigation"}>
+        {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavigationLink key={path} path={path} label={label} />)}
       </nav>
-      {!practiceOnly && (captainTools || admin) && <nav className="apa-nav" aria-label="Captain tools"><NavLink to="/lineups">Lineup Planner</NavLink></nav>}
-      {admin && !practiceOnly && <nav className="apa-nav" aria-label="Administration"><NavLink to="/data-management">Data Management</NavLink><NavLink to="/diagnostics">Diagnostics</NavLink><NavLink to="/prediction-analytics">Prediction Analytics</NavLink></nav>}
+      {!practiceOnly && (captainTools || admin) && <div className="apa-tools-nav">
+        <nav className="apa-tool-group" aria-label="Captain tools">
+          <span className="apa-tool-label">Captain</span>
+          <NavigationLink path="/lineups" label="Lineup Planner" />
+        </nav>
+        {admin && <nav className="apa-tool-group" aria-label="Administration">
+          <span className="apa-tool-label">Admin</span>
+          <NavigationLink path="/data-management" label="Data Management" />
+          <NavigationLink path="/diagnostics" label="Diagnostics" />
+          <NavigationLink path="/prediction-analytics" label="Prediction Analytics" />
+          <a href="/admin/practice-invitations" data-tab="invite"><NavIcon path="/invite" /><span>Invite players</span></a>
+        </nav>}
+      </div>}
       <main className="apa-main">
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeMovedScreen />} />
