@@ -1002,20 +1002,25 @@
 }
 
 
-/* Captain's Room navigation: six member tabs and compact privileged tools. */
+
+/* Keep team navigation prominent; privileged controls live in the header. */
 .apa-captain-shell .apa-member-nav:not(.apa-nav-practice-only) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.apa-captain-shell .apa-tools-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 12px; background: var(--apa-bg); border-bottom: 1px solid var(--apa-border); }
-.apa-captain-shell .apa-tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
-.apa-captain-shell .apa-tool-label { color: var(--apa-muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
-.apa-captain-shell .apa-tool-group a { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 5px 8px; border: 1px solid transparent; border-radius: 8px; color: var(--apa-muted); font-size: .8rem; font-weight: 600; text-decoration: none; }
-.apa-captain-shell .apa-tool-group a svg { width: 16px; height: 16px; color: var(--apa-accent); flex-shrink: 0; }
-.apa-captain-shell .apa-tool-group a.active { background: color-mix(in srgb, var(--apa-accent) 12%, var(--apa-card)); border-color: var(--apa-accent); color: var(--apa-accent); }
-.apa-captain-shell .apa-tool-group a:hover { background: var(--apa-surface); }
-.apa-captain-shell .apa-tool-group a:focus-visible, .apa-captain-shell .apa-member-nav a:focus-visible { outline: 2px solid var(--apa-accent); outline-offset: 2px; }
+.apa-captain-shell .apa-header-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.apa-captain-shell .apa-header-menu { position: relative; }
+.apa-captain-shell .apa-header-menu-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 7px 11px; border: 1px solid var(--apa-border); border-radius: 9px; background: var(--apa-card); color: var(--apa-white); font: inherit; font-size: .82rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.apa-captain-shell .apa-header-menu-trigger svg { width: 17px; height: 17px; color: var(--apa-accent); flex-shrink: 0; }
+.apa-captain-shell .apa-header-menu-trigger.active, .apa-captain-shell .apa-header-menu-trigger[aria-expanded="true"] { border-color: var(--apa-accent); color: var(--apa-accent); background: color-mix(in srgb, var(--apa-accent) 10%, var(--apa-card)); }
+.apa-captain-shell .apa-header-menu-panel { position: absolute; right: 0; top: calc(100% + 7px); z-index: 30; width: max-content; min-width: 210px; max-width: calc(100vw - 24px); padding: 6px; background: var(--apa-card); border: 1px solid var(--apa-border); border-radius: 12px; box-shadow: 0 10px 30px #0003; }
+.apa-captain-shell .apa-header-menu-panel a { display: flex; align-items: center; gap: 10px; padding: 10px; min-height: 44px; border-radius: 7px; color: var(--apa-white); text-decoration: none; font-size: .85rem; font-weight: 600; }
+.apa-captain-shell .apa-header-menu-panel a svg { color: var(--apa-accent); flex-shrink: 0; }
+.apa-captain-shell .apa-header-menu-panel a:hover, .apa-captain-shell .apa-header-menu-panel a.active { background: var(--apa-next); color: var(--apa-accent); }
+.apa-captain-shell .apa-header-menu-trigger:focus-visible, .apa-captain-shell .apa-header-menu-panel a:focus-visible, .apa-captain-shell .apa-member-nav a:focus-visible { outline: 2px solid var(--apa-accent); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .apa-captain-shell .apa-header { flex-wrap: wrap; }
+  .apa-captain-shell .apa-header-tools { order: 3; width: 100%; margin: 0; }
+  .apa-captain-shell .apa-header-tools > * { flex: 1; }
+  .apa-captain-shell .apa-header-menu-trigger { width: 100%; min-height: 44px; }
+}
 @media (max-width: 520px) {
   .apa-captain-shell .apa-member-nav:not(.apa-nav-practice-only) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .apa-captain-shell .apa-tools-nav { padding: 6px; gap: 4px; }
-  .apa-captain-shell .apa-tool-group { width: 100%; }
-  .apa-captain-shell .apa-tool-label { flex-basis: 100%; margin: 0 4px; }
-  .apa-captain-shell .apa-tool-group a { min-height: 44px; }
 }
