@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import HistoricalMatches from "./HistoricalMatches";
 import TeamSelect from "./TeamSelect";
 import { playerMatchMetrics, sortPlayers } from "./playerStatistics";
 import { dashboardResults, dashboardContributions } from "./homeDashboard";
@@ -84,6 +85,7 @@ export default function StatsScreen() {
         <p className="apa-muted">— means unavailable. For historical results, explore player profiles.</p>
         </details>
       </section>}
+      <HistoricalMatches analytics />
       <p><Link to="/history">View archived team results</Link></p>
     </>
   );
