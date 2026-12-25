@@ -1024,3 +1024,22 @@
 @media (max-width: 520px) {
   .apa-captain-shell .apa-member-nav:not(.apa-nav-practice-only) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.apa-current-dashboard .apa-dashboard-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.apa-current-dashboard .apa-dashboard-heading h1 { margin:4px 0; }
+.apa-current-dashboard .apa-dashboard-heading .apa-team-picker { min-width:220px; }
+.apa-dashboard-actions { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.apa-dashboard-actions a { padding:8px 12px; border:1px solid var(--apa-accent); border-radius:8px; text-decoration:none; font-weight:600; }
+.apa-dashboard-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.apa-dashboard-metrics > div { background:var(--apa-next); border:1px solid var(--apa-border); border-radius:10px; padding:12px; display:grid; gap:5px; }
+.apa-dashboard-metrics span { color:var(--apa-muted); font-size:.8rem; }
+.apa-dashboard-metrics strong { font-size:1.5rem; color:var(--apa-accent); font-variant-numeric:tabular-nums; }
+.apa-dashboard-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr); gap:12px; align-items:start; }
+.apa-dashboard-results { list-style:none; margin:0; padding:0; }
+.apa-dashboard-results li { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--apa-border); }
+.apa-dashboard-form { display:inline-flex; gap:3px; }
+.apa-dashboard-form span { font-size:.7rem; font-weight:700; padding:3px 5px; border-radius:4px; background:var(--apa-next); }
+.apa-current-dashboard [data-outcome="W"] { color:var(--apa-success,#16834b); }
+.apa-current-dashboard [data-outcome="L"] { color:var(--apa-danger,#d14343); }
+@media(max-width:760px) { .apa-dashboard-columns { grid-template-columns:1fr; } }
+@media(max-width:520px) { .apa-dashboard-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .apa-current-dashboard .apa-dashboard-heading .apa-team-picker { width:100%; min-width:0; } }
