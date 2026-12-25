@@ -10,6 +10,7 @@ import DatasetBacktestPanel from "./DatasetBacktestPanel";
 export default function PredictionAnalyticsScreen() {
   const [snapshot,setSnapshot]=useState(null);
   const [error,setError]=useState("");
+  const [dataset,setDataset]=useState("focused");
   useEffect(()=>{
     const abort=new AbortController();
     async function load(){
@@ -35,7 +36,7 @@ export default function PredictionAnalyticsScreen() {
     {!snapshot && !error && <p>Loading historical evidence…</p>}
     {snapshot && <DatasetCoveragePanel broad={snapshot.coverage} focused={snapshot.focused_coverage} />}
     {snapshot && <PlayerEvidencePanel history={snapshot.history_evidence} roster={snapshot.roster} storedPlayers={snapshot.stored_players} />}
-    {snapshot && <BacktestPanel teams={[]} normalizedHistory={snapshot.history_evidence} coverage={snapshot.coverage} />}
+    {snapshot && <><section className="apa-card"><label htmlFor="prediction-dataset">Model evaluation dataset</label><select id="prediction-dataset" value={dataset} onChange={event=>setDataset(event.target.value)}><option value="focused">Division-focused (recommended)</option><option value="broad">Broad historical evidence</option></select><p className="apa-muted">Backtests and optimization use the selected dataset. Production predictions are unchanged.</p></section><BacktestPanel key={dataset} dataset={dataset} teams={[]} normalizedHistory={dataset==="focused"?snapshot.focused_history_evidence:snapshot.history_evidence} coverage={dataset==="focused"?snapshot.focused_coverage:snapshot.coverage} /></>}
     {snapshot && <details className="apa-card"><summary>Dataset comparison</summary><DatasetBacktestPanel broad={snapshot.history_evidence} focused={snapshot.focused_history_evidence} /></details>}
     <details className="apa-card"><summary>Advanced data diagnostics</summary><HistoryIntegrityPanel /></details>
   </>;
