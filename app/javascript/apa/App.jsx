@@ -12,6 +12,7 @@ import HomeDashboard from "./HomeDashboard";
 import LineupsScreen from "./LineupsScreen";
 import PredictionAnalyticsScreen from "./PredictionAnalyticsScreen";
 import ScheduleScreen from "./ScheduleScreen";
+import MatchDetailScreen from "./MatchDetailScreen";
 
 const navIcons = {
   "/": "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
@@ -132,6 +133,7 @@ export default function App({ email, practiceOnly, admin, captainTools }) {
           <Route path="/data-management" element={admin?<DataManagementScreen key="management" />:<Navigate to="/" replace />} />
           <Route path="/diagnostics" element={admin?<DataManagementScreen key="diagnostics" diagnostics />:<Navigate to="/" replace />} />
           <Route path="/matches" element={<ScheduleScreen />} />
+          <Route path="/matches/:teamId/:matchId" element={<MatchDetailScreen captainTools={captainTools || admin} />} />
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>}
       </main>

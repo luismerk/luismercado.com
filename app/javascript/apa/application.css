@@ -1050,3 +1050,10 @@
 .apa-team-contribution [data-outcome="W"] { color:var(--apa-success,#16834b); }
 .apa-team-contribution [data-outcome="L"] { color:var(--apa-danger,#d14343); }
 .apa-team-contribution .apa-dashboard-form { flex-wrap:wrap; }
+
+.apa-match-detail { display:grid; gap:12px; }
+.apa-match-detail-score { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+.apa-match-detail-score strong { font-size:clamp(2rem,6vw,3.5rem); font-variant-numeric:tabular-nums; }
+.apa-match-detail [data-outcome="W"] { color:var(--apa-success,#16834b); font-weight:700; }
+.apa-match-detail [data-outcome="L"] { color:var(--apa-danger,#d14343); font-weight:700; }
+.apa-match-detail .apa-scout-table .apa-team-skill { display:inline-flex; vertical-align:middle; }
