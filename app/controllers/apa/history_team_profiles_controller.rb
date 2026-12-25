@@ -15,7 +15,8 @@ module Apa
       memberships = HistoryMembership.where(team: team).includes(:player).to_a
       by_membership = memberships.index_by(&:id)
       stats = Hash.new { |hash, id| hash[id] = { played: 0, wins: 0, points: 0 } }
-      HistoryPlayerMatch.where(team_match_id: matches.map(&:id)).each do |row|
+      individual = HistoryPlayerMatch.where(team_match_id: matches.map(&:id)).to_a
+      individual.each do |row|
         %w[home away].each do |side|
           membership = by_membership[row.public_send("#{side}_membership_id")]
           next unless membership
@@ -33,7 +34,7 @@ module Apa
           { external_id: match.external_id, starts_at: match.starts_at, week: match.week,
             opponent_name: opponent.name, opponent_external_id: opponent.external_id,
             points: home ? match.home_points : match.away_points, opponent_points: home ? match.away_points : match.home_points,
-            individual_scores_imported: match.scores_imported_at.present? }
+            home: home, individual_scores_imported: match.scores_imported_at.present? }
         }
       )
     end
@@ -42,7 +43,7 @@ module Apa
 
     def identity(team)
       { name: team.name, external_id: team.external_id, session_name: team.session.name,
-        session_external_id: team.session.external_id, schedule_imported: team.schedule_imported_at.present? }
+        session_external_id: team.session.external_id, session_year: team.session.year, schedule_imported: team.schedule_imported_at.present? }
     end
   end
 end
