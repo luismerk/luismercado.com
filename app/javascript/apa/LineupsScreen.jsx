@@ -20,6 +20,7 @@ async function readJson(path, signal) {
 }
 
 function TeamLineups({ team, match, teams, normalizedHistory }) {
+  const [stage,setStage] = useState("prepare");
   const [unavailable, setUnavailable] = useState([]);
   const [required, setRequired] = useState([]);
   const players = team.players.map((player, id) => ({ ...player, id: player.external_id || id })).map(planningPlayer);
@@ -95,6 +96,8 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
 
   return (
     <>
+      <section className="apa-card"><h2>Match workflow</h2><div className="apa-lineup-summary" role="group" aria-label="Planning stage">{[["prepare","1. Preparation"],["strategy","2. Matchup strategy"],...(match&&opponents.length>0?[["live","3. Live match"]]:[])].map(([key,label])=><button key={key} type="button" className={stage===key?"":"apa-secondary"} aria-pressed={stage===key} onClick={()=>setStage(key)}>{label}</button>)}</div><p className="apa-muted">{available} eligible · {candidates.length} legal lineups · {preferred.length===5?"Lineup selected":"No lineup selected"}</p>{match&&<button type="button" className="apa-secondary" disabled={saving} onClick={save}>Save current plan</button>}{message&&<p role="status">{message}</p>}</section>
+      <div hidden={stage!=="prepare"}>
       <section className="apa-card apa-lineup-availability">
         <h2>1. Who is available?</h2>
         <div className="apa-lineup-summary"><span><strong>{available}</strong> Eligible</span><span><strong>{required.length}</strong> Must play</span><span><strong>{candidates.length}</strong> Valid lineups</span></div>
@@ -116,6 +119,8 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         </div>
       </section>
 
+      <button type="button" onClick={()=>setStage("strategy")}>Continue to matchup strategy</button></div>
+      <div hidden={stage!=="strategy"}>
       {projected && <section className="apa-card apa-strategy-recommendation"><h2>Team outlook</h2><h3 data-tone={favored?"positive":"negative"}>{favored?"Favorable lineups available":bestAverage.projection.margin < -1e-9?"Underdog matchup":"No lineup favored on average"}</h3>
         <div className="apa-strategy-metrics"><div><strong>{favored}/{candidates.length}</strong><span>Lineups favored on average</span></div><div><strong>{signed(bestAverage.projection.margin)}</strong><span>Best average margin</span></div><div><strong>{signed(pathToVictory.projection.bestMargin)}</strong><span>Best pairing margin</span></div></div>
         <p className="apa-muted">{pathToVictory.projection.bestMargin>1e-9?"At least one legal pairing has a positive projected margin.":"No legal pairing has a positive projected margin."} This is an estimate, not a limit on actual results.</p>
@@ -125,9 +130,9 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         <p className="apa-muted">Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result or a win probability. Bonus points excluded.</p>
         {match && <button type="button" className="apa-secondary" onClick={()=>setPreferred(pathToVictory.player_ids)}>Select best-case lineup</button>}
       </section>}
-      {match && opponents.length>0 && <LiveMatchStrategy players={players} opponents={opponents} unavailable={unavailable} required={required} predictions={predictions} />}
+
       {recommended && <section className="apa-card apa-strategy-recommendation">
-        <div className="apa-projection-toolbar"><h2>2. Recommended lineup</h2><span className="apa-strategy-tag">{strategyLabels[strategy]}</span></div>
+        <div className="apa-projection-toolbar"><h2>Recommended lineup</h2><span className="apa-strategy-tag">{strategyLabels[strategy]}</span></div>
         <div className="apa-strategy-metrics"><div><strong>{formatProjectedScore(recommended.projection.mostLikelyScores,recommended.projection.average,recommended.projection.opponentAverage)}</strong><span>Most likely final score (us – them)</span></div><div><strong>{recommended.total_skill}/23</strong><span>Combined skill level</span></div><div><strong>{recommended.seniors}/2</strong><span>Senior players</span></div></div>
         <div className="apa-strategy-metrics">{[["Win",recommended.projection.winProbability],["Tie",recommended.projection.tieProbability],["Loss",recommended.projection.lossProbability]].map(([label,p])=><div key={label}><strong>{(p*100).toFixed(1)}%</strong><span>{label} probability</span></div>)}</div><ul className="apa-strategy-roster">{recommended.player_ids.map(id=>{const p=playerById.get(id);return <li key={id}><span>{p.name}{p.provisional_skill && <small className="apa-provisional-label"> · Provisional</small>}</span><span className="apa-team-skill" data-level={p.skill_level} title={String(skillLabel(p))}>{p.skill_level ?? "?"}</span></li>;})}</ul>
         <p className="apa-muted">Estimated from historical results, not a guaranteed score. Small differences between lineups may not be meaningful.</p>
@@ -135,13 +140,13 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         {selectedRank>=0 && <p role="status" className="apa-muted">Current selection: lineup #{selectedRank+1}{selectedRank!==0?" (alternative)":""}. Save to keep your selection.</p>}
         {message && <p role="status">{message}</p>}
       </section>}
-      {match && opponents.length>0 && <section className="apa-card apa-strategy-favorable"><h2>{recommended?"3. ":""}Matchup suggestions by player</h2><p className="apa-muted">Best estimated opponents for each available player. These are independent options, not a complete pairing plan. 50% win probability is neutral.</p>
+      {match && opponents.length>0 && <section className="apa-card apa-strategy-favorable"><h2>Matchup suggestions by player</h2><p className="apa-muted">Best estimated opponents for each available player. These are independent options, not a complete pairing plan. 50% win probability is neutral.</p>
         <div className="apa-player-suggestions">{matchupSuggestions.map(({player,options})=><article key={player.id} className="apa-player-suggestion"><div className="apa-projection-toolbar"><h3><span className="apa-team-skill" data-level={player.skill_level} title={String(skillLabel(player))}>{player.skill_level ?? "?"}</span><span>{player.name}{player.provisional_skill && <small className="apa-provisional-label">Provisional SL3</small>}</span></h3>{recommended?.player_ids.includes(player.id) && <small>Recommended lineup</small>}</div>
           {options.length ? <><ul className="apa-player-options">{options.slice(0,3).map(({other,p,sameLevel},index)=><li key={other.id}><span className="apa-option-rank">{index+1}</span><div><strong>{other.name} · SL {skillLabel(other)}</strong><small>{sameLevel ? sameLevel+" same-SL points results"+(sameLevel<3?" · Low evidence":"") : "Other skill levels only · Low evidence"}</small></div><div className="apa-matchup-result"><strong data-tone={matchupSummary(p).tone}>{Math.round(matchupSummary(p).winProbability*100)}% win</strong><small>{formatMatchupScore(p)}</small></div></li>)}</ul><details hidden={options.length<=3}><summary>{options.length-3} more estimated opponents</summary><ul className="apa-player-options">{options.slice(3).map(({other,p,sameLevel})=><li key={other.id}><div><strong>{other.name} · SL {skillLabel(other)}</strong><small>{sameLevel ? sameLevel+" same-SL points results"+(sameLevel<3?" · Low evidence":"") : "Other skill levels only · Low evidence"}</small></div><div className="apa-matchup-result"><strong data-tone={matchupSummary(p).tone}>{Math.round(matchupSummary(p).winProbability*100)}% win</strong><small>{formatMatchupScore(p)}</small></div></li>)}</ul></details></> : <p className="apa-muted">No historical points evidence yet.</p>}
         </article>)}</div>
       </section>}
       <section className="apa-card apa-lineup-results" aria-live="polite">
-        <div className="apa-projection-toolbar"><h2>{recommended?"4. Compare alternative lineups":"Available lineups"} <small>{candidates.length} valid</small></h2>{match && <button type="button" disabled={saving} onClick={save}>Save plan</button>}</div>
+        <div className="apa-projection-toolbar"><h2>{recommended?"Compare alternative lineups":"Available lineups"} <small>{candidates.length} valid</small></h2>{match && <button type="button" disabled={saving} onClick={save}>Save plan</button>}</div>
         {message && <p role="status">{message}</p>}
         {preferred.length > 0 && !candidates.some(lineup => lineup.player_ids.length === preferred.length && lineup.player_ids.every(id => preferred.includes(id))) && <p role="alert">Saved lineup no longer fits. <button type="button" onClick={() => setPreferred([])}>Clear lineup</button></p>}
         <p className="apa-muted">{available} available · {required.length} required · {projected ? "Ranked by "+strategyLabels[strategy].toLowerCase() : "Ranked by skill total"}</p>
@@ -157,6 +162,8 @@ function TeamLineups({ team, match, teams, normalizedHistory }) {
         </>}
       </section>
       {match && <details className="apa-card apa-strategy-analysis"><summary>Detailed matchup analysis</summary>{match && <MatchupMatrix team={team} match={match} teams={teams} normalizedHistory={normalizedHistory} players={players.filter(player => knownSkill(player) && !unavailable.includes(player.id))} />}</details>}
+      {match&&opponents.length>0&&<button type="button" onClick={()=>setStage("live")}>Continue to live match</button>}</div>
+      {match&&opponents.length>0&&<div hidden={stage!=="live"}><LiveMatchStrategy players={players} opponents={opponents} unavailable={unavailable} required={required} predictions={predictions} /></div>}
     </>
   );
 }
@@ -189,7 +196,7 @@ export default function LineupsScreen() {
       {error && <p className="apa-error" role="alert">{error}</p>}
       {snapshot === null && !error && <p>Loading your teams…</p>}
       {snapshot && teams.length === 0 && <section className="apa-card"><p>No synchronized teams yet.</p><Link to="/team">View teams</Link></section>}
-      <p className="apa-muted"><Link to="/prediction-analytics">Prediction analytics and historical validation</Link></p>
+
       {selected && <>
         <section className="apa-card apa-lineup-toolbar">
           <TeamSelect id="lineup-team" teams={teams} selectedId={selected.external_id} onChange={id => { setSelectedId(id); setSearch({}); }} />
