@@ -29,7 +29,6 @@ const sections = [
   { path: "/team", label: "Team" },
   { path: "/players", label: "Players" },
   { path: "/matches", label: "Matches" },
-  { path: "/lineups", label: "Lineups" },
   { path: "/stats", label: "Stats" },
   { path: "/history", label: "History" },
   { path: "/practice", label: "Practice" }
@@ -39,15 +38,15 @@ function HomeScreen() {
   const actions = [
     ["/team", "Roster", "Explore team rosters", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8"],
     ["/matches", "Schedule", "Upcoming and past matches", "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"],
-    ["/lineups", "Lineups", "Build legal combinations", "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6"],
+    ["/players", "Players", "Explore player profiles", navIcons["/players"]],
     ["/stats", "Statistics", "Explore player performance", "M4 20h16M7 16V9M12 16V4M17 16v-5"]
   ];
   return (
     <div className="apa-home">
       <header className="apa-home-heading">
-        <span className="apa-home-eyebrow">8-ball · Captain dashboard</span>
+        <span className="apa-home-eyebrow">8-ball · Team dashboard</span>
         <h1>Captain's Room</h1>
-        <p className="apa-muted">Your teams, match nights and game plan.</p>
+        <p className="apa-muted">Your teams, match nights and results.</p>
       </header>
       <NextMatch />
       <nav className="apa-home-shortcuts" aria-label="Dashboard shortcuts">
@@ -100,6 +99,7 @@ export default function App({ email, practiceOnly, admin }) {
         {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg><span>{label}</span></NavLink>)}
         {admin && <a href="/admin/practice-invitations" data-tab="invite"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 21v-2a5 5 0 0 1 10 0v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg><span>Invite players</span></a>}
       </nav>
+      {!practiceOnly && <nav className="apa-nav" aria-label="Captain tools"><NavLink to="/lineups">Lineup Planner</NavLink></nav>}
       {admin && !practiceOnly && <nav className="apa-nav" aria-label="Administration"><NavLink to="/data-management">Data Management</NavLink><NavLink to="/diagnostics">Diagnostics</NavLink><NavLink to="/prediction-analytics">Prediction Analytics</NavLink></nav>}
       <main className="apa-main">
         {practiceOnly ? <Routes>
