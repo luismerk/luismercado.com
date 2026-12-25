@@ -59,7 +59,7 @@ function MatchRow({ match, team }) {
   const date = match.starts_at ? new Date(match.starts_at) : null;
   return <li className="apa-match-row">
     <span className="apa-match-week">{match.week != null ? `Wk ${match.week}` : "—"}</span>
-    <strong className="apa-match-opponent">{opponent?.name || "Opponent unavailable"}</strong>
+    <strong className="apa-match-opponent"><Link to={"/matches/"+encodeURIComponent(team.external_id)+"/"+encodeURIComponent(match.external_id)}>{opponent?.name || "Opponent unavailable"}</Link></strong>
     <span className="apa-match-date">{date ? <time dateTime={match.starts_at}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time> : "Date unavailable"}</span>
     <span className="apa-match-venue">{home ? "Home" : "Away"} · {match.venue || "Venue unavailable"}</span>
     <span className="apa-match-status">{match.status || "Status unavailable"}</span>
@@ -80,7 +80,7 @@ export default function ScheduleScreen() {
   const losses = results.filter(result => result.outcome === "L").length;
   const ties = results.length - wins - losses;
   return <div className="apa-schedule-screen">
-    <h1>Match schedule</h1>
+    <h1>Matches</h1><p className="apa-muted">Upcoming fixtures and completed results. Select an opponent to view match details.</p>
     {error && <p className="apa-error" role="alert">{error}</p>}
     {!snapshot && !error && <p>Loading schedule…</p>}
     {snapshot && !selected && <p>No teams available. <Link to="/team">View teams</Link></p>}
