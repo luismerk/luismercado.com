@@ -1,0 +1,49 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+import react from "@vitejs/plugin-react-swc";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
+
+let server;
+let TeamLineups;
+before(async () => {
+  server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: "custom" });
+  TeamLineups = (await server.ssrLoadModule("/app/javascript/apa/LineupsScreen.jsx")).TeamLineups;
+});
+after(async () => { await server?.close(); });
+
+function render(skills, match = null, identified = true) {
+  const team = { external_id: "12", players: skills.map((skill_level, i) => ({ name: "Player " + (i + 1), skill_level, ...(identified ? { external_id: String(i + 1) } : {}) })) };
+  return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TeamLineups, { team, match, teams: [team], normalizedHistory: {} })));
+}
+
+test("unrated players are available by default and count as provisional SL3", () => {
+  const html = render([null, 3, 4, 6, 7]);
+  assert.match(html, /5 eligible · 1 legal lineups · No lineup selected/);
+  assert.match(html, /Provisional SL3/);
+  assert.match(html, /23\/23/);
+  assert.equal((html.match(/<input[^>]*checked=""[^>]*\/>/g) || []).length, 5);
+  assert.match(html, /Ranked by skill total/);
+  assert.doesNotMatch(html, /Recommended lineup/);
+});
+
+test("illegal skill totals and insufficient rosters display no legal lineup", () => {
+  for (const skills of [[7, 7, 4, 4, 3], [2, 3, 4, 5]]) {
+    const html = render(skills);
+    assert.match(html, /0 legal lineups/);
+    assert.match(html, /No legal five-player lineup fits these selections/);
+  }
+});
+
+test("empty and oversized rosters have explicit guard messages", () => {
+  assert.match(render([]), /no synchronized roster/);
+  assert.match(render(Array(9).fill(3)), /exceeds the supported eight-player roster size/);
+});
+
+test("saved match plans require verified player identifiers", () => {
+  const match = { external_id: "99" };
+  assert.match(render([3, 3, 3, 4, 6], match, false), /obtain player identifiers before saving match plans/);
+  assert.match(render([3, 3, 3, 4, 6], match), /Loading match plan/);
+});
