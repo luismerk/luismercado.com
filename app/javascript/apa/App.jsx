@@ -4,6 +4,7 @@ import PlayerProfileScreen from "./PlayerProfileScreen";
 import { useEffect } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import TeamScreen from "./TeamScreen";
+import DataManagementScreen from "./DataManagementScreen";
 import { apaPageTitle } from "./pageTitle";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
@@ -36,7 +37,7 @@ const sections = [
 
 function HomeScreen() {
   const actions = [
-    ["/team", "Roster", "Manage and sync teams", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8"],
+    ["/team", "Roster", "Explore team rosters", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8"],
     ["/matches", "Schedule", "Upcoming and past matches", "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18"],
     ["/lineups", "Lineups", "Build legal combinations", "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6"],
     ["/stats", "Statistics", "Explore player performance", "M4 20h16M7 16V9M12 16V4M17 16v-5"]
@@ -99,6 +100,7 @@ export default function App({ email, practiceOnly, admin }) {
         {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavLink key={path} to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg><span>{label}</span></NavLink>)}
         {admin && <a href="/admin/practice-invitations" data-tab="invite"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 21v-2a5 5 0 0 1 10 0v2M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v8M15 12h8"/></svg><span>Invite players</span></a>}
       </nav>
+      {admin && !practiceOnly && <nav className="apa-nav" aria-label="Administration"><NavLink to="/data-management">Data Management</NavLink><NavLink to="/diagnostics">Diagnostics</NavLink><NavLink to="/prediction-analytics">Prediction Analytics</NavLink></nav>}
       <main className="apa-main">
         {practiceOnly ? <Routes>
           <Route path="/practice" element={<PracticeMovedScreen />} />
@@ -113,7 +115,9 @@ export default function App({ email, practiceOnly, admin }) {
           <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="/lineups" element={<LineupsScreen />} />
-          <Route path="/prediction-analytics" element={<PredictionAnalyticsScreen />} />
+          <Route path="/prediction-analytics" element={admin?<PredictionAnalyticsScreen />:<Navigate to="/" replace />} />
+          <Route path="/data-management" element={admin?<DataManagementScreen key="management" />:<Navigate to="/" replace />} />
+          <Route path="/diagnostics" element={admin?<DataManagementScreen key="diagnostics" diagnostics />:<Navigate to="/" replace />} />
           <Route path="/matches" element={<ScheduleScreen />} />
           <Route path="*" element={<PendingScreen title="Page not found" />} />
         </Routes>}
