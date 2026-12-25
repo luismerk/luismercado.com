@@ -2,7 +2,12 @@ module Apa
   class HistoryTeamProfilesController < BaseController
     def index
       teams = HistoryTeam.where(owner: current_user).includes(:session).order(:name, :id)
-      render json: { teams: teams.map { |team| identity(team) } }
+      verified_ids = HistorySyncScope.new(owner: current_user).owned_team_ids.pluck(:id).to_set
+      connected = Array(LeagueSnapshot.find_by(owner: current_user)&.teams)
+      connected_ids = connected.flat_map do |team|
+        [team["external_id"], *Array(team.dig("schedule", "matches")).flat_map { |match| [match.dig("home", "external_id"), match.dig("away", "external_id")] }]
+      end.compact.map(&:to_s).to_set
+      render json: { teams: teams.map { |team| identity(team).merge(in_my_divisions: verified_ids.include?(team.id) || connected_ids.include?(team.external_id.to_s)) } }
     end
 
     def show
