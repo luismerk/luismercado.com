@@ -40,10 +40,10 @@ export default function TeamHistoryScreen() {
   }, []);
   const visible = teams?.filter(team => !filter || String(team.id) === filter) || [];
   return <>
-    <h1>Team history</h1>
-    <p>Compare results across past sessions for any team you belonged to.</p>
+    <h1>History</h1>
+    <p>Explore imported teams and results from past sessions.</p>
     <HistoryTeamDirectory />
-    <h2>Archived session summaries</h2><p className="apa-muted">Previously recorded session results.</p>
+    <details className="apa-card apa-history-archive"><summary>Archived manual session summaries</summary><p className="apa-muted">Previously recorded results, separate from imported APA history.</p>
     {teams === null && !error && <p>Loading history…</p>}
     {teams?.length > 0 && <section className="apa-card apa-roster-form apa-history-filter">
       <label htmlFor="history-filter">Show team</label>
@@ -52,6 +52,6 @@ export default function TeamHistoryScreen() {
     {visible.map((team) => <SessionTable key={team.id} team={team} />)}
     {teams?.length === 0 && <section className="apa-card"><p>No team history available yet.</p></section>}
     {error && <p role="alert" className="apa-error">{error}</p>}
-    <Link className="apa-link" to="/stats">View individual player statistics</Link>
+    </details><Link className="apa-link" to="/stats">View team statistics</Link>
   </>;
 }
