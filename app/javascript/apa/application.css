@@ -1043,3 +1043,10 @@
 .apa-current-dashboard [data-outcome="L"] { color:var(--apa-danger,#d14343); }
 @media(max-width:760px) { .apa-dashboard-columns { grid-template-columns:1fr; } }
 @media(max-width:520px) { .apa-dashboard-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .apa-current-dashboard .apa-dashboard-heading .apa-team-picker { width:100%; min-width:0; } }
+
+.apa-team-player-card { flex-wrap:wrap; }
+.apa-team-player-card .apa-team-contribution { flex:0 0 100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding-top:8px; border-top:1px solid var(--apa-border); }
+.apa-team-contribution > span { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.apa-team-contribution [data-outcome="W"] { color:var(--apa-success,#16834b); }
+.apa-team-contribution [data-outcome="L"] { color:var(--apa-danger,#d14343); }
+.apa-team-contribution .apa-dashboard-form { flex-wrap:wrap; }
