@@ -9,11 +9,11 @@ module Apa
       raise TemporaryConnection::Disabled, "History sync requires admin access." unless @owner.admin?
       cutoff = full_history ? nil : 5.years.ago
       if retry_started_at || match_external_id || partial_only
-        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id, cutoff: cutoff, partial_only: partial_only, focused: !match_external_id)
+        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id, cutoff: cutoff, partial_only: partial_only, focused: true)
         return progress.merge(batch: { matches: matches })
       end
       scope = HistorySyncScope.new(owner: @owner)
-      players = scope.players
+      players = scope.teammates
       discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff)
       if discovery[:status] != "interrupted"
         recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players, cutoff: cutoff)
