@@ -43,14 +43,14 @@ export default function TeamHistoryScreen() {
     <h1>Team history</h1>
     <p>Compare results across past sessions for any team you belonged to.</p>
     <HistoryTeamDirectory />
-    <h2>Legacy team history</h2><p className="apa-muted">Previously saved manual results remain separate and read-only.</p>
+    <h2>Archived session summaries</h2><p className="apa-muted">Previously recorded session results.</p>
     {teams === null && !error && <p>Loading history…</p>}
     {teams?.length > 0 && <section className="apa-card apa-roster-form apa-history-filter">
       <label htmlFor="history-filter">Show team</label>
       <select id="history-filter" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="">All teams</option>{teams.map((team) => <option key={team.id} value={team.id}>{team.name}</option>)}</select><span className="apa-muted">{visible.length} teams · {visible.reduce((total, team) => total + team.sessions.length, 0)} sessions</span>
     </section>}
     {visible.map((team) => <SessionTable key={team.id} team={team} />)}
-    {teams?.length === 0 && <section className="apa-card"><p>No synchronized or previously saved history yet.</p></section>}
+    {teams?.length === 0 && <section className="apa-card"><p>No team history available yet.</p></section>}
     {error && <p role="alert" className="apa-error">{error}</p>}
     <Link className="apa-link" to="/stats">View individual player statistics</Link>
   </>;
