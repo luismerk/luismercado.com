@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import HistoricalMatches from "./HistoricalMatches";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 
@@ -94,6 +95,7 @@ export default function ScheduleScreen() {
       {!rows.length && <p>No matches available.</p>}
       {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} />)}</ul>}
     </section>)}
+    <HistoricalMatches />
   </div>;
 }
 
