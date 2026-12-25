@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { filterProfileScores } from "./playerProfileFilters";
 import PlayerPerformanceCharts from "./PlayerPerformanceCharts";
 
 function summary(rows) {
@@ -21,9 +22,13 @@ export default function PlayerProfileScreen() {
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState("");
   const [session, setSession] = useState("");
+  const [team,setTeam]=useState("");
+  const [skill,setSkill]=useState("");
+  const [opponentSkill,setOpponentSkill]=useState("");
+  function clearFilters(){setSession("");setTeam("");setSkill("");setOpponentSkill("");}
   useEffect(() => {
     const controller = new AbortController();
-    setProfile(null); setError(""); setSession("");
+    setProfile(null); setError(""); clearFilters();
     fetch("/api/players/" + encodeURIComponent(aliasId), { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load player."); return data; })
       .then(data => { if (!controller.signal.aborted) setProfile(data); })
@@ -33,7 +38,8 @@ export default function PlayerProfileScreen() {
   if (error) return <><Link to="/players">Back to players</Link><h1>Player profile</h1><p role="alert">{error}</p></>;
   if (!profile) return <p role="status">Loading player profile…</p>;
   const sessions = [...new Set([...profile.memberships.map(row => row.session_name), ...profile.scores.map(row => row.session_name)])];
-  const rows = profile.scores.filter(row => !session || row.session_name === session);
+  const rows = filterProfileScores(profile.scores,{session,team,skill,opponentSkill});
+  const teamOptions=[...new Map([...profile.memberships,...profile.scores].filter(row=>row.team_external_id!=null).map(row=>[String(row.team_external_id),row])).entries()].sort((a,b)=>a[1].team_name.localeCompare(b[1].team_name));
   const stats = summary(rows);
   const latest = profile.scores.find(row => Number.isInteger(row.skill_level));
   const teams = [...new Set(profile.memberships.map(row => row.team_name))];
@@ -49,12 +55,12 @@ export default function PlayerProfileScreen() {
   const streak = rows.length ? rows.findIndex(row => row.won !== rows[0].won) : 0;
   const streakLength = streak === -1 ? rows.length : streak;
   return <div className="apa-player-profile"><Link className="apa-profile-back" to="/players">‹ Back to players</Link><header className="apa-team-title"><h1>{profile.name}</h1><div className="apa-profile-overview"><span className="apa-profile-level">{latest ? "SL " + latest.skill_level : "SL —"}</span><div><strong>{teams.join(" · ") || "No imported memberships"}</strong><p className="apa-muted">Last recorded skill level · APA alias {profile.alias_external_id}</p></div></div><p className="apa-muted">Imported results only. Missing history is not a loss.</p></header>
-    <section className="apa-card"><h2>Performance overview</h2><div className="apa-evidence-filters"><label>Session<select value={session} onChange={event => setSession(event.target.value)}><option value="">All imported sessions</option>{sessions.map(name => <option key={name}>{name}</option>)}</select></label></div>
+    <section className="apa-card"><h2>Performance overview</h2><div className="apa-evidence-filters"><label>Session<select value={session} onChange={event => setSession(event.target.value)}><option value="">All imported sessions</option>{sessions.map(name => <option key={name}>{name}</option>)}</select></label><label>Team<select value={team} onChange={event=>setTeam(event.target.value)}><option value="">All teams</option>{teamOptions.map(([id,row])=><option key={id} value={id}>{row.team_name} · {row.session_name} · #{id}</option>)}</select></label><label>Own skill level<select value={skill} onChange={event=>setSkill(event.target.value)}><option value="">All levels</option>{[2,3,4,5,6,7].map(sl=><option key={sl} value={sl}>{sl}</option>)}</select></label><label>Opponent skill level<select value={opponentSkill} onChange={event=>setOpponentSkill(event.target.value)}><option value="">All levels</option>{[2,3,4,5,6,7].map(sl=><option key={sl} value={sl}>{sl}</option>)}</select></label>{(session||team||skill||opponentSkill)&&<button type="button" className="apa-secondary" onClick={clearFilters}>Clear filters</button>}</div>
       <div className="apa-evidence-metrics">{[[stats.played,"Played"],[stats.wins,"Wins"],[stats.losses,"Losses"],[stats.rate,"Win rate"],[stats.points,"Points earned"],[stats.ppm,"Points per match"]].map(([value,label]) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div></section>
-    <section className="apa-card apa-profile-form"><h2>Recent form</h2><p className="apa-muted">Latest imported matches, newest first, within the selected session filter.</p>
+    <section className="apa-card apa-profile-form"><h2>Recent form</h2><p className="apa-muted">Latest imported matches, newest first, within the selected filters.</p>
       <div className="apa-evidence-legend">{recent.map(row => <span key={row.external_id} data-tone={row.won ? "positive" : "negative"} title={row.opponent_name + " · " + (row.starts_at || "Unknown date")}>{row.won ? "W" : "L"} · {row.points} pts</span>)}</div>
       <p>{rows.length ? streakLength + " consecutive " + (rows[0].won ? "win(s)" : "loss(es)") + " in imported results" : "No imported matches."}</p></section>
-    <PlayerPerformanceCharts rows={rows} allRows={profile.scores} />
+    <PlayerPerformanceCharts rows={rows} allRows={rows} />
 
     <section className="apa-card apa-profile-memberships"><h2>Team memberships</h2>{profile.memberships.map(row => <p key={row.team_external_id}>{row.session_name} · <Link to={"/history/teams/" + encodeURIComponent(row.team_external_id)}>{row.team_name}</Link></p>)}</section>
     <Breakdown title="Own skill level" groups={[2,3,4,5,6,7]} rows={rows} field="skill_level" />
