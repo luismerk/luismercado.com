@@ -4,12 +4,13 @@ import { createServer } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
+let MemoryRouter;
 
 let server;
 let TeamLineups;
 before(async () => {
-  server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: "custom" });
+  server = await createServer({ configFile: false, plugins: [react()], ssr: { noExternal: ["react-router-dom", "react-router"] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
+  MemoryRouter = (await server.ssrLoadModule("react-router-dom")).MemoryRouter;
   TeamLineups = (await server.ssrLoadModule("/app/javascript/apa/LineupsScreen.jsx")).TeamLineups;
 });
 after(async () => { await server?.close(); });
