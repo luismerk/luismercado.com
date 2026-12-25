@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import TeamSelect from "./TeamSelect";
+import { dashboardResults, dashboardContributions } from "./homeDashboard";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 
 async function snapshotRequest(options = {}) {
@@ -21,17 +22,26 @@ export default function TeamScreen() {
   const teams=snapshot?.teams||[];
   const [selected,setSelectedId]=useSnapshotTeam(teams);
   const roster = selected?.players || [];
+  const results = selected ? dashboardResults(selected) : [];
+  const contributions = selected ? dashboardContributions(selected, snapshot.history_evidence) : [];
+  const points = results.reduce((sum,row) => sum + row.points,0);
+  const wins = results.filter(row => row.outcome === "W").length;
+  const losses = results.filter(row => row.outcome === "L").length;
   const levels = roster.map(player => player.skill_level).filter(level => Number.isInteger(level) && level >= 2 && level <= 7);
   const counts = new Map((selected?.player_statistics?.players || []).filter(player => player.external_id).map(player => [player.external_id, player]));
 
   return <>
-    <header className="apa-team-title"><h1>Teams</h1><p className="apa-muted">Explore your team rosters and player performance.</p></header>
-    <section className="apa-card apa-team-overview"><h2>Your APA teams</h2>
+    <header className="apa-team-title"><h1>{selected?.name || "Teams"}</h1><p className="apa-muted">Team overview and roster contributions</p></header>
+    <section className="apa-card apa-team-overview"><h2>Team overview</h2>
     {!snapshot&&!error&&<p role="status">Loading teams…</p>}
     {error&&<p role="alert" className="apa-error">{error}</p>}
     {snapshot&&!selected&&<p>No teams available yet.</p>}
         {selected && <>
           <TeamSelect id="synced-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
+          <div className="apa-dashboard-metrics">
+            {[["Team points",results.length?points:"—"],["W–L–T",results.length?wins+"–"+losses+"–"+(results.length-wins-losses):"—"],["Points / match",results.length?(points/results.length).toFixed(1):"—"],["Matches played",results.length||"—"]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}
+          </div>
+          <p className="apa-muted">Confirmed scores for this team session. <Link to="/matches">Match results</Link> · <Link to="/stats">Performance analysis</Link></p>
           <div className="apa-team-summary">
             <div><small>Players</small><strong>{roster.length}</strong></div>
             <div><small>Average SL</small><strong>{levels.length ? (levels.reduce((a, b) => a + b, 0) / levels.length).toFixed(1) : "—"}</strong></div>
@@ -42,6 +52,7 @@ export default function TeamScreen() {
             <div className="apa-team-player-grid">
               {roster.map((player, index) => {
                 const stats = counts.get(player.external_id);
+                const contribution = contributions[index];
                 const played = stats?.matches_played;
                 const won = stats?.matches_won;
                 const known = Number.isInteger(played) && Number.isInteger(won) && played >= won && won >= 0;
@@ -49,9 +60,11 @@ export default function TeamScreen() {
                   <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"} aria-label={player.skill_level == null ? "Unknown skill level" : "Skill level " + player.skill_level}>{player.skill_level ?? "—"}</span>
                   <div><strong>{player.alias_external_id ? <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name}</strong><small>{known ? won + " wins / " + played + " played" : "Statistics unavailable"}</small></div>
                   {known && played > 0 && <span className="apa-team-win-rate">{Math.round(100 * won / played)}%</span>}
+                  <div className="apa-team-contribution"><span><small>Imported record</small><strong>{contribution.played ? contribution.wins+"–"+(contribution.played-contribution.wins) : "—"}</strong></span><span><small>Points / match</small><strong>{contribution.played ? (contribution.points/contribution.played).toFixed(1) : "—"}</strong></span><span><small>Recent form</small><span className="apa-dashboard-form">{contribution.form.length ? contribution.form.map((outcome,i)=><span key={i} data-outcome={outcome}>{outcome}</span>) : "—"}</span></span></div>
                 </article>;
               })}
             </div>
+            <p className="apa-muted">Roster win counts are saved APA statistics. Imported records and points use individual results for this team only and may be incomplete. Recent form is newest first.</p>
             {!roster.length && <p className="apa-muted">No roster players available.</p>}
           </div>
         </>}
