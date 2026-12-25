@@ -1000,3 +1000,22 @@
   .apa-captain-shell[data-section="history"] .apa-evidence-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .apa-captain-shell[data-section="history"] .apa-evidence-filters :is(input,select) { min-width:0; width:100%; min-height:44px; }
 }
+
+
+/* Captain's Room navigation: six member tabs and compact privileged tools. */
+.apa-captain-shell .apa-member-nav:not(.apa-nav-practice-only) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.apa-captain-shell .apa-tools-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 12px; background: var(--apa-bg); border-bottom: 1px solid var(--apa-border); }
+.apa-captain-shell .apa-tool-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.apa-captain-shell .apa-tool-label { color: var(--apa-muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
+.apa-captain-shell .apa-tool-group a { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 5px 8px; border: 1px solid transparent; border-radius: 8px; color: var(--apa-muted); font-size: .8rem; font-weight: 600; text-decoration: none; }
+.apa-captain-shell .apa-tool-group a svg { width: 16px; height: 16px; color: var(--apa-accent); flex-shrink: 0; }
+.apa-captain-shell .apa-tool-group a.active { background: color-mix(in srgb, var(--apa-accent) 12%, var(--apa-card)); border-color: var(--apa-accent); color: var(--apa-accent); }
+.apa-captain-shell .apa-tool-group a:hover { background: var(--apa-surface); }
+.apa-captain-shell .apa-tool-group a:focus-visible, .apa-captain-shell .apa-member-nav a:focus-visible { outline: 2px solid var(--apa-accent); outline-offset: 2px; }
+@media (max-width: 520px) {
+  .apa-captain-shell .apa-member-nav:not(.apa-nav-practice-only) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .apa-captain-shell .apa-tools-nav { padding: 6px; gap: 4px; }
+  .apa-captain-shell .apa-tool-group { width: 100%; }
+  .apa-captain-shell .apa-tool-label { flex-basis: 100%; margin: 0 4px; }
+  .apa-captain-shell .apa-tool-group a { min-height: 44px; }
+}
