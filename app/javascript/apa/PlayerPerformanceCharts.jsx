@@ -11,7 +11,7 @@ function Bar({ value, max, label, kind }) {
   return <div className="apa-profile-bar-row"><span>{label}</span><div className="apa-profile-track" aria-hidden="true"><div className="apa-profile-fill" data-tone={kind} style={{width: value === null ? "0%" : (100 * value / max) + "%"}} /></div><strong>{value === null ? "—" : max === 1 ? Math.round(value * 100) + "%" : value.toFixed(2)}</strong></div>;
 }
 
-export default function PlayerPerformanceCharts({ rows, allRows }) {
+export default function PlayerPerformanceCharts({ rows, allRows, onDrill }) {
   const dated = rows.filter(row => row.starts_at && Number.isFinite(Date.parse(row.starts_at)) && Number.isInteger(row.skill_level) && row.skill_level >= 2 && row.skill_level <= 7)
     .sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const first = dated.length ? Date.parse(dated[0].starts_at) : 0;
@@ -36,7 +36,7 @@ export default function PlayerPerformanceCharts({ rows, allRows }) {
       {[...sessions.entries()].map(([name, matches]) => { const stats = metrics(matches); return <div className="apa-profile-session" key={name}><strong>{name}</strong><small> · {stats.count} matches</small><Bar label="Win rate" value={stats.rate} max={1} kind={tone(stats.rate)} /><Bar label="PPM" value={stats.ppm} max={3} kind="accent" /></div>; })}
     </section>
     <section className="apa-card"><h2>Matchup performance</h2><p className="apa-muted">Against opponent skill levels matching the selected filters. Green: above 50%; red: below 50%; neutral: 50% or no results.</p><div className="apa-profile-matchups">
-      {[2,3,4,5,6,7].map(sl => { const stats = metrics(rows.filter(row => row.opponent_skill_level === sl)); return <div key={sl} className="apa-profile-matchup" data-tone={stats.count ? tone(stats.rate) : "neutral"}><small>SL {sl}</small><strong>{stats.count ? Math.round(stats.rate*100)+"%" : "—"}</strong><small>{stats.count ? stats.wins+"/"+stats.count+" wins" : "No results"}</small><small>PPM {stats.ppm === null ? "—" : stats.ppm.toFixed(2)}</small></div>; })}
+      {[2,3,4,5,6,7].map(sl => { const stats = metrics(rows.filter(row => row.opponent_skill_level === sl)); return <div key={sl} className="apa-profile-matchup" data-tone={stats.count ? tone(stats.rate) : "neutral"}><small>SL {sl}</small><strong>{stats.count ? Math.round(stats.rate*100)+"%" : "—"}</strong><small>{stats.count ? stats.wins+"/"+stats.count+" wins" : "No results"}</small><small>PPM {stats.ppm === null ? "—" : stats.ppm.toFixed(2)}</small>{onDrill&&stats.count>0&&<button type="button" className="apa-secondary" onClick={()=>onDrill("opponentSkill","vs SL "+sl,sl)}>View matches</button>}</div>; })}
     </div></section>
   </>;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { filterProfileScores } from "./playerProfileFilters";
+import { drilldownRows } from "./playerProfileDrilldown";
 import PlayerPerformanceCharts from "./PlayerPerformanceCharts";
 
 function summary(rows) {
@@ -10,10 +11,10 @@ function summary(rows) {
   return { points, ppm: scored.length ? (points / scored.length).toFixed(2) : "—", played: rows.length, wins, losses: rows.length - wins, rate: rows.length ? Math.round(1000 * wins / rows.length) / 10 + "%" : "—" };
 }
 
-function Breakdown({ title, groups, rows, field }) {
+function Breakdown({ title, groups, rows, field, onDrill }) {
   return <section className="apa-card"><h2>{title}</h2><div className="apa-player-table-wrap"><table className="apa-scout-table"><thead><tr>{["Group", "Played", "Won", "Lost", "Win %", "Points", "PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{groups.map(group => {
     const stats = summary(rows.filter(row => row[field] === group));
-    return <tr key={group}><th scope="row">{group}</th><td>{stats.played}</td><td>{stats.wins}</td><td>{stats.losses}</td><td>{stats.rate}</td><td>{stats.points}</td><td>{stats.ppm}</td></tr>;
+    return <tr key={group}><th scope="row">{group}</th><td><button type="button" className="apa-secondary" disabled={!stats.played} onClick={()=>onDrill("skill","Own SL "+group,group)}>{stats.played}</button></td><td>{stats.wins}</td><td>{stats.losses}</td><td>{stats.rate}</td><td>{stats.points}</td><td>{stats.ppm}</td></tr>;
   })}</tbody></table></div></section>;
 }
 
@@ -43,7 +44,7 @@ export default function PlayerProfileScreen() {
   const sessions = [...new Set([...profile.memberships.map(row => row.session_name), ...profile.scores.map(row => row.session_name)])];
   const rows = filterProfileScores(profile.scores,{session,team,skill,opponentSkill});
   const teamOptions=[...new Map([...profile.memberships,...profile.scores].filter(row=>row.team_external_id!=null).map(row=>[String(row.team_external_id),row])).entries()].sort((a,b)=>a[1].team_name.localeCompare(b[1].team_name));
-  const historyRows=drill?rows.filter(row=>drill.kind==='wins'?row.won===true:drill.kind==='losses'?row.won!==true:drill.kind==='points'?Number.isInteger(row.points):drill.kind==='opponent'?row.opponent_alias_external_id===drill.value:true):rows;
+  const historyRows=drilldownRows(rows,drill);
   const stats = summary(rows);
   const latest = profile.scores.find(row => Number.isInteger(row.skill_level));
   const teams = [...new Set(profile.memberships.map(row => row.team_name))];
@@ -64,10 +65,10 @@ export default function PlayerProfileScreen() {
     <section className="apa-card apa-profile-form"><h2>Recent form</h2><p className="apa-muted">Latest imported matches, newest first, within the selected filters.</p>
       <div className="apa-evidence-legend">{recent.map(row => <span key={row.external_id} data-tone={row.won ? "positive" : "negative"} title={row.opponent_name + " · " + (row.starts_at || "Unknown date")}>{row.won ? "W" : "L"} · {row.points} pts</span>)}</div>
       <p>{rows.length ? streakLength + " consecutive " + (rows[0].won ? "win(s)" : "loss(es)") + " in imported results" : "No imported matches."}</p></section>
-    <PlayerPerformanceCharts rows={rows} allRows={rows} />
+    <PlayerPerformanceCharts rows={rows} allRows={rows} onDrill={openDrill} />
 
     <section className="apa-card apa-profile-memberships"><h2>Team memberships</h2>{profile.memberships.map(row => <p key={row.team_external_id}>{row.session_name} · <Link to={"/history/teams/" + encodeURIComponent(row.team_external_id)}>{row.team_name}</Link></p>)}</section>
-    <Breakdown title="Own skill level" groups={[2,3,4,5,6,7]} rows={rows} field="skill_level" />
+    <Breakdown title="Own skill level" groups={[2,3,4,5,6,7]} rows={rows} field="skill_level" onDrill={openDrill} />
 
     <section className="apa-card"><h2>Head-to-head records</h2><p className="apa-muted">Opponents grouped by stable APA alias across teams and sessions.</p>{!headToHead.length && <p>No imported opponents.</p>}<div className="apa-player-table-wrap"><table className="apa-scout-table"><thead><tr>{["Opponent","Played","Won","Lost","Win %","Points","PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{headToHead.map(([alias, opponent]) => {
       const record = summary(opponent.rows);
