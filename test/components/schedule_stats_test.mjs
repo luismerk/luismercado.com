@@ -36,7 +36,7 @@ test("next match dashboard distinguishes loading from recent results", () => {
   const html = render(NextMatch);
   assert.match(html, /role="status">Loading schedule/);
   assert.match(html, /No confirmed final scores available/);
-  assert.match(html, /href="\/matches">View match schedule/);
+  assert.match(html, /href="\/matches"[^>]*>View match schedule/);
   assert.doesNotMatch(html, /No upcoming matches/);
 });
 test("historical schedule initially offers all three fixture filters", () => {
