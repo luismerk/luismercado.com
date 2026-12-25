@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 let server;
 let Panel;
 before(async () => {
-  server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true }, appType: "custom" });
+  server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false }, appType: "custom" });
   Panel = (await server.ssrLoadModule("/app/javascript/apa/PlayerEvidencePanel.jsx")).default;
 });
 after(async () => { await server?.close(); });
