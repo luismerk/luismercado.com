@@ -1,0 +1,71 @@
+require "test_helper"
+
+class ApaProfileEndpointsTest < ActionDispatch::IntegrationTest
+  setup do
+    host! ENV.fetch("APA_HOST")
+    @owner = Apa::User.create!(email_address: "profile-owner@example.test", password: "example-passphrase", role: :member)
+    @other = Apa::User.create!(email_address: "profile-other@example.test", password: "example-passphrase", role: :member)
+    @season = Apa::HistorySession.create!(owner: @owner, external_id: "101", name: "Fall", year: 2026)
+    @home = Apa::HistoryTeam.create!(owner: @owner, session: @season, external_id: "201", name: "Home")
+    @away = Apa::HistoryTeam.create!(owner: @owner, session: @season, external_id: "202", name: "Away")
+    @members = [@home, @away].each_with_index.map do |team, i|
+      player = Apa::HistoryPlayer.create!(owner: @owner, alias_external_id: (301+i).to_s, name: "Player #{i}")
+      Apa::HistoryMembership.create!(team: team, player: player, external_id: (401+i).to_s)
+    end
+    @match = Apa::HistoryTeamMatch.create!(session: @season, home_team: @home, away_team: @away, external_id: "501", starts_at: 3.days.ago, week: 1, home_points: 8, away_points: 5, scores_imported_at: Time.current)
+    Apa::HistoryPlayerMatch.create!(team_match: @match, position: 1, home_membership: @members[0], away_membership: @members[1], home_skill_level: 3, away_skill_level: 4, home_racks: 2, away_racks: 1, home_points: 2, away_points: 1, winner_side: "home")
+  end
+
+  def login(user)
+    post "/login", params: { email_address: user.email_address, password: "example-passphrase" }, headers: { "REMOTE_ADDR" => "198.18.3.#{user.id % 250 + 1}" }
+    assert_response :see_other
+  end
+
+  test "player directory and profile agree on imported scores and skill levels" do
+    login(@owner)
+    get "/api/players"
+    assert_response :success
+    players = response.parsed_body.fetch("players").index_by { |p| p.fetch("alias_external_id") }
+    assert_equal [1, 1, 2, 3], players.fetch("301").values_at("played", "wins", "points", "skill_level")
+    assert_equal [1, 0, 1, 4], players.fetch("302").values_at("played", "wins", "points", "skill_level")
+    get "/api/players/301"
+    assert_response :success
+    score = response.parsed_body.fetch("scores").sole
+    assert_equal ["302", 2, 1, true], score.values_at("opponent_alias_external_id", "points", "opponent_points", "won")
+    assert_equal "201", response.parsed_body.fetch("memberships").sole.fetch("team_external_id")
+  end
+
+  test "historical team profiles orient scores and individual results to selected side" do
+    login(@owner)
+    get "/api/history-teams"
+    assert_response :success
+    assert_equal ["201", "202"], response.parsed_body.fetch("teams").map { |t| t.fetch("external_id") }.sort
+    assert response.parsed_body.fetch("teams").all? { |t| t.fetch("session_completed") }
+    [["201", true, 8, 5, "301", 2, true], ["202", false, 5, 8, "302", 1, false]].each do |id, home, points, against, alias_id, individual_points, won|
+      get "/api/history-teams/#{id}"
+      assert_response :success
+      body = response.parsed_body
+      assert_equal [home, points, against], body.fetch("matches").sole.values_at("home", "points", "opponent_points")
+      assert_equal [alias_id, individual_points, won], body.fetch("individual_results").fetch("501").sole.values_at("alias_external_id", "points", "won")
+      assert_equal [1, won ? 1 : 0, individual_points], body.fetch("players").sole.values_at("played", "wins", "points")
+    end
+  end
+
+  test "profiles require authentication and never expose another owner's records" do
+    get "/api/players/301"
+    assert_response :unauthorized
+    get "/api/history-teams/201"
+    assert_response :unauthorized
+    login(@other)
+    get "/api/players"
+    assert_response :success
+    assert_empty response.parsed_body.fetch("players")
+    get "/api/history-teams"
+    assert_response :success
+    assert_empty response.parsed_body.fetch("teams")
+    get "/api/players/301"
+    assert_response :not_found
+    get "/api/history-teams/201"
+    assert_response :not_found
+  end
+end
