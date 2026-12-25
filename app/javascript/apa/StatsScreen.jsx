@@ -10,8 +10,10 @@ import { useSnapshotTeam } from "./useSnapshotTeam";
 
 const display = value => value ?? "—";
 
-export default function StatsScreen() {
+export default function StatsScreen({email}) {
   const [snapshot, setSnapshot] = useState(null);
+  const identityKey="apa.stats.player."+email;
+  const [alias,setAlias]=useState(()=>localStorage.getItem(identityKey)||"");
   const [sort, setSort] = useState("name");
   const [error, setError] = useState("");
 
@@ -40,6 +42,8 @@ export default function StatsScreen() {
   const totals = summarizeResults(results);
   const contributions = selected ? dashboardContributions(selected,snapshot.history_evidence) : [];
   const skills = selected ? skillBreakdown(snapshot.history_evidence,selected.external_id) : [];
+  const identityOptions=[...new Map(teams.flatMap(t=>t.players||[]).filter(p=>p.alias_external_id).map(p=>[String(p.alias_external_id),p])).values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const playedMatches=new Set(Object.values(snapshot?.history_evidence||{}).flatMap(g=>g.scores||[]).filter(r=>alias&&String(r.alias_external_id)===alias&&r.team_external_id===selected?.external_id&&typeof r.won==="boolean").map(r=>String(r.match_external_id)));
   const maxScore = Math.max(1,...results.flatMap(r=>[r.points,r.against]));
   return (
     <>
@@ -52,8 +56,8 @@ export default function StatsScreen() {
         {!selected.in_latest_sync && <p className="apa-muted">Archived team · Last updated {new Date(selected.last_seen_at).toLocaleString()}.</p>}
         <h2>Session performance</h2>
         <div className="apa-dashboard-metrics">{[["Points scored",totals.played?totals.points:"—"],["Points conceded",totals.played?totals.against:"—"],["Average points",totals.average?.toFixed(1)??"—"],["Win rate",totals.played?(100*totals.wins/totals.played).toFixed(1)+"%":"—"]].map(([label,value])=><div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-        <h3>Scoring by match</h3>
-        {results.length ? <><p className="apa-muted">Blue: team · Gray: opponent. Confirmed scores, including any bonus points.</p><div className="apa-analytics-trend">{[...results].reverse().map(r=><div className="apa-analytics-fixture" key={r.external_id}><Link to={"/matches/"+encodeURIComponent(selected.external_id)+"/"+encodeURIComponent(r.external_id)}>{r.week!=null?"Week "+r.week+" · ":""}{r.opponent}</Link><div className="apa-analytics-bars">{[[r.points,"ours"],[r.against,"theirs"]].map(([value,side])=><div className="apa-analytics-bar-row" key={side}><span className="apa-analytics-track"><span data-side={side} style={{width:100*value/maxScore+"%"}}/></span><strong>{value}</strong></div>)}</div></div>)}</div></> : <p>No confirmed scores available.</p>}
+        <h3>Scoring by match</h3><label className="apa-score-identity">Your APA player<select value={alias} onChange={e=>{setAlias(e.target.value);localStorage.setItem(identityKey,e.target.value);}}><option value="">Select yourself</option>{identityOptions.map(p=><option key={p.alias_external_id} value={p.alias_external_id}>{p.name} · #{p.alias_external_id}</option>)}</select></label><p className="apa-muted">Your selection is remembered in this browser. Played marks confirmed individual results only; missing scoresheets may hide appearances.</p>
+        {results.length ? <><p className="apa-muted">Team score on the left, opponent on the right. Bar lengths share a common point scale; scores include any bonus points.</p><div className="apa-score-chart"><div className="apa-score-chart-head"><span>Opponent</span><span>Team</span><span>Opponent</span><span>Result</span></div>{[...results].reverse().map(r=><div className="apa-score-chart-row" key={r.external_id} data-outcome={r.outcome}><Link className="apa-score-chart-label" to={"/matches/"+encodeURIComponent(selected.external_id)+"/"+encodeURIComponent(r.external_id)}><small>{r.week!=null?"W"+r.week:""}<span>{r.starts_at?new Date(r.starts_at).toLocaleDateString(undefined,{month:"short",day:"numeric"}):"—"}</span></small><span>{r.opponent}{playedMatches.has(String(r.external_id))&&<span className="apa-score-played">✓ Played</span>}</span></Link><div className="apa-score-half apa-score-own"><strong>{r.points}</strong><span className="apa-score-fill" style={{width:100*r.points/maxScore+"%"}}/></div><div className="apa-score-half apa-score-other"><span className="apa-score-fill" style={{width:100*r.against/maxScore+"%"}}/><strong>{r.against}</strong></div><span className="apa-score-outcome" aria-label={{W:"Win",L:"Loss",T:"Tie"}[r.outcome]}>{r.outcome}</span></div>)}</div></> : <p>No confirmed scores available.</p>}
         <h3>Home and away</h3>
         <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["Venue","Played","W–L–T","Points / match"].map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{[true,false].map(home=>{const t=summarizeResults(results.filter(r=>(r.home.external_id===selected.external_id)===home));return <tr key={String(home)}><th scope="row">{home?"Home":"Away"}</th><td>{t.played}</td><td>{t.wins}–{t.losses}–{t.ties}</td><td>{t.average?.toFixed(1)??"—"}</td></tr>})}</tbody></table></div>
         <h2>Individual scoring contributions</h2>

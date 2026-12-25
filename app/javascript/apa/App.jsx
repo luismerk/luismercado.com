@@ -124,7 +124,7 @@ export default function App({ email, practiceOnly, admin, captainTools }) {
           <Route path="/team" element={<TeamScreen />} />
           <Route path="/players" element={<PlayerDirectoryScreen />} />
           <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
-          <Route path="/stats" element={<StatsScreen />} />
+          <Route path="/stats" element={<StatsScreen email={email} />} />
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
