@@ -20,7 +20,7 @@ class Apa::WeeklyScoreProjectionTest < ActiveSupport::TestCase
       "points" => points, "forfeited" => false,
       "opponent" => { "skillLevel" => 5, "points" => opponent_points, "forfeited" => false,
         "player" => { "id" => 20, "ignored" => "extra" } },
-      "match" => { "id" => 30, "ignored" => "extra" },
+      "match" => { "id" => id + 20, "ignored" => "extra" },
       "ignored" => "extra"
     }
   end
@@ -35,7 +35,7 @@ class Apa::WeeklyScoreProjectionTest < ActiveSupport::TestCase
       weekly_score(id: 10 + index, points: points, opponent_points: opponent_points)
     end
     expected = pairs.each_with_index.map do |(points, opponent_points), index|
-      { external_id: (10 + index).to_s, match_external_id: "30", opponent_external_id: "20",
+      { external_id: (10 + index).to_s, match_external_id: (30 + index).to_s, opponent_external_id: "20",
         skill_level: 3, opponent_skill_level: 5, points: points, opponent_points: opponent_points,
         won: points > opponent_points }
     end
