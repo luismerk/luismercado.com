@@ -69,7 +69,7 @@ test("same player name on different teams remains independently selectable",asyn
  expect(period("Matches played").getAllByRole("cell")[0]).toHaveTextContent("0");
  await user.selectOptions(select,"1:0");
  expect(period("Matches played").getAllByRole("cell")[0]).toHaveTextContent("5");
- expect(period("Match win rate").getAllByRole("cell")[0]).toHaveTextContent("80%");
+ expect(period("Match win rate").getAllByRole("cell")[0]).toHaveTextContent("80.0%");
 });
 test("zero appearances are not represented as zero percent wins",async()=>{
  const user=setup();
