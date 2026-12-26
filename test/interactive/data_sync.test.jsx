@@ -1,12 +1,25 @@
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.jsx";
 
 const snapshot = { teams: [], sync_available: true, history_progress: {} };
 const response = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });
-afterEach(() => document.querySelector('meta[name="csrf-token"]')?.remove());
+// jsdom does not implement the native dialog methods used by this screen.
+const dialogPrototype = HTMLDialogElement.prototype;
+const originalMethods = Object.fromEntries(["showModal", "close"].map(name => [name, Object.getOwnPropertyDescriptor(dialogPrototype, name)]));
+beforeEach(() => {
+  if (!dialogPrototype.showModal) Object.defineProperty(dialogPrototype, "showModal", { configurable: true, value() { this.setAttribute("open", ""); } });
+  if (!dialogPrototype.close) Object.defineProperty(dialogPrototype, "close", { configurable: true, value() { this.removeAttribute("open"); } });
+});
+afterEach(() => {
+  document.querySelector('meta[name="csrf-token"]')?.remove();
+  for (const [name, descriptor] of Object.entries(originalMethods)) {
+    if (descriptor) Object.defineProperty(dialogPrototype, name, descriptor);
+    else delete dialogPrototype[name];
+  }
+});
 function setup(fetch) {
   vi.stubGlobal("fetch", fetch);
   const meta = document.createElement("meta");
