@@ -64,7 +64,9 @@ test("play only offers unfinished matches for resumption",async()=>{
  setup("play",[base,{...base,id:2,finished:true,opponent_name:"Sam"}]);
  await screen.findByRole("heading",{name:"Resume match"});
  expect(screen.getAllByRole("button",{name:"Resume"})).toHaveLength(1);
- expect(button("Resume").closest(".apa-practice-history")).toHaveTextContent("Merk vs Alex");
+ const resumeRow=button("Resume").closest(".apa-practice-history");
+ expect(resumeRow).toHaveTextContent("Merk · Alex");
+ expect(resumeRow).not.toHaveTextContent("Sam");
 });
 test("finished match cannot be resumed from play link",async()=>{
  setup("play",[{...base,finished:true}],{resumeMatchId:"1"});
