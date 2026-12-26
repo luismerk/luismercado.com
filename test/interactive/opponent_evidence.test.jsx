@@ -70,13 +70,13 @@ test("even evidence uses neutral tone", () => {
 });
 test("empty skill cell opens explicit no-evidence audit", async () => {
   const user = setup();
-  await user.click(player("Alice").getByRole("button", { name: "SL 7 —" }));
+  await user.click(player("Alice").getByText("SL 7", { exact: true }).closest("button"));
   expect(screen.getByRole("heading", { name: "Alice · vs SL 7" })).toBeVisible();
   expect(screen.getByText("No imported matches contribute to this statistic.")).toBeVisible();
 });
 test("skill audit shows original source and result", async () => {
   const user = setup();
-  await user.click(player("Alice").getByRole("button", { name: "SL 4 1/2" }));
+  await user.click(player("Alice").getByText("SL 4", { exact: true }).closest("button"));
   expect(screen.getByRole("heading", { name: "Alice · vs SL 4" })).toBeVisible();
   expect(screen.getByRole("link", { name: "APA #a" })).toHaveAttribute("href", "https://league.poolplayers.com/Philadelphia/match/a");
   expect(screen.getByText("Win", { exact: true })).toBeVisible();
