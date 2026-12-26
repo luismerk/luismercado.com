@@ -12,7 +12,7 @@ function form() {
 
 test("rejects duplicate names and submits canonical open-ended players", async () => {
   const { user, onSave } = form();
-  const opponent = screen.getByRole("textbox", { name: "Player 2" });
+  const opponent = screen.getByLabelText("Player 2", { exact: true });
   const start = screen.getByRole("button", { name: "Start match" });
   expect(start).toBeDisabled();
   await user.type(opponent, "merk");
@@ -28,7 +28,7 @@ test("rejects duplicate names and submits canonical open-ended players", async (
 
 test("handicapped nine-ball presets update targets and submitted payload", async () => {
   const { user, onSave } = form();
-  await user.type(screen.getByRole("textbox", { name: "Player 2" }), "Alex");
+  await user.type(screen.getByLabelText("Player 2", { exact: true }), "Alex");
   await user.selectOptions(screen.getByLabelText("Game", { exact: true }), "nine_ball");
   await user.selectOptions(screen.getByLabelText("Match format"), "handicap");
   await user.selectOptions(screen.getByLabelText("Player 1 APA skill level preset"), "3");
@@ -43,7 +43,7 @@ test("handicapped nine-ball presets update targets and submitted payload", async
 
 test("switching disciplines resets scoring and even-race targets", async () => {
   const { user, onSave } = form();
-  await user.type(screen.getByRole("textbox", { name: "Player 2" }), "Alex");
+  await user.type(screen.getByLabelText("Player 2", { exact: true }), "Alex");
   await user.selectOptions(screen.getByLabelText("Game", { exact: true }), "nine_ball");
   await user.selectOptions(screen.getByLabelText("Match format"), "even");
   expect(screen.getByLabelText("points to win (both)")).toHaveValue(25);
