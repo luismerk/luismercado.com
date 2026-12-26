@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import react from "@vitejs/plugin-react-swc";
+import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
@@ -19,7 +19,7 @@ const routerBridge = {
 
 let server, TeamSelect, OpponentComparison, MatchupMatrix;
 before(async () => {
-  server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false }, appType: "custom" });
+  server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   TeamSelect = (await server.ssrLoadModule("/app/javascript/apa/TeamSelect.jsx")).default;
   OpponentComparison = (await server.ssrLoadModule("/app/javascript/apa/OpponentComparison.jsx")).default;
   MatchupMatrix = (await server.ssrLoadModule("/app/javascript/apa/MatchupMatrix.jsx")).default;
