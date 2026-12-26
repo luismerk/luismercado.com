@@ -8,7 +8,7 @@ import DataManagementScreen from "./DataManagementScreen";
 import { apaPageTitle } from "./pageTitle";
 import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
-import HomeDashboard from "./HomeDashboard";
+import HomeDashboard from "./HomeDashboard.jsx";
 import LineupsScreen from "./LineupsScreen";
 import PredictionAnalyticsScreen from "./PredictionAnalyticsScreen";
 import ScheduleScreen from "./ScheduleScreen";

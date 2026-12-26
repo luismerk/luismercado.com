@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./compactProjections.css";
-import LiveMatchStrategy from "./LiveMatchStrategy";
+import LiveMatchStrategy from "./LiveMatchStrategy.jsx";
 import MatchupMatrix from "./MatchupMatrix";
 import OpponentComparison from "./OpponentComparison";
 import TeamSelect from "./TeamSelect";
