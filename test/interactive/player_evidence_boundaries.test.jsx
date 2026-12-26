@@ -11,7 +11,7 @@ function setup(scores=[],players=[player],stored=[]){
  return userEvent.setup();
 }
 const playerRow=name=>within(screen.getByRole("button",{name,exact:true}).closest("tr"));
-const bucket=label=>within(screen.getAllByRole("table")[0]).getByText(label,{exact:true}).closest("tr").lastElementChild;
+const bucket=label=>within(screen.getAllByRole("table")[0]).getByText(label,{exact:true,selector:"tbody td:first-child"}).closest("tr").lastElementChild;
 test.each([[0,"0"],[1,"1–4"],[4,"1–4"],[5,"5–9"],[9,"5–9"],[10,"10+"]])("evidence count %s belongs to bucket %s",(n,label)=>{
  setup(rows(n));
  expect(bucket(label)).toHaveTextContent("1");
