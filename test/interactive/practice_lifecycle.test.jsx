@@ -1,0 +1,128 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import { MatchForm, MatchDetail } from "../../app/javascript/apa/PracticeScreen.jsx";
+
+const base = { player_name: "Me", opponent_name: "Alex", played_on: "2026-12-25", game_type: "eight_ball", race_unit: "racks", player_race_to: null, opponent_race_to: null, games: [], scores: { player: 0, opponent: 0 }, points: { player: 0, opponent: 0 }, track_scratches: true, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", can_choose_breaker: true, game_started: false };
+const active = { game_started: true, breaker: "player", current_shooter: "player" };
+const game = { id: 1, game_number: 1, player_name: "Me", opponent_name: "Alex", winner: "player", breaker: "player", innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", finish_reason: "eight_made" };
+const completed = { games: [game], scores: { player: 1, opponent: 0 } };
+const button = name => screen.getByRole("button", { name, exact: true });
+function detail(overrides = {}, success = true) {
+  const match = { ...base, ...overrides };
+  const mutate = vi.fn().mockResolvedValue(success);
+  const onBack = vi.fn();
+  render(<MatchDetail match={match} names={["Me", "Alex", "Sam"]} selfName="Merk" busy={false} mutate={mutate} onBack={onBack} />);
+  return { match, mutate, onBack, user: userEvent.setup() };
+}
+
+test.each([
+  ["Alex made the 8-ball", "eight_made"],
+  ["Merk made the 8 in the wrong pocket", "eight_wrong_pocket"],
+  ["Merk accidentally made the 8-ball early", "eight_early"],
+  ["Alex made the 8 on the break ★", "eight_on_break"],
+  ["Other / unspecified", null]
+])("records opponent victory via %s", async (label, reason) => {
+  const { user, mutate, match } = detail(active);
+  await user.click(button("Alex won game"));
+  await user.click(button(label));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "win", { winner: "opponent", finish_reason: reason });
+});
+
+test("cancels an untouched rack", async () => {
+  const { user, mutate, match } = detail(active);
+  await user.click(button("Cancel game start"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "cancel_game", {});
+});
+
+test("prevents cancelling a rack with recorded innings", () => {
+  detail({ ...active, innings: 1 });
+  expect(screen.queryByRole("button", { name: "Cancel game start" })).not.toBeInTheDocument();
+  expect(button("Change players")).toBeDisabled();
+});
+
+test("corrects innings in both directions", async () => {
+  const { user, mutate, match } = detail({ ...active, innings: 2 });
+  await user.click(button("Subtract Innings"));
+  await user.click(button("Add Innings"));
+  expect(mutate.mock.calls).toEqual([[match, "count", { counter: "innings", delta: -1 }], [match, "count", { counter: "innings", delta: 1 }]]);
+});
+
+test("records opponent scratch only for active opponent", async () => {
+  const { user, mutate, match } = detail({ ...active, current_shooter: "opponent" });
+  expect(button("Add Merk scratches")).toBeDisabled();
+  await user.click(button("Add Alex scratches"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "count", { counter: "opponent_scratches", delta: 1 });
+});
+
+test("corrects an existing scratch", async () => {
+  const { user, mutate, match } = detail({ ...active, player_scratches: 1 });
+  await user.click(button("Subtract Merk scratches"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "count", { counter: "player_scratches", delta: -1 });
+});
+
+test("subtracts a recorded nine-ball point", async () => {
+  const { user, mutate, match } = detail({ ...active, game_type: "nine_ball", race_unit: "points", point_order: "12" });
+  await user.click(button("Subtract Alex regular balls"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "point", { side: "opponent", delta: -1 });
+});
+
+test("blocks additional regular balls after eight", () => {
+  detail({ ...active, game_type: "nine_ball", race_unit: "points", point_order: "11112222" });
+  expect(button("Add Merk regular balls")).toBeDisabled();
+  expect(button("Add Alex regular balls")).toBeDisabled();
+});
+
+test("changes players between racks", async () => {
+  const { user, mutate, match } = detail();
+  await user.click(button("Change players"));
+  const input = screen.getByLabelText("Player 2", { exact: true });
+  await user.clear(input);
+  await user.type(input, "sam");
+  await user.click(button("Save players"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "change_players", { player_name: "Me", opponent_name: "Sam" });
+  await waitFor(() => expect(button("Change players")).toBeVisible());
+});
+
+test("cancels player changes without saving", async () => {
+  const { user, mutate } = detail();
+  await user.click(button("Change players"));
+  await user.click(button("Cancel"));
+  expect(button("Change players")).toBeVisible();
+  expect(mutate).not.toHaveBeenCalled();
+});
+
+test.each([["Undo last game", "undo"], ["End match", "finish"], ["Delete match", "delete"]])("confirms %s before mutating", async (label, action) => {
+  const { user, mutate, match } = detail(completed);
+  await user.click(button(label));
+  expect(mutate).not.toHaveBeenCalled();
+  await user.click(button("Confirm"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, action, {});
+  await waitFor(() => expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument());
+});
+
+test("failed deletion retains confirmation and can be cancelled", async () => {
+  const { user, mutate } = detail({}, false);
+  await user.click(button("Delete match"));
+  await user.click(button("Confirm"));
+  expect(mutate).toHaveBeenCalledOnce();
+  expect(button("Confirm")).toBeVisible();
+  await user.click(button("Cancel"));
+  expect(screen.queryByRole("button", { name: "Confirm" })).not.toBeInTheDocument();
+});
+
+test("reopens a manually ended session", async () => {
+  const { user, mutate, match } = detail({ ...completed, finished: true, manually_finished: true, winner: "player" });
+  await user.click(button("Reopen match"));
+  expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "reopen", {});
+});
+
+test("edits classification and scratch preference on an existing match", async () => {
+  const onSave = vi.fn();
+  render(<MatchForm match={base} names={["Me", "Alex"]} selfName="Merk" busy={false} onSave={onSave} />);
+  const user = userEvent.setup();
+  await user.selectOptions(screen.getByLabelText("Classification"), "competitive");
+  await user.selectOptions(screen.getByLabelText("Track scratches"), "no");
+  await user.click(button("Save match"));
+  expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ classification: "competitive", track_scratches: false, player_name: "Me", opponent_name: "Alex" }));
+});
