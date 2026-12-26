@@ -46,6 +46,8 @@ jobs:
       - run: node --experimental-test-coverage --test test/javascript/*_test.js test/javascript/*_test.mjs
       - name: React component rendering tests
         run: node --test test/components/*_test.mjs
+      - name: Interactive React tests and source coverage
+        run: npx --no-install vitest run --coverage
       - run: bin/vite build
       - name: Verify production Vite build
         run: RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bin/vite build
