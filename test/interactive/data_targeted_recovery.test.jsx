@@ -38,7 +38,7 @@ async function open(user, name) {
 const partial = { id: 42, home: "Own", away: "Rival", session: "Winter", imported_positions: 3 };
 const unresolved = { id: 43, home: "Other", away: "Rival", session: "Winter", failure: "authorization_expired" };
 const diagnostic = { ...snapshot, data_coverage: { imported_matches: 3, eligible_matches: 5, missing_schedules: [], partial_matches: 1, partial_details: [partial], pending_matches: 1, unresolved_matches: [unresolved], sessions: [] } };
-const batch = (matches, remaining = 1) => ({ ...diagnostic, data_coverage: { ...diagnostic.data_coverage, partial_matches: remaining }, history_progress: { batch: { matches } } });
+const batch = (matches, remaining = 1) => ({ ...diagnostic, data_coverage: { ...diagnostic.data_coverage, partial_matches: remaining }, history_progress: { batch: matches === undefined ? {} : { matches: { status: "complete_batch", requests: 0, ...matches } } } });
 function mock(...results) {
   return vi.fn().mockImplementation((url, options) => {
     if (url !== "/api/league-snapshot") return Promise.resolve(response({}));
