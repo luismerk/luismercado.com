@@ -1,21 +1,20 @@
 import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {MemoryRouter,useLocation} from "react-router-dom";
+import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,test,vi} from "vitest";
 import PoolApp from "../../app/javascript/pool/PoolApp.jsx";
 const game={id:1,game_number:1,player_name:"Me",opponent_name:"Alex",winner:"player",breaker:"player",innings:2,player_defensive_shots:2,opponent_defensive_shots:0,player_scratches:1,opponent_scratches:0,point_order:"",finish_reason:"eight_made"};
 const base={id:1,revision:1,player_name:"Me",opponent_name:"Alex",played_on:"2025-12-20",game_type:"eight_ball",race_unit:"racks",player_race_to:1,opponent_race_to:1,games:[game],scores:{player:1,opponent:0},points:{player:0,opponent:0},track_scratches:true,innings:0,player_defensive_shots:0,opponent_defensive_shots:0,player_scratches:0,opponent_scratches:0,point_order:"",can_choose_breaker:true,game_started:false,finished:true,winner:"player"};
 const response=(body,ok=true)=>({ok,json:async()=>body});
-function Location(){return <output data-testid="location">{useLocation().search}</output>;}
 function setup(path="/",matches=[base],name="Merk",fetcher){
  localStorage.setItem("pool-color-theme","light");
  vi.stubGlobal("fetch",fetcher||vi.fn(async url=>response(url==="/api/official-comparison"?{teams:[]}:{matches,practice_display_name:name})));
- render(<MemoryRouter initialEntries={[path]}><PoolApp/><Location/></MemoryRouter>);
+ render(<MemoryRouter initialEntries={[path]}><PoolApp/></MemoryRouter>);
  return userEvent.setup();
 }
 afterEach(()=>localStorage.clear());
 const section=name=>within(screen.getByRole("heading",{name,exact:true}).closest("section"));
-const metric=(scope,label)=>scope.getByText(label,{exact:true}).parentElement.querySelector("strong");
+const metric=(scope,label)=>scope.getByText(label,{exact:true,selector:".apa-practice-metrics span"}).parentElement.querySelector("strong");
 test("players request failure is visible",async()=>{
  setup("/players",[],"Merk",vi.fn(async()=>response({},false)));
  expect(await screen.findByRole("alert")).toHaveTextContent("Unable to load players.");
