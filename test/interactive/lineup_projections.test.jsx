@@ -110,5 +110,6 @@ test("removing only evidence-backed player removes their suggestions", async () 
   await user.click(within(screen.getByRole("group", { name: "Own 1" })).getByRole("checkbox", { name: "Available" }));
   await user.click(screen.getByRole("button", { name: "Continue to matchup strategy" }));
   expect(section("Matchup suggestions by player").getAllByText("No historical points evidence yet.")).toHaveLength(5);
-  expect(screen.queryByRole("heading", { name: "Recommended lineup" })).not.toBeInTheDocument();
+  expect(recommendation().queryByText("Own 1", { exact: true })).not.toBeInTheDocument();
+  expect(recommendation().getByText(/Evidence coverage: 0%/)).toBeVisible();
 });
