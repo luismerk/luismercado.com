@@ -91,5 +91,5 @@ test.each([["skill_level","Bob"],["lost","Bob"],["winRate","Alice"]])("official 
  const user=await setup(),panel=await official(user);
  await user.selectOptions(panel.getByLabelText("Sort players"),field);
  expect(panel.getAllByRole("rowheader")[0]).toHaveTextContent(name);
- expect(panel.getAllByRole("rowheader").at(-1)).toHaveTextContent("Unknown");
+ expect(panel.getAllByRole("rowheader").map(row=>row.textContent)).toEqual(field==="winRate"?["Alice","Bob","Unknown","Zero"]:["Bob","Alice","Zero","Unknown"]);
 });
