@@ -1,4 +1,4 @@
-import OfficialComparison from "./OfficialComparison";
+import OfficialComparison from "./OfficialComparison.jsx";
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen, { RollingTrends, ConsistencyDetails, BreakDetails } from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
