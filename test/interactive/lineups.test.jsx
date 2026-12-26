@@ -24,6 +24,7 @@ test("availability recomputes legal combinations and restores them", async () =>
 
 test("expands and collapses ranked lineup results", async () => {
   const user = setup();
+  await user.click(screen.getByRole("button", { name: "Continue to matchup strategy" }));
   await user.click(screen.getByRole("button", { name: "Show all 6 lineups" }));
   expect(screen.getByRole("button", { name: "Show top 5" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Show top 5" }));
