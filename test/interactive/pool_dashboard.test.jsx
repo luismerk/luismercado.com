@@ -24,7 +24,7 @@ function setup(path = "/", data = practice, props = {}) {
 }
 const metric = label => screen.getByText(label, { exact: true }).parentElement;
 const select = (user, label, value) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
-const detail = name => within(screen.getByText(name, { exact: true }).closest(".apa-practice-history")).getByRole("button", { name: "Details" });
+const detail = name => within(within(screen.getByRole("heading", { name: "Head-to-head", exact: true }).closest("section")).getByText(name, { exact: true }).closest(".apa-practice-history")).getByRole("button", { name: "Details" });
 
 test("overview shows active match resume link and display name", async () => {
   setup();
