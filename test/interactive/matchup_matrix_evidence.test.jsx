@@ -29,8 +29,9 @@ test("losing evidence produces negative points tone", () => {
   setup([{ ...row, won: false, points: 0, opponent_points: 3 }]);
   expect(cell()).toHaveAttribute("data-tone", "negative");
 });
-test("balanced evidence produces neutral points tone", () => {
-  setup([row, { ...row, external_id: "history:b", match_external_id: "b", won: false, points: 0, opponent_points: 3 }]);
+test("balanced evidence produces neutral win probability tone", async () => {
+  const user = setup([row, { ...row, external_id: "history:b", match_external_id: "b", won: false, points: 0, opponent_points: 3 }]);
+  await user.click(screen.getByRole("button", { name: "Win %" }));
   expect(cell()).toHaveAttribute("data-tone", "even");
 });
 test("win metric reflects positive evidence", async () => {
@@ -100,6 +101,6 @@ test("empty available roster shows explicit message", () => {
 });
 test("verified identities link to player profiles", () => {
   setup();
-  expect(screen.getByRole("link", { name: "P. One" })).toHaveAttribute("href", "/players/101");
-  expect(screen.getByRole("link", { name: "O. One" })).toHaveAttribute("href", "/players/202");
+  expect(screen.getByTitle("Player One")).toHaveAttribute("href", "/players/101");
+  expect(screen.getByTitle("Opponent One")).toHaveAttribute("href", "/players/202");
 });
