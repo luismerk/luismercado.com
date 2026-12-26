@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import React from '@vitejs/plugin-react-swc'
+import React from '@vitejs/plugin-react'
 import Rails from 'vite-plugin-rails'
 
 export default defineConfig({
