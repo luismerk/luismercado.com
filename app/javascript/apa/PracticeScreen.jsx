@@ -338,7 +338,7 @@ export function RollingTrends({ rolling, rollingMatches }) {
       <path d="M12 12 V112 H308" stroke="currentColor" fill="none" opacity=".4" />
       {values.map((value, index) => value != null && <g key={index}>
         {index > 0 && values[index - 1] != null && <line x1={x(index - 1)} y1={y(values[index - 1])} x2={x(index)} y2={y(value)} stroke="currentColor" strokeWidth="2" />}
-        <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor"><title>{rows[index].date}: {number(value)} ({rows[index].racks} {unit})</title></circle>
+        <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor"><title>{`${rows[index].date}: ${number(value)} (${rows[index].racks} ${unit})`}</title></circle>
       </g>)}
       <text x="15" y="10" fontSize="9" fill="currentColor">{number(max)}</text><text x="15" y="125" fontSize="9" fill="currentColor">0</text>
     </svg> : <p className="apa-muted">No recorded data for this metric.</p>}
