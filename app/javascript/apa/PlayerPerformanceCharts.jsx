@@ -27,7 +27,7 @@ export default function PlayerPerformanceCharts({ rows, allRows, onDrill }) {
     <section className="apa-card"><h2>Skill-level progression</h2><p className="apa-muted">Recorded match handicaps within the selected filters. Gaps in imported history do not establish when a handicap changed.</p>
       {dated.length ? <><svg className="apa-profile-chart" viewBox="0 0 650 185" role="img" aria-label="Recorded skill levels over time">
         {[2,3,4,5,6,7].map(sl => <g key={sl}><text x="12" y={y({skill_level:sl})+4} fill="currentColor" fontSize="12">{sl}</text><line x1="44" x2="614" y1={y({skill_level:sl})} y2={y({skill_level:sl})} stroke="currentColor" opacity=".15" /></g>)}
-        {dated.map(row => <circle key={row.external_id} cx={x(row)} cy={y(row)} r="4" fill="var(--apa-accent)"><title>{new Date(row.starts_at).toLocaleDateString()} · SL {row.skill_level}</title></circle>)}
+        {dated.map(row => <circle key={row.external_id} cx={x(row)} cy={y(row)} r="4" fill="var(--apa-accent)"><title>{`${new Date(row.starts_at).toLocaleDateString()} · SL ${row.skill_level}`}</title></circle>)}
         <text x="44" y="178" fontSize="12" fill="currentColor">{new Date(first).toLocaleDateString()}</text>{first !== last && <text x="614" y="178" textAnchor="end" fontSize="12" fill="currentColor">{new Date(last).toLocaleDateString()}</text>}
       </svg><p>First observed SL {dated[0].skill_level} · Last observed SL {dated[dated.length-1].skill_level} · {dated.length} dated matches</p></> : <p>No dated skill-level results.</p>}
     </section>

@@ -8,6 +8,7 @@ export default [
       'app/assets/builds/**',
       'public/assets/**',
       'public/vite*/**',
+      'vendor/bundle/**',
     ],
   },
   {

@@ -1,5 +1,5 @@
 import { predictionEvidence } from "./predictionEvidence";
-import { formatProjectedScore, matchupSummary } from "./lineupProjection";
+import { formatProjectedScore } from "./lineupProjection";
 import { skillLabel } from "./lineupCombinations";
 import {useMemo,useState} from "react";
 import {liveOptions,liveOutlook,firstPutUpOptions} from "./liveMatchStrategy";
