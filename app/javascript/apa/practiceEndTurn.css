@@ -21,6 +21,18 @@
     overflow: hidden;
   }
 
+  .apa-mobile-end-turn[data-shooter="player"] button {
+    background: #245b9e;
+    border-color: #245b9e;
+    color: #fff;
+  }
+
+  .apa-mobile-end-turn[data-shooter="opponent"] button {
+    background: #a34b16;
+    border-color: #a34b16;
+    color: #fff;
+  }
+
   .apa-mobile-end-turn button span {
     display: block;
     overflow: hidden;
