@@ -274,7 +274,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
             {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
       </div>
       {!match.finished && <>
-        {!nine && finishWinner && <div className="apa-practice-confirm" ref={element => { if (element && window.matchMedia("(max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse)").matches) element.scrollIntoView({ block: "start" }); }}>
+        {!nine && finishWinner && <div className="apa-practice-confirm" ref={element => { if (element && window.matchMedia?.("(max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse)")?.matches) element.scrollIntoView?.({ block: "start" }); }}>
           <h3>How did {displayName(winnerName, selfName)} win?</h3>
           <div className="apa-roster-actions">
             <button disabled={busy} onClick={() => finishGame("eight_made")}>{displayName(winnerName, selfName)} made the 8-ball</button>
