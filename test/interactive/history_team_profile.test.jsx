@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { expect, test, vi } from "vitest";
-import HistoryTeamProfileScreen from "../../app/javascript/apa/HistoryTeamProfileScreen.jsx";
+import HistoryTeamProfileScreen from "../../app/javascript/apa/HistoryTeamProfileScreen.tsx";
 
 const base = { opponent_external_id: "13", opponent_name: "Other Team", starts_at: "2025-01-01", home: true };
 const profile = { name: "Historical Team", external_id: "12", session_name: "Fall", session_year: 2025, schedule_imported: true,

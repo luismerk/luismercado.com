@@ -2,7 +2,7 @@ import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {expect,test,vi} from "vitest";
-import HistoryTeamDirectory from "../../app/javascript/apa/HistoryTeamDirectory.jsx";
+import HistoryTeamDirectory from "../../app/javascript/apa/HistoryTeamDirectory.tsx";
 const base={external_id:"1",name:"Alpha",session_external_id:"10",session_name:"Winter",session_year:2025,session_completed:true,in_my_divisions:true,schedule_imported:true};
 const response=(body,ok=true)=>({ok,json:async()=>body});
 function setup(teams=[base],fetcher){

@@ -2,8 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test, vi } from "vitest";
-import HistoryTeamDirectory from "../../app/javascript/apa/HistoryTeamDirectory.jsx";
-import TeamHistoryScreen from "../../app/javascript/apa/TeamHistoryScreen.jsx";
+import HistoryTeamDirectory from "../../app/javascript/apa/HistoryTeamDirectory.tsx";
+import TeamHistoryScreen from "../../app/javascript/apa/TeamHistoryScreen.tsx";
 
 const base = { session_completed: true, in_my_divisions: true, session_external_id: "20", session_name: "Fall", session_year: 2025, schedule_imported: true };
 const teams = [

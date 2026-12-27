@@ -1,7 +1,7 @@
 import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {expect,test,vi} from "vitest";
-import UncertaintyPanel from "../../app/javascript/apa/UncertaintyPanel.jsx";
+import UncertaintyPanel from "../../app/javascript/apa/UncertaintyPanel.tsx";
 import OfficialComparison from "../../app/javascript/pool/OfficialComparison.tsx";
 
 const losses=[{id:"1",cluster:"a",loss:2},{id:"2",cluster:"b",loss:2}];

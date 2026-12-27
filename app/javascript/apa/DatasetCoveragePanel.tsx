@@ -1,6 +1,7 @@
-export default function DatasetCoveragePanel({broad, focused}) {
-  const number = value => Number.isFinite(value) ? value.toLocaleString() : "—";
-  const share = (part, total) => Number.isFinite(part) && total > 0 ? (100 * part / total).toFixed(1) + "%" : "—";
+import type { DatasetCoverage } from "../types/apaAnalytics.ts";
+export default function DatasetCoveragePanel({broad, focused}: {broad?: DatasetCoverage; focused?: DatasetCoverage}) {
+  const number = (value: number) => Number.isFinite(value) ? value.toLocaleString() : "—";
+  const share = (part: number, total: number) => Number.isFinite(part) && total > 0 ? (100 * part / total).toFixed(1) + "%" : "—";
   return <section className="apa-card apa-strategy-analysis">
     <h2>Prediction dataset coverage</h2>
     <p className="apa-muted">Compare all imported individual results with the subset relevant to your teams and verified divisions. Counts represent individual matches, not player perspectives.</p>

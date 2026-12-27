@@ -1,3 +1,4 @@
+import type { PredictionDataset } from "../types/apaAnalytics.ts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./compactProjections.css";
@@ -7,7 +8,7 @@ import DatasetCoveragePanel from "./DatasetCoveragePanel";
 import DatasetBacktestPanel from "./DatasetBacktestPanel";
 
 export default function PredictionAnalyticsScreen() {
-  const [snapshot,setSnapshot]=useState(null);
+  const [snapshot,setSnapshot]=useState<PredictionDataset | null>(null);
   const [error,setError]=useState("");
   const [dataset,setDataset]=useState("focused");
   useEffect(()=>{
@@ -16,10 +17,10 @@ export default function PredictionAnalyticsScreen() {
       try {
         const response=await fetch("/api/prediction-dataset",{credentials:"same-origin",cache:"no-store",signal:abort.signal,headers:{Accept:"application/json"}});
         if(response.status===401) throw new Error("Your session expired. Sign in again.");
-        const data=await response.json();
+        const data: PredictionDataset=await response.json();
         if(!response.ok) throw new Error(data.error || "Unable to load historical evidence.");
         if(!abort.signal.aborted) setSnapshot(data);
-      } catch(e){if(!abort.signal.aborted) setError(e.message);}
+      } catch(e){if(!abort.signal.aborted) setError((e instanceof Error ? e.message : String(e)));}
     }
     load();
     return ()=>abort.abort();

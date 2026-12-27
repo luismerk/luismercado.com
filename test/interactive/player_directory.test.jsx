@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test, vi } from "vitest";
-import PlayerDirectoryScreen from "../../app/javascript/apa/PlayerDirectoryScreen.jsx";
+import PlayerDirectoryScreen from "../../app/javascript/apa/PlayerDirectoryScreen.tsx";
 
 const membership = (id, session) => ({ team_external_id: id, team_name: "Team " + id, session_external_id: session, session_name: "Session " + session });
 const players = [

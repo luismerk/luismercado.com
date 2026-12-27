@@ -1,7 +1,7 @@
 import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {expect,test} from "vitest";
-import PlayerEvidencePanel from "../../app/javascript/apa/PlayerEvidencePanel.jsx";
+import PlayerEvidencePanel from "../../app/javascript/apa/PlayerEvidencePanel.tsx";
 const row={alias_external_id:"101",player_name:"Alice",match_external_id:"a",match_position:1,skill_level:3,opponent_skill_level:4,starts_at:"2026-01-01"};
 const player={alias_external_id:"101",name:"Alice",skill_level:3};
 const rows=n=>Array.from({length:n},(_,i)=>({...row,match_external_id:String(i)}));

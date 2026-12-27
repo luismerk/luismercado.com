@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {expect,test,vi} from "vitest";
 import DataCoverage from "../../app/javascript/apa/DataCoverage.jsx";
-import CalibrationChart from "../../app/javascript/apa/CalibrationChart.jsx";
+import CalibrationChart from "../../app/javascript/apa/CalibrationChart.tsx";
 
 const partial={id:"p",home:"Own",away:"Rival",session:"Winter",imported_positions:3,failure:"missing_positions"};
 const unresolved={id:"u",home:"Own",away:"Other",session:"Winter",starts_at:null,attempted_at:"2026-01-01"};
