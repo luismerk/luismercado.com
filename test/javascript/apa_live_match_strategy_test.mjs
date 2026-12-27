@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {liveOptions,liveOutlook} from "../../app/javascript/apa/liveMatchStrategy.js";
+import {liveOptions,liveOutlook} from "../../app/javascript/apa/liveMatchStrategy.ts";
 test("responses preserve legal completion and exclude played players",()=>{
  const players=[3,3,4,6,7,5].map((skill_level,id)=>({id,skill_level}));
  const result=liveOptions(players,[],[],[{playerId:3},{playerId:4}],0,new Map());

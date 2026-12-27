@@ -1,4 +1,11 @@
-export function drilldownRows(rows,selection) {
+import type { ScoreObservation, ExternalId } from "../types/apa.ts";
+
+export type DrilldownSelection =
+  | { kind: "wins" | "losses" | "points" }
+  | { kind: "skill" | "opponentSkill"; value: number }
+  | { kind: "opponent"; value: ExternalId };
+
+export function drilldownRows<T extends ScoreObservation>(rows: T[],selection: DrilldownSelection | null | undefined) {
   if(!selection)return rows;
   switch(selection.kind){
     case "wins":return rows.filter(row=>row.won===true);

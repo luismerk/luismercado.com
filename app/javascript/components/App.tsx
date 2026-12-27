@@ -2,7 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import Navigation from './Navigation';
 import Home from './Home';
 
-function Placeholder({ title }) {
+function Placeholder({ title }: {title: string}) {
   return (
     <section className='home'>
       <h1>{title}</h1>

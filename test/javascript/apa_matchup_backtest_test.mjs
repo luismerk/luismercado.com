@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {backtestMatchups} from "../../app/javascript/apa/matchupBacktest.js";
+import {backtestMatchups} from "../../app/javascript/apa/matchupBacktest.ts";
 const row=(id,date,extra={})=>({external_id:id,match_external_id:id,match_position:1,starts_at:date,skill_level:3,opponent_skill_level:4,won:true,points:2,opponent_points:1,...extra});
 const splitAt=Date.parse("2026-02-01");
 test("chronological evaluation excludes future and simultaneous evidence",()=>{

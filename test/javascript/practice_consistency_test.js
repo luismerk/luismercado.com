@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { practiceStatistics } from "../../app/javascript/apa/practiceStatistics.js";
+import { practiceStatistics } from "../../app/javascript/apa/practiceStatistics.ts";
 test("consistency compares equal halves and normalizes perspective", () => {
   const match = { id: 1, played_on: "2026-12-01", finished: true, winner: "player", player_name: "Me", opponent_name: "Rival", game_type: "eight_ball", games: ["player", "player", "player", "opponent", "opponent"].map(winner => ({ winner, innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0 })) };
   const result = practiceStatistics([match]).consistency;

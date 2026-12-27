@@ -1,6 +1,16 @@
+import type { PlayerId, ScoreOutcome, ScoreDistribution } from "../types/apa.ts";
+import type { Lineup } from "./lineupCombinations.ts";
+
+export type ProjectionPrediction = {scoreDistribution?: Pick<ScoreDistribution, "outcomes"> & Partial<Pick<ScoreDistribution, "sampleSize" | "sameLevelSampleSize">> | null};
+export type PredictionMatrix = ReadonlyMap<PlayerId, ReadonlyMap<PlayerId, ProjectionPrediction | null>>;
+type ScorePair = [number, number];
+type ScoreSummary = ReturnType<typeof summarizeScores>;
+type BestPairing = ScoreSummary & {opponentIds: PlayerId[]; score: number; opponentScore: number};
+const rankingKeys: Partial<Record<string, "margin" | "bestMargin" | "worstMargin" | "average" | "winProbability" | "avoidLoss">> = {margin:"margin",upside:"bestMargin",safe:"worstMargin",points:"average",win:"winProbability",loss:"avoidLoss"};
+
 export const neutral = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]].map(([points,opponentPoints])=>({points,opponentPoints,probability:1/6}));
 // Encode score pairs in a 16x16 grid (five matches, maximum 15 points).
-export function convolveScores(distributions) {
+export function convolveScores(distributions: readonly (readonly ScoreOutcome[])[]) {
   let current = new Float64Array(256); current[0]=1;
   for(const outcomes of distributions) {
     const next=new Float64Array(256);
@@ -10,7 +20,7 @@ export function convolveScores(distributions) {
   }
   return current;
 }
-export function summarizeScores(scores, scenarios) {
+export function summarizeScores(scores: Float64Array, scenarios: number) {
   let winProbability=0,tieProbability=0,lossProbability=0,mode=0,expectedPoints=0,expectedOpponentPoints=0;
   for(let i=0;i<256;i++) {
     const p=scores[i]/scenarios,a=i>>4,b=i&15;
@@ -18,22 +28,23 @@ export function summarizeScores(scores, scenarios) {
     expectedPoints+=a*p; expectedOpponentPoints+=b*p;
     if(scores[i]>scores[mode]) mode=i;
   }
-  const mostLikelyScores=[];
+  const mostLikelyScores: ScorePair[]=[];
   for(let i=0;i<256;i++) if(scores[i]>0 && Math.abs(scores[i]/scenarios-scores[mode]/scenarios)<1e-12) mostLikelyScores.push([i>>4,i&15]);
-  return {winProbability,tieProbability,lossProbability,avoidLoss:1-lossProbability,mostLikelyScores,mostLikelyScore:[mode>>4,mode&15],mostLikelyProbability:scores[mode]/scenarios,expectedPoints,expectedOpponentPoints};
+  return {winProbability,tieProbability,lossProbability,avoidLoss:1-lossProbability,mostLikelyScores,mostLikelyScore:[mode>>4,mode&15] satisfies ScorePair,mostLikelyProbability:scores[mode]/scenarios,expectedPoints,expectedOpponentPoints};
 }
 // All legal opponent lineups and bijective pairings are equally weighted.
 // Extremes are of expected scores, not actual outcome bounds.
-export function projectLineups(lineups, opponentLineups, predictions, strategy = "margin") {
+export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skill">>(lineups: T[], opponentLineups: readonly Pick<Lineup, "player_ids">[], predictions: PredictionMatrix, strategy = "margin") {
   if (!opponentLineups.length) return lineups;
-  const orders = [];
-  function permute(prefix, rest) {
+  const orders: PlayerId[][] = [];
+  function permute(prefix: PlayerId[], rest: PlayerId[]) {
     if (!rest.length) { orders.push(prefix); return; }
     rest.forEach((id,i) => permute([...prefix,id],rest.filter((_,j)=>i!==j)));
   }
   opponentLineups.forEach(lineup => permute([],lineup.player_ids));
   return lineups.map(lineup => {
-    let min=Infinity,max=-Infinity,total=0,opponentTotal=0,covered=0,sameLevelCovered=0,bestMargin=-Infinity,worstMargin=Infinity,favorable=0,bestPairing=null;
+    let min=Infinity,max=-Infinity,total=0,opponentTotal=0,covered=0,sameLevelCovered=0,bestMargin=-Infinity,worstMargin=Infinity,favorable=0;
+    let bestPairing: BestPairing | null=null;
     const scores=new Float64Array(256);
     for (const order of orders) {
       const distribution=convolveScores(lineup.player_ids.map((id,i)=>predictions.get(id)?.get(order[i])?.scoreDistribution?.outcomes ?? neutral));
@@ -44,8 +55,8 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
         const outcomes=p?.scoreDistribution?.outcomes ?? neutral;
         score += outcomes.reduce((sum,o)=>sum+o.points*o.probability,0);
         opponentScore += outcomes.reduce((sum,o)=>sum+o.opponentPoints*o.probability,0);
-        if (p?.scoreDistribution?.sampleSize > 0) covered++;
-        if (p?.scoreDistribution?.sameLevelSampleSize > 0) sameLevelCovered++;
+        if ((p?.scoreDistribution?.sampleSize ?? 0) > 0) covered++;
+        if ((p?.scoreDistribution?.sameLevelSampleSize ?? 0) > 0) sameLevelCovered++;
       });
       opponentTotal+=opponentScore;
       const margin=score-opponentScore;
@@ -55,14 +66,15 @@ export function projectLineups(lineups, opponentLineups, predictions, strategy =
       min=Math.min(min,score); max=Math.max(max,score); total+=score;
     }
     return {...lineup, projection:{...summarizeScores(scores,orders.length),average:total/orders.length,opponentAverage:opponentTotal/orders.length,margin:(total-opponentTotal)/orders.length,bestMargin,worstMargin,favorable,bestPairing,best:max,worst:min,scenarios:orders.length,coverage:covered/(orders.length*5),sameLevelCoverage:sameLevelCovered/(orders.length*5)}};
-  }).sort((a,b)=>b.projection[({margin:"margin",upside:"bestMargin",safe:"worstMargin",points:"average",win:"winProbability",loss:"avoidLoss"})[strategy] || "margin"]-a.projection[({margin:"margin",upside:"bestMargin",safe:"worstMargin",points:"average",win:"winProbability",loss:"avoidLoss"})[strategy] || "margin"] || b.projection.margin-a.projection.margin || b.total_skill-a.total_skill);
+  }).sort((a,b)=>b.projection[rankingKeys[strategy] || "margin"]-a.projection[rankingKeys[strategy] || "margin"] || b.projection.margin-a.projection.margin || b.total_skill-a.total_skill);
 }
 
-export function formatProjectedScore(mode, own, away) {
-  const modes=Array.isArray(mode[0])?mode:[mode];
+export function formatProjectedScore(mode: ScorePair | ScorePair[], own: number, away: number) {
+  const isMultiple = (value: ScorePair | ScorePair[]): value is ScorePair[] => Array.isArray(value[0]);
+  const modes=isMultiple(mode)?mode:[mode];
   return modes.map(pair=>pair.join(" – ")).join(" / ")+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
 }
-export function matchupSummary(prediction) {
+export function matchupSummary(prediction: ProjectionPrediction | null | undefined) {
   const outcomes=prediction?.scoreDistribution?.outcomes ?? neutral;
   const max=Math.max(...outcomes.map(o=>o.probability));
   const modes=outcomes.filter(o=>Math.abs(o.probability-max)<1e-12);
@@ -71,11 +83,11 @@ export function matchupSummary(prediction) {
   const winProbability=outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0);
   return {modes,own,away,margin:own-away,winProbability,tone:Math.abs(winProbability-.5)<.005?"even":winProbability>.5?"positive":"negative"};
 }
-export function formatMatchupScore(prediction) {
+export function formatMatchupScore(prediction: ProjectionPrediction | null | undefined) {
   const {modes,own,away}=matchupSummary(prediction);
   return (modes.length===6?"No unique score":modes.map(o=>o.points+" – "+o.opponentPoints).join(" / "))+" ("+own.toFixed(2)+" – "+away.toFixed(2)+")";
 }
-export function compareMatchups(a,b) {
+export function compareMatchups(a: {p?: ProjectionPrediction | null; sameLevel: number},b: {p?: ProjectionPrediction | null; sameLevel: number}) {
   const x=matchupSummary(a.p),y=matchupSummary(b.p);
   return y.winProbability-x.winProbability || y.margin-x.margin || b.sameLevel-a.sameLevel;
 }

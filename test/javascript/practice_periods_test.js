@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { raceFormat, comparisonPeriods } from "../../app/javascript/apa/practicePeriods.js";
+import { raceFormat, comparisonPeriods } from "../../app/javascript/apa/practicePeriods.ts";
 test("race formats distinguish open, even and handicapped races", () => {
   assert.equal(raceFormat({player_race_to:null}), "open");
   assert.equal(raceFormat({player_race_to:5,opponent_race_to:5}), "even");

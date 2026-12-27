@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { comparisonMatches, comparisonStats, comparisonPercent } from "../../app/javascript/pool/officialComparison.js";
+import { comparisonMatches, comparisonStats, comparisonPercent } from "../../app/javascript/pool/officialComparison.ts";
 
 test("comparison uses completed fixed eight ball practice races for selected player", () => {
   const match = { id: 1, played_on: "2026-12-01", game_type: "eight_ball", player_name: "Me", opponent_name: "Rival", player_race_to: 1, opponent_race_to: 1, finished: true, winner: "player", games: [{ winner: "player", innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0 }] };

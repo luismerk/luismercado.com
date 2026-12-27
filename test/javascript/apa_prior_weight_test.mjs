@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { predictMatchup } from "../../app/javascript/apa/matchupPrediction.js";
-import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.js";
+import { predictMatchup } from "../../app/javascript/apa/matchupPrediction.ts";
+import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.ts";
 const player={skill_level:3},opponent={skill_level:4};
 const rows=[{external_id:"1",match_external_id:"m",match_position:1,starts_at:"2025-01-01",skill_level:3,opponent_skill_level:4,points:3,opponent_points:0,won:true}];
 test("prior strength shrinks toward neutral and default is unchanged",()=>{

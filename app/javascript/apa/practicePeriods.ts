@@ -1,10 +1,12 @@
-export function raceFormat(match) {
+import type { RaceTargets } from "../types/practice.ts";
+
+export function raceFormat(match: RaceTargets) {
   return match.player_race_to == null ? "open" : match.player_race_to === match.opponent_race_to ? "even" : "handicap";
 }
 
-export function comparisonPeriods(from, to, today) {
+export function comparisonPeriods(from: string | null | undefined, to: string | null | undefined, today: string) {
   const end = to || today;
-  const shift = (date, days) => {
+  const shift = (date: string, days: number) => {
     const value = new Date(date + "T00:00:00Z");
     value.setUTCDate(value.getUTCDate() + days);
     return value.toISOString().slice(0, 10);

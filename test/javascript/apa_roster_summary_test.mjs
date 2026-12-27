@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rosterSummary } from "../../app/javascript/apa/rosterSummary.js";
+import { rosterSummary } from "../../app/javascript/apa/rosterSummary.ts";
 
 test("uses weighted player win rate and separate roster observation", () => {
   const result = rosterSummary({ players: [2,3,4,6,7].map(skill_level => ({skill_level})), player_statistics: { players: [{matches_played: 10, matches_won: 2}, {matches_played: 2, matches_won: 2}, {}] } });

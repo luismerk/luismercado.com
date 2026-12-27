@@ -1,7 +1,17 @@
-import { convolveScores, summarizeScores, neutral, matchupSummary } from "./lineupProjection.js";
-import { filterLineups } from "./lineupCombinations.js";
+import type { PlanningPlayer, PlayerId } from "../types/apa.ts";
+import type { PredictionMatrix } from "./lineupProjection.ts";
 
-export function liveOptions(players, unavailable, required, completed, opponentId, predictions) {
+interface Pair {playerId: PlayerId; opponentId: PlayerId}
+interface CompletedPair extends Pair {own: number; away: number}
+interface Margin {own: number; away: number; margin: number}
+type OutlookBest = Margin & {pairs: Pair[]} & ReturnType<typeof summarizeScores>;
+type Counter = {total: number; count: number; best: number};
+export type LiveOutlook = ReturnType<typeof summarizeScores> & Margin & {best: OutlookBest | null; worst: Margin | null; count: number; favored: number};
+
+import { convolveScores, summarizeScores, neutral, matchupSummary } from "./lineupProjection.ts";
+import { filterLineups } from "./lineupCombinations.ts";
+
+export function liveOptions<T extends PlanningPlayer>(players: readonly T[], unavailable: readonly PlayerId[], required: readonly PlayerId[], completed: readonly Pick<Pair, 'playerId'>[], opponentId: PlayerId, predictions: PredictionMatrix) {
   const played = completed.map(row=>row.playerId);
   const legal = filterLineups(players, unavailable.filter(id=>!played.includes(id)), [...new Set([...required,...played])]);
   if (played.length>=5) return [];
@@ -11,17 +21,18 @@ export function liveOptions(players, unavailable, required, completed, opponentI
   }).sort((a,b)=>matchupSummary(b.prediction).own-matchupSummary(a.prediction).own||b.completions-a.completions);
 }
 
-export function liveOutlook(players, opponents, unavailable, required, completed, predictions, fixed=null) {
+export function liveOutlook(players: readonly PlanningPlayer[], opponents: readonly PlanningPlayer[], unavailable: readonly PlayerId[], required: readonly PlayerId[], completed: readonly CompletedPair[], predictions: PredictionMatrix, fixed: Pair | null=null): LiveOutlook | null {
   const played=completed.map(r=>r.playerId), faced=completed.map(r=>r.opponentId);
   const own=completed.reduce((s,r)=>s+r.own,0), away=completed.reduce((s,r)=>s+r.away,0);
   const legal=filterLineups(players,unavailable.filter(id=>!played.includes(id)),[...new Set([...required,...played,...(fixed?[fixed.playerId]:[])])]);
   const opposing=filterLineups(opponents,[],[...new Set([...faced,...(fixed?[fixed.opponentId]:[])])]);
   const scores=new Float64Array(256);
-  let count=0,totalOwn=0,totalAway=0,best=null,worst=null,favored=0;
+  let count=0,totalOwn=0,totalAway=0,favored=0;
+  let best: OutlookBest | null=null, worst: Margin | null=null;
   for(const lineup of legal) for(const other of opposing){
     const ids=lineup.player_ids.filter(id=>!played.includes(id)&&id!==fixed?.playerId);
     const rest=other.player_ids.filter(id=>!faced.includes(id)&&id!==fixed?.opponentId);
-    function visit(i,remaining,pairs,a,b){
+    function visit(i: number,remaining: PlayerId[],pairs: Pair[],a: number,b: number){
       if(i===ids.length){
         const distribution=convolveScores(pairs.map(pair=>predictions.get(pair.playerId)?.get(pair.opponentId)?.scoreDistribution?.outcomes ?? neutral));
         const shifted=new Float64Array(256);
@@ -45,7 +56,7 @@ export function liveOutlook(players, opponents, unavailable, required, completed
 }
 
  // Conditional expected margins, not a sequential minimax or actual score bounds.
-export function firstPutUpOptions(players, opponents, unavailable, required, completed, predictions) {
+export function firstPutUpOptions<T extends PlanningPlayer & {name: string}, O extends PlanningPlayer>(players: readonly T[], opponents: readonly O[], unavailable: readonly PlayerId[], required: readonly PlayerId[], completed: readonly CompletedPair[], predictions: PredictionMatrix) {
   const played=completed.map(r=>r.playerId), faced=completed.map(r=>r.opponentId);
   if(played.length>=5 || new Set(played).size!==played.length || new Set(faced).size!==faced.length ||
     completed.some(r=>!players.some(p=>p.id===r.playerId)||!opponents.some(p=>p.id===r.opponentId)||!["3:0","2:0","2:1","1:2","0:2","0:3"].includes(r.own+":"+r.away))) return [];
@@ -53,21 +64,26 @@ export function firstPutUpOptions(players, opponents, unavailable, required, com
   const opposing=filterLineups(opponents,[],faced);
   const base=completed.reduce((sum,r)=>sum+r.own-r.away,0);
   const margins=new Map(players.map(p=>[p.id,new Map(opponents.map(o=>[o.id,matchupSummary(predictions.get(p.id)?.get(o.id)).margin]))]));
-  const groups=new Map();
+  const groups=new Map<PlayerId, Map<PlayerId, Counter>>();
   for(const lineup of legal) for(const other of opposing){
     const ids=lineup.player_ids.filter(id=>!played.includes(id));
     const rest=other.player_ids.filter(id=>!faced.includes(id));
-    function visit(i,left,pairs,margin){
+    function visit(i: number,left: PlayerId[],pairs: [PlayerId, PlayerId][],margin: number){
       if(i===ids.length){
         for(const [id,oid] of pairs){
-          if(!groups.has(id))groups.set(id,new Map());
-          const counters=groups.get(id);
-          if(!counters.has(oid))counters.set(oid,{total:0,count:0,best:-Infinity});
-          const c=counters.get(oid);c.total+=margin;c.count++;c.best=Math.max(c.best,margin);
+          const counters=groups.get(id) ?? new Map<PlayerId, Counter>();
+          groups.set(id,counters);
+          const c=counters.get(oid) ?? {total:0,count:0,best:-Infinity};
+          counters.set(oid,c);
+          c.total+=margin;c.count++;c.best=Math.max(c.best,margin);
         }
         return;
       }
-      left.forEach((oid,j)=>visit(i+1,left.filter((_,k)=>k!==j),[...pairs,[ids[i],oid]],margin+margins.get(ids[i]).get(oid)));
+      left.forEach((oid,j)=>{
+        const pairMargin=margins.get(ids[i])?.get(oid);
+        if(pairMargin===undefined) throw new Error('Missing matchup margin.');
+        visit(i+1,left.filter((_,k)=>k!==j),[...pairs,[ids[i],oid]],margin+pairMargin);
+      });
     }
     visit(0,rest,[],base);
   }

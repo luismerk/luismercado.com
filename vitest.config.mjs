@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: ["./test/interactive/setup.js"],
     coverage: {
       provider: "v8",
-      include: ["app/javascript/{apa,pool}/**/*.{js,jsx,ts,tsx}"],
+      include: ["app/javascript/{apa,pool,types,components}/**/*.{js,jsx,ts,tsx}"],
       reporter: ["text", "json-summary"],
       thresholds: { statements: 90, branches: 85, functions: 92, lines: 90 }
     }
