@@ -36,7 +36,7 @@ test("pending plan hides editable controls",()=>{
 test("unmount aborts pending plan request",()=>{
  const fetcher=vi.fn(()=>new Promise(()=>{}));
  const view=direct(fetcher);
- const signal=fetcher.mock.calls[0][1].signal;
+ const signal=view.fetcher.mock.calls[0]![1].signal;
  view.unmount();
  expect(signal.aborted).toBe(true);
 });

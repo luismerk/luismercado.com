@@ -5,8 +5,8 @@ import { expect, test } from "vitest";
 import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.tsx";
 
 function setup() {
-  const team = { external_id: "12", players: Array.from({ length: 6 }, (_, i) => ({ name: "Player " + (i + 1), skill_level: 3, external_id: String(i + 1) })) };
-  render(<MemoryRouter><TeamLineups team={team} match={null} teams={[team]} normalizedHistory={{}} /></MemoryRouter>);
+  const team = { external_id: "12", name: "Own", players: Array.from({ length: 6 }, (_, i) => ({ name: "Player " + (i + 1), skill_level: 3, external_id: String(i + 1) })) };
+  render(<MemoryRouter><TeamLineups team={team} match={undefined} teams={[team]} normalizedHistory={{}} /></MemoryRouter>);
   return userEvent.setup();
 }
 

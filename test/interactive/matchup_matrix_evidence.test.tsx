@@ -6,19 +6,20 @@ import MatchupMatrix from "../../app/javascript/apa/MatchupMatrix.tsx";
 
 const player = { id: "1", external_id: "1", alias_external_id: "101", name: "Player One", skill_level: 3 };
 const opponent = { external_id: "2", alias_external_id: "202", name: "Opponent One", skill_level: 3 };
+import type { ScoreObservation } from "../../app/javascript/types/apa.ts";
 const row = { external_id: "history:a", match_external_id: "a", match_position: 1, player_external_id: "1", alias_external_id: "101", opponent_alias_external_id: "202", opponent_name: "Historical Rival", skill_level: 3, opponent_skill_level: 3, won: true, points: 3, opponent_points: 0, starts_at: "2026-01-01" };
-function setup(rows = [row], players = [player], opponents = [opponent], starts_at = "2099-01-01") {
-  const team = { external_id: "12", players, opponent_rosters: { "13": { players: opponents } } };
-  const match = { home: { external_id: "12" }, away: { external_id: "13" }, starts_at };
+function setup(rows: ScoreObservation[] = [row], players = [player], opponents = [opponent], starts_at = "2099-01-01") {
+  const team = { external_id: "12", name: "Own", players, opponent_rosters: { "13": { players: opponents } } };
+  const match = { external_id: "99", home: { external_id: "12", name: "Own" }, away: { external_id: "13", name: "Rival" }, starts_at };
   const normalizedHistory = { a: { scores: rows } };
   render(<MemoryRouter><MatchupMatrix team={team} match={match} normalizedHistory={normalizedHistory} players={players} /></MemoryRouter>);
   return userEvent.setup();
 }
 const cell = () => screen.getByRole("button", { name: /Player One versus Opponent One:/ });
-async function audit(rows = [row]) {
+async function audit(rows: ScoreObservation[] = [row]) {
   const user = setup(rows);
   await user.click(cell());
-  return within(screen.getByRole("heading", { name: "Player One vs Opponent One" }).closest("section"));
+  return within(screen.getByRole("heading", { name: "Player One vs Opponent One" }).closest("section")!);
 }
 test("winning evidence produces positive points tone", () => {
   setup();
@@ -65,13 +66,13 @@ test("audit displays loss result", async () => {
 });
 test("different opponent skill receives reduced base weight", async () => {
   const panel = await audit([{ ...row, opponent_skill_level: 4 }]);
-  expect(panel.getByRole("cell", { name: "0.25", exact: true })).toBeVisible();
+  expect(panel.getByRole("cell", { name: "0.25" })).toBeVisible();
   expect(panel.getByText(/0 same opponent SL · 0 direct same-SL/)).toBeVisible();
 });
 test("same skill without direct identity receives unit weight", async () => {
   const panel = await audit([{ ...row, opponent_alias_external_id: "999" }]);
   expect(panel.getByText(/1 same opponent SL · 0 direct same-SL/)).toBeVisible();
-  expect(panel.getByRole("cell", { name: "1", exact: true })).toBeVisible();
+  expect(panel.getByRole("cell", { name: "1" })).toBeVisible();
 });
 test("duplicate match position counted only once", async () => {
   const panel = await audit([row, { ...row, external_id: "duplicate" }]);
