@@ -33,13 +33,14 @@ test("match metadata and completed game edits preserve nullable and discipline-s
     game_type: "nine_ball", race_unit: "points", classification: "practice",
     track_scratches: false, player_race_to: null, opponent_race_to: null
   };
-  const game: GameEditPayload = {
-    game_id: 2, winner: "player", breaker: null, innings: 3,
+  const game = {
+    game_id: 2, winner: "player" as const, breaker: null, innings: 3,
     player_defensive_shots: 1, opponent_defensive_shots: 0,
     player_scratches: null, opponent_scratches: null
   };
   assert.deepEqual(practiceUpdate(4, "edit_match", metadata), {action: "edit_match", revision: 4, ...metadata});
-  for (const data of [{...game, point_order: "121"}, {...game, finish_reason: null, player_name: "Me", opponent_name: "Alex"}]) {
+  const edits: GameEditPayload[] = [{...game, point_order: "121"}, {...game, finish_reason: null, player_name: "Me", opponent_name: "Alex"}];
+  for (const data of edits) {
     assert.deepEqual(practiceUpdate(5, "edit_game", data), {action: "edit_game", revision: 5, ...data});
   }
 });
