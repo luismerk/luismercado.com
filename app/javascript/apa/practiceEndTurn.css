@@ -176,3 +176,18 @@
 .apa-compact-counter > strong { font-size: 16px; line-height: 1; }
 .apa-compact-counter > div { grid-column: 1 / -1; display: flex; gap: 4px; }
 .apa-compact-counter > div > button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; margin: 0; }
+
+.apa-finish-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  overflow: auto;
+  color: inherit;
+  z-index: 100;
+}
+.apa-finish-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.apa-finish-dialog .apa-roster-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.apa-finish-dialog .apa-roster-actions button { min-height: 44px; margin: 0; white-space: normal; }
