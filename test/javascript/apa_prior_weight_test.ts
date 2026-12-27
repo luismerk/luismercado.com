@@ -10,5 +10,7 @@ test("prior strength shrinks toward neutral and default is unchanged",()=>{
  assert.ok(p(2)>p(8)&&p(8)>p(32));
  assert.equal(p(undefined),p(8));
  assert.equal(predictMatchup(player,opponent,rows,{priorWeight:0}),null);
- assert.equal(predictTwoSided(player,opponent,rows,[],{priorWeight:2}).scoreDistribution.winProbability,p(2));
+ const prediction = predictTwoSided(player,opponent,rows,[],{priorWeight:2});
+ assert.ok(prediction);
+ assert.equal(prediction.scoreDistribution.winProbability,p(2));
 });
