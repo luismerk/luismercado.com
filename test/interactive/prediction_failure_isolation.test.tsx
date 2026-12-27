@@ -12,8 +12,8 @@ const candidate={model:{priorWeight:8,halfLifeDays:null,skillDistanceDecay:null,
 const key="apa-prediction-frozen-candidate-v1";
 const frozen={cutoff:Date.parse("2025-01-05"),model:{...candidate.model,name:"frozen candidate",twoSided:true}};
 afterEach(()=>localStorage.clear());
-async function backtest(normalizedHistory,props={}){
- render(<BacktestPanel teams={[]} normalizedHistory={normalizedHistory} {...props}/>);
+async function backtest(normalizedHistory: unknown,props={}){
+ render(<BacktestPanel teams={[]} normalizedHistory={normalizedHistory as React.ComponentProps<typeof BacktestPanel>["normalizedHistory"]} {...props}/>);
  const user=userEvent.setup();
  await user.click(screen.getByRole("button",{name:"Run historical backtest"}));
  return user;
@@ -28,7 +28,7 @@ test("backtest reports malformed evidence instead of crashing",async()=>{
  expect(screen.getByRole("alert")).toBeVisible();
 });
 test("optimization reports malformed evidence",async()=>{
- render(<BacktestPanel teams={[]} normalizedHistory={{bad:{scores:[null]}}}/>);
+ render(<BacktestPanel teams={[]} normalizedHistory={{bad:{scores:[null]}} as unknown as React.ComponentProps<typeof BacktestPanel>["normalizedHistory"]}/>);
  await userEvent.setup().click(screen.getByRole("button",{name:"Optimize model"}));
  expect(screen.getByRole("alert")).toBeVisible();
  expect(screen.getByRole("button",{name:"Freeze optimized candidate"})).toBeDisabled();
@@ -87,14 +87,14 @@ test("failed comparison clears stale results",async()=>{
 });
 test("focused candidate uses independent browser storage",async()=>{
  localStorage.setItem(key,JSON.stringify(frozen));
- render(<FreshHoldout dataset="focused" candidate={candidate} teams={[]} normalizedHistory={history}/>);
+ render(<FreshHoldout dataset="focused" candidate={candidate as unknown as React.ComponentProps<typeof FreshHoldout>["candidate"]} teams={[]} normalizedHistory={history}/>);
  await userEvent.setup().click(screen.getByRole("button",{name:"Freeze optimized candidate"}));
- expect(JSON.parse(localStorage.getItem(key))).toEqual(frozen);
- expect(JSON.parse(localStorage.getItem(key+"-focused")).model).toMatchObject(candidate.model);
+ expect(JSON.parse(localStorage.getItem(key)!)).toEqual(frozen);
+ expect(JSON.parse(localStorage.getItem(key+"-focused")!).model).toMatchObject(candidate.model);
 });
 test("broad evaluation does not reuse focused candidate",()=>{
  localStorage.setItem(key+"-focused",JSON.stringify(frozen));
- render(<FreshHoldout candidate={candidate} teams={[]} normalizedHistory={history}/>);
+ render(<FreshHoldout candidate={candidate as unknown as React.ComponentProps<typeof FreshHoldout>["candidate"]} teams={[]} normalizedHistory={history}/>);
  expect(screen.getByRole("button",{name:"Freeze optimized candidate"})).toBeEnabled();
 });
 test("stored candidate displays unlimited half-life and flat distance",()=>{
@@ -108,7 +108,7 @@ test("missing candidate cannot be frozen",()=>{
 });
 test("prospective evaluation reports malformed input",async()=>{
  localStorage.setItem(key,JSON.stringify(frozen));
- render(<FreshHoldout teams={[]} normalizedHistory={{bad:{scores:[null]}}}/>);
+ render(<FreshHoldout teams={[]} normalizedHistory={{bad:{scores:[null]}} as unknown as React.ComponentProps<typeof FreshHoldout>["normalizedHistory"]}/>);
  await userEvent.setup().click(screen.getByRole("button",{name:"Evaluate new matches"}));
  expect(screen.getByRole("alert")).toBeVisible();
 });

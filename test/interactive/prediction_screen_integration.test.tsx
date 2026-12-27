@@ -5,15 +5,15 @@ import {afterEach,expect,test,vi} from "vitest";
 import PredictionAnalyticsScreen from "../../app/javascript/apa/PredictionAnalyticsScreen.tsx";
 const row={alias_external_id:"101",player_name:"Alice",match_external_id:"a",match_position:1,skill_level:3,opponent_skill_level:4,starts_at:"2025-01-01"};
 const snapshot={coverage:{stored:10,eligible:8,excluded:2},focused_coverage:{stored:4,eligible:3,excluded:1},history_evidence:{a:{scores:[row]}},focused_history_evidence:{},roster:[{name:"Own",players:[{alias_external_id:"101",name:"Alice",skill_level:3}]}],stored_players:[]};
-const response=(body,ok=true,status=200)=>({ok,status,json:async()=>body});
-function setup(data=snapshot,fetcher){
+const response=(body: unknown,ok=true,status=200)=>({ok,status,json:async()=>body});
+function setup(data: unknown=snapshot,fetcher?: unknown){
  vi.stubGlobal("fetch",fetcher||vi.fn(async()=>response(data)));
  const view=render(<MemoryRouter><PredictionAnalyticsScreen/></MemoryRouter>);
  return {...view,user:userEvent.setup()};
 }
 afterEach(()=>localStorage.clear());
 const dataset=()=>screen.getByLabelText("Model evaluation dataset");
-const validation=()=>within(screen.getByRole("heading",{name:"Historical prediction validation"}).closest("section"));
+const validation=()=>within(screen.getByRole("heading",{name:"Historical prediction validation"}).closest("section")!);
 test("prediction request uses same-origin credentials and bypasses cache",async()=>{
  const fetcher=vi.fn(async()=>response(snapshot));
  setup(snapshot,fetcher);
@@ -26,9 +26,9 @@ test("pending prediction request displays loading without evaluation controls",(
  expect(screen.queryByRole("button",{name:"Run historical backtest"})).not.toBeInTheDocument();
 });
 test("prediction request aborts on unmount",()=>{
- const fetcher=vi.fn(()=>new Promise(()=>{}));
+ const fetcher=vi.fn<(url: string, options: RequestInit)=>Promise<unknown>>(()=>new Promise(()=>{}));
  const view=setup(snapshot,fetcher);
- const signal=fetcher.mock.calls[0][1].signal;
+ const signal=fetcher.mock.calls[0]![1].signal!;
  view.unmount();
  expect(signal.aborted).toBe(true);
 });
@@ -131,6 +131,6 @@ test("missing focused evidence disables matched dataset comparison",async()=>{
  await screen.findByLabelText("Model evaluation dataset");
  const summary=screen.getByText("Dataset comparison",{selector:"summary"});
  await user.click(summary);
- const buttons=within(summary.closest("details")).getAllByRole("button");
+ const buttons=within(summary.closest("details")!).getAllByRole("button");
  expect(buttons[0]).toBeDisabled();
 });
