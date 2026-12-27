@@ -142,3 +142,28 @@ Production deployment of these changes has not been independently verified in th
 - Show new match setup immediately on Play; remove redundant reveal and cancel controls while retaining the actual Start match submission (#176).
 
 - Match APA Captain primary navigation with icons, per-tab light/dark accents, rounded selected states and existing responsive Pool grid. CI and visual verification pending.
+
+
+## Acceptance evidence — 2026-12-26 (#131)
+
+Automated acceptance evidence on merged PR #407 (Application CI 52013539205 and Runtime CI 52013539221 both passed). This supersedes earlier pending-CI notes for the covered workflows, not production acceptance.
+
+| Scope | Automated evidence | Remaining live acceptance |
+| --- | --- | --- |
+| Setup, scoring, resume and historical editing | `test/interactive/practice_configuration.test.jsx`, `practice_lifecycle.test.jsx`, `practice_game_edit.test.jsx`, `practice_preferences_resume.test.jsx`; Rails practice match integration tests | Create a designated test session, resume after reload, edit and confirm persistence |
+| Finish attribution and scratch rules (#90, #98) | `practice_analytics_navigation.test.jsx`, `practice_game_edit.test.jsx`, `test/integration/apa_practice_matches_test.rb` (terminal scratch and undo) | Confirm displayed attribution, percentages and turn advancement |
+| Classification, history and player views (#100, #105) | `practice_history.test.jsx`, `pool_dashboard_edges.test.jsx`, `practice_analytics_navigation.test.jsx` | Verify real saved history, combined filters and player drill-down |
+| Preferences, theme and migration (#106) | `practice_preferences_resume.test.jsx`, `navigation_permissions_theme.test.jsx` | Desktop and mobile rendering, persistence, dropdown focus and sizing |
+| Ball icons (#152) | `practice_preferences_resume.test.jsx` tests accessible 8-ball/9-ball labels and history | Visual legibility in both themes and viewport sizes |
+| Invitations and isolation (#103) | `test/integration/pool_preview_test.rb`, `test/services/apa/invitation_delivery_test.rb` | Authorized live delivery, activation and restricted-account sign-in |
+
+### Manual production acceptance checklist
+
+- [ ] Sign in on Pool host; confirm existing history and default player preference without changing existing records.
+- [ ] With explicit approval, use a disposable practice session to exercise 8-ball and 9-ball scoring, scratch turn advancement, terminal scratch, reload/resume, historical edits and cleanup.
+- [ ] Verify history filters, classification, analytics denominators, player links and activity navigation.
+- [ ] Inspect desktop and narrow mobile layouts in light and dark themes, including dropdowns and ball icons.
+- [ ] With an approved recipient, verify invitation delivery, single-use activation and practice-only access. Never include credentials or invitation tokens in evidence.
+- [ ] Record deployment/version and actual outcomes; keep #131 open until live checks are complete.
+
+No authenticated production session, live email delivery, or visual browser checks were performed in this audit. No production data or settings were modified.
