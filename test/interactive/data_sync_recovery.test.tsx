@@ -123,8 +123,8 @@ test("stop history retains imported records and prevents another batch", async (
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
-const team = (ready = false) => ({ external_id: "1", in_latest_sync: true, schedule: { matches: [{ starts_at: "2099-01-01T00:00:00Z", home: { external_id: "1", name: "Own" }, away: { external_id: "2", name: "Rival" } }] }, opponent_rosters: ready ? { "2": { players: [{ name: "Synthetic" }] } } : {} });
-const rosterSnapshot = ready => ({ ...snapshot, teams: [team(ready)] });
+const team = (ready = false): {external_id: string; in_latest_sync: boolean; schedule: {matches: {starts_at: string; home: {external_id: string; name: string}; away: {external_id: string; name: string}; status?: string; scored?: boolean}[]}; opponent_rosters: Record<string, {players: {name: string}[]}>} => ({ external_id: "1", in_latest_sync: true, schedule: { matches: [{ starts_at: "2099-01-01T00:00:00Z", home: { external_id: "1", name: "Own" }, away: { external_id: "2", name: "Rival" } }] }, opponent_rosters: ready ? { "2": { players: [{ name: "Synthetic" }] } } : {} });
+const rosterSnapshot = (ready: boolean) => ({ ...snapshot, teams: [team(ready)] });
 
 test("team sync repeats until missing roster becomes available", async () => {
   const fetch = mock(rosterSnapshot(false), rosterSnapshot(true));
@@ -165,7 +165,7 @@ test("team sync deduplicates repeated upcoming opponent", async () => {
 });
 
 test("stop team sync retains synchronized rosters", async () => {
-  let resolve;
+  let resolve!: (value: unknown) => void;
   const fetch = vi.fn().mockResolvedValueOnce(response(snapshot)).mockImplementationOnce(() => new Promise(r => { resolve = r; }));
   const user = await start(fetch, "Sync APA data");
   await user.click(screen.getByRole("button", { name: "Stop after current batch" }));

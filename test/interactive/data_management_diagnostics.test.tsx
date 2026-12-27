@@ -65,13 +65,13 @@ test("historical progress preserves reported counts and defaults missing counts"
  setup({...base,history_progress:{players:12,scored_matches:7}});
  const heading=await screen.findByRole("heading",{name:"Historical import"});
  const section=within(heading.closest("section")!);
- for(const [label,count] of [["Players","12"],["Scored matches","7"],["Failed matches","0"]]) expect(section.getByText(label,{exact:true}).parentElement.querySelector("strong").textContent).toBe(count);
+ for(const [label,count] of [["Players","12"],["Scored matches","7"],["Failed matches","0"]]) expect(section.getByText(label,{exact:true}).parentElement!.querySelector("strong")!.textContent).toBe(count);
 });
 test("historical import links to diagnostics",async()=>{
  setup();
  expect(await screen.findByRole("link",{name:"View data coverage and troubleshoot imports"})).toHaveAttribute("href","/diagnostics");
 });
-async function details(progress){
+async function details(progress: object){
  const {user}=setup({...base,history_progress:progress},true);
  const summary=await screen.findByText("Latest import details",{selector:"summary"});
  await user.click(summary);

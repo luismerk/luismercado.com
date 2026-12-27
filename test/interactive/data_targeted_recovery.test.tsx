@@ -38,7 +38,7 @@ async function open(user: ReturnType<typeof userEvent.setup>, name: string) {
 const partial = { id: 42, home: "Own", away: "Rival", session: "Winter", imported_positions: 3 };
 const unresolved = { id: 43, home: "Other", away: "Rival", session: "Winter", failure: "authorization_expired" };
 const diagnostic = { ...snapshot, data_coverage: { imported_matches: 3, eligible_matches: 5, missing_schedules: [], partial_matches: 1, partial_details: [partial], pending_matches: 1, unresolved_matches: [unresolved], sessions: [] } };
-const batch = (matches: unknown[], remaining = 1) => ({ ...diagnostic, data_coverage: { ...diagnostic.data_coverage, partial_matches: remaining }, history_progress: { batch: matches === undefined ? {} : { matches: { status: "complete_batch", requests: 0, ...matches } } } });
+const batch = (matches: Record<string, unknown> | undefined, remaining = 1) => ({ ...diagnostic, data_coverage: { ...diagnostic.data_coverage, partial_matches: remaining }, history_progress: { batch: matches === undefined ? {} : { matches: { status: "complete_batch", requests: 0, ...matches } } } });
 function mock(...results: unknown[]) {
   return vi.fn().mockImplementation((url, options) => {
     if (url !== "/api/league-snapshot") return Promise.resolve(response({}));
@@ -46,7 +46,7 @@ function mock(...results: unknown[]) {
     return Promise.resolve(response(results.shift() || diagnostic));
   });
 }
-async function launch(fetch, action, summary) {
+async function launch(fetch: ReturnType<typeof vi.fn>, action: string, summary?: string) {
   const user = setup(fetch, true);
   await screen.findByRole("heading", { name: "Data coverage" });
   if (summary) await user.click(screen.getByText(summary, { exact: true }));
@@ -56,7 +56,7 @@ async function launch(fetch, action, summary) {
   return user;
 }
 const posts = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.filter(([url, opts]) => url === "/api/league-snapshot" && opts?.method === "POST");
-const payload = fetch => JSON.parse(posts(fetch)[0][1].body);
+const payload = (fetch: ReturnType<typeof vi.fn>) => JSON.parse(posts(fetch)[0][1].body);
 
 test.each([
   [{ imported_matches: 1, recovered_positions: 2 }, "Selected match processed: 2 new positions."],
