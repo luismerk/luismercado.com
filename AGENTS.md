@@ -4,7 +4,7 @@ This repository hosts Luis Mercado's personal site and a private APA 8-ball capt
 
 ## Architecture and conventions
 
-- One Rails 8.1 application (Ruby 3.4), with React 19, React Router 7 and Vite. Use `.ruby-version`, `Gemfile.lock`, `package-lock.json` and the GitHub Actions workflows for exact versions; CI currently uses Node 20.
+- One Rails 8.1 application (Ruby 3.4), with React 19, React Router 7 and Vite. Use `.ruby-version`, `Gemfile.lock`, `package-lock.json` and the GitHub Actions workflows for exact versions; CI and deployment builds use Node 24.
 - Keep the personal site and APA application isolated by the exact request host in `config/routes.rb`. Local hosts are `localhost` and `apa.localhost`; production APA host is `apa.luismercado.com`. Use `APA_HOST` for overrides. Never let an APA request fall through to the public SPA or let a missing API endpoint return HTML.
 - Put APA controllers, models, services and views in their existing `Apa` namespace/directories. APA has its own layout (`app/views/layouts/apa.html.erb`), React entry point (`app/javascript/entrypoints/apa.tsx`) and UI (`app/javascript/apa/`). Keep the public site's entry point, navigation and styles intact.
 - Follow existing Rails/React conventions, favor small focused services and explicit responsibilities, and keep business rules server-side. Prefer the existing stack to new dependencies or paid infrastructure. Build mobile-first, accessible APA views with useful empty/error/loading states.

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import autoprefixer from 'autoprefixer'
 import React from '@vitejs/plugin-react'
 import Rails from 'vite-plugin-rails'
 
@@ -13,6 +14,7 @@ export default defineConfig({
     }),
     React(),
   ],
+  css: { postcss: { plugins: [autoprefixer()] } },
   server: {
     host: 'localhost',
     port: 3036,

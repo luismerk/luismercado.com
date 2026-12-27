@@ -10,6 +10,8 @@ Rails 8 + React 19 site deployed to AWS Elastic Beanstalk with GitHub Actions CI
 - CI/CD with GitHub Actions
 
 ## Initial Setup
+
+Use Node.js 24 for frontend tooling, including native TypeScript ESLint configuration.
 ```
 rbenv install 3.4.13
 rbenv shell --unset
@@ -47,9 +49,14 @@ dashboard, Pool Tracker, shared analytics and all three Rails Vite entrypoints.
   not type-check source code; Application CI runs the compiler separately.
 - Preserve Node's native unit-test imports (explicit file extensions) and existing
   coverage thresholds. TypeScript used by those tests must use erasable syntax.
-  Existing JavaScript test fixtures and tooling remain outside the application-source rule.
+  Unit, component and interactive tests now use TypeScript. Vite and Vitest
+  configurations are also type-checked, with PostCSS configured directly in both.
 - The shared contracts in `app/javascript/types/` describe Rails snapshots, historical
   observations, synchronization progress, and practice match/game responses. They
   intentionally allow missing historical fields where older snapshots may omit them.
   TypeScript does not by itself validate untrusted JSON at runtime. Rails remains
   authoritative for authorization, scoring rules, and revision conflicts.
+
+Vite, Vitest and ESLint configuration use TypeScript. Ruby, shell scripts,
+YAML and JSON remain in their native formats. Generated assets and dependencies
+are not first-party TypeScript sources.
