@@ -103,11 +103,12 @@ module Apa
           self.class.invalid!("Scratch tracking is disabled for this match.") if SCRATCHES.include?(counter) && !@match.track_scratches?
           @match.breaker_override = @match.current_breaker if @match.draft_empty?
           side = counter.split("_").first
-          if data["delta"] == 1 && (SCRATCHES.include?(counter) || counter.end_with?("_defensive_shots"))
+          ends_turn = data["delta"] == 1 && (SCRATCHES.include?(counter) || counter.end_with?("_defensive_shots"))
+          if ends_turn
             self.class.invalid!("It is the other player’s turn.") unless @match.current_shooter == side
           end
           @match[counter] += data["delta"]
-          advance_turn!(side) if SCRATCHES.include?(counter) && data["delta"] == 1
+          advance_turn!(side) if ends_turn
         when "point"
           require_started!
           self.class.invalid!("Ball points are available only in 9-ball.") unless @match.nine_ball?
