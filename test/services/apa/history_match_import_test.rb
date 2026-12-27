@@ -43,4 +43,38 @@ class Apa::HistoryMatchImportTest < ActiveSupport::TestCase
     assert_equal imported_at, match.scores_imported_at
     assert_equal 1, service.call(token: "test", partial_only: true, retry_started_at: 1.minute.ago)[:requests]
   end
+  test "focused import deduplicates shared matches and excludes unrelated teams and other owners" do
+    owner, other = %w[focused-owner focused-other].map do |name|
+      Apa::User.create!(email_address: "#{name}@example.test", password: "example-passphrase", role: :admin)
+    end
+    sessions = [owner, other].map { |user| Apa::HistorySession.create!(owner: user, external_id: "10", name: "Fall", year: 2026) }
+    teams = sessions.map do |session|
+      (1..4).map { |id| Apa::HistoryTeam.create!(owner: session.owner, session: session, external_id: id.to_s, name: "Team #{id}") }
+    end
+    [owner, other].each_with_index do |user, i|
+      player = Apa::HistoryPlayer.create!(owner: user, alias_external_id: "123", name: "Same name")
+      teams[i].first(2).each { |team| Apa::HistoryMembership.create!(team: team, player: player, external_id: "30") }
+      Apa::LeagueSnapshot.create!(owner: user, synced_at: Time.current, teams: [{"players" => [{"alias_external_id" => "123"}]}])
+    end
+    shared = Apa::HistoryTeamMatch.create!(session: sessions[0], home_team: teams[0][0], away_team: teams[0][1], external_id: "50", starts_at: 2.days.ago)
+    unrelated = Apa::HistoryTeamMatch.create!(session: sessions[0], home_team: teams[0][2], away_team: teams[0][3], external_id: "51", starts_at: 2.days.ago)
+    foreign = Apa::HistoryTeamMatch.create!(session: sessions[1], home_team: teams[1][0], away_team: teams[1][1], external_id: "50", starts_at: 2.days.ago)
+    calls = []
+    connection = Object.new
+    connection.define_singleton_method(:fetch_historical_match) do |match_id:, **|
+      calls << match_id
+      { deferred: true }
+    end
+    service = Apa::HistoryMatchImport.new(owner: owner, connection: connection)
+    started = 1.second.ago
+    result = service.call(token: "test", focused: true, retry_started_at: started)
+    assert_equal ["50"], calls
+    assert_equal 1, result[:deferred_matches]
+    assert_equal 0, result[:failures]
+    assert shared.reload.scores_attempted_at
+    assert_nil shared.scores_imported_at
+    assert_nil unrelated.reload.scores_attempted_at
+    assert_nil foreign.reload.scores_attempted_at
+    assert_equal 0, service.call(token: "test", focused: true, retry_started_at: started)[:requests]
+  end
 end
