@@ -8,11 +8,14 @@ export default defineConfig([
       'app/assets/builds/**',
       'public/assets/**',
       'public/vite*/**',
-      'vendor/bundle/**',
+      'vendor/**',
+      'node_modules/**',
+      'coverage/**',
+      'tmp/**',
     ],
   },
   {
-    files: ['app/javascript/**/*.{js,jsx,mjs,cjs}'],
+    files: ['**/*.{js,jsx,mjs,cjs}'],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
@@ -25,13 +28,13 @@ export default defineConfig([
       react: reactPlugin,
     },
     rules: {
-      'no-restricted-syntax': ['error', { selector: 'Program', message: 'Application source must use TypeScript (.ts or .tsx).' }],
+      'no-restricted-syntax': ['error', { selector: 'Program', message: 'First-party source must use TypeScript (.ts or .tsx).' }],
       'react/react-in-jsx-scope': 'off',
       'react/jsx-uses-vars': 'error',
     },
   },
   {
-    files: ['app/javascript/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}', 'vite.config.ts', 'vitest.config.ts', 'eslint.config.ts'],
+    files: ['**/*.{ts,tsx,mts,cts}'],
     extends: [tseslint.configs.recommended],
     plugins: { react: reactPlugin },
     rules: {

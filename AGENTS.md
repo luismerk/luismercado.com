@@ -10,6 +10,10 @@ This repository hosts Luis Mercado's personal site and a private APA 8-ball capt
 - Follow existing Rails/React conventions, favor small focused services and explicit responsibilities, and keep business rules server-side. Prefer the existing stack to new dependencies or paid infrastructure. Build mobile-first, accessible APA views with useful empty/error/loading states.
 - PostgreSQL is the database; use Active Record, database constraints and migrations for durable invariants. Do not edit deployed migrations or hand-edit the generated schema. Keep app-wide administrator privileges separate from future team-level captain roles.
 
+## TypeScript policy
+
+All tracked first-party JavaScript-family source must use TypeScript. Run `npm run check:typescript`, `npm run typecheck` and `npm run lint`. Do not introduce JS/JSX/MJS/CJS files or weaken strict checks. Ruby, shell, YAML and JSON retain their native formats.
+
 ## Development and verification
 
 Use the setup in [README.md](README.md). Install PostgreSQL and the pinned Ruby/Bundler and compatible Node version before running:
