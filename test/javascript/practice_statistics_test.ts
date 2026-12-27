@@ -1,17 +1,19 @@
+import type { PracticeMatch, PracticeGame, PlayerSide, MatchWinner } from "../../app/javascript/types/practice.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { individualMatchTrends, practiceStatistics, opponentKey, scratchHistoryVisibility } from "../../app/javascript/apa/practiceStatistics.ts";
 
-const game = (winner, innings, player_defensive_shots, opponent_defensive_shots) =>
-  ({ winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
+let gameId = 0;
+const game = (winner: PlayerSide, innings: number, player_defensive_shots: number, opponent_defensive_shots: number): PracticeGame =>
+  ({ id: ++gameId, game_number: gameId, winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
 
 test("computes completed game and match statistics, including ties and unfinished matches", () => {
   const stats = practiceStatistics([
-    { id: 2, played_on: "2026-12-20", finished: false, games: [game("player", 2, 4, 0)] },
-    { id: 1, played_on: "2026-12-19", finished: true, winner: "tie", games: [
+    { id: 2, played_on: "2026-12-20", game_type: "eight_ball", finished: false, games: [game("player", 2, 4, 0)] },
+    { id: 1, played_on: "2026-12-19", game_type: "eight_ball", finished: true, winner: "tie", games: [
       game("opponent", 6, 2, 1), game("player", 4, 1, 2)
     ] },
-    { id: 3, played_on: "2026-12-21", finished: true, winner: "player", games: [game("player", 0, 0, 0)] }
+    { id: 3, played_on: "2026-12-21", game_type: "eight_ball", finished: true, winner: "player", games: [game("player", 0, 0, 0)] }
   ]);
   assert.equal(stats.matches, 2);
   assert.equal(stats.matchWinRate, 50);
@@ -38,7 +40,7 @@ test("empty data has undefined rates and name matching is case-insensitive", () 
 });
 
 test("rotating sessions count each player's actual games in either slot, not slot totals", () => {
-  const match = { id: 1, played_on: "2026-12-20", finished: true, mixed_players: true, player_name: "Third", opponent_name: "Me", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", finished: true, mixed_players: true, player_name: "Third", opponent_name: "Me", games: [
     { ...game("player", 3, 1, 0), opponent_name: "First" },
     { ...game("opponent", 5, 2, 3), player_name: "First", opponent_name: "Third" },
     { ...game("opponent", 4, 2, 1), player_name: "Third", opponent_name: "Me" }
@@ -55,7 +57,7 @@ test("rotating sessions count each player's actual games in either slot, not slo
 });
 
 test("fixed race statistics use the actual player, including slot two", () => {
-  const match = { id: 1, played_on: "2026-12-20", finished: true, winner: "opponent", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", finished: true, winner: "opponent", games: [
     { ...game("opponent", 3, 1, 0), player_name: "First", opponent_name: "Me" }
   ] };
   const stats = practiceStatistics([match]);
@@ -65,7 +67,7 @@ test("fixed race statistics use the actual player, including slot two", () => {
 });
 
 test("9-ball points are credited to the actual player, even in the second slot", () => {
-  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", finished: true, winner: "player", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", finished: true, winner: "player", games: [
     { ...game("opponent", 3, 1, 0), player_name: "First", opponent_name: "Me", point_order: "112222" }
   ] };
   const stats = practiceStatistics([match], "Me");
@@ -78,7 +80,7 @@ test("9-ball points are credited to the actual player, even in the second slot",
 });
 
 test("scratch rates exclude untracked games and finishes follow the actual player", () => {
-  const match = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
     { ...game("player", 3, 0, 0), player_scratches: 0, opponent_scratches: 2, finish_reason: "eight_scratch" },
     { ...game("player", 3, 0, 0), player_name: "Third", opponent_name: "Me", player_scratches: 1, opponent_scratches: 3, finish_reason: "eight_on_break" },
     { ...game("opponent", 3, 0, 0), player_scratches: null, opponent_scratches: null }
@@ -96,7 +98,7 @@ test("scratch rates exclude untracked games and finishes follow the actual playe
 });
 
 test("accidental early eight results count as wins for the other player", () => {
-  const match = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [
     { ...game("player", 0, 0, 0), finish_reason: "eight_early" },
     { ...game("opponent", 0, 0, 0), finish_reason: "eight_early" }
   ] };
@@ -120,7 +122,7 @@ test("scratch history shows the missing-count legend only when a displayed game 
 });
 
  test("nine-ball efficiency uses player perspective and excludes zero innings from rates", () => {
-  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", games: [
     { ...game("player", 2, 0, 0), point_order: "11112211" },
     { ...game("opponent", 0, 0, 0), point_order: "122" },
     { ...game("opponent", 4, 0, 0), player_name: "Example", opponent_name: "Me", point_order: "112222" }
@@ -134,7 +136,7 @@ test("scratch history shows the missing-count legend only when a displayed game 
 });
 
 test("rolling match win rate excludes unfinished and rotating sessions and includes ties", () => {
-  const matches = ["player", "tie", "opponent", "player"].map((winner, i) => ({ id: i+1, played_on: "2026-12-20", finished: i !== 3, winner, games: [game("player", 2, 0, 0)] }));
+  const matches: PracticeMatch[] = (["player", "tie", "opponent", "player"] as MatchWinner[]).map((winner, i) => ({ id: i+1, played_on: "2026-12-20", game_type: "eight_ball", finished: i !== 3, winner, games: [game("player", 2, 0, 0)] }));
   matches.push({ ...matches[0], id: 5, mixed_players: true });
   const rows = practiceStatistics(matches).rollingMatches[0].rows;
   assert.equal(rows.length, 3);
@@ -153,7 +155,7 @@ test("history player filter includes rotating players and excludes unrelated pla
 });
 
  test("consistency measures recent form and recovery within the selected opponent scope", () => {
-  const match = { id: 1, played_on: "2026-12-20", games: ["player", "player", "opponent", "player", "opponent", "opponent"].map(winner => game(winner, 2, 0, 0)) };
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: (["player", "player", "opponent", "player", "opponent", "opponent"] as const).map(winner => game(winner, 2, 0, 0)) };
   const result = practiceStatistics([match], "Me", "Example").consistency;
   assert.deepEqual(result.transitions, { afterWin: { racks: 3, wins: 1 }, afterLoss: { racks: 2, wins: 1 } });
   assert.deepEqual(result.recentForm[0], { size: 5, racks: 5, wins: 2, winRate: 40 });
@@ -163,7 +165,7 @@ test("history player filter includes rotating players and excludes unrelated pla
 });
 
 test("break analysis separates disciplines and excludes unknown breakers", () => {
-  const matches = [
+  const matches: PracticeMatch[] = [
     { id: 1, played_on: "2026-12-20", game_type: "eight_ball", games: [{ ...game("player", 2, 0, 0), breaker: "player" }, { ...game("opponent", 6, 0, 0), breaker: "opponent" }, game("player", 10, 0, 0)] },
     { id: 2, played_on: "2026-12-20", game_type: "nine_ball", games: [{ ...game("opponent", 4, 0, 0), breaker: "player" }] }
   ];
@@ -176,7 +178,7 @@ test("break analysis separates disciplines and excludes unknown breakers", () =>
 });
 
 test("dated records use earliest tied achievement and respect opponent filters", () => {
-  const matches = [2, 1].map(id => ({ id, played_on: "2026-12-" + (19 + id), game_type: "eight_ball", games: [{ ...game("player", 0, 0, 0), finish_reason: "eight_on_break" }] }));
+  const matches: PracticeMatch[] = [2, 1].map(id => ({ id, played_on: "2026-12-" + (19 + id), game_type: "eight_ball", games: [{ ...game("player", 0, 0, 0), finish_reason: "eight_on_break" }] }));
   const rows = practiceStatistics(matches, "Me", "Example").milestones;
   assert.equal(rows.length, 4);
   assert.equal(rows[0].value, 0);
@@ -188,8 +190,8 @@ test("dated records use earliest tied achievement and respect opponent filters",
 
 test("individual match trends preserve chronology, filters and missing metrics", () => {
   const rows = individualMatchTrends([
-    { id: 2, played_on: "2026-12-21", finished: false, games: [game("opponent", 4, 1, 2)] },
-    { id: 1, played_on: "2026-12-20", finished: true, winner: "player", games: [game("player", 2, 0, 0)] }
+    { id: 2, played_on: "2026-12-21", game_type: "eight_ball", finished: false, games: [game("opponent", 4, 1, 2)] },
+    { id: 1, played_on: "2026-12-20", game_type: "eight_ball", finished: true, winner: "player", games: [game("player", 2, 0, 0)] }
   ], "Me", "Example");
   assert.deepEqual(rows.map(row => row.match.id), [1, 2]);
   assert.deepEqual(rows.map(row => row.stats.gameWinRate), [100, 0]);
@@ -200,7 +202,7 @@ test("individual match trends preserve chronology, filters and missing metrics",
 });
 
 test("9-ball outcome efficiency uses player perspective and eligible inning denominators", () => {
-  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", games: [
     { ...game("player", 2, 0, 0), point_order: "111122" },
     { ...game("opponent", 0, 0, 0), player_name: "Example", opponent_name: "Me", point_order: "1222" },
     { ...game("opponent", 3, 0, 0), point_order: "112222" }
@@ -219,7 +221,7 @@ test("9-ball outcome efficiency uses player perspective and eligible inning deno
 
 
 test("opponent streaks and point differentials exclude unrelated racks and normalize swapped slots", () => {
-  const match = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", mixed_players: true, games: [
+  const match: PracticeMatch = { id: 1, played_on: "2026-12-20", game_type: "nine_ball", mixed_players: true, games: [
     { ...game("player", 2, 0, 0), point_order: "1112" },
     { ...game("opponent", 2, 0, 0), opponent_name: "Other", point_order: "12222" },
     { ...game("opponent", 1, 0, 0), player_name: "Example", opponent_name: "Me", point_order: "12222" },
@@ -238,7 +240,7 @@ test("opponent streaks and point differentials exclude unrelated racks and norma
 
 
 test("dated records identify streak endpoints, daily source and weighted completed-match efficiency", () => {
-  const matches = [
+  const matches: PracticeMatch[] = [
     { id: 1, played_on: "2026-12-20", game_type: "nine_ball", finished: true, winner: "player", games: [
       { ...game("player", 1, 0, 0), point_order: "1111", player_scratches: 0 },
       { ...game("player", 3, 0, 0), point_order: "111111", player_scratches: 0 },
@@ -252,7 +254,7 @@ test("dated records identify streak endpoints, daily source and weighted complet
     ] }
   ];
   const stats = practiceStatistics(matches, "Me", "Example");
-  const record = label => stats.milestones.find(row => row.label === label);
+  const record = (label: string) => { const row = stats.milestones.find(row => row.label === label); assert.ok(row); return row; };
   assert.equal(stats.records.bestMatchPointsPerInning, 2.5);
   assert.equal(record("Best match 9-ball points per inning").matchId, 1);
   assert.equal(record("Longest rack win streak").matchId, 3);

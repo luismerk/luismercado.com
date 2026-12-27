@@ -17,14 +17,14 @@ test("missing and invalid counts do not produce fabricated statistics", () => {
 
 test("selects current teams by default and preserves explicitly selected archived teams", () => {
   const teams = [{ external_id: "1", in_latest_sync: false }, { external_id: "2", in_latest_sync: true }];
-  assert.equal(selectSnapshotTeam(teams, "").external_id, "2");
-  assert.equal(selectSnapshotTeam(teams, "1").external_id, "1");
-  assert.equal(selectSnapshotTeam(teams, "missing").external_id, "2");
+  assert.equal(selectSnapshotTeam(teams, "")!.external_id, "2");
+  assert.equal(selectSnapshotTeam(teams, "1")!.external_id, "1");
+  assert.equal(selectSnapshotTeam(teams, "missing")!.external_id, "2");
   assert.equal(selectSnapshotTeam([], ""), undefined);
 });
 
 test("team selector is themed and statistics page reads the owner snapshot only", () => {
-  const source = name => readFileSync(new URL("../../app/javascript/apa/" + name, import.meta.url), "utf8");
+  const source = (name: string) => readFileSync(new URL("../../app/javascript/apa/" + name, import.meta.url), "utf8");
   assert.match(source("TeamSelect.tsx"), /apa-roster-form apa-team-picker/);
   assert.match(source("TeamSelect.tsx"), /<optgroup/);
   assert.match(source("StatsScreen.tsx"), /fetch\("\/api\/league-snapshot"/);
