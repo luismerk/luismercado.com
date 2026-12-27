@@ -38,18 +38,20 @@ function observations(player, opponent, rows, asOf, halfLifeDays, skillDistanceD
 const SCORE_PAIRS = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]];
 function scoreDistribution(evidence, priorWeight) {
   const counts = SCORE_PAIRS.map(() => priorWeight / SCORE_PAIRS.length);
-  let sampleSize = 0, sameLevelSampleSize = 0, evidenceWeight = 0;
-  for (const {row,weight,sameLevel} of evidence) {
+  let sampleSize = 0, sameLevelSampleSize = 0, directSampleSize = 0, evidenceWeight = 0, squaredWeight = 0;
+  for (const {row,weight,sameLevel,direct} of evidence) {
     const index = SCORE_PAIRS.findIndex(([a,b]) => a === row.points && b === row.opponent_points && (a>b) === row.won);
     if (index < 0) continue;
     counts[index] += weight;
     sampleSize++;
     if (sameLevel) sameLevelSampleSize++;
+    if (direct) directSampleSize++;
     evidenceWeight += weight;
+    squaredWeight += weight ** 2;
   }
   const total = counts.reduce((a,b)=>a+b,0);
   const outcomes = SCORE_PAIRS.map(([points,opponentPoints],i)=>({points,opponentPoints,probability:counts[i]/total}));
-  return {outcomes,sampleSize,sameLevelSampleSize,evidenceWeight,
+  return {outcomes,sampleSize,sameLevelSampleSize,directSampleSize,evidenceWeight,effectiveSampleSize:squaredWeight ? evidenceWeight ** 2 / squaredWeight : 0,
     expectedPoints:outcomes.reduce((s,o)=>s+o.points*o.probability,0),
     expectedOpponentPoints:outcomes.reduce((s,o)=>s+o.opponentPoints*o.probability,0),
     winProbability:outcomes.filter(o=>o.points>o.opponentPoints).reduce((s,o)=>s+o.probability,0)};
