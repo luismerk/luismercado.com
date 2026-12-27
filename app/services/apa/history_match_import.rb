@@ -110,7 +110,7 @@ module Apa
       end
       { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, recovered_positions: recovered_positions, eligible_matches: matches.count, status: "complete_batch" }
     rescue TemporaryConnection::Error
-      match.update!(scores_attempted_at: nil) if defined?(match) && match && (partial_only || !match.scores_imported_at)
+      match.update!(scores_attempted_at: nil) if defined?(match) && match
       { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, recovered_positions: recovered_positions || 0, status: "interrupted" }
     end
   end
