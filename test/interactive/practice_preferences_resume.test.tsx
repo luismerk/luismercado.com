@@ -3,19 +3,19 @@ import userEvent from "@testing-library/user-event";
 import {expect,test,vi} from "vitest";
 import PracticeScreen,{GameBallIcon} from "../../app/javascript/apa/PracticeScreen.tsx";
 const base={id:1,revision:1,player_name:"Me",opponent_name:"Alex",played_on:"2026-12-20",game_type:"eight_ball",race_unit:"racks",player_race_to:null,opponent_race_to:null,games:[],scores:{player:0,opponent:0},points:{player:0,opponent:0},track_scratches:true,innings:0,player_defensive_shots:0,opponent_defensive_shots:0,player_scratches:0,opponent_scratches:0,point_order:"",can_choose_breaker:true,game_started:false};
-const response=(body,ok=true)=>({ok,json:async()=>body});
-const data=(matches=[],name="Merk")=>({matches,practice_display_name:name});
-function setup(section="settings",matches=[],props={},fetcher=vi.fn(async()=>response(data(matches)))){
+const response=(body: unknown,ok=true)=>({ok,json:async()=>body});
+const data=(matches: object[]=[],name="Merk")=>({matches,practice_display_name:name});
+function setup(section: React.ComponentProps<typeof PracticeScreen>["section"]="settings",matches: object[]=[],props={},fetcher: ReturnType<typeof vi.fn>=vi.fn(async()=>response(data(matches)))){
  vi.stubGlobal("fetch",fetcher);
  const view=render(<PracticeScreen section={section} {...props}/>);
  return {...view,user:userEvent.setup(),fetcher};
 }
-const button=name=>screen.getByRole("button",{name,exact:true});
-test.each(["settings","play"])("missing display name defaults to Me in %s",async section=>{
+const button=(name: string)=>screen.getByRole("button",{name});
+test.each(["settings","play"] as const)("missing display name defaults to Me in %s",async section=>{
  setup(section,[],{},vi.fn(async()=>response({matches:[]})));
  expect(await screen.findByLabelText("My default player name")).toHaveValue("Me");
 });
-test.each(["settings","play"])("blank preference cannot be saved in %s",async section=>{
+test.each(["settings","play"] as const)("blank preference cannot be saved in %s",async section=>{
  const {user,fetcher}=setup(section);
  const input=await screen.findByLabelText("My default player name");
  await user.clear(input);
@@ -23,14 +23,14 @@ test.each(["settings","play"])("blank preference cannot be saved in %s",async se
  expect(button("Save default name")).toBeDisabled();
  expect(fetcher).toHaveBeenCalledTimes(1);
 });
-test.each(["settings","play"])("whitespace around unchanged preference cannot be saved in %s",async section=>{
+test.each(["settings","play"] as const)("whitespace around unchanged preference cannot be saved in %s",async section=>{
  const {user}=setup(section);
  const input=await screen.findByLabelText("My default player name");
  await user.type(input," ");
  expect(button("Save default name")).toBeDisabled();
 });
 test("pending preference save disables duplicate submission",async()=>{
- let resolve;
+ let resolve!: (value: unknown)=>void;
  const fetcher=vi.fn().mockResolvedValueOnce(response(data())).mockImplementationOnce(()=>new Promise(r=>{resolve=r;}));
  const {user}=setup("settings",[],{},fetcher);
  const input=await screen.findByLabelText("My default player name");
@@ -89,9 +89,9 @@ test("pending initial load hides preference form",()=>{
  expect(screen.queryByLabelText("My default player name")).not.toBeInTheDocument();
 });
 test("unmount aborts pending practice request",()=>{
- const fetcher=vi.fn(()=>new Promise(()=>{}));
+ const fetcher=vi.fn<(url: string, options: RequestInit)=>Promise<unknown>>(()=>new Promise(()=>{}));
  const view=setup("settings",[],{},fetcher);
- const signal=fetcher.mock.calls[0][1].signal;
+ const signal=fetcher.mock.calls[0]![1].signal!;
  view.unmount();
  expect(signal.aborted).toBe(true);
 });
@@ -118,7 +118,7 @@ test("unknown discipline does not display misleading ball icon",()=>{
 test("history shows distinct accessible icons for both disciplines",async()=>{
  setup("history",[base,{...base,id:2,game_type:"nine_ball",opponent_name:"Sam"}]);
  const heading=await screen.findByRole("heading",{name:"Match history"});
- const history=within(heading.closest("section"));
+ const history=within(heading.closest("section")!);
  expect(history.getByRole("img",{name:"8-ball"})).toBeInTheDocument();
  expect(history.getByRole("img",{name:"9-ball"})).toBeInTheDocument();
 });

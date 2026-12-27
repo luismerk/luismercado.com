@@ -114,7 +114,7 @@ test("next rack chooses breaker without offering another lag", async () => {
 });
 
 test("undo shooting turn dispatches correction for recorded half inning", async () => {
-  const { user, mutate, match } = detail({ ...active, half_inning: true, turn_start: { innings: 0 } });
+  const { user, mutate, match } = detail({ ...active, half_inning: true, turn_start: { innings: 0 } as unknown as typeof base.turn_start });
   await user.click(button("Undo last shooting turn"));
   expect(mutate).toHaveBeenCalledExactlyOnceWith(match, "undo_turn", {});
 });

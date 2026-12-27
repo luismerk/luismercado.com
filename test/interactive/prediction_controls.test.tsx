@@ -8,7 +8,7 @@ import FreshHoldout from "../../app/javascript/apa/FreshHoldout.tsx";
 const broad={stored:20,eligible:16,excluded:4},focused={stored:10,eligible:8,excluded:2};
 const snapshot={coverage:broad,focused_coverage:focused,history_evidence:{},focused_history_evidence:{},roster:[],stored_players:[]};
 afterEach(()=>localStorage.clear());
-function setup(body=snapshot,status=200){
+function setup(body: unknown=snapshot,status=200){
  vi.stubGlobal("fetch",vi.fn(async()=>({ok:status===200,status,json:async()=>body})));
  render(<MemoryRouter><PredictionAnalyticsScreen/></MemoryRouter>);return userEvent.setup();
 }
@@ -60,9 +60,9 @@ test("player evidence pagination and scope reset",async()=>{
 });
 test("freeze candidate persists only for selected dataset",async()=>{
  const user=userEvent.setup(),candidate={model:{priorWeight:8,halfLifeDays:365,skillDistanceDecay:null,opponentWeight:1}};
- const {unmount}=render(<FreshHoldout candidate={candidate} teams={[]} normalizedHistory={{}} dataset="focused"/>);
+ const {unmount}=render(<FreshHoldout candidate={candidate as unknown as React.ComponentProps<typeof FreshHoldout>["candidate"]} teams={[]} normalizedHistory={{}} dataset="focused"/>);
  await user.click(screen.getByRole("button",{name:"Freeze optimized candidate"}));
- expect(JSON.parse(localStorage.getItem("apa-prediction-frozen-candidate-v1-focused")).model.priorWeight).toBe(8);
+ expect(JSON.parse(localStorage.getItem("apa-prediction-frozen-candidate-v1-focused")!).model.priorWeight).toBe(8);
  expect(localStorage.getItem("apa-prediction-frozen-candidate-v1")).toBeNull();
  unmount();render(<FreshHoldout teams={[]} normalizedHistory={{}} dataset="focused"/>);
  expect(screen.getByRole("button",{name:"Evaluate new matches"})).toBeVisible();

@@ -12,7 +12,7 @@ function setup(section: React.ComponentProps<typeof PracticeScreen>["section"]="
 }
 const button=(name: string) => screen.getByRole("button",{name});
 const start=async (user: ReturnType<typeof userEvent.setup>)=>{await user.click(await screen.findByRole("button",{name:"Start match"}));};
-const back=async user=>{await user.click(button("← Practice overview"));};
+const back=async (user: ReturnType<typeof userEvent.setup>)=>{await user.click(button("← Practice overview"));};
 const setupAll=(matches: object[]=[],props={},fetcher?: ReturnType<typeof vi.fn>)=>setup("all",matches,props,fetcher);
 test("combined tracker initially collapses match setup",async()=>{
  setupAll();

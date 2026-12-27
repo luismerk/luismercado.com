@@ -3,14 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { RollingTrends } from "../../app/javascript/apa/PracticeScreen.tsx";
 
-const row = (racks, winRate, extra = {}) => ({ date: "2026-12-20", racks, winRate, innings: 3.5, defenses: 1.2, scratches: 0.8, scratchRacks: 4, pointsPerInning: 2.4, nineRacks: 3, ...extra });
+const row = (racks: number, winRate: number, extra = {}) => ({ date: "2026-12-20", racks, winRate, innings: 3.5, defenses: 1.2, scratches: 0.8, scratchRacks: 4, pointsPerInning: 2.4, nineRacks: 3, ...extra });
 const rolling = [{ size: 10, rows: [row(10, 60)] }, { size: 25, rows: [row(15, 40), row(25, 64)] }, { size: 50, rows: [row(50, 70)] }];
 const rollingMatches = [{ size: 5, rows: [row(5, 80)] }, { size: 10, rows: [row(10, 50)] }, { size: 25, rows: [row(25, 72)] }];
 function setup(props = {}) {
   render(<RollingTrends rolling={rolling} rollingMatches={rollingMatches} {...props} />);
   return userEvent.setup();
 }
-const select = (user, label, value) => user.selectOptions(screen.getByLabelText(label), value);
+const select = (user: ReturnType<typeof userEvent.setup>, label: string, value: string) => user.selectOptions(screen.getByLabelText(label), value);
 const chart = () => screen.getByRole("img");
 
 test("default rack trend uses 25-rack window and plots both observations", () => {
@@ -121,7 +121,7 @@ test("empty completed match window does not hide rack history", async () => {
 
 test("chart tooltips retain date and observation size", () => {
   setup();
-  expect(chart().querySelector("circle title").textContent).toBe("2026-12-20: 40.0 (15 racks)");
+  expect(chart().querySelector("circle title")!.textContent).toBe("2026-12-20: 40.0 (15 racks)");
 });
 
 test("completed match explanation distinguishes ties and rotating sessions", async () => {
