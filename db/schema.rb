@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_193000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -243,6 +243,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_210000) do
     t.integer "opponent_defensive_shots", default: 0, null: false
     t.integer "revision", default: 0, null: false
     t.datetime "created_at", null: false
+    t.datetime "current_turn_started_at"
     t.datetime "updated_at", null: false
     t.string "player_name", limit: 80, default: "Me", null: false
     t.string "game_type", default: "eight_ball", null: false
