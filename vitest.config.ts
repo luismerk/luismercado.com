@@ -1,8 +1,10 @@
 import { defineConfig } from "vitest/config";
+import autoprefixer from "autoprefixer";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  css: { postcss: { plugins: [autoprefixer()] } },
   test: {
     environment: "jsdom",
     include: ["test/interactive/**/*.test.tsx"],

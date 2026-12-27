@@ -47,7 +47,8 @@ dashboard, Pool Tracker, shared analytics and all three Rails Vite entrypoints.
   not type-check source code; Application CI runs the compiler separately.
 - Preserve Node's native unit-test imports (explicit file extensions) and existing
   coverage thresholds. TypeScript used by those tests must use erasable syntax.
-  Existing JavaScript test fixtures and tooling remain outside the application-source rule.
+  Unit, component and interactive tests now use TypeScript. Vite and Vitest
+  configurations are also type-checked, with PostCSS configured directly in both.
 - The shared contracts in `app/javascript/types/` describe Rails snapshots, historical
   observations, synchronization progress, and practice match/game responses. They
   intentionally allow missing historical fields where older snapshots may omit them.
