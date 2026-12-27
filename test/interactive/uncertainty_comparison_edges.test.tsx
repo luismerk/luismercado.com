@@ -5,8 +5,8 @@ import UncertaintyPanel from "../../app/javascript/apa/UncertaintyPanel.tsx";
 import OfficialComparison from "../../app/javascript/pool/OfficialComparison.tsx";
 
 const losses=[{id:"1",cluster:"a",loss:2},{id:"2",cluster:"b",loss:2}];
-const model=(validation=losses,test=validation)=>({validation:{losses:validation},test:{losses:test}});
-const period=name=>within(screen.getByText(name,{exact:true}).closest("tr"));
+const model=(validation=losses,test=validation)=>({validation:{losses:validation},test:{losses:test}}) as unknown as NonNullable<React.ComponentProps<typeof UncertaintyPanel>["reference"]>;
+const period=(name: string)=>within(screen.getByText(name,{exact:true}).closest("tr")!);
 test.each([[1,"1.0000"],[2,"0.0000"],[3,"-1.0000"]])("constant candidate loss %s gives exact paired interval",(loss,expected)=>{
  render(<UncertaintyPanel reference={model()} candidate={model(losses.map(r=>({...r,loss})))} />);
  expect(period("Validation").getAllByRole("cell").map(c=>c.textContent)).toEqual(["Validation",expected,expected+" to "+expected,"2"]);
@@ -37,7 +37,7 @@ test("multiple individual results count distinct team match clusters",()=>{
  expect(period("Validation").getAllByRole("cell").at(-1)).toHaveTextContent("2");
 });
 test("missing candidate suppresses uncertainty output",()=>{
- render(<UncertaintyPanel reference={model()} candidate={null}/>);
+ render(<UncertaintyPanel reference={model()} candidate={null as unknown as React.ComponentProps<typeof UncertaintyPanel>["candidate"]}/>);
  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 test("custom uncertainty context is displayed",()=>{
@@ -47,7 +47,7 @@ test("custom uncertainty context is displayed",()=>{
 });
 const league={teams:[{team_name:"Own",synced_at:"2026-01-01T12:00:00Z",players:[{name:"Alice",matches_played:0,matches_won:0}]},{team_name:"Other",players:[{name:"Alice",matches_played:5,matches_won:4}]}]};
 const practice={matches:[]};
-const response=(body,ok=true)=>({ok,json:async()=>body});
+const response=(body: unknown,ok=true)=>({ok,json:async()=>body});
 function setup(fail=""){
  vi.stubGlobal("fetch",vi.fn(async url=>response(url==="/api/official-comparison"?league:practice,url!==fail)));
  render(<OfficialComparison/>);
@@ -80,7 +80,7 @@ test("known sync date is shown and unknown date is explicit on switching",async(
  const user=setup();
  const select=await screen.findByLabelText("Official team / player");
  await user.selectOptions(select,"0:0");
- expect(screen.getByText(/Official statistics synced:/)).toHaveTextContent(new Date(league.teams[0].synced_at).toLocaleString());
+ expect(screen.getByText(/Official statistics synced:/)).toHaveTextContent(new Date(league.teams[0].synced_at!).toLocaleString());
  await user.selectOptions(select,"1:0");
  expect(screen.getByText("Official statistics synced: Unknown")).toBeVisible();
 });

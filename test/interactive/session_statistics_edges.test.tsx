@@ -6,7 +6,7 @@ import StatsScreen from "../../app/javascript/apa/StatsScreen.tsx";
 
 const players=[{name:"Alice",alias_external_id:"101",skill_level:3,matches_played:4,matches_won:3},{name:"Bob",alias_external_id:"102",skill_level:5,matches_played:6,matches_won:2},{name:"Unknown",skill_level:null,matches_played:1,matches_won:2},{name:"Zero",skill_level:2,matches_played:0,matches_won:0}];
 const own={external_id:"12",name:"Own"},rival={external_id:"13",name:"Rival"};
-const match=(id,home,away,h,a)=>({external_id:id,home,away,status:"COMPLETED",scored:true,scores:{home:h,away:a},starts_at:"2026-01-0"+id});
+const match=(id: string,home: typeof own,away: typeof own,h: number,a: number)=>({external_id:id,home,away,status:"COMPLETED",scored:true,scores:{home:h,away:a},starts_at:"2026-01-0"+id});
 const matches=[match("1",own,rival,9,6),match("2",rival,own,10,5),match("3",own,rival,7,7)];
 const row={external_id:"a",team_external_id:"12",alias_external_id:"101",match_external_id:"1",match_position:1,skill_level:3,won:true,points:3};
 const team={...own,in_latest_sync:true,last_seen_at:"2026-01-01",players,schedule:{matches},player_statistics:{synced_at:"2026-01-01",players}};
@@ -17,16 +17,16 @@ async function setup(changes={},evidence=[row]){
  return userEvent.setup();
 }
 afterEach(()=>{localStorage.clear();sessionStorage.clear();});
-const metric=label=>screen.getByText(label,{exact:true}).parentElement.querySelector("strong");
-const cells=element=>within(element.closest("tr")).getAllByRole("cell").map(c=>c.textContent);
-async function official(user){
+const metric=(label: string)=>screen.getByText(label,{exact:true}).parentElement!.querySelector("strong");
+const cells=(element: HTMLElement)=>within(element.closest("tr")!).getAllByRole("cell").map(c=>c.textContent);
+async function official(user: ReturnType<typeof userEvent.setup>){
  await user.click(screen.getByText("Official APA roster statistics"));
- return within(screen.getByText("Official APA roster statistics").closest("details"));
+ return within(screen.getByText("Official APA roster statistics").closest("details")!);
 }
 test.each([["Points scored","21"],["Points conceded","23"],["Average points","7.0"],["Win rate","33.3%"]])("session metric %s reflects confirmed results",async(label,value)=>{
  await setup();
- const panel=screen.getByRole("heading",{name:"Session performance"}).parentElement;
- expect(within(panel).getAllByText(label,{exact:true})[0].parentElement.querySelector("strong")).toHaveTextContent(value);
+ const panel=screen.getByRole("heading",{name:"Session performance"}).parentElement!;
+ expect(within(panel).getAllByText(label,{exact:true})[0].parentElement!.querySelector("strong")).toHaveTextContent(value);
 });
 test("home venue record includes tie",async()=>{
  await setup();
@@ -56,7 +56,7 @@ test("individual contribution excludes other team evidence",async()=>{
 });
 test("skill breakdown uses historical rather than current skill",async()=>{
  await setup({},[{...row,skill_level:2}]);
- expect(cells(screen.getByRole("rowheader",{name:"2",exact:true}))).toEqual(["1","100.0%","3.00"]);
+ expect(cells(screen.getByRole("rowheader",{name:"2"}))).toEqual(["1","100.0%","3.00"]);
 });
 test("invalid historical skill omitted from breakdown",async()=>{
  await setup({},[{...row,skill_level:8}]);
@@ -83,8 +83,8 @@ test("zero official appearances preserve counts but not win percentage",async()=
 });
 test("official aggregate excludes invalid counts",async()=>{
  const panel=await official(await setup());
- expect(panel.getByText("Player matches",{exact:true}).parentElement.querySelector("strong")).toHaveTextContent("10");
- expect(panel.getByText("Player wins",{exact:true}).parentElement.querySelector("strong")).toHaveTextContent("5");
+ expect(panel.getByText("Player matches",{exact:true}).parentElement!.querySelector("strong")).toHaveTextContent("10");
+ expect(panel.getByText("Player wins",{exact:true}).parentElement!.querySelector("strong")).toHaveTextContent("5");
  expect(panel.getByText(/3 of 4 players have known match counts/)).toBeVisible();
 });
 test.each([["skill_level","Bob"],["lost","Bob"],["winRate","Alice"]])("official sorting by %s ranks known players first",async(field,name)=>{

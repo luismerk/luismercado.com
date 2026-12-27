@@ -4,13 +4,13 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.tsx";
 
-const team = { external_id: "12", players: Array.from({ length: 6 }, (_, i) => ({ name: "Player " + (i + 1), skill_level: 3, external_id: String(i + 1) })) };
-const match = { external_id: "99", home: { external_id: "12" }, away: { external_id: "13" } };
+const team = { external_id: "12", name: "Own", players: Array.from({ length: 6 }, (_, i) => ({ name: "Player " + (i + 1), skill_level: 3, external_id: String(i + 1) })) };
+const match = { external_id: "99", home: { external_id: "12", name: "Own" }, away: { external_id: "13", name: "Rival" } };
 const empty = { availability: {}, required_player_ids: [], lineup_player_ids: [] };
-const response = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });
+const response = (body: unknown, ok = true, status = 200) => ({ ok, status, json: async () => body });
 afterEach(() => document.querySelector('meta[name="csrf-token"]')?.remove());
 
-function setup(fetch) {
+function setup(fetch: unknown) {
   vi.stubGlobal("fetch", fetch);
   const meta = document.createElement("meta");
   meta.name = "csrf-token";
@@ -19,7 +19,7 @@ function setup(fetch) {
   render(<MemoryRouter><TeamLineups team={team} match={match} teams={[team]} normalizedHistory={{}} /></MemoryRouter>);
   return userEvent.setup();
 }
-const player = name => within(screen.getByRole("group", { name }));
+const player = (name: string) => within(screen.getByRole("group", { name }));
 const saveButton = () => screen.getByRole("button", { name: "Save current plan" });
 
 test("restores saved availability, required players and selected lineup", async () => {
@@ -52,7 +52,7 @@ test("saves selected lineup and availability with CSRF protection", async () => 
   await user.click(player("Player 6").getByRole("checkbox", { name: "Available" }));
   await user.click(player("Player 1").getByRole("checkbox", { name: "Must play" }));
   await user.click(screen.getByRole("button", { name: "Continue to matchup strategy" }));
-  await user.click(screen.getByRole("button", { name: "Select", exact: true }));
+  await user.click(screen.getByRole("button", { name: "Select" }));
   await user.click(saveButton());
   expect(await screen.findAllByText("Match plan saved.")).not.toHaveLength(0);
   const [path, options] = fetch.mock.calls[1];
