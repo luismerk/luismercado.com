@@ -85,4 +85,19 @@ class ApaProfileEndpointsTest < ActionDispatch::IntegrationTest
     assert_equal [2025, 2026], player.fetch("memberships").map { |row| row.fetch("session_year") }.sort
     assert_equal 1, player.fetch("played")
   end
+  test "identical provider aliases across owners resolve only local memberships and scores" do
+    season = Apa::HistorySession.create!(owner: @other, external_id: "101", name: "Fall", year: 2026)
+    team = Apa::HistoryTeam.create!(owner: @other, session: season, external_id: "201", name: "Other owner's team")
+    player = Apa::HistoryPlayer.create!(owner: @other, alias_external_id: "301", name: "Other owner's player")
+    Apa::HistoryMembership.create!(team: team, player: player, external_id: "401")
+    login(@other)
+    get "/api/players/301"
+    assert_response :success
+    assert_equal player.name, response.parsed_body.fetch("name")
+    assert_equal team.name, response.parsed_body.fetch("memberships").sole.fetch("team_name")
+    assert_empty response.parsed_body.fetch("scores")
+    get "/api/players"
+    assert_response :success
+    assert_equal [player.name, 0, 0], response.parsed_body.fetch("players").sole.values_at("name", "played", "points")
+  end
 end
