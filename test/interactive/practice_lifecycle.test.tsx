@@ -1,10 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { MatchForm, MatchDetail } from "../../app/javascript/apa/PracticeScreen.tsx";
-
-import { base, active, game, completed, button, detail } from "./practice_detail_fixture.tsx";
-
+import { MatchForm } from "../../app/javascript/apa/PracticeScreen.tsx";
+import { base, active, completed, button, detail } from "./practice_detail_fixture.tsx";
 test.each([
   ["Alex made the 8-ball", "eight_made"],
   ["Merk made the 8 in the wrong pocket", "eight_wrong_pocket"],
