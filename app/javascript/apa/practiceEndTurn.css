@@ -1,0 +1,73 @@
+.apa-mobile-end-turn,
+.apa-mobile-end-turn-space {
+  display: none;
+}
+
+@media (max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
+  .apa-mobile-end-turn {
+    display: flex;
+    position: fixed;
+    z-index: 30;
+    box-sizing: border-box;
+  }
+
+  .apa-mobile-end-turn button {
+    box-sizing: border-box;
+    margin: 0;
+    border-radius: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 48px;
+    padding: 0 8px;
+    overflow: hidden;
+  }
+
+  .apa-mobile-end-turn button span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .apa-mobile-end-turn {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(48px + env(safe-area-inset-bottom, 0px));
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+
+  body:has(.apa-mobile-end-turn) {
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+
+  html:has(.apa-mobile-end-turn) {
+    scroll-padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
+  .apa-mobile-end-turn {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: calc(48px + env(safe-area-inset-right, 0px));
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+  }
+
+  .apa-mobile-end-turn button {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    padding: 8px 0;
+  }
+
+  body:has(.apa-mobile-end-turn) {
+    padding-right: calc(48px + env(safe-area-inset-right, 0px));
+  }
+
+  html:has(.apa-mobile-end-turn) {
+    scroll-padding-right: calc(48px + env(safe-area-inset-right, 0px));
+  }
+}
