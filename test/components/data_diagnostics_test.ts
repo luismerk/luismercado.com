@@ -35,6 +35,7 @@ before(async()=>{
 after(async()=>{await server?.close();});
 const render = <P extends object>(component: React.ComponentType<P>, props: NoInfer<P> = {} as P)=>renderToStaticMarkup(createElement(MemoryRouter,null,createElement(component,props)));
 const data={imported_matches:3,eligible_matches:5,missing_schedules:[],bye_matches:1,partial_matches:0,pending_matches:0,unresolved_matches:[],sessions:[{id:"1",name:"Complete session",imported:3,eligible:3,failed:0},{id:"2",name:"Incomplete session",imported:0,eligible:2,failed:1}]};
+const coverageDefaults = {syncing:false,onTeams(){},onHistory(){},onRetry(){},onMatch(){},onPartial(){}};
 const coverage={ready:1,total:2,missing:[{name:"Other team",ready:false}]};
 test("management does not expose synchronization controls before authorization is known",()=>{
   const html=render(DataManagementScreen);
@@ -55,8 +56,8 @@ test("integrity audit does not present unrequested zero results",()=>{
   assert.doesNotMatch(html,/Stored players|Import completeness|Team score reconciliation/);
 });
 test("coverage hides absent data and defaults to incomplete sessions",()=>{
-  assert.equal(render(DataCoverage,{snapshot:{teams:[]},coverage}),"");
-  const html=render(DataCoverage,{snapshot:{teams:[],data_coverage:data},coverage});
+  assert.equal(render(DataCoverage,{...coverageDefaults,snapshot:{teams:[]},coverage}),"");
+  const html=render(DataCoverage,{...coverageDefaults,snapshot:{teams:[],data_coverage:data},coverage});
   assert.match(html,/Incomplete session/);
   assert.doesNotMatch(html,/>Complete session</);
   assert.match(html,/Missing opponent rosters \(1\)/);
@@ -66,13 +67,13 @@ test("coverage hides absent data and defaults to incomplete sessions",()=>{
 test("coverage deduplicates aliases and distinguishes missing identity",()=>{
   const player={alias_external_id:"1",name:"Known player"};
   const snapshot={data_coverage:data,teams:[{external_id:"team",name:"Team",in_latest_sync:true,players:[player,{external_id:"2",name:"Unlinked player"}],opponent_rosters:{"3":{players:[player]}}}],history_evidence:{a:{scores:[{external_id:"score",alias_external_id:"1"}]}}};
-  const html=render(DataCoverage,{snapshot,coverage});
+  const html=render(DataCoverage,{...coverageDefaults,snapshot,coverage});
   assert.match(html,/Roster players with history<\/small><strong>1\/2/);
   assert.match(html,/Unlinked player · identity unavailable/);
   assert.match(html,/Roster players without imported results \(1\)/);
 });
 test("authorized recovery controls are disabled during synchronization",()=>{
-  const html=render(DataCoverage,{snapshot:{teams:[],data_coverage:data,sync_available:true},coverage,syncing:true});
+  const html=render(DataCoverage,{...coverageDefaults,snapshot:{teams:[],data_coverage:data,sync_available:true},coverage,syncing:true});
   assert.match(html,/<button disabled="">Fill roster gaps/);
   assert.match(html,/<button disabled="">Fill history gaps/);
   assert.match(html,/<button type="button" disabled="">Recover all partial imports/);
