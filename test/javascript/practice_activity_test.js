@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activityDays, activityMonths } from "../../app/javascript/apa/practiceActivity.js";
+import { activityDays, activityMonths } from "../../app/javascript/apa/practiceActivity.ts";
 test("calendar includes empty dates and filters opponents", () => {
   const match = { played_on: "2026-03-08", player_name: "Me", opponent_name: "Rival", games: [{ winner: "player" }, { winner: "opponent" }] };
   const days = activityDays([match], "Me", "Rival", "2026-03-07", "2026-03-09");

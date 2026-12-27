@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { playerMatchMetrics, selectSnapshotTeam } from "../../app/javascript/apa/playerStatistics.js";
+import { playerMatchMetrics, selectSnapshotTeam } from "../../app/javascript/apa/playerStatistics.ts";
 
 test("calculates match losses and win rate from verified counts", () => {
   assert.deepEqual(playerMatchMetrics({ matches_played: 10, matches_won: 7 }), { played: 10, won: 7, lost: 3, winRate: 70 });

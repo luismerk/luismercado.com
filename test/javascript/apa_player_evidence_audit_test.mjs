@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {auditPlayerEvidence} from "../../app/javascript/apa/playerEvidenceAudit.js";
+import {auditPlayerEvidence} from "../../app/javascript/apa/playerEvidenceAudit.ts";
 test("groups memberships by verified alias, deduplicates perspectives and preserves zero evidence",()=>{
   const row={alias_external_id:"a",player_name:"A",match_external_id:"m",match_position:1,skill_level:3,opponent_skill_level:4,starts_at:"2026-01-01"};
   const players=auditPlayerEvidence({m:{scores:[row,{...row,player_external_id:"another"},{...row,match_position:2,skill_level:4}]}},[{name:"Team",players:[{alias_external_id:"a",skill_level:3},{alias_external_id:"b",name:"B",skill_level:4}]}],[{alias_external_id:"c",name:"C"}]);

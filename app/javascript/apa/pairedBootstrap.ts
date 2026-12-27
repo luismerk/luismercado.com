@@ -1,7 +1,10 @@
+export interface PairedLoss { id: string; cluster?: string | null; loss: number }
+interface BootstrapOptions { replicates?: number; seed?: number }
+
 // Positive differences favor the candidate. Resample whole official team matches.
-export function pairedBootstrap(reference,candidate,{replicates=2000,seed=12345}={}) {
+export function pairedBootstrap(reference: readonly PairedLoss[],candidate: readonly PairedLoss[],{replicates=2000,seed=12345}: BootstrapOptions={}) {
   if(reference.length!==candidate.length || !Number.isInteger(replicates)||replicates<100)return null;
-  const groups=new Map();
+  const groups=new Map<PairedLoss['cluster'], {sum: number; count: number}>();
   for(let i=0;i<reference.length;i++){
     const a=reference[i],b=candidate[i];
     if(a.id!==b.id||a.cluster!==b.cluster||!Number.isFinite(a.loss)||!Number.isFinite(b.loss))return null;

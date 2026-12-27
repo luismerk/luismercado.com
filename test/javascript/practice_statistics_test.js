@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { individualMatchTrends, practiceStatistics, opponentKey, scratchHistoryVisibility } from "../../app/javascript/apa/practiceStatistics.js";
+import { individualMatchTrends, practiceStatistics, opponentKey, scratchHistoryVisibility } from "../../app/javascript/apa/practiceStatistics.ts";
 
 const game = (winner, innings, player_defensive_shots, opponent_defensive_shots) =>
   ({ winner, innings, player_defensive_shots, opponent_defensive_shots, player_name: "Me", opponent_name: "Example" });
@@ -145,7 +145,7 @@ test("rolling match win rate excludes unfinished and rotating sessions and inclu
 
 
 test("history player filter includes rotating players and excludes unrelated players", async () => {
-  const { historyMatchesPlayer } = await import("../../app/javascript/apa/practiceStatistics.js");
+  const { historyMatchesPlayer } = await import("../../app/javascript/apa/practiceStatistics.ts");
   const match = { player_name: "Alice", opponent_name: "Bob", games: [{ player_name: "Carol", opponent_name: "Bob" }] };
   assert.equal(historyMatchesPlayer(match, "carol"), true);
   assert.equal(historyMatchesPlayer(match, "Alice"), true);

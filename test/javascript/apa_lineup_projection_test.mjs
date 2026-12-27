@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {projectLineups,convolveScores,summarizeScores,formatProjectedScore} from "../../app/javascript/apa/lineupProjection.js";
+import {projectLineups,convolveScores,summarizeScores,formatProjectedScore} from "../../app/javascript/apa/lineupProjection.ts";
 const joint=(outcomes)=>({scoreDistribution:{outcomes:outcomes.map(([points,opponentPoints,probability])=>({points,opponentPoints,probability})),sampleSize:1,sameLevelSampleSize:1}});
 test("evaluates each opponent exactly once per pairing",()=>{
  const own=[{player_ids:[1,2,3,4,5],total_skill:15}];

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.js";
+import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.ts";
 const player={skill_level:3,alias_external_id:"a"},opponent={skill_level:4,alias_external_id:"b"};
 const row={external_id:"1",match_external_id:"m",match_position:1,starts_at:"2025-01-01",skill_level:4,opponent_skill_level:3,points:0,opponent_points:3,won:false,opponent_alias_external_id:"a"};
 const options={asOf:Date.parse("2025-02-01"),halfLifeDays:null};

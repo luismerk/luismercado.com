@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { predictMatchup } from "../../app/javascript/apa/matchupPrediction.js";
+import { predictMatchup } from "../../app/javascript/apa/matchupPrediction.ts";
 
 const player = {skill_level:3};
 const opponent = {skill_level:4,alias_external_id:"opponent"};

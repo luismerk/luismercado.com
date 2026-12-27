@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { practiceStatistics } from "../../app/javascript/apa/practiceStatistics.js";
+import { practiceStatistics } from "../../app/javascript/apa/practiceStatistics.ts";
 
 test("break statistics normalize player perspective and exclude unknown breakers", () => {
   const match = { id: 1, played_on: "2026-12-01", game_type: "nine_ball", player_name: "Me", opponent_name: "Rival", games: [

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {firstPutUpOptions} from "../../app/javascript/apa/liveMatchStrategy.js";
+import {firstPutUpOptions} from "../../app/javascript/apa/liveMatchStrategy.ts";
 const roster=prefix=>Array.from({length:6},(_,i)=>({id:prefix+i,name:prefix+i,skill_level:3}));
 const players=roster("p"), opponents=roster("o");
 test("neutral counters tie and honor availability and completed players",()=>{

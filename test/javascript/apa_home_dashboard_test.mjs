@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dashboardResults, dashboardContributions } from "../../app/javascript/apa/homeDashboard.js";
+import { dashboardResults, dashboardContributions } from "../../app/javascript/apa/homeDashboard.ts";
 
 test("dashboard counts only confirmed scores for selected team, including away wins", () => {
   const row = { status:"COMPLETED", scored:true, home:{external_id:"other"}, away:{external_id:"mine"}, scores:{home:4,away:9} };

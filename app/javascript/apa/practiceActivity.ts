@@ -1,7 +1,13 @@
-import { gameOpponent, opponentKey, playerNames } from "./practiceStatistics.js";
+import type { PracticeMatch } from "../types/practice.ts";
 
-export function activityDays(matches, player, opponent, start, end) {
-  const counts = new Map();
+interface ActivityCount {racks: number; matches: number; wins: number}
+export interface ActivityDay extends ActivityCount {date: string; weekday: number}
+interface ActivityMonth extends ActivityCount {month: string; from: string; to: string; days: number; activeDays: number}
+
+import { gameOpponent, opponentKey, playerNames } from "./practiceStatistics.ts";
+
+export function activityDays(matches: readonly PracticeMatch[], player: string, opponent: string, start: string, end: string) {
+  const counts = new Map<string, ActivityCount>();
   for (const match of matches) {
     const qualifying = match.games.filter(game => {
       const rival = gameOpponent(match, game, player);
@@ -23,8 +29,8 @@ export function activityDays(matches, player, opponent, start, end) {
   return days;
 }
 
-export function activityMonths(days) {
-  const months = new Map();
+export function activityMonths(days: readonly ActivityDay[]) {
+  const months = new Map<string, ActivityMonth>();
   for (const day of days) {
     const month = day.date.slice(0, 7);
     const row = months.get(month) || { month, from: day.date, to: day.date, days: 0, activeDays: 0, racks: 0, wins: 0, matches: 0 };

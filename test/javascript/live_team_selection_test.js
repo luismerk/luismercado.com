@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectLiveTeam, lastLiveTeam, rememberLiveTeam, liveTeamLabel } from "../../app/javascript/apa/liveTeamSelection.js";
+import { selectLiveTeam, lastLiveTeam, rememberLiveTeam, liveTeamLabel } from "../../app/javascript/apa/liveTeamSelection.ts";
 
 test("restore a selected team only when it is in the current live list", () => {
   const teams = [{ external_id: "12" }, { external_id: "34" }];

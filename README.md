@@ -51,3 +51,10 @@ can coexist while the React frontends are migrated in focused PRs.
 
 Migration order: foundational tooling, shared utilities and API contracts, public
 site, pool tracker, APA dashboard, then remaining tests and JavaScript-only tooling.
+
+The shared contracts in `app/javascript/types/` describe the fields consumed from
+Rails snapshots, historical score observations, and practice match/game responses.
+They intentionally allow missing historical fields where previous snapshots may
+not contain them. Shared analytics and the public React site are typed; the
+remaining APA and Pool views will adopt these types as their API consumers are
+converted. TypeScript does not by itself validate untrusted JSON at runtime.

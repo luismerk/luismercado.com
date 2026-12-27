@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineupCombinations, filterLineups } from "../../app/javascript/apa/lineupCombinations.js";
+import { lineupCombinations, filterLineups } from "../../app/javascript/apa/lineupCombinations.ts";
 
 const roster = levels => levels.map((skill_level, id) => ({ id, skill_level }));
 test("accepts exactly 23 and rejects over-limit and three seniors", () => {
@@ -25,7 +25,7 @@ test("availability and required players constrain synchronized roster combinatio
   assert.equal(filterLineups(roster([2,2,2,2,2,2,2,2,2])).length, 0);
 });
 
-import { selectSnapshotTeam } from "../../app/javascript/apa/playerStatistics.js";
+import { selectSnapshotTeam } from "../../app/javascript/apa/playerStatistics.ts";
 
 test("lineups use the selected snapshot roster and fall back to the current team", () => {
   const teams = [

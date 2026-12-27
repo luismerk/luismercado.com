@@ -1,7 +1,9 @@
+import type { SnapshotTeam, RosterPlayer, EvidenceMap, MatchEvidence, ExternalId } from "../types/apa.ts";
+
 // Only join verified aliases; never infer identity from names.
-export function crossSessionEvidence(teams, players, normalizedHistory = {}) {
-  const aliases = new Map();
-  const ambiguous = new Set();
+export function crossSessionEvidence<T extends RosterPlayer>(teams: readonly Pick<SnapshotTeam, 'players' | 'opponent_rosters' | 'match_score_history'>[], players: readonly T[], normalizedHistory: EvidenceMap = {}) {
+  const aliases = new Map<ExternalId | null | undefined, ExternalId>();
+  const ambiguous = new Set<ExternalId | null | undefined>();
   for (const team of teams) {
     for (const player of [...(team.players || []), ...Object.values(team.opponent_rosters || {}).flatMap(roster => roster.players || [])]) {
       if (!player.external_id || !player.alias_external_id) continue;
@@ -10,7 +12,7 @@ export function crossSessionEvidence(teams, players, normalizedHistory = {}) {
       aliases.set(player.external_id, player.alias_external_id);
     }
   }
-  const matches = new Map();
+  const matches = new Map<ExternalId, MatchEvidence>();
   for (const team of teams) {
     for (const [id, entry] of Object.entries(team.match_score_history || {})) {
       for (const [playerId, aliasId] of Object.entries(entry.player_aliases || {})) {
@@ -29,7 +31,7 @@ export function crossSessionEvidence(teams, players, normalizedHistory = {}) {
     matches.set(id, { ...previous, ...entry, scores: [...retained, ...normalized] });
   }
   const scores = [...matches.values()].flatMap(entry => entry.scores || []);
-  const entries = players.filter(player => player.external_id).map(player => {
+  const entries = players.filter((player): player is T & {external_id: ExternalId} => Boolean(player.external_id)).map(player => {
     const alias = player.alias_external_id || aliases.get(player.external_id);
     const seen = new Set();
     const observations = scores.filter(score => {

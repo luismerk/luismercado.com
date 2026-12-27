@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.js";
-import { backtestMatchups } from "../../app/javascript/apa/matchupBacktest.js";
+import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.ts";
+import { backtestMatchups } from "../../app/javascript/apa/matchupBacktest.ts";
 const player={skill_level:3,alias_external_id:"a"},opponent={skill_level:4,alias_external_id:"b"};
 const own={external_id:"1",match_external_id:"m",match_position:1,starts_at:"2025-01-01",skill_level:3,opponent_skill_level:4,points:3,opponent_points:0,won:true,opponent_alias_external_id:"b"};
 const reverse={...own,external_id:"2",match_external_id:"n",skill_level:4,opponent_skill_level:3,opponent_alias_external_id:"c"};
