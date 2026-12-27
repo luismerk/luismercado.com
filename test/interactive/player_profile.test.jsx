@@ -64,3 +64,14 @@ test("profile request failure offers return to directory", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("Player unavailable");
   expect(screen.getByRole("link", { name: "Back to players" })).toHaveAttribute("href", "/players");
 });
+
+test("filtered aggregate drilldowns retain exact source match links", async () => {
+  const user = setup({...profile, scores:[...profile.scores,{...base, external_id:"12",match_external_id:"22",team_external_id:"13",team_name:"Second Team",starts_at:"2025-12-31",won:true,points:2,opponent_points:1}]});
+  await screen.findByRole("heading",{name:"Test Player"});
+  await user.selectOptions(screen.getByLabelText("Team"),"12");
+  await user.selectOptions(screen.getByLabelText("Opponent skill level"),"4");
+  expect(screen.getByRole("button",{name:"View matches contributing to Points earned"})).toHaveTextContent("3");
+  await user.click(screen.getByRole("button",{name:"View matches contributing to Points earned"}));
+  expect(history().getByRole("status")).toHaveTextContent("Points earned · 1 contributing matches");
+  expect(history().getByRole("link",{name:"Match details"})).toHaveAttribute("href","/matches/12/20");
+});
