@@ -8,15 +8,15 @@ const fixture={external_id:"20",home:own,away:rival,starts_at:"2099-01-01",statu
 const final={...fixture,starts_at:"2025-01-01",status:"COMPLETED",scored:true,scores:{home:9,away:6}};
 const alice={external_id:"1",alias_external_id:"101",name:"Alice",skill_level:3};
 const row={external_id:"a",team_external_id:"12",alias_external_id:"101",won:true,points:3,starts_at:"2025-01-01"};
-function setup({matches=[fixture],players=[alice],scores=[],teams,synced_at,captainTools=true,fetcher}={}){
+function setup({matches=[fixture],players=[alice],scores=[],teams,synced_at,captainTools=true,fetcher}: {matches?: object[]; players?: object[]; scores?: object[]; teams?: object[]; synced_at?: string; captainTools?: boolean; fetcher?: ReturnType<typeof vi.fn>}={}){
  vi.stubGlobal("fetch",fetcher||vi.fn(async()=>({ok:true,json:async()=>({teams:teams??[{...own,players,schedule:{matches}}],history_evidence:{a:{scores}},synced_at})})));
  render(<MemoryRouter><HomeDashboard captainTools={captainTools}/></MemoryRouter>);
  return userEvent.setup();
 }
 afterEach(()=>sessionStorage.clear());
-const section=name=>within(screen.getByRole("heading",{name,exact:true}).closest("section"));
-const metric=label=>section("Session overview").getByText(label,{exact:true}).parentElement.querySelector("strong");
-const player=name=>within(screen.getByRole("rowheader",{name,exact:true}).closest("tr"));
+const section=(name: string)=>within(screen.getByRole("heading",{name}).closest("section")!);
+const metric=(label: string)=>section("Session overview").getByText(label,{exact:true}).parentElement!.querySelector("strong")!;
+const player=(name: string)=>within(screen.getByRole("rowheader",{name}).closest("tr")!);
 test("dashboard loading state is visible before snapshot",()=>{
  setup({fetcher:vi.fn(()=>new Promise(()=>{}))});
  expect(screen.getByRole("status")).toHaveTextContent("Loading dashboard");
@@ -104,7 +104,7 @@ test("player zero points are shown as recorded zero",async()=>{
 test("player form is limited to five latest results",async()=>{
  setup({scores:Array.from({length:6},(_,i)=>({...row,external_id:String(i),starts_at:"2025-01-0"+(i+1),won:i%2===0}))});
  await screen.findByRole("heading",{name:"Own"});
- expect(player("Alice").getAllByRole("cell").at(-1).textContent).toBe("LWLWL");
+ expect(player("Alice").getAllByRole("cell").at(-1)!.textContent).toBe("LWLWL");
 });
 test("saved sync timestamp is rendered when supplied",async()=>{
  const synced_at="2025-01-01T12:00:00Z";

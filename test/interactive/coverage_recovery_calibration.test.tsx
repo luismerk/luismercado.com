@@ -5,8 +5,8 @@ import {expect,test,vi} from "vitest";
 import DataCoverage from "../../app/javascript/apa/DataCoverage.tsx";
 import CalibrationChart from "../../app/javascript/apa/CalibrationChart.tsx";
 
-const partial={id:"p",home:"Own",away:"Rival",session:"Winter",imported_positions:3,failure:"missing_positions"};
-const unresolved={id:"u",home:"Own",away:"Other",session:"Winter",starts_at:null,attempted_at:"2026-01-01"};
+const partial={id:"p",home:"Own",away:"Rival",session:"Winter",imported_positions:3,starts_at:null,attempted_at:null,failure:"missing_positions"};
+const unresolved={id:"u",home:"Own",away:"Other",session:"Winter",starts_at:null,failure:null,attempted_at:"2026-01-01"};
 const data={bye_matches:0,imported_matches:4,eligible_matches:8,missing_schedules:[{id:"t",name:"Old team",session:"Fall"}],partial_matches:1,partial_details:[partial],pending_matches:1,unresolved_matches:[unresolved],sessions:[]};
 const coverage={ready:1,total:2,missing:[]};
 function setup(overrides={},props={}){

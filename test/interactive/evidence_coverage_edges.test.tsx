@@ -7,7 +7,7 @@ import DatasetCoveragePanel from "../../app/javascript/apa/DatasetCoveragePanel.
 const row={external_id:"a-1",alias_external_id:"101",player_name:"Alice",match_external_id:"a",match_position:1,skill_level:3,opponent_skill_level:4,starts_at:"2026-01-01"};
 const roster=[{name:"Own",players:[{alias_external_id:"101",name:"Alice",skill_level:3},{alias_external_id:"102",name:"Bob",skill_level:null},{name:"Unlinked",skill_level:3}]}];
 const storedPlayers=[{alias_external_id:"103",name:"Former"}];
-function setup(rows: React.ComponentProps<typeof PlayerEvidencePanel>["history"][string]["scores"]=[row],teams=roster,stored=storedPlayers){
+function setup(rows: NonNullable<NonNullable<React.ComponentProps<typeof PlayerEvidencePanel>["history"]>[string]["scores"]>=[row],teams=roster,stored=storedPlayers){
  render(<PlayerEvidencePanel history={{a:{scores:rows}}} roster={teams} storedPlayers={stored}/>);
  return userEvent.setup();
 }
