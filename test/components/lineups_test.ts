@@ -25,7 +25,7 @@ before(async () => {
 });
 after(async () => { await server?.close(); });
 
-function render(skills: (number | null)[], match: React.ComponentProps<typeof TeamLineups>["match"] = null, identified = true) {
+function render(skills: (number | null)[], match: React.ComponentProps<typeof TeamLineups>["match"] = undefined, identified = true) {
   const team = { external_id: "12", name: "Test team", players: skills.map((skill_level, i) => ({ name: "Player " + (i + 1), skill_level, ...(identified ? { external_id: String(i + 1) } : {}) })) };
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TeamLineups, { team, match, teams: [team], normalizedHistory: {} })));
 }
