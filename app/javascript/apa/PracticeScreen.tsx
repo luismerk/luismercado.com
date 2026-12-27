@@ -240,10 +240,21 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const save = async (...args: PracticeActionArgs) => { if (await action(...args)) setEditing(null); };
   return <>
     {!match.finished && match.game_started && <div className="apa-mobile-winner">
-        {(["player", "opponent"] as const).map(side => <button key={side} type="button" data-side={side} disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => {
-          if (nine) void action("win", { winner: side });
-          else setFinishWinner(side);
-        }}>{displayName(side === "player" ? match.player_name : match.opponent_name, selfName)} wins</button>)}
+        {(["player", "opponent"] as const).map(side => {
+          const name = match[`${side}_name`];
+          const target = match[`${side}_race_to`];
+          const score = match.race_unit === "points" ? playerPoints(match, name) + [...match.point_order].filter(point => point === (side === "player" ? "1" : "2")).length : playerWins(match, name);
+          const total = (kind: "defensive_shots" | "scratches") => match[`${side}_${kind}`] + match.games.reduce((sum, game) => sum + (["player", "opponent"] as const).reduce((subtotal, slot) => subtotal + (game[`${slot}_name`].toLowerCase() === name.toLowerCase() ? (game[`${slot}_${kind}`] ?? 0) : 0), 0), 0);
+          const hill = target != null && target - score === 1;
+          return <div key={side} className="apa-mobile-score" data-side={side}>
+            <div className="apa-mobile-score-info"><strong>{displayName(name, selfName)}</strong><small>D:{total("defensive_shots")}{match.track_scratches && ` S:${total("scratches")}`}</small></div>
+            <div className="apa-mobile-score-value"><strong>{score}{target != null && `/${target}`}</strong>{hill && <small className="apa-mobile-hill">HILL</small>}</div>
+            <button type="button" aria-label={`Mark ${displayName(name, selfName)} winner`} disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => {
+              if (nine) void action("win", { winner: side });
+              else setFinishWinner(side);
+            }}>WIN</button>
+          </div>;
+        })}
       </div>}
       {showEndTurn && shooter && <>
       <div className="apa-mobile-end-turn" data-shooter={shooter}>
