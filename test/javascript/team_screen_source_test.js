@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const screen = readFileSync(new URL("../../app/javascript/apa/TeamScreen.tsx", import.meta.url), "utf8");
-const management = readFileSync(new URL("../../app/javascript/apa/DataManagementScreen.jsx", import.meta.url), "utf8");
-const app = readFileSync(new URL("../../app/javascript/apa/App.jsx", import.meta.url), "utf8");
+const management = readFileSync(new URL("../../app/javascript/apa/DataManagementScreen.tsx", import.meta.url), "utf8");
+const app = readFileSync(new URL("../../app/javascript/apa/App.tsx", import.meta.url), "utf8");
 
 test("team page reads synchronized data, not live APA or legacy teams", () => {
   assert.match(screen, /fetch\("\/api\/league-snapshot"/);

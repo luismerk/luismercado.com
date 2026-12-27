@@ -34,7 +34,8 @@ export function summarizeScores(scores: Float64Array, scenarios: number) {
 }
 // All legal opponent lineups and bijective pairings are equally weighted.
 // Extremes are of expected scores, not actual outcome bounds.
-export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skill">>(lineups: T[], opponentLineups: readonly Pick<Lineup, "player_ids">[], predictions: PredictionMatrix, strategy = "margin") {
+export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">> = T & {projection: ScoreSummary & {average: number; opponentAverage: number; margin: number; bestMargin: number; worstMargin: number; favorable: number; bestPairing: BestPairing | null; best: number; worst: number; scenarios: number; coverage: number; sameLevelCoverage: number}};
+export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skill">>(lineups: T[], opponentLineups: readonly Pick<Lineup, "player_ids">[], predictions: PredictionMatrix, strategy = "margin"): (T | ProjectedLineup<T>)[] {
   if (!opponentLineups.length) return lineups;
   const orders: PlayerId[][] = [];
   function permute(prefix: PlayerId[], rest: PlayerId[]) {

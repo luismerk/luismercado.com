@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
-import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.jsx";
+import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.tsx";
 
 const team = { external_id: "12", players: Array.from({ length: 6 }, (_, i) => ({ name: "Player " + (i + 1), skill_level: 3, external_id: String(i + 1) })) };
 const match = { external_id: "99", home: { external_id: "12" }, away: { external_id: "13" } };

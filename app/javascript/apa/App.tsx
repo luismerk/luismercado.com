@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import HistoryTeamProfileScreen from "./HistoryTeamProfileScreen";
 import PlayerDirectoryScreen from "./PlayerDirectoryScreen";
 import PlayerProfileScreen from "./PlayerProfileScreen";
@@ -14,7 +15,7 @@ import PredictionAnalyticsScreen from "./PredictionAnalyticsScreen";
 import ScheduleScreen from "./ScheduleScreen";
 import MatchDetailScreen from "./MatchDetailScreen";
 
-const navIcons = {
+const navIcons: Record<string, string> = {
   "/": "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
   "/players": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M18 8v6M15 11h6",
   "/team": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8",
@@ -39,24 +40,24 @@ const sections = [
   { path: "/practice", label: "Practice" }
 ];
 
-function NavIcon({ path }) {
+function NavIcon({ path }: {path: string}) {
   return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={navIcons[path]} /></svg>;
 }
 
-function NavigationLink({ path, label }) {
+function NavigationLink({ path, label }: {path: string; label: string}) {
   return <NavLink to={path} end={path === "/"} data-tab={path.slice(1) || "home"}><NavIcon path={path} /><span>{label}</span></NavLink>;
 }
 
-function ToolMenu({ label, paths, children }) {
+function ToolMenu({ label, paths, children }: {label: string; paths: string[]; children: ReactNode}) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const trigger = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
     if (!open) return;
-    const outside = event => { if (!ref.current?.contains(event.target)) setOpen(false); };
-    const escape = event => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    const outside = (event: PointerEvent) => { if (!(event.target instanceof Node) || !ref.current?.contains(event.target)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
@@ -82,14 +83,14 @@ function PracticeMovedScreen() {
   );
 }
 
-function PendingScreen({ title }) {
+function PendingScreen({ title }: {title: string}) {
   return <><h1>{title}</h1><section className="apa-card"><p>This feature is planned for a later phase. No data is available yet.</p></section></>;
 }
 
-export default function App({ email, practiceOnly, admin, captainTools }) {
+export default function App({ email, practiceOnly, admin, captainTools }: {email?: string; practiceOnly?: boolean; admin?: boolean; captainTools?: boolean}) {
   const { pathname } = useLocation();
   useEffect(() => { document.title = apaPageTitle(pathname); }, [pathname]);
-  const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+  const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell apa-captain-shell" data-section={pathname.split("/")[1] || "home"}>
       <header className="apa-header">

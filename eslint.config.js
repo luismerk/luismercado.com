@@ -14,7 +14,7 @@ export default defineConfig([
     ],
   },
   {
-    files: ['app/javascript/**/*.{js,jsx}'],
+    files: ['app/javascript/**/*.{js,jsx,mjs,cjs}'],
     languageOptions: {
       parser: babelEslintParser,
       parserOptions: {
@@ -30,9 +30,7 @@ export default defineConfig([
       react: reactPlugin,
     },
     rules: {
-      'no-unused-vars': ['warn', {
-        varsIgnorePattern: '^(BrowserRouter|App|Routes|Route|Navigation|Home|Placeholder|NavLink)$'
-      }],
+      'no-restricted-syntax': ['error', { selector: 'Program', message: 'Application source must use TypeScript (.ts or .tsx).' }],
       'react/react-in-jsx-scope': 'off',
       'react/jsx-uses-vars': 'error',
     },

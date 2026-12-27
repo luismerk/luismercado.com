@@ -21,7 +21,7 @@ let server;
 let TeamLineups;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
-  TeamLineups = (await server.ssrLoadModule("/app/javascript/apa/LineupsScreen.jsx")).TeamLineups;
+  TeamLineups = (await server.ssrLoadModule("/app/javascript/apa/LineupsScreen.tsx")).TeamLineups;
 });
 after(async () => { await server?.close(); });
 

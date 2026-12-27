@@ -2,7 +2,7 @@ import {render,screen,within,fireEvent} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,beforeEach,expect,test,vi} from "vitest";
-import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.jsx";
+import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.tsx";
 // jsdom lacks the native modal methods; mirror the existing dialog test setup.
 const dialogPrototype=HTMLDialogElement.prototype;
 const originalMethods=Object.fromEntries(["showModal","close"].map(name=>[name,Object.getOwnPropertyDescriptor(dialogPrototype,name)]));

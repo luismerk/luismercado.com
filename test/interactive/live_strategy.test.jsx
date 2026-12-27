@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import LiveMatchStrategy from "../../app/javascript/apa/LiveMatchStrategy.jsx";
+import LiveMatchStrategy from "../../app/javascript/apa/LiveMatchStrategy.tsx";
 
 const players = Array.from({ length: 5 }, (_, i) => ({ id: String(i + 1), name: "Player " + (i + 1), skill_level: 3 }));
 const opponents = Array.from({ length: 5 }, (_, i) => ({ id: String(i + 11), name: "Opponent " + (i + 1), skill_level: 3 }));

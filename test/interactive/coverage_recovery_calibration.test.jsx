@@ -2,7 +2,7 @@ import {render,screen} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {expect,test,vi} from "vitest";
-import DataCoverage from "../../app/javascript/apa/DataCoverage.jsx";
+import DataCoverage from "../../app/javascript/apa/DataCoverage.tsx";
 import CalibrationChart from "../../app/javascript/apa/CalibrationChart.tsx";
 
 const partial={id:"p",home:"Own",away:"Rival",session:"Winter",imported_positions:3,failure:"missing_positions"};
