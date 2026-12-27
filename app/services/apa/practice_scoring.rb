@@ -230,6 +230,11 @@ module Apa
         else
           self.class.invalid!("Unknown practice action.")
         end
+        if !@match.game_started?
+          @match.current_turn_started_at = nil
+        elsif %w[start_game end_turn undo_turn undo].include?(action) || (action == "count" && ends_turn)
+          @match.current_turn_started_at = Time.current
+        end
         @match.practice_games.reset
         if %w[count point].include?(action) && @match.draft_empty? && @match.breaker_override == @match.automatic_breaker
           @match.breaker_override = nil

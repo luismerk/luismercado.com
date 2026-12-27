@@ -21,10 +21,38 @@
     overflow: hidden;
   }
 
+  .apa-mobile-end-turn[data-shooter="player"] button {
+    background: #245b9e;
+    border-color: #245b9e;
+    color: #fff;
+  }
+
+  .apa-mobile-end-turn[data-shooter="opponent"] button {
+    background: #a34b16;
+    border-color: #a34b16;
+    color: #fff;
+  }
+
   .apa-mobile-end-turn button span {
     display: block;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .apa-mobile-turn-elapsed {
+    font-size: 0.75em;
+    font-variant-numeric: tabular-nums;
+    margin-inline-start: 0.5em;
+  }
+
+  .apa-mobile-inning {
+    font-size: 0.75em;
+    display: inline-block;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin-inline-start: 0.5em;
     white-space: nowrap;
   }
 }
@@ -62,6 +90,10 @@
     padding: 8px 0;
   }
 
+  .apa-mobile-end-turn button span {
+    transform: rotate(180deg);
+  }
+
   body:has(.apa-mobile-end-turn) {
     padding-right: calc(48px + env(safe-area-inset-right, 0px));
   }
@@ -70,3 +102,92 @@
     scroll-padding-right: calc(48px + env(safe-area-inset-right, 0px));
   }
 }
+
+.apa-mobile-winner { display: none; }
+
+@media (max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
+  .apa-mobile-winner {
+    display: flex;
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(48px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    box-sizing: border-box;
+  }
+  .apa-mobile-score {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 5px;
+    padding: 0 5px;
+    color: #fff;
+  }
+  .apa-mobile-score[data-side="player"] { background: #245b9e; }
+  .apa-mobile-score[data-side="opponent"] { background: #a34b16; }
+  .apa-mobile-score-info, .apa-mobile-score-value {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+    font-size: 13px;
+  }
+  .apa-mobile-score-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apa-mobile-score-info small { font-size: 11px; white-space: nowrap; }
+  .apa-mobile-score-value { align-items: flex-end; font-variant-numeric: tabular-nums; }
+  .apa-mobile-hill { background: #facc15; color: #422006; border-radius: 2px; padding: 1px 3px; font-size: 9px; font-weight: 700; }
+  .apa-mobile-winner .apa-mobile-score button {
+    margin: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1px solid #fff;
+    border-radius: 4px;
+    background: transparent;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  body:has(.apa-mobile-winner) { padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
+  html:has(.apa-mobile-winner) { scroll-padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
+  .apa-mobile-winner { right: calc(48px + env(safe-area-inset-right, 0px)); padding-right: 0; }
+}
+
+.apa-practice-scoreboard.apa-compact-counter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.apa-practice-counter.apa-compact-counter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 6px;
+  min-width: 0;
+}
+.apa-compact-counter > span { font-size: 12px; overflow-wrap: anywhere; }
+.apa-compact-counter > strong { font-size: 16px; line-height: 1; }
+.apa-compact-counter > div { grid-column: 1 / -1; display: flex; gap: 4px; }
+.apa-compact-counter > div > button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; margin: 0; }
+
+.apa-finish-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  overflow: auto;
+  color: inherit;
+  z-index: 100;
+}
+.apa-finish-dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.apa-finish-dialog .apa-roster-actions { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.apa-finish-dialog .apa-roster-actions button { min-height: 44px; margin: 0; white-space: normal; }

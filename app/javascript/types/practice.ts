@@ -79,6 +79,7 @@ export interface SavedPracticeMatch extends PracticeMatch, PlayerPair, Record<Li
   mixed_players: boolean;
   manually_finished: boolean;
   game_started: boolean;
+  current_turn_started_at?: string | null;
   half_inning: boolean;
   track_scratches: boolean;
   can_choose_breaker: boolean;
