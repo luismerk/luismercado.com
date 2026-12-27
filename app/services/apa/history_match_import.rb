@@ -37,7 +37,9 @@ module Apa
         pending.where("scores_attempted_at IS NULL OR scores_attempted_at < ?", retry_started_at || 1.day.ago)
       end
       matches = pending.where("starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)", Time.current).order(Arel.sql("scores_attempted_at ASC NULLS FIRST"), starts_at: :desc, id: :desc)
-      matches.each do |match|
+      match = nil
+      matches.each do |candidate|
+        match = candidate
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
         break if requests >= max_requests || remaining <= 0
         requests += 1
@@ -110,7 +112,7 @@ module Apa
       end
       { imported_matches: imported, requests: requests, failures: failures, deferred_matches: deferred, recovered_positions: recovered_positions, eligible_matches: matches.count, status: "complete_batch" }
     rescue TemporaryConnection::Error
-      match.update!(scores_attempted_at: nil) if defined?(match) && match
+      match.update!(scores_attempted_at: nil) if match
       { imported_matches: imported || 0, requests: requests || 0, failures: failures || 0, recovered_positions: recovered_positions || 0, status: "interrupted" }
     end
   end
