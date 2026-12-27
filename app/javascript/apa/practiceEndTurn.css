@@ -28,6 +28,12 @@
     white-space: nowrap;
   }
 
+  .apa-mobile-turn-elapsed {
+    font-size: 0.75em;
+    font-variant-numeric: tabular-nums;
+    margin-inline-start: 0.5em;
+  }
+
   .apa-mobile-inning {
     font-size: 0.75em;
     display: inline-block;
