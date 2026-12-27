@@ -24,6 +24,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run check:typescript
       - run: npm run lint
       - run: bin/vite build
       - name: Verify deployment package

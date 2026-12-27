@@ -44,8 +44,8 @@ under `app/javascript/` uses TypeScript or TSX, including the public site, APA
 dashboard, Pool Tracker, shared analytics and all three Rails Vite entrypoints.
 
 - Strict TypeScript checking is required; `allowJs` is disabled and ESLint rejects
-  JavaScript application source. Do not add explicit `any` or suppression directives.
-- Run `npm run typecheck` and `npm run lint` before opening a PR. Vite builds alone do
+  first-party JavaScript source. Do not add explicit `any` or suppression directives.
+- Run `npm run check:typescript`, `npm run typecheck` and `npm run lint` before opening a PR. Vite builds alone do
   not type-check source code; Application CI runs the compiler separately.
 - Preserve Node's native unit-test imports (explicit file extensions) and existing
   coverage thresholds. TypeScript used by those tests must use erasable syntax.
