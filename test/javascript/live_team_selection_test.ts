@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { selectLiveTeam, lastLiveTeam, rememberLiveTeam, liveTeamLabel } from "../../app/javascript/apa/liveTeamSelection.ts";
 
 test("restore a selected team only when it is in the current live list", () => {
-  const teams = [{ external_id: "12" }, { external_id: "34" }];
+  const teams = [{ name: "A", external_id: "12" }, { name: "B", external_id: "34" }];
   assert.equal(selectLiveTeam(teams, "34"), "34");
   assert.equal(selectLiveTeam(teams, "999"), "12");
   assert.equal(selectLiveTeam([], "34"), "");
 });
 
 test("persist only the last viewed team selection, and clear on signout", () => {
-  const values = new Map();
+  const values = new Map<string, string>();
   const storage = {
-    getItem: key => values.get(key), setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key)
+    getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); }, removeItem: (key: string) => { values.delete(key); }
   };
   rememberLiveTeam("34", storage);
   assert.equal(lastLiveTeam(storage), "34");
@@ -22,7 +22,7 @@ test("persist only the last viewed team selection, and clear on signout", () => 
 });
 
 test("blocked browser storage does not break team selection", () => {
-  const storage = { getItem: () => { throw Error("Unavailable"); }, setItem: () => { throw Error("Unavailable"); } };
+  const storage = { getItem: () => { throw Error("Unavailable"); }, setItem: () => { throw Error("Unavailable"); }, removeItem: () => { throw Error("Unavailable"); } };
   assert.equal(lastLiveTeam(storage), "");
   assert.doesNotThrow(() => rememberLiveTeam("34", storage));
 });

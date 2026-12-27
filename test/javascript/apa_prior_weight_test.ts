@@ -5,7 +5,7 @@ import { predictTwoSided } from "../../app/javascript/apa/twoSidedPrediction.ts"
 const player={skill_level:3},opponent={skill_level:4};
 const rows=[{external_id:"1",match_external_id:"m",match_position:1,starts_at:"2025-01-01",skill_level:3,opponent_skill_level:4,points:3,opponent_points:0,won:true}];
 test("prior strength shrinks toward neutral and default is unchanged",()=>{
- const p=w=>predictMatchup(player,opponent,rows,{priorWeight:w}).scoreDistribution.winProbability;
+ const p=(w: number | undefined)=>predictMatchup(player,opponent,rows,{priorWeight:w})!.scoreDistribution.winProbability;
  assert.ok(Math.abs(p(2)-2/3)<1e-12);
  assert.ok(p(2)>p(8)&&p(8)>p(32));
  assert.equal(p(undefined),p(8));
