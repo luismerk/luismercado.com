@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import "./practiceEndTurn.css";
 import type {
   Classification, CounterDelta, FinishReason, GameEditPayload, GameType, LiveCounter,
@@ -200,6 +200,21 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }: Game
   </form>;
 }
 
+function FinishReasonModal({ children, onCancel, busy }: { children: ReactNode; onCancel: () => void; busy: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (typeof element.showModal === "function") element.showModal();
+    else element.setAttribute("open", "");
+    return () => { if (typeof element.close === "function" && element.open) element.close(); };
+  }, []);
+  return <dialog ref={dialog} className="apa-card apa-finish-dialog" aria-label="Select finish reason" aria-describedby={headingId} onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
+    <div id={headingId}>{children}</div>
+  </dialog>;
+}
+
 function TurnElapsed({ startedAt }: { startedAt?: string | null }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -274,7 +289,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
             {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
       </div>
       {!match.finished && <>
-        {!nine && finishWinner && <div className="apa-practice-confirm" ref={element => { if (element && window.matchMedia?.("(max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse)")?.matches) element.scrollIntoView?.({ block: "start" }); }}>
+        {!nine && finishWinner && <FinishReasonModal busy={busy} onCancel={() => setFinishWinner(null)}>
           <h3>How did {displayName(winnerName, selfName)} win?</h3>
           <div className="apa-roster-actions">
             <button disabled={busy} onClick={() => finishGame("eight_made")}>{displayName(winnerName, selfName)} made the 8-ball</button>
@@ -286,7 +301,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
             <button disabled={busy} className="apa-secondary" onClick={() => setFinishWinner(null)}>Cancel</button>
           </div>
           {match.track_scratches && <p className="apa-muted">A scratch on the 8 adds one scratch to the losing player automatically. Do not count that final scratch separately.</p>}
-        </div>}
+        </FinishReasonModal>}
         <h2>Game {match.games.length + 1}</h2>
         {match.can_choose_breaker && !match.games.length && <div className="apa-roster-form"><label>Actual lag winner (optional)<select value={match.lag_winner_name === match.player_name ? "player" : match.lag_winner_name === match.opponent_name ? "opponent" : ""} disabled={busy} onChange={e => action("record_lag", { side: nullableSide(e.target.value) })}><option value="">Unknown / no lag</option><option value="player">{displayName(match.player_name, selfName)}</option><option value="opponent">{displayName(match.opponent_name, selfName)}</option></select></label></div>}
         {match.can_choose_breaker ? <div className="apa-roster-form">
