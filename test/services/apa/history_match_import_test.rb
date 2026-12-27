@@ -28,4 +28,19 @@ class Apa::HistoryMatchImportTest < ActiveSupport::TestCase
     assert_equal 2, Apa::HistoryPlayerMatch.where(team_match: match).count
     assert_equal 0, service.call(token: "test", partial_only: true, retry_started_at: started)[:requests]
   end
+  test "targeted partial interruption clears attempt and preserves imported history" do
+    owner = Apa::User.create!(email_address: "targeted-recovery@example.test", password: "example-passphrase", role: :admin)
+    session = Apa::HistorySession.create!(owner: owner, external_id: "1", name: "Fall", year: 2026)
+    home = Apa::HistoryTeam.create!(owner: owner, session: session, external_id: "2", name: "Home")
+    away = Apa::HistoryTeam.create!(owner: owner, session: session, external_id: "3", name: "Away")
+    imported_at = 2.days.ago.change(usec: 0)
+    match = Apa::HistoryTeamMatch.create!(session: session, home_team: home, away_team: away, external_id: "4", starts_at: 3.days.ago, scores_imported_at: imported_at)
+    connection = Object.new
+    connection.define_singleton_method(:fetch_historical_match) { |**| raise Apa::TemporaryConnection::Unavailable, "Interrupted" }
+    service = Apa::HistoryMatchImport.new(owner: owner, connection: connection)
+    assert_equal "interrupted", service.call(token: "test", match_external_id: "4")[:status]
+    assert_nil match.reload.scores_attempted_at
+    assert_equal imported_at, match.scores_imported_at
+    assert_equal 1, service.call(token: "test", partial_only: true, retry_started_at: 1.minute.ago)[:requests]
+  end
 end
