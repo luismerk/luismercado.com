@@ -13,17 +13,17 @@ beforeEach(()=>{
 afterEach(()=>{
  for(const [name,descriptor] of Object.entries(originalMethods)){
   if(descriptor) Object.defineProperty(dialogPrototype,name,descriptor);
-  else delete dialogPrototype[name];
+  else Reflect.deleteProperty(dialogPrototype, name);
  }
 });
 const base={teams:[],sync_available:true,history_progress:{}};
-const response=(body,ok=true,status=200)=>({ok,status,json:async()=>body});
+const response=(body: unknown, ok=true,status=200)=>({ok,status,json:async()=>body});
 function setup(snapshot=base,diagnostics=false,fetcher){
  vi.stubGlobal("fetch",fetcher||vi.fn(async url=>response(url==="/api/league-snapshot"?snapshot:{})));
  const view=render(<MemoryRouter><DataManagementScreen diagnostics={diagnostics}/></MemoryRouter>);
  return {...view,user:userEvent.setup()};
 }
-const button=name=>screen.getByRole("button",{name,exact:true});
+const button=name=>screen.getByRole("button",{name});
 test("initial synchronization request bypasses cache",async()=>{
  const fetcher=vi.fn(async()=>response(base));
  setup(base,false,fetcher);
@@ -64,7 +64,7 @@ test("successful sync timestamp uses saved date",async()=>{
 test("historical progress preserves reported counts and defaults missing counts",async()=>{
  setup({...base,history_progress:{players:12,scored_matches:7}});
  const heading=await screen.findByRole("heading",{name:"Historical import"});
- const section=within(heading.closest("section"));
+ const section=within(heading.closest("section")!);
  for(const [label,count] of [["Players","12"],["Scored matches","7"],["Failed matches","0"]]) expect(section.getByText(label,{exact:true}).parentElement.querySelector("strong").textContent).toBe(count);
 });
 test("historical import links to diagnostics",async()=>{
@@ -75,7 +75,7 @@ async function details(progress){
  const {user}=setup({...base,history_progress:progress},true);
  const summary=await screen.findByText("Latest import details",{selector:"summary"});
  await user.click(summary);
- return within(summary.closest("details"));
+ return within(summary.closest("details")!);
 }
 test("failure reason keys are rendered as readable labels",async()=>{
  const panel=await details({failure_reasons:{authorization_expired:2,invalid_score:3}});
@@ -108,7 +108,7 @@ test("multiple batch stages remain distinguishable",async()=>{
 });
 test("experimental statistics explanation follows checkbox",async()=>{
  const {user}=setup();
- await user.click(await screen.findByRole("button",{name:"Sync APA data",exact:true}));
+ await user.click(await screen.findByRole("button",{name:"Sync APA data"}));
  const dialog=within(screen.getByRole("dialog"));
  const checkbox=dialog.getByRole("checkbox",{name:/Include player match statistics/});
  await user.click(checkbox);
@@ -118,7 +118,7 @@ test("experimental statistics explanation follows checkbox",async()=>{
 });
 test("native cancel clears authorization field before reopening",async()=>{
  const {user}=setup();
- await user.click(await screen.findByRole("button",{name:"Sync APA data",exact:true}));
+ await user.click(await screen.findByRole("button",{name:"Sync APA data"}));
  const dialog=screen.getByRole("dialog");
  await user.type(within(dialog).getByLabelText("APA authorization token"),"synthetic-token");
  fireEvent(dialog,new Event("cancel",{cancelable:true}));

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.tsx";
 
 const snapshot = { teams: [], sync_available: true, history_progress: {} };
-const response = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });
+const response = (body: unknown, ok = true, status = 200) => ({ ok, status, json: async () => body });
 // jsdom does not implement the native dialog methods used by this screen.
 const dialogPrototype = HTMLDialogElement.prototype;
 const originalMethods = Object.fromEntries(["showModal", "close"].map(name => [name, Object.getOwnPropertyDescriptor(dialogPrototype, name)]));
@@ -17,10 +17,10 @@ afterEach(() => {
   document.querySelector('meta[name="csrf-token"]')?.remove();
   for (const [name, descriptor] of Object.entries(originalMethods)) {
     if (descriptor) Object.defineProperty(dialogPrototype, name, descriptor);
-    else delete dialogPrototype[name];
+    else Reflect.deleteProperty(dialogPrototype, name);
   }
 });
-function setup(fetch) {
+function setup(fetch: ReturnType<typeof vi.fn>) {
   vi.stubGlobal("fetch", fetch);
   const meta = document.createElement("meta");
   meta.name = "csrf-token";
@@ -29,8 +29,8 @@ function setup(fetch) {
   render(<MemoryRouter><DataManagementScreen /></MemoryRouter>);
   return userEvent.setup();
 }
-async function open(user, name) {
-  await user.click(await screen.findByRole("button", { name, exact: true }));
+async function open(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole("button", { name }));
   return within(screen.getByRole("dialog"));
 }
 
@@ -82,7 +82,7 @@ test("failed sync clears authorization and allows retry", async () => {
   await user.type(dialog.getByLabelText("APA authorization token"), "synthetic-token");
   await user.click(dialog.getByRole("button", { name: "Sync now" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Authorization rejected");
-  await waitFor(() => expect(screen.getByRole("button", { name: "Sync APA data", exact: true })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Sync APA data" })).toBeEnabled());
   const reopened = await open(user, "Sync APA data");
   expect(reopened.getByLabelText("APA authorization token")).toHaveValue("");
 });

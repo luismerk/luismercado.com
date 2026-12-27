@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.tsx";
 
 const snapshot = { teams: [], sync_available: true, history_progress: {} };
-const response = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });
+const response = (body: unknown, ok = true, status = 200) => ({ ok, status, json: async () => body });
 // jsdom does not implement the native dialog methods used by this screen.
 const dialogPrototype = HTMLDialogElement.prototype;
 const originalMethods = Object.fromEntries(["showModal", "close"].map(name => [name, Object.getOwnPropertyDescriptor(dialogPrototype, name)]));
@@ -17,7 +17,7 @@ afterEach(() => {
   document.querySelector('meta[name="csrf-token"]')?.remove();
   for (const [name, descriptor] of Object.entries(originalMethods)) {
     if (descriptor) Object.defineProperty(dialogPrototype, name, descriptor);
-    else delete dialogPrototype[name];
+    else Reflect.deleteProperty(dialogPrototype, name);
   }
 });
 function setup(fetch, diagnostics = false) {
@@ -29,8 +29,8 @@ function setup(fetch, diagnostics = false) {
   render(<MemoryRouter><DataManagementScreen diagnostics={diagnostics} /></MemoryRouter>);
   return userEvent.setup();
 }
-async function open(user, name) {
-  await user.click(await screen.findByRole("button", { name, exact: true }));
+async function open(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole("button", { name }));
   return within(screen.getByRole("dialog"));
 }
 
@@ -157,7 +157,7 @@ test("partial recovery disabled when no gaps remain", async () => {
   const user = await launch(fetch, "Recover all partial imports", "Partial score imports (1)");
   await screen.findByText(/Recovery pass complete/);
   const summary = screen.getByText("Partial score imports (0)", { exact: true });
-  if (!summary.closest("details").open) await user.click(summary);
+  if (!summary.closest("details")!.open) await user.click(summary);
   expect(screen.getByRole("button", { name: "Recover all partial imports" })).toBeDisabled();
 });
 
