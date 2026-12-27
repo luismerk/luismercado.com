@@ -20,7 +20,7 @@ test("member cannot plan lineup and missing roster is explicit",async()=>{
  expect(screen.queryByRole("link",{name:"Plan lineup"})).not.toBeInTheDocument();
 });
 test("bye omits roster and planning",async()=>{
- setup({match:{...fixture,away:{external_id:null,name:"Bye"}}});expect(await screen.findByText("Bye week — no opponent lineup.")).toBeVisible();
+ setup({match:{...fixture,away:{external_id:"",name:"Bye"}}});expect(await screen.findByText("Bye week — no opponent lineup.")).toBeVisible();
  expect(screen.queryByRole("heading",{name:"Opponent roster"})).not.toBeInTheDocument();
  expect(screen.queryByRole("link",{name:"Plan lineup"})).not.toBeInTheDocument();
 });
