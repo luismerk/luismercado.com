@@ -8,6 +8,7 @@ test("joint-score evidence excludes incomplete results from effective N and dire
  const player={skill_level:3},opponent={skill_level:4,alias_external_id:"o"};
  const row={skill_level:3,opponent_skill_level:4,opponent_alias_external_id:"o",won:true,points:2,opponent_points:1};
  const p=predictMatchup(player,opponent,[{...row,external_id:"1"},{...row,external_id:"2",opponent_points:null},{...row,external_id:"3",opponent_alias_external_id:"other"}]);
+ assert.ok(p);
  assert.equal(p.sampleSize,3);
  assert.equal(p.scoreDistribution.sampleSize,2);
  assert.equal(p.scoreDistribution.directSampleSize,1);

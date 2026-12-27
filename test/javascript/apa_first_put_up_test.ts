@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {firstPutUpOptions} from "../../app/javascript/apa/liveMatchStrategy.ts";
-const roster=prefix=>Array.from({length:6},(_,i)=>({id:prefix+i,name:prefix+i,skill_level:3}));
+const roster=(prefix: string)=>Array.from({length:6},(_,i)=>({id:prefix+i,name:prefix+i,skill_level:3}));
 const players=roster("p"), opponents=roster("o");
 test("neutral counters tie and honor availability and completed players",()=>{
  const rows=firstPutUpOptions(players,opponents,["p5"],[],[{playerId:"p0",opponentId:"o0",own:3,away:0}],new Map());
@@ -14,7 +14,7 @@ test("illegal completed scores and impossible lineups yield no recommendation",(
 test("strong counter lowers conditional margin",()=>{
  const predictions=new Map([["p0",new Map([["o0",{scoreDistribution:{outcomes:[{points:0,opponentPoints:3,probability:1}]}}]])]]);
  const rows=firstPutUpOptions(players,opponents,[],[],[],predictions);
- const target=rows.find(r=>r.player.id==="p0");assert.equal(target.worst.opponent.id,"o0");assert.ok(Math.abs(target.worst.margin+3)<1e-9);assert.notEqual(rows[0].player.id,"p0");
+ const target=rows.find(r=>r.player.id==="p0");assert.ok(target);assert.equal(target.worst.opponent.id,"o0");assert.ok(Math.abs(target.worst.margin+3)<1e-9);assert.notEqual(rows[0].player.id,"p0");
 });
 
 test("late match excludes counters that violate senior and skill limits",()=>{
