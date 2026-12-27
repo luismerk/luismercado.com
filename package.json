@@ -37,7 +37,7 @@
   "scripts": {
     "dev": "bin/dev",
     "build": "vite build",
-    "lint": "eslint .",
+    "lint": "eslint --flag unstable_native_nodejs_ts_config .",
     "typecheck": "tsc --noEmit"
   }
 }

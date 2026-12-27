@@ -1,5 +1,3 @@
-// eslint.config.js
-import babelEslintParser from '@babel/eslint-parser';
 import reactPlugin from 'eslint-plugin-react';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
@@ -16,13 +14,10 @@ export default defineConfig([
   {
     files: ['app/javascript/**/*.{js,jsx,mjs,cjs}'],
     languageOptions: {
-      parser: babelEslintParser,
+      parser: tseslint.parser,
       parserOptions: {
-        requireConfigFile: false,
-        babelOptions: {
-          presets: ['@babel/preset-react'],
-        },
-        ecmaVersion: 2026,
+        ecmaFeatures: { jsx: true },
+        ecmaVersion: 'latest',
         sourceType: 'module',
       },
     },
@@ -36,7 +31,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['app/javascript/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}', 'vite.config.ts', 'vitest.config.ts'],
+    files: ['app/javascript/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}', 'vite.config.ts', 'vitest.config.ts', 'eslint.config.ts'],
     extends: [tseslint.configs.recommended],
     plugins: { react: reactPlugin },
     rules: {

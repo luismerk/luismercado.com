@@ -10,6 +10,8 @@ Rails 8 + React 19 site deployed to AWS Elastic Beanstalk with GitHub Actions CI
 - CI/CD with GitHub Actions
 
 ## Initial Setup
+
+Use Node.js 24 for frontend tooling, including native TypeScript ESLint configuration.
 ```
 rbenv install 3.4.13
 rbenv shell --unset
