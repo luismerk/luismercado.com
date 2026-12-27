@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
-import HomeDashboard from "../../app/javascript/apa/HomeDashboard.jsx";
+import HomeDashboard from "../../app/javascript/apa/HomeDashboard.tsx";
 
 const home = { external_id: "12", name: "Test Team" };
 const away = { external_id: "13", name: "Other Team" };

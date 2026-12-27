@@ -2,7 +2,7 @@ import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,test,vi} from "vitest";
-import StatsScreen from "../../app/javascript/apa/StatsScreen.jsx";
+import StatsScreen from "../../app/javascript/apa/StatsScreen.tsx";
 
 const players=[{name:"Alice",alias_external_id:"101",skill_level:3,matches_played:4,matches_won:3},{name:"Bob",alias_external_id:"102",skill_level:5,matches_played:6,matches_won:2},{name:"Unknown",skill_level:null,matches_played:1,matches_won:2},{name:"Zero",skill_level:2,matches_played:0,matches_won:0}];
 const own={external_id:"12",name:"Own"},rival={external_id:"13",name:"Rival"};

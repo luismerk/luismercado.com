@@ -20,8 +20,8 @@ const routerBridge = {
 let server, ScheduleScreen, NextMatch, StatsScreen, HistoricalMatches;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
-  ({default: ScheduleScreen, NextMatch} = await server.ssrLoadModule("/app/javascript/apa/ScheduleScreen.jsx"));
-  StatsScreen = (await server.ssrLoadModule("/app/javascript/apa/StatsScreen.jsx")).default;
+  ({default: ScheduleScreen, NextMatch} = await server.ssrLoadModule("/app/javascript/apa/ScheduleScreen.tsx"));
+  StatsScreen = (await server.ssrLoadModule("/app/javascript/apa/StatsScreen.tsx")).default;
   HistoricalMatches = (await server.ssrLoadModule("/app/javascript/apa/HistoricalMatches.tsx")).default;
 });
 after(async () => { await server?.close(); });

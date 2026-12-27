@@ -1,4 +1,5 @@
-export default function TeamSelect({ id, teams, selectedId, onChange, label = "Team" }) {
+import type { NamedTeam } from "../types/apa.ts";
+export default function TeamSelect({ id, teams, selectedId, onChange, label = "Team" }: {id: string; teams: readonly (NamedTeam & {in_latest_sync?: boolean})[]; selectedId: string; onChange: (id: string) => void; label?: string}) {
   const groups = [
     { label: "Returned in latest sync", teams: teams.filter(team => team.in_latest_sync) },
     { label: "Previously synchronized", teams: teams.filter(team => !team.in_latest_sync) }

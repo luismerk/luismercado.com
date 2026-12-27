@@ -1,7 +1,7 @@
-import type { SnapshotTeam, ScheduleMatch, NamedTeam, EvidenceMap, ScoreObservation } from "../types/apa.ts";
+import type { SnapshotTeam, ScheduleMatch, ScheduleSide, EvidenceMap, ScoreObservation } from "../types/apa.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
 
-type ScoredMatch = ScheduleMatch & { home: NamedTeam; away: NamedTeam; scores: {home: number; away: number} };
+type ScoredMatch = ScheduleMatch & { home: ScheduleSide; away: ScheduleSide; scores: {home: number; away: number} };
 
 export function dashboardResults(team: Pick<SnapshotTeam, 'external_id' | 'schedule'>) {
   const id = team.external_id;

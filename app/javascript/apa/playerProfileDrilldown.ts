@@ -5,7 +5,10 @@ export type DrilldownSelection =
   | { kind: "skill" | "opponentSkill"; value: number }
   | { kind: "opponent"; value: ExternalId };
 
-export function drilldownRows<T extends ScoreObservation>(rows: T[],selection: DrilldownSelection | null | undefined) {
+export type ProfileDrill = (DrilldownSelection | {kind: "all"}) & {label: string};
+export type ProfileDrillHandler = (...args: [kind: "wins" | "losses" | "points" | "all", label: string] | [kind: "skill" | "opponentSkill", label: string, value: number] | [kind: "opponent", label: string, value: string]) => void;
+
+export function drilldownRows<T extends ScoreObservation>(rows: T[],selection: DrilldownSelection | {kind: "all"} | null | undefined) {
   if(!selection)return rows;
   switch(selection.kind){
     case "wins":return rows.filter(row=>row.won===true);

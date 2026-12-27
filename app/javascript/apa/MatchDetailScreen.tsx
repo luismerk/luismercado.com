@@ -1,36 +1,38 @@
+import type { ScheduleMatch } from "../types/apa.ts";
+import { isInteger, timestamp } from "../types/apa.ts";
 import { Link, useParams } from "react-router-dom";
 import { useScheduleSnapshot } from "./ScheduleScreen";
 import { dashboardResults } from "./homeDashboard";
 import { useHistoricalProfile } from "./HistoricalMatches";
 import { matchScoreRows } from "./matchDetails";
 
-function Player({ name, alias, skill }) {
+function Player({ name, alias, skill }: {name?: string | null; alias?: string | null; skill?: number | null}) {
   return <><span className="apa-team-skill" data-level={skill ?? "unknown"}>{skill ?? "—"}</span>{" "}{alias ? <Link to={"/players/"+encodeURIComponent(alias)}>{name || "Unknown player"}</Link> : name || "Unknown player"}</>;
 }
 
-export default function MatchDetailScreen({ captainTools }) {
+export default function MatchDetailScreen({ captainTools }: {captainTools?: boolean}) {
   const { teamId, matchId } = useParams();
   const { snapshot, error } = useScheduleSnapshot();
   const liveTeam = snapshot?.teams?.find(row => row.external_id === teamId);
   const liveMatch = liveTeam?.schedule?.matches?.find(row => row.external_id === matchId);
   const {profile,error:historyError}=useHistoricalProfile(snapshot&&!liveMatch?teamId:null);
   const historical=profile?.matches?.find(row=>row.external_id===matchId);
-  const team=liveMatch?liveTeam:profile?{name:profile.name,external_id:teamId,in_latest_sync:false}:null;
-  const own={name:team?.name,external_id:teamId}, rival={name:historical?.opponent_name,external_id:historical?.opponent_external_id};
-  const known=Number.isInteger(historical?.points)&&Number.isInteger(historical?.opponent_points);
-  const match=liveMatch|| (historical?{...historical,home:historical.home?own:rival,away:historical.home?rival:own,status:known?"COMPLETED":null,scored:known,scores:{home:historical.home?historical.points:historical.opponent_points,away:historical.home?historical.opponent_points:historical.points}}:null);
+  const team=liveMatch?liveTeam:profile?{name:profile.name,external_id:teamId ?? profile.external_id,in_latest_sync:false}:null;
+  const own=team?{name:team.name,external_id:team.external_id}:null, rival=historical?{name:historical.opponent_name,external_id:historical.opponent_external_id}:null;
+  const known=isInteger(historical?.points)&&isInteger(historical?.opponent_points);
+  const match: ScheduleMatch | null=liveMatch|| (historical?{...historical,home:historical.home?own:rival,away:historical.home?rival:own,status:known?"COMPLETED":null,scored:known,scores:{home:historical.home?historical.points:historical.opponent_points,away:historical.home?historical.opponent_points:historical.points}}:null);
   if (error) return <p role="alert">{error}</p>;
   if (!snapshot) return <p role="status">Loading match…</p>;
   if (!liveMatch&&!profile&&!historyError) return <p role="status">Loading historical match…</p>;
-  if (!match) return <section className="apa-card"><h1>Match unavailable</h1><Link to="/matches">Back to matches</Link></section>;
+  if (!match || !team || !teamId || !matchId) return <section className="apa-card"><h1>Match unavailable</h1><Link to="/matches">Back to matches</Link></section>;
   const home = match.home?.external_id === teamId;
   const opponent = home ? match.away : match.home;
   const bye = opponent?.name?.trim().toLowerCase() === "bye";
-  const result = liveMatch?dashboardResults(team).find(row => row.external_id === matchId):known?{points:historical.points,against:historical.opponent_points,outcome:historical.points>historical.opponent_points?"W":historical.points<historical.opponent_points?"L":"T"}:null;
+  const result = liveMatch && liveTeam?dashboardResults(liveTeam).find(row => row.external_id === matchId):isInteger(historical?.points)&&isInteger(historical?.opponent_points)?{points:historical.points,against:historical.opponent_points,outcome:historical.points>historical.opponent_points?"W" as const:historical.points<historical.opponent_points?"L" as const:"T" as const}:null;
   const completed = match.status === "COMPLETED" || match.scored === true;
-  const upcoming = Date.parse(match.starts_at) >= Date.now() && !completed;
+  const upcoming = timestamp(match.starts_at) >= Date.now() && !completed;
   const rows = liveMatch?matchScoreRows(snapshot.history_evidence,teamId,matchId):[...(profile?.individual_results?.[matchId]||[])].sort((a,b)=>a.match_position-b.match_position);
-  const roster = team.opponent_rosters?.[opponent?.external_id]?.players || [];
+  const roster = liveMatch && opponent ? liveTeam?.opponent_rosters?.[opponent.external_id]?.players || [] : [];
   return <div className="apa-match-detail">
     <Link to="/matches">‹ Back to matches</Link>
     <section className="apa-card apa-home-hero">
