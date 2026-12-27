@@ -8,8 +8,8 @@ function form(overrides = {}) {
   render(<MatchForm names={["Me", "Alex", "Sam"]} selfName="Merk" busy={false} onSave={onSave} onCancel={onCancel} {...overrides} />);
   return { user: userEvent.setup(), onSave, onCancel };
 }
-const select = (user, label, value) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
-async function opponent(user) { await user.type(screen.getByLabelText("Player 2", { exact: true }), "Alex"); }
+const select = (user: ReturnType<typeof userEvent.setup>, label: string, value: string | number) => user.selectOptions(screen.getByLabelText(label, { exact: true }), String(value));
+async function opponent(user: ReturnType<typeof userEvent.setup>) { await user.type(screen.getByLabelText("Player 2", { exact: true }), "Alex"); }
 
 test.each([["1",14],["2",19],["4",31],["6",46],["7",55],["8",65],["9",75]])("even nine-ball preset SL%s submits correct target", async (sl, target) => {
   const { user, onSave } = form();

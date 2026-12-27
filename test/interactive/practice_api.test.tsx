@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import PracticeScreen from "../../app/javascript/apa/PracticeScreen.tsx";
 
-const response = (body, ok = true) => ({ ok, json: async () => body });
+const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 const empty = { matches: [], practice_display_name: "Merk" };
 afterEach(() => document.querySelector('meta[name="csrf-token"]')?.remove());
 
-function setup(fetch, section = "settings") {
+function setup(fetch: unknown, section: React.ComponentProps<typeof PracticeScreen>["section"] = "settings") {
   vi.stubGlobal("fetch", fetch);
   const meta = document.createElement("meta");
   meta.name = "csrf-token";

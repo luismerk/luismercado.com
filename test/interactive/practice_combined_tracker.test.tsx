@@ -1,19 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import PracticeScreen,{} from "../../app/javascript/apa/PracticeScreen.tsx";
+import PracticeScreen from "../../app/javascript/apa/PracticeScreen.tsx";
 const base={id:1,revision:1,player_name:"Me",opponent_name:"Alex",played_on:"2026-12-20",game_type:"eight_ball",race_unit:"racks",player_race_to:null,opponent_race_to:null,games:[],scores:{player:0,opponent:0},points:{player:0,opponent:0},track_scratches:true,innings:0,player_defensive_shots:0,opponent_defensive_shots:0,player_scratches:0,opponent_scratches:0,point_order:"",can_choose_breaker:true,game_started:false};
-const response=(body,ok=true)=>({ok,json:async()=>body});
-const data=(matches=[],name="Merk")=>({matches,practice_display_name:name});
-function setup(section="settings",matches=[],props={},fetcher=vi.fn(async()=>response(data(matches)))){
+const response=(body: unknown, ok=true)=>({ok,json:async()=>body});
+const data=(matches: object[]=[],name="Merk")=>({matches,practice_display_name:name});
+function setup(section: React.ComponentProps<typeof PracticeScreen>["section"]="settings",matches: object[]=[],props={},fetcher: ReturnType<typeof vi.fn>=vi.fn(async()=>response(data(matches)))){
  vi.stubGlobal("fetch",fetcher);
  const view=render(<PracticeScreen section={section} {...props}/>);
  return {...view,user:userEvent.setup(),fetcher};
 }
-const button=name=>screen.getByRole("button",{name,exact:true});
-const start=async user=>{await user.click(await screen.findByRole("button",{name:"Start match",exact:true}));};
+const button=(name: string) => screen.getByRole("button",{name});
+const start=async (user: ReturnType<typeof userEvent.setup>)=>{await user.click(await screen.findByRole("button",{name:"Start match"}));};
 const back=async user=>{await user.click(button("← Practice overview"));};
-const setupAll=(matches=[],props={},fetcher)=>setup("all",matches,props,fetcher);
+const setupAll=(matches: object[]=[],props={},fetcher?: ReturnType<typeof vi.fn>)=>setup("all",matches,props,fetcher);
 test("combined tracker initially collapses match setup",async()=>{
  setupAll();
  await screen.findByRole("button",{name:"Start match"});
@@ -59,7 +59,7 @@ test("cancel discards unfinished opponent entry",async()=>{
 test("play route does not offer setup cancellation",async()=>{
  setup("play");
  await screen.findByRole("heading",{name:"New practice match"});
- expect(screen.queryByRole("button",{name:"Cancel",exact:true})).not.toBeInTheDocument();
+ expect(screen.queryByRole("button",{name:"Cancel"})).not.toBeInTheDocument();
 });
 test("resume closes combined setup when returning from detail",async()=>{
  const {user}=setupAll([base]);
@@ -81,7 +81,7 @@ test("resume discards unsaved name edits",async()=>{
 test("history detail invokes close callback",async()=>{
  const onCloseMatch=vi.fn();
  const {user}=setupAll([base],{onCloseMatch});
- await user.click(await screen.findByRole("button",{name:"View",exact:true}));
+ await user.click(await screen.findByRole("button",{name:"View"}));
  await back(user);
  expect(onCloseMatch).toHaveBeenCalledTimes(1);
 });

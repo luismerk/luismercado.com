@@ -9,17 +9,17 @@ const matches = [
   { ...base, id: 2, opponent_name: "Sam", played_on: "2026-12-21", classification: "competitive", game_type: "nine_ball", race_unit: "points", player_race_to: 25, opponent_race_to: 25 },
   { ...base, id: 3, player_name: "Alex", opponent_name: "Sam", played_on: "2026-12-22", player_race_to: 3, opponent_race_to: 5 }
 ];
-const response = (body, ok = true) => ({ ok, json: async () => body });
-const button = name => screen.getByRole("button", { name, exact: true });
-async function setup(props = {}, records = matches, fetch = vi.fn().mockResolvedValue(response({ matches: records, practice_display_name: "Merk" }))) {
+const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
+const button = (name: string) => screen.getByRole("button", { name });
+async function setup(props = {}, records: object[] = matches, fetch = vi.fn().mockResolvedValue(response({ matches: records, practice_display_name: "Merk" }))) {
   vi.stubGlobal("fetch", fetch);
   render(<PracticeScreen section="history" {...props} />);
-  await screen.findByRole("heading", { name: "History", exact: true });
+  await screen.findByRole("heading", { name: "History" });
   await waitFor(() => expect(screen.queryByText("Loading practice matches…")).not.toBeInTheDocument());
   return { user: userEvent.setup(), fetch };
 }
-const rows = () => screen.queryAllByRole("button", { name: "View", exact: true }).map(b => b.closest(".apa-practice-history").textContent);
-const select = (user, label, value) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
+const rows = () => screen.queryAllByRole("button", { name: "View" }).map(b => b.closest(".apa-practice-history")!.textContent);
+const select = (user: ReturnType<typeof userEvent.setup>, label: string, value: string) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
 
 test.each([
   ["Classification", "practice", ["2026-12-20", "2026-12-22"]],
@@ -34,7 +34,7 @@ test.each([
   ["Against", "Sam", ["2026-12-21", "2026-12-22"]]
 ])("filters %s by %s", async (label, value, dates) => {
   const { user } = await setup();
-  await select(user, label, value);
+  await select(user: ReturnType<typeof userEvent.setup>, label: string, value: string);
   expect(rows()).toHaveLength(dates.length);
   dates.forEach(date => expect(rows().some(row => row.includes(date))).toBe(true));
 });
