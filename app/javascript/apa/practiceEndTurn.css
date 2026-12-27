@@ -27,6 +27,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
+  .apa-mobile-inning {
+    font-size: 0.75em;
+    margin-inline-start: 0.5em;
+    white-space: nowrap;
+  }
 }
 
 @media (max-width: 767px) and (orientation: portrait) {
