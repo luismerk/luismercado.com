@@ -4,14 +4,14 @@ import {MemoryRouter} from "react-router-dom";
 import {expect,test,vi} from "vitest";
 import HistoryTeamDirectory from "../../app/javascript/apa/HistoryTeamDirectory.tsx";
 const base={external_id:"1",name:"Alpha",session_external_id:"10",session_name:"Winter",session_year:2025,session_completed:true,in_my_divisions:true,schedule_imported:true};
-const response=(body,ok=true)=>({ok,json:async()=>body});
-function setup(teams=[base],fetcher){
+const response=(body: unknown,ok=true)=>({ok,json:async()=>body});
+function setup(teams: unknown[]=[base],fetcher?: ReturnType<typeof vi.fn>){
  vi.stubGlobal("fetch",fetcher||vi.fn(async()=>response({teams})));
  render(<MemoryRouter><HistoryTeamDirectory/></MemoryRouter>);
  return userEvent.setup();
 }
 const names=()=>screen.getAllByRole("rowheader").map(x=>x.textContent);
-const sort=label=>screen.getByRole("button",{name:new RegExp("^"+label+" ")});
+const sort=(label: string)=>screen.getByRole("button",{name:new RegExp("^"+label+" ")});
 test("directory exposes loading until fetch resolves",async()=>{
  let resolve;
  setup([],vi.fn(()=>new Promise(r=>{resolve=r;})));
@@ -56,8 +56,8 @@ test("session name containing year does not repeat year",async()=>{
 test("missing session year is not rendered as zero",async()=>{
  setup([{...base,session_year:null}]);
  await screen.findByRole("link",{name:"Alpha"});
- expect(screen.getByRole("option",{name:"Winter",exact:true})).toBeVisible();
- expect(screen.getByRole("cell",{name:"Winter",exact:true})).toBeVisible();
+ expect(screen.getByRole("option",{name:"Winter"})).toBeVisible();
+ expect(screen.getByRole("cell",{name:"Winter"})).toBeVisible();
 });
 test("duplicate session identifiers yield one filter option",async()=>{
  setup([base,{...base,external_id:"2",name:"Beta"}]);
@@ -67,7 +67,7 @@ test("duplicate session identifiers yield one filter option",async()=>{
 test("session options order by year then numeric identifier",async()=>{
  setup([base,{...base,external_id:"2",session_external_id:"20",session_name:"Fall"},{...base,external_id:"3",session_external_id:"2",session_year:2026,session_name:"Spring"}]);
  await screen.findByRole("heading",{name:"Completed session history"});
- expect(within(screen.getByLabelText("Session")).getAllByRole("option").map(o=>o.value)).toEqual(["","2","20","10"]);
+ expect(within(screen.getByLabelText("Session")).getAllByRole("option").map(o=>(o as HTMLOptionElement).value)).toEqual(["","2","20","10"]);
 });
 test("team query trims whitespace and ignores case",async()=>{
  const user=setup([base,{...base,external_id:"2",name:"Beta"}]);

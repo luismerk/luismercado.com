@@ -12,13 +12,13 @@ const profile = { name: "Test Player", alias_external_id: "1", memberships: [mem
 ] };
 const scrollDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
 beforeEach(() => { if (!HTMLElement.prototype.scrollIntoView) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() }); });
-afterEach(() => { if (scrollDescriptor) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollDescriptor); else delete HTMLElement.prototype.scrollIntoView; });
-function setup(body = profile, ok = true) {
+afterEach(() => { if (scrollDescriptor) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scrollDescriptor); else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView"); });
+function setup(body: unknown = profile, ok = true) {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok, json: async () => body })));
   render(<MemoryRouter initialEntries={["/players/1"]}><Routes><Route path="/players/:aliasId" element={<PlayerProfileScreen />} /></Routes></MemoryRouter>);
   return userEvent.setup();
 }
-const section = name => within(screen.getByRole("heading", { name, exact: true }).closest("section"));
+const section = (name: string) => within(screen.getByRole("heading", { name }).closest("section")!);
 const history = () => section("Individual match history");
 test("profile displays imported metrics and dated skill progression", async () => {
   setup();
@@ -44,7 +44,7 @@ test("opponent skill and head-to-head drilldowns respect filters", async () => {
   await screen.findByRole("heading", { name: "Test Player" });
   await user.click(section("Matchup performance").getAllByRole("button", { name: "View matches" })[0]);
   expect(history().getByRole("status")).toHaveTextContent("vs SL 4 · 1 contributing matches");
-  const row = section("Head-to-head records").getByRole("rowheader", { name: "Opponent Two" }).closest("tr");
+  const row = section("Head-to-head records").getByRole("rowheader", { name: "Opponent Two" }).closest("tr")!;
   await user.click(within(row).getByRole("button"));
   expect(history().getByRole("status")).toHaveTextContent("vs Opponent Two · 1 contributing matches");
   await user.selectOptions(screen.getByLabelText("Opponent skill level"), "4");

@@ -14,12 +14,12 @@ const profile = { name: "Historical Team", external_id: "12", session_name: "Fal
   ],
   players: [{ alias_external_id: "1", name: "Alex", played: 2, wins: 1, points: 4 }, { alias_external_id: "2", name: "Blake", played: 0, wins: 0, points: 0 }]
 };
-function setup(body = profile, ok = true) {
+function setup(body: unknown = profile, ok = true) {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok, json: async () => body })));
   render(<MemoryRouter initialEntries={["/history/teams/12"]}><Routes><Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} /></Routes></MemoryRouter>);
   return userEvent.setup();
 }
-const section = name => within(screen.getByRole("heading", { name, exact: true }).closest("section"));
+const section = (name: string) => within(screen.getByRole("heading", { name }).closest("section")!);
 test("historical performance excludes unscored fixtures and separates home and away", async () => {
   setup();
   expect(await screen.findByRole("heading", { name: "Historical Team" })).toBeVisible();
@@ -30,8 +30,8 @@ test("historical performance excludes unscored fixtures and separates home and a
   expect(performance.getByLabelText("Win")).toBeVisible();
   expect(performance.getByLabelText("Loss")).toBeVisible();
   expect(performance.getByLabelText("Tie")).toBeVisible();
-  expect(within(performance.getByRole("rowheader", { name: "Home" }).closest("tr")).getByText("1–0–1")).toBeVisible();
-  expect(within(performance.getByRole("rowheader", { name: "Away" }).closest("tr")).getByText("0–1–0")).toBeVisible();
+  expect(within(performance.getByRole("rowheader", { name: "Home" }).closest("tr")!).getByText("1–0–1")).toBeVisible();
+  expect(within(performance.getByRole("rowheader", { name: "Away" }).closest("tr")!).getByText("0–1–0")).toBeVisible();
 });
 test("coverage and head-to-head details expose imported evidence", async () => {
   const user = setup();
@@ -39,7 +39,7 @@ test("coverage and head-to-head details expose imported evidence", async () => {
   await user.click(screen.getByText("Result coverage"));
   expect(screen.getByText(/1 fixtures with imported individual results/)).toBeVisible();
   await user.click(screen.getByText("Head-to-head team records"));
-  const row = within(screen.getByText("Head-to-head team records").closest("details")).getByRole("rowheader", { name: "Other Team" }).closest("tr");
+  const row = within(screen.getByText("Head-to-head team records").closest("details")!).getByRole("rowheader", { name: "Other Team" }).closest("tr")!;
   expect(within(row).getByText("18")).toBeVisible();
   expect(within(row).getByRole("link")).toHaveAttribute("href", "/history/teams/13");
 });

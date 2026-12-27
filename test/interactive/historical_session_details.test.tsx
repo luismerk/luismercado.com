@@ -13,9 +13,9 @@ const matches = [
  {external_id:"5",week:null,starts_at:null,opponent_name:"Incomplete team",points:4,opponent_points:null}
 ];
 const profile={session_name:"Winter",schedule_imported:true,matches,players:[{alias_external_id:"101",name:"Alice",played:2,wins:1,points:4},{alias_external_id:"102",name:"Bob",played:3,wins:2,points:7},{alias_external_id:"103",name:"New player",played:0,wins:0,points:0}]};
-const response=(body,ok=true)=>({ok,json:async()=>body});
-function setup({analytics=false,data=profile,directory=teams,failDirectory=false,failProfile=false}={}){
- vi.stubGlobal("fetch",vi.fn(async url=>url==="/api/history-teams"?response({teams:directory},!failDirectory):response(data,!failProfile)));
+const response=(body: unknown,ok=true)=>({ok,json:async()=>body});
+function setup({analytics=false,data=profile,directory=teams,failDirectory=false,failProfile=false}: {analytics?:boolean;data?:unknown;directory?:unknown[];failDirectory?:boolean;failProfile?:boolean}={}){
+ vi.stubGlobal("fetch",vi.fn(async (url: string)=>url==="/api/history-teams"?response({teams:directory},!failDirectory):response(data,!failProfile)));
  render(<MemoryRouter><HistoricalMatches analytics={analytics}/></MemoryRouter>);
  return userEvent.setup();
 }
@@ -26,7 +26,7 @@ async function choose(options={}){
  await user.selectOptions(screen.getByLabelText("Session"),"12");
  return user;
 }
-const metric=label=>screen.getByText(label,{exact:true}).parentElement;
+const metric=(label: string)=>screen.getByText(label,{exact:true}).parentElement!;
 test("team choices are unique and sorted",async()=>{
  setup();
  await screen.findByRole("option",{name:"Own"});
@@ -83,7 +83,7 @@ test("fixture link identifies selected historical team",async()=>{
 test("incomplete fixture uses unknown score week and date",async()=>{
  await choose();
  const link=await screen.findByRole("link",{name:"Incomplete team"});
- expect(within(link.closest("tr")).getAllByRole("cell").map(c=>c.textContent)).toEqual(["—","—","—"]);
+ expect(within(link.closest("tr")!).getAllByRole("cell").map(c=>c.textContent)).toEqual(["—","—","—"]);
 });
 test("partial schedule identified explicitly",async()=>{
  await choose({data:{...profile,schedule_imported:false}});
@@ -104,7 +104,7 @@ test("analytics hides fixture filter and sorts players by points",async()=>{
 test("analytics displays calculated points per match",async()=>{
  await choose({analytics:true});
  const link=await screen.findByRole("link",{name:"Bob"});
- expect(within(link.closest("tr")).getByRole("cell",{name:"2.33"})).toBeVisible();
+ expect(within(link.closest("tr")!).getByRole("cell",{name:"2.33"})).toBeVisible();
 });
 test("analytics links to historical player identity",async()=>{
  await choose({analytics:true});
@@ -113,5 +113,5 @@ test("analytics links to historical player identity",async()=>{
 test("analytics distinguishes zero appearances from zero performance",async()=>{
  await choose({analytics:true});
  const link=await screen.findByRole("link",{name:"New player"});
- expect(within(link.closest("tr")).getAllByRole("cell").map(c=>c.textContent)).toEqual(["0","—","—","—"]);
+ expect(within(link.closest("tr")!).getAllByRole("cell").map(c=>c.textContent)).toEqual(["0","—","—","—"]);
 });

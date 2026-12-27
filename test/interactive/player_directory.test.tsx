@@ -4,13 +4,13 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, test, vi } from "vitest";
 import PlayerDirectoryScreen from "../../app/javascript/apa/PlayerDirectoryScreen.tsx";
 
-const membership = (id, session) => ({ team_external_id: id, team_name: "Team " + id, session_external_id: session, session_name: "Session " + session });
+const membership = (id: string, session: string) => ({ team_external_id: id, team_name: "Team " + id, session_external_id: session, session_name: "Session " + session });
 const players = [
   { alias_external_id: "1", name: "Alex", skill_level: 3, played: 4, wins: 3, points: 8, memberships: [membership("12", "20")] },
   { alias_external_id: "2", name: "Blake", skill_level: null, played: 0, wins: 0, points: 0, memberships: [membership("12", "20")] },
   { alias_external_id: "3", name: "Casey", skill_level: 5, played: 10, wins: 4, points: 12, memberships: [membership("13", "21")] }
 ];
-function setup(body = { players, own_team_ids: ["12"] }, ok = true) {
+function setup(body: unknown = { players, own_team_ids: ["12"] }, ok = true) {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok, json: async () => body })));
   render(<MemoryRouter><PlayerDirectoryScreen /></MemoryRouter>);
   return userEvent.setup();
@@ -20,7 +20,7 @@ test("default scope limits directory to connected teams and shows imported metri
   const user = setup();
   expect(await screen.findByText("2 of 2 players · 1 with imported results")).toBeVisible();
   expect(names()).toEqual(["Alex", "Blake"]);
-  const row = within(screen.getByRole("rowheader", { name: "Alex" }).closest("tr"));
+  const row = within(screen.getByRole("rowheader", { name: "Alex" }).closest("tr")!);
   expect(row.getByText("75%")).toBeVisible();
   expect(row.getByText("2.00")).toBeVisible();
   expect(row.getByRole("link")).toHaveAttribute("href", "/players/1");

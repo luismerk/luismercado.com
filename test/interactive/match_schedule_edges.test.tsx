@@ -7,9 +7,9 @@ const own={external_id:"12",name:"Own"},rival={external_id:"13",name:"Rival"};
 const fixture={external_id:"20",home:own,away:rival,starts_at:"2099-01-01",week:2,status:"SCHEDULED"};
 const row={match_external_id:"20",team_external_id:"12",match_position:1,player_name:"Alice",alias_external_id:"101",skill_level:3,opponent_name:"Bob",opponent_alias_external_id:"102",opponent_skill_level:4,points:2,opponent_points:1,won:true};
 const final={...fixture,status:"COMPLETED",scored:true,scores:{home:8,away:5}};
-function setup({match=fixture,rows=[],archived=false,history,roster=[],historyOk=true}={}){
+function setup({match=fixture,rows=[],archived=false,history,roster=[],historyOk=true}: {match?:object;rows?:unknown[];archived?:boolean;history?:unknown;roster?:unknown[];historyOk?:boolean}={}){
  const team={...own,in_latest_sync:!archived,schedule:{matches:history?[]:[match]},opponent_rosters:{"13":{players:roster}}};
- vi.stubGlobal("fetch",vi.fn(async url=>({ok:url==="/api/league-snapshot"||historyOk,json:async()=>url==="/api/league-snapshot"?{teams:[team],history_evidence:{a:{scores:rows}}}:history||{matches:[]}})));
+ vi.stubGlobal("fetch",vi.fn(async (url: string)=>({ok:url==="/api/league-snapshot"||historyOk,json:async()=>url==="/api/league-snapshot"?{teams:[team],history_evidence:{a:{scores:rows}}}:history||{matches:[]}})));
  render(<MemoryRouter initialEntries={["/matches/12/20"]}><Routes><Route path="/matches/:teamId/:matchId" element={<MatchDetailScreen captainTools/>}/></Routes></MemoryRouter>);
 }
 test("archived upcoming fixture does not permit lineup planning",async()=>{
@@ -87,8 +87,8 @@ test("failed historical lookup provides return link",async()=>{
  expect(await screen.findByRole("heading",{name:"Match unavailable"})).toBeVisible();
  expect(screen.getByRole("link",{name:"Back to matches"})).toHaveAttribute("href","/matches");
 });
-function schedule(teams,Component=ScheduleScreen){
- vi.stubGlobal("fetch",vi.fn(async url=>({ok:true,json:async()=>({teams:url==="/api/league-snapshot"?teams:[]})})));
+function schedule(teams: unknown[],Component: React.ComponentType=ScheduleScreen){
+ vi.stubGlobal("fetch",vi.fn(async (url: string)=>({ok:true,json:async()=>({teams:url==="/api/league-snapshot"?teams:[]})})));
  render(<MemoryRouter><Component/></MemoryRouter>);
 }
 test("schedule without teams links to team page",async()=>{
