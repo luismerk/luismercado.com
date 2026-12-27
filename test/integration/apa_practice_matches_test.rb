@@ -43,9 +43,7 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
     get "/practice"
     assert_response :success
     match = create_match(player_race_to: 2, opponent_race_to: 3)
-    match = change(match, "count", counter: "innings", delta: 1)
     match = change(match, "count", counter: "player_defensive_shots", delta: 1)
-    match = change(match, "end_turn", side: "player")
     match = change(match, "count", counter: "opponent_defensive_shots", delta: 1)
     get @path
     assert_equal match, response.parsed_body["matches"].first
@@ -456,6 +454,25 @@ class ApaPracticeMatchesTest < ActionDispatch::IntegrationTest
       assert_equal [1, 1, false, "player"], match.values_at("opponent_scratches", "innings", "half_inning", "current_shooter")
       match = change(match, "count", counter: "player_scratches", delta: -1)
       assert_equal [0, 1, "player"], match.values_at("player_scratches", "innings", "current_shooter")
+    end
+  end
+
+  test "defenses advance turns atomically in both disciplines even without scratch tracking" do
+    login
+    %w[eight_ball nine_ball].each do |type|
+      match = create_match(game_type: type, race_unit: "racks", track_scratches: false)
+      match = change(match, "choose_breaker", breaker: "player")
+      match = change(match, "start_game")
+      change(match, "count", counter: "opponent_defensive_shots", delta: 1, expected: :unprocessable_entity)
+      previous = match
+      match = change(match, "count", counter: "player_defensive_shots", delta: 1)
+      assert_equal [1, 0, true, "opponent"], match.values_at("player_defensive_shots", "innings", "half_inning", "current_shooter")
+      change(previous, "count", counter: "player_defensive_shots", delta: 1, expected: :conflict)
+      change(match, "count", counter: "player_defensive_shots", delta: 1, expected: :unprocessable_entity)
+      match = change(match, "count", counter: "opponent_defensive_shots", delta: 1)
+      assert_equal [1, 1, false, "player"], match.values_at("opponent_defensive_shots", "innings", "half_inning", "current_shooter")
+      match = change(match, "count", counter: "player_defensive_shots", delta: -1)
+      assert_equal [0, 1, false, "player"], match.values_at("player_defensive_shots", "innings", "half_inning", "current_shooter")
     end
   end
 
