@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { MatchForm, MatchDetail } from "../../app/javascript/apa/PracticeScreen.tsx";
 
-import { base, active, game, completed, button, detail } from "./practice_detail_fixture.jsx";
+import { base, active, game, completed, button, detail } from "./practice_detail_fixture.tsx";
 
 test.each([
   ["Alex made the 8-ball", "eight_made"],
