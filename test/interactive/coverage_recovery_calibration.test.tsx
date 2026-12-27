@@ -7,21 +7,21 @@ import CalibrationChart from "../../app/javascript/apa/CalibrationChart.tsx";
 
 const partial={id:"p",home:"Own",away:"Rival",session:"Winter",imported_positions:3,failure:"missing_positions"};
 const unresolved={id:"u",home:"Own",away:"Other",session:"Winter",starts_at:null,attempted_at:"2026-01-01"};
-const data={imported_matches:4,eligible_matches:8,missing_schedules:[{id:"t",name:"Old team",session:"Fall"}],partial_matches:1,partial_details:[partial],pending_matches:1,unresolved_matches:[unresolved],sessions:[]};
+const data={bye_matches:0,imported_matches:4,eligible_matches:8,missing_schedules:[{id:"t",name:"Old team",session:"Fall"}],partial_matches:1,partial_details:[partial],pending_matches:1,unresolved_matches:[unresolved],sessions:[]};
 const coverage={ready:1,total:2,missing:[]};
 function setup(overrides={},props={}){
  const callbacks={onTeams:vi.fn(),onHistory:vi.fn(),onRetry:vi.fn(),onMatch:vi.fn(),onPartial:vi.fn()};
  render(<MemoryRouter><DataCoverage snapshot={{data_coverage:data,sync_available:true,...overrides}} coverage={coverage} syncing={false} {...callbacks} {...props}/></MemoryRouter>);
  return {user:userEvent.setup(),...callbacks};
 }
-async function open(user,name){await user.click(screen.getByText(name,{exact:true}));}
+async function open(user: ReturnType<typeof userEvent.setup>,name: string){await user.click(screen.getByText(name,{exact:true}));}
 test("absent coverage data hides panel",()=>{
  setup({data_coverage:null});
  expect(screen.queryByRole("heading",{name:"Data coverage"})).not.toBeInTheDocument();
 });
 test("missing bye count defaults to zero",()=>{
  setup();
- expect(screen.getByText("Scheduled byes").parentElement.querySelector("strong")).toHaveTextContent("0");
+ expect(screen.getByText("Scheduled byes").parentElement!.querySelector("strong")).toHaveTextContent("0");
 });
 test("missing team schedule identifies team and session",async()=>{
  const {user}=setup();
@@ -87,10 +87,11 @@ test("missing opponent roster names are deduplicated",()=>{
 });
 test("archived roster players excluded from current coverage",()=>{
  setup({teams:[{in_latest_sync:false,players:[{name:"Archived",alias_external_id:"1"}]}]});
- expect(screen.getByText("Roster players with history").parentElement.querySelector("strong")).toHaveTextContent("0/0");
+ expect(screen.getByText("Roster players with history").parentElement!.querySelector("strong")).toHaveTextContent("0/0");
 });
 const bin={lower:0,upper:0.1,count:4,predicted:0.05,observed:0};
-const model=(name,validation=[bin],test=validation)=>({model:{name},validation:{calibration:validation},test:{calibration:test}});
+const metrics={count:0,losses:[],brier:null,logLoss:null,scoreLogLoss:null,pointsMAE:null,exactScoreAccuracy:null};
+const model=(name: string,validation=[bin],test=validation)=>({model:{name},validation:{...metrics,calibration:validation},test:{...metrics,calibration:test}});
 test("empty model list suppresses calibration chart",()=>{
  render(<CalibrationChart models={[]}/>);
  expect(screen.queryByRole("img")).not.toBeInTheDocument();
