@@ -40,7 +40,7 @@ module Apa
               opponent_external_id: opponent.external_id, opponent_alias_external_id: opponent.player.alias_external_id, opponent_name: opponent.player.name,
               player_name: membership.player.name, team_name: membership.team.name, team_external_id: membership.team.external_id,
               opponent_team_name: opponent.team.name, opponent_team_external_id: opponent.team.external_id,
-              session_name: row.team_match.session.name, session_year: row.team_match.session.year, starts_at: row.team_match.starts_at,
+              session_external_id: row.team_match.session.external_id, session_name: row.team_match.session.name, session_year: row.team_match.session.year, starts_at: row.team_match.starts_at,
               opponent_points: row.public_send("#{other}_points"), opponent_racks_won: row.public_send("#{other}_racks"),
               skill_level: row.public_send("#{side}_skill_level"),
               opponent_skill_level: row.public_send("#{other}_skill_level"), points: row.public_send("#{side}_points"),

@@ -94,3 +94,13 @@ test("history links to exact historical match and omits incomplete links",async(
  expect(history.getByRole("link",{name:"Match details"})).toHaveAttribute("href","/matches/12/99");
  expect(history.getByText("—",{selector:"td"})).toBeVisible();
 });
+
+test("same-named sessions in different years remain distinct in filters and trends",async()=>{
+ const user=await profile([{...row,session_name:"Fall",session_external_id:"101",session_year:2026},{...older,session_name:"Fall",session_external_id:"102",session_year:2025}]);
+ expect(section("Session trends").getByText("Fall 2026")).toBeVisible();
+ expect(section("Session trends").getByText("Fall 2025")).toBeVisible();
+ await user.selectOptions(screen.getByLabelText("Session"),"102");
+ expect(screen.getByRole("button",{name:"View matches contributing to Played"})).toHaveTextContent("1");
+ expect(section("Individual match history").getByRole("link",{name:"Match details"})).toHaveAttribute("href","/matches/13/98");
+ expect(section("Session trends").queryByText("Fall 2026")).not.toBeInTheDocument();
+});

@@ -32,6 +32,7 @@ class ApaProfileEndpointsTest < ActionDispatch::IntegrationTest
     assert_response :success
     score = response.parsed_body.fetch("scores").sole
     assert_equal ["302", 2, 1, true], score.values_at("opponent_alias_external_id", "points", "opponent_points", "won")
+    assert_equal ["101", "Fall", 2026, "501", 1], score.values_at("session_external_id", "session_name", "session_year", "match_external_id", "match_position")
     assert_equal "201", response.parsed_body.fetch("memberships").sole.fetch("team_external_id")
   end
 
