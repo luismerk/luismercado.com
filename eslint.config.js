@@ -36,7 +36,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['app/javascript/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}', 'vite.config.ts'],
+    files: ['app/javascript/**/*.{ts,tsx}', 'test/**/*.{ts,tsx}', 'vite.config.ts', 'vitest.config.ts'],
     extends: [tseslint.configs.recommended],
     plugins: { react: reactPlugin },
     rules: {
