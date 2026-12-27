@@ -5,16 +5,16 @@ import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-let server;
-let Strategy;
+let server: Awaited<ReturnType<typeof createServer>>;
+let Strategy: typeof import("../../app/javascript/apa/LiveMatchStrategy.tsx").default;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   Strategy = (await server.ssrLoadModule("/app/javascript/apa/LiveMatchStrategy.tsx")).default;
 });
 after(async () => { await server?.close(); });
 
-const roster = prefix => [3, 3, 4, 5, 6].map((skill_level, i) => ({ id: prefix + i, name: prefix + " Player " + i, skill_level }));
-function render(overrides = {}) {
+const roster = (prefix: string) => [3, 3, 4, 5, 6].map((skill_level, i) => ({ id: prefix + i, name: prefix + " Player " + i, skill_level }));
+function render(overrides: Partial<React.ComponentProps<typeof Strategy>> = {}) {
   return renderToStaticMarkup(createElement(Strategy, { players: roster("Our"), opponents: roster("Opponent"), unavailable: [], required: [], predictions: new Map(), ...overrides }));
 }
 

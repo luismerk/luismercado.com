@@ -5,18 +5,18 @@ import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-let server;
-let MatchForm;
+let server: Awaited<ReturnType<typeof createServer>>;
+let MatchForm: typeof import("../../app/javascript/apa/PracticeScreen.tsx").MatchForm;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   MatchForm = (await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.tsx")).MatchForm;
 });
 after(async () => { await server?.close(); });
 
-function render(match = null, busy = false) {
+function render(match: React.ComponentProps<typeof MatchForm>["match"] = undefined, busy = false) {
   return renderToStaticMarkup(createElement(MatchForm, { match, names: ["Alex"], selfName: "Merk", busy, onSave() {} }));
 }
-const existing = { player_name: "Merk", opponent_name: "Alex", game_type: "nine_ball", race_unit: "points", player_race_to: 25, opponent_race_to: 38, played_on: "2026-12-25", games: [], track_scratches: false };
+const existing: NonNullable<React.ComponentProps<typeof MatchForm>["match"]> = { id: 1, player_name: "Merk", opponent_name: "Alex", game_type: "nine_ball", race_unit: "points", player_race_to: 25, opponent_race_to: 38, played_on: "2026-12-25", games: [], track_scratches: false, classification: "practice", revision: 0, point_order: "", finished: false, mixed_players: false, manually_finished: false, game_started: false, half_inning: false, can_choose_breaker: false, turn_start: null, current_shooter: null, breaker: null, lag_winner_name: null, winner: null, scores: {player: 0, opponent: 0}, points: {player: 0, opponent: 0}, race_scores: {player: 0, opponent: 0}, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0 };
 
 test("even eight-ball race renders a single rack target", () => {
   const html = render({...existing, game_type: "eight_ball", race_unit: "racks", player_race_to: 5, opponent_race_to: 5});
@@ -38,7 +38,7 @@ test("custom points targets select custom presets", () => {
 });
 
 test("open-ended match with completed games keeps names editable but locks discipline", () => {
-  const html = render({...existing, player_race_to: null, opponent_race_to: null, games: [{}]});
+  const html = render({...existing, player_race_to: null, opponent_race_to: null, games: [{ id: 1, game_number: 1, winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_name: "Merk", opponent_name: "Alex", point_order: "", breaker: null, finish_reason: null, player_scratches: null, opponent_scratches: null }]});
   assert.match(html, /Game<select disabled="">/);
   assert.doesNotMatch(html, /<input[^>]*disabled=""/);
 });

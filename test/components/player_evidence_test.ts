@@ -5,15 +5,15 @@ import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-let server;
-let Panel;
+let server: Awaited<ReturnType<typeof createServer>>;
+let Panel: typeof import("../../app/javascript/apa/PlayerEvidencePanel.tsx").default;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   Panel = (await server.ssrLoadModule("/app/javascript/apa/PlayerEvidencePanel.tsx")).default;
 });
 after(async () => { await server?.close(); });
 
-function render(props) {
+function render(props: React.ComponentProps<typeof Panel>) {
   return renderToStaticMarkup(createElement(Panel, props));
 }
 
@@ -27,12 +27,12 @@ test("empty evidence renders safe totals and disabled pagination", () => {
 });
 
 test("roster scope displays linked players and distinguishes unknown skill and missing evidence", () => {
-  const roster = [{ name: "Example Team", players: [
+  const roster = [{ external_id: "team", name: "Example Team", players: [
     { alias_external_id: "1", name: "Linked Player", skill_level: 3 },
     { alias_external_id: "2", name: "New Player", skill_level: null },
     { name: "Unlinked Player", skill_level: 4 }
   ] }];
-  const history = { match: { scores: [{ alias_external_id: "1", player_name: "Linked Player", match_external_id: "10", match_position: 1, skill_level: 3, opponent_skill_level: 4, starts_at: "2026-01-01" }] } };
+  const history = { match: { scores: [{ external_id: "score", alias_external_id: "1", player_name: "Linked Player", match_external_id: "10", match_position: 1, skill_level: 3, opponent_skill_level: 4, starts_at: "2026-01-01" }] } };
   const html = render({ history, roster, storedPlayers: [{ alias_external_id: "3", name: "Historical Only" }] });
   assert.match(html, /3 identified players · 1 with results · 1 match appearances/);
   assert.match(html, /Unlinked roster entries: 1/);

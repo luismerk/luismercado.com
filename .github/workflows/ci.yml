@@ -46,7 +46,7 @@ jobs:
       - run: npm run typecheck
       - run: node --experimental-test-coverage --test test/javascript/*_test.ts
       - name: React component rendering tests
-        run: node --test test/components/*_test.mjs
+        run: node --test test/components/*_test.ts
       - name: Interactive React tests and source coverage
         run: npx --no-install vitest run --coverage
       - run: bin/vite build
