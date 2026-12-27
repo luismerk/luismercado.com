@@ -69,4 +69,20 @@ class ApaProfileEndpointsTest < ActionDispatch::IntegrationTest
     get "/api/history-teams/201"
     assert_response :not_found
   end
+  test "membership-only sessions retain year and stable identity without fabricating scores" do
+    season = Apa::HistorySession.create!(owner: @owner, external_id: "102", name: "Fall", year: 2025)
+    team = Apa::HistoryTeam.create!(owner: @owner, session: season, external_id: "203", name: "Home")
+    Apa::HistoryMembership.create!(team: team, player: @members[0].player, external_id: "403")
+    login(@owner)
+    get "/api/players/301"
+    assert_response :success
+    body = response.parsed_body
+    assert_equal [["101", "Fall", 2026], ["102", "Fall", 2025]], body.fetch("memberships").map { |row| row.values_at("session_external_id", "session_name", "session_year") }.sort
+    assert_equal 1, body.fetch("scores").length
+    get "/api/players"
+    assert_response :success
+    player = response.parsed_body.fetch("players").find { |row| row["alias_external_id"] == "301" }
+    assert_equal [2025, 2026], player.fetch("memberships").map { |row| row.fetch("session_year") }.sort
+    assert_equal 1, player.fetch("played")
+  end
 end
