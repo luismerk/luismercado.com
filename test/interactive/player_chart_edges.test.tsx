@@ -6,7 +6,7 @@ import PlayerProfileScreen from "../../app/javascript/apa/PlayerProfileScreen.ts
 import PlayerPerformanceCharts from "../../app/javascript/apa/PlayerPerformanceCharts.tsx";
 const row={external_id:"a",starts_at:"2026-02-01",session_name:"Winter",team_name:"Own",team_external_id:"12",match_external_id:"99",opponent_team_name:"Rival",opponent_name:"Bob",opponent_alias_external_id:"202",skill_level:3,opponent_skill_level:4,won:true,points:3,opponent_points:0};
 const older={...row,external_id:"b",starts_at:"2026-01-01",session_name:"Fall",team_name:"Other",team_external_id:"13",match_external_id:"98",skill_level:2,won:false,points:1};
-const section=(name: string)=>within(screen.getByRole("heading",{name,exact:true}).closest("section")!);
+const section=(name: string)=>within(screen.getByRole("heading",{name}).closest("section")!);
 function charts(rows: React.ComponentProps<typeof PlayerPerformanceCharts>["rows"],callback: React.ComponentProps<typeof PlayerPerformanceCharts>["onDrill"] = ()=>{}){
  render(<PlayerPerformanceCharts rows={rows} allRows={rows} onDrill={callback}/>);
 }

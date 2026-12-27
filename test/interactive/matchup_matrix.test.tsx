@@ -15,8 +15,8 @@ function setup(roster: import("../../app/javascript/types/apa.ts").RosterPlayer[
 
 test("switches projection metric without inventing missing evidence", async () => {
   const user = setup();
-  const points = screen.getByRole("button", { name: "Points", exact: true });
-  const win = screen.getByRole("button", { name: "Win %", exact: true });
+  const points = screen.getByRole("button", { name: "Points" });
+  const win = screen.getByRole("button", { name: "Win %" });
   expect(points).toHaveAttribute("aria-pressed", "true");
   await user.click(win);
   expect(win).toHaveAttribute("aria-pressed", "true");
