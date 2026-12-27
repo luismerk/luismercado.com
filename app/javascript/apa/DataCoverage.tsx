@@ -1,13 +1,15 @@
+import type { LeagueSnapshot, RosterPlayer } from "../types/apa.ts";
+import type { OpponentCoverage, CoverageMatch } from "../types/apaSync.ts";
 import {useState} from "react";
 import {Link} from "react-router-dom";
 
-export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistory,onRetry,onMatch,onPartial}) {
+export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistory,onRetry,onMatch,onPartial}: {snapshot: LeagueSnapshot; coverage: OpponentCoverage; syncing: boolean; onTeams: ()=>void; onHistory: ()=>void; onRetry: ()=>void; onMatch: (match: CoverageMatch)=>void; onPartial: ()=>void}) {
   const [onlyGaps,setOnlyGaps]=useState(true);
   const data=snapshot.data_coverage;
   if(!data)return null;
   const scores=Object.values(snapshot.history_evidence||{}).flatMap(entry=>entry.scores||[]);
   const aliases=new Set(scores.map(row=>String(row.alias_external_id)));
-  const players=new Map();
+  const players=new Map<string, RosterPlayer>();
   for(const team of (snapshot.teams||[]).filter(t=>t.in_latest_sync)){
     for(const roster of [team,...Object.values(team.opponent_rosters||{})]){
       for(const player of roster.players||[]){

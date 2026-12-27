@@ -1,3 +1,5 @@
+import type { DataCoverageResult, HistoryProgress } from "./apaSync.ts";
+
 // Frontend contracts for Rails-serialized APA data. Older snapshots omit some
 // fields from the normalized HistoryEvidence projection.
 export type ExternalId = string;
@@ -85,13 +87,18 @@ export interface ScheduleMatch {
   scores?: Nullable<{home?: Nullable<number>; away?: Nullable<number>}>;
 }
 
+export interface OpponentRoster { name?: string | null; players?: RosterPlayer[]; player_statistics?: (RosterPlayer & PlayerMatchCounts)[]; sync_status?: string; synced_at?: string; attempted_at?: string }
+export interface MatchHistoryDiagnostics { attempted_at: string; enabled: boolean; schedule_available: boolean; scored_matches: number; attempted_matches: number }
+export type LineupPlayer = RosterPlayer & PlanningPlayer;
+
 export interface SnapshotTeam extends NamedTeam, SessionContext {
   in_latest_sync?: boolean;
   players: RosterPlayer[];
   last_seen_at?: string;
   player_statistics?: Nullable<{players: (RosterPlayer & PlayerMatchCounts)[]; synced_at?: string}>;
-  opponent_rosters?: Record<ExternalId, {players?: RosterPlayer[]}>;
+  opponent_rosters?: Record<ExternalId, OpponentRoster>;
   match_score_history?: EvidenceMap;
+  match_history_diagnostics?: MatchHistoryDiagnostics;
   schedule?: Nullable<{matches?: ScheduleMatch[]; synced_at?: string}>;
 }
 
@@ -101,6 +108,8 @@ export interface LeagueSnapshot {
   synced_at?: string | null;
   history_evidence?: EvidenceMap;
   sync_available?: boolean;
+  history_progress?: HistoryProgress | null;
+  data_coverage?: DataCoverageResult | null;
   error?: string;
 }
 

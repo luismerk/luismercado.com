@@ -20,7 +20,7 @@ const routerBridge = {
 let server, App, PoolApp;
 before(async()=>{
   server=await createServer({configFile:false,plugins:[routerBridge,react()],ssr:{noExternal:["react-router-dom"]},server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
-  App=(await server.ssrLoadModule("/app/javascript/apa/App.jsx")).default;
+  App=(await server.ssrLoadModule("/app/javascript/apa/App.tsx")).default;
   PoolApp=(await server.ssrLoadModule("/app/javascript/pool/PoolApp.tsx")).default;
 });
 after(async()=>{await server?.close();});

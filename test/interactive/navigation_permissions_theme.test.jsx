@@ -2,7 +2,7 @@ import {render,screen,within,waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,test,vi} from "vitest";
-import App from "../../app/javascript/apa/App.jsx";
+import App from "../../app/javascript/apa/App.tsx";
 import PoolApp from "../../app/javascript/pool/PoolApp.tsx";
 
 const response=body=>({ok:true,json:async()=>body});

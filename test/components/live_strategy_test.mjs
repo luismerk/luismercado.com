@@ -9,7 +9,7 @@ let server;
 let Strategy;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
-  Strategy = (await server.ssrLoadModule("/app/javascript/apa/LiveMatchStrategy.jsx")).default;
+  Strategy = (await server.ssrLoadModule("/app/javascript/apa/LiveMatchStrategy.tsx")).default;
 });
 after(async () => { await server?.close(); });
 

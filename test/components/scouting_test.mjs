@@ -21,8 +21,8 @@ let server, TeamSelect, OpponentComparison, MatchupMatrix;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   TeamSelect = (await server.ssrLoadModule("/app/javascript/apa/TeamSelect.tsx")).default;
-  OpponentComparison = (await server.ssrLoadModule("/app/javascript/apa/OpponentComparison.jsx")).default;
-  MatchupMatrix = (await server.ssrLoadModule("/app/javascript/apa/MatchupMatrix.jsx")).default;
+  OpponentComparison = (await server.ssrLoadModule("/app/javascript/apa/OpponentComparison.tsx")).default;
+  MatchupMatrix = (await server.ssrLoadModule("/app/javascript/apa/MatchupMatrix.tsx")).default;
 });
 after(async () => { await server?.close(); });
 const render = (component, props) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test, vi } from "vitest";
 import HistoryIntegrityPanel from "../../app/javascript/apa/HistoryIntegrityPanel.tsx";
-import DataCoverage from "../../app/javascript/apa/DataCoverage.jsx";
+import DataCoverage from "../../app/javascript/apa/DataCoverage.tsx";
 
 const audit = { players: 12, team_matches: 8, individual_matches: 25, valid_matches: 24, invalid_matches: 1, invalid_scores: 1, invalid_skills: 0, invalid_positions: 0, identity_conflicts: 0, missing_dates: 0, imported_team_matches: 6, partial_imports: 1,
   completeness: { counts: { complete: 5, partial: 1, bye: 1, future: 0, failed: 1, awaiting_import: 0, past_unscored: 0, unknown_date: 0 }, failures: { rejected: 1 }, partial_matches: [{ id: 42, home: "Own", away: "Rival", missing_positions: [4, 5] }] },

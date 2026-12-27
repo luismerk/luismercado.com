@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createTemporaryCredential } from "../../app/javascript/apa/temporaryCredential.js";
+import { createTemporaryCredential } from "../../app/javascript/apa/temporaryCredential.ts";
 
 const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 

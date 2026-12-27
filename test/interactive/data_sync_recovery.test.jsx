@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.jsx";
+import DataManagementScreen from "../../app/javascript/apa/DataManagementScreen.tsx";
 
 const snapshot = { teams: [], sync_available: true, history_progress: {} };
 const response = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import {MemoryRouter,useLocation} from "react-router-dom";
 import {expect,test,vi,afterEach} from "vitest";
 import {MatchForm} from "../../app/javascript/apa/PracticeScreen.tsx";
-import {TeamLineups} from "../../app/javascript/apa/LineupsScreen.jsx";
+import {TeamLineups} from "../../app/javascript/apa/LineupsScreen.tsx";
 import PoolApp from "../../app/javascript/pool/PoolApp.tsx";
 
 const button=name=>screen.getByRole("button",{name,exact:true});

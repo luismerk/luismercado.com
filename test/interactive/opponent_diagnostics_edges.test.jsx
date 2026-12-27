@@ -2,7 +2,7 @@ import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {expect,test} from "vitest";
-import OpponentComparison from "../../app/javascript/apa/OpponentComparison.jsx";
+import OpponentComparison from "../../app/javascript/apa/OpponentComparison.tsx";
 const player={external_id:"11",alias_external_id:"101",name:"Alice",skill_level:3};
 const rival={external_id:"22",alias_external_id:"202",name:"Bob",skill_level:4};
 const date="2026-01-01T12:00:00Z";

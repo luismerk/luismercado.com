@@ -2,7 +2,7 @@ import type { PlanningPlayer, PlayerId } from "../types/apa.ts";
 import type { PredictionMatrix } from "./lineupProjection.ts";
 
 interface Pair {playerId: PlayerId; opponentId: PlayerId}
-interface CompletedPair extends Pair {own: number; away: number}
+export interface CompletedPair extends Pair {own: number; away: number}
 interface Margin {own: number; away: number; margin: number}
 type OutlookBest = Margin & {pairs: Pair[]} & ReturnType<typeof summarizeScores>;
 type Counter = {total: number; count: number; best: number};

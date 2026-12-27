@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test } from "vitest";
-import MatchupMatrix from "../../app/javascript/apa/MatchupMatrix.jsx";
+import MatchupMatrix from "../../app/javascript/apa/MatchupMatrix.tsx";
 
 const player = { id: "1", external_id: "1", alias_external_id: "101", name: "Player One", skill_level: 3 };
 const opponent = { external_id: "2", alias_external_id: "202", name: "Opponent One", skill_level: 3 };

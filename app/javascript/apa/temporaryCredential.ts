@@ -1,16 +1,30 @@
+import type { NamedTeam, RosterPlayer } from "../types/apa.ts";
+type CredentialMode = "configured" | "temporary" | "replacement_required";
+interface CredentialSnapshot {mode: CredentialMode; teams: NamedTeam[] | null}
+interface CredentialOptions {teamId?: string; csrf?: string; signal?: AbortSignal; fetcher?: typeof fetch; testing?: boolean}
+interface CredentialResult {teams?: NamedTeam[]; remembered?: boolean; code?: string; error?: string; roster?: {players: RosterPlayer[]}; saved?: boolean}
+interface TemporaryCredential {
+  has: ()=>boolean; getSnapshot: ()=>CredentialSnapshot; isRemembered: ()=>boolean; replacementPrompt: ()=>number | null;
+  subscribe: (listener: ()=>void)=>(()=>boolean); set: (value: string)=>void; clear: ()=>void;
+  test: (options: CredentialOptions & {value: string})=>Promise<CredentialResult>;
+  disconnect: (options: Pick<CredentialOptions,"csrf"|"fetcher">)=>Promise<void>;
+  restoreTeams: (options: CredentialOptions)=>Promise<CredentialResult> | null;
+  request: (options: CredentialOptions)=>Promise<CredentialResult>;
+}
+
 // The dashboard supplies only cookie-backed authorization status, never the token.
 // A newly entered value stays in memory until a successful test remembers it.
 // No timers or JavaScript-accessible storage. A visit to Team may restore its live list.
-export function createTemporaryCredential(initialMode = "configured") {
+export function createTemporaryCredential(initialMode: CredentialMode = "configured") {
   let token = "";
   let reloadSafe = initialMode === "temporary";
   let promptSequence = initialMode === "replacement_required" ? 1 : 0;
   let replacementPrompt = promptSequence || null;
   let generation = 0;
-  const listeners = new Set();
-  let snapshot = { mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured", teams: null };
+  const listeners = new Set<()=>void>();
+  let snapshot: CredentialSnapshot = { mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured", teams: null };
 
-  function publish(mode, teams = null) {
+  function publish(mode: CredentialMode, teams: NamedTeam[] | null = null) {
     snapshot = { mode, teams };
     listeners.forEach(listener => listener());
   }
@@ -32,7 +46,7 @@ export function createTemporaryCredential(initialMode = "configured") {
     publish("replacement_required");
   }
 
-  const credential = {
+  const credential: TemporaryCredential = {
     has: () => snapshot.mode === "temporary",
     getSnapshot: () => snapshot,
     isRemembered: () => reloadSafe,
@@ -94,10 +108,10 @@ export function createTemporaryCredential(initialMode = "configured") {
         if (generation === currentGeneration) invalidate(false);
         throw new Error("Your dashboard session expired. Sign in again.");
       }
-      const result = (await response.json().catch(() => ({}))) ?? {};
+      const result: CredentialResult = (await response.json().catch(() => ({}))) ?? {};
       if (!response.ok) {
         if (!signal?.aborted && generation === currentGeneration && response.status === 422 &&
-            ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(result.code)) {
+            ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(result.code ?? "")) {
           // A failed initial test stays in the form; a rejected existing
           // connection asks for replacement. An open prompt remains open.
           invalidate(!testing || replacementPrompt !== null);

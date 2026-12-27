@@ -1,9 +1,13 @@
+import type { LeagueSnapshot, SnapshotTeam } from "../types/apa.ts";
+import type { CoverageMatch, OpponentCoverage } from "../types/apaSync.ts";
+import type { FormEvent } from "react";
+import { timestamp } from "../types/apa.ts";
 import { Link } from "react-router-dom";
 import DataCoverage from "./DataCoverage";
 import HistoryIntegrityPanel from "./HistoryIntegrityPanel";
 import { useEffect, useRef, useState } from "react";
 
-async function snapshotRequest(options = {}) {
+async function snapshotRequest(options: RequestInit = {}): Promise<LeagueSnapshot> {
   const response = await fetch("/api/league-snapshot", {
     credentials: "same-origin", cache: "no-store", ...options,
     headers: { Accept: "application/json", ...options.headers }
@@ -14,11 +18,11 @@ async function snapshotRequest(options = {}) {
   return result;
 }
 
-function opponentCoverage(teams, now=Date.now()) {
-  const entries=new Map();
+function opponentCoverage(teams: readonly SnapshotTeam[], now=Date.now()): OpponentCoverage {
+  const entries=new Map<string, {name: string | null; ready: boolean}>();
   for(const team of teams.filter(t=>t.in_latest_sync)){
     for(const match of team.schedule?.matches || []){
-      if(!(Date.parse(match.starts_at)>=now)||match.status==="COMPLETED"||match.scored===true)continue;
+      if(!(timestamp(match.starts_at)>=now)||match.status==="COMPLETED"||match.scored===true)continue;
       const other=[match.home,match.away].find(side=>side&&side.external_id!==team.external_id);
       if(!other||!/^\d+$/.test(other.external_id)||String(other.name).trim().toLowerCase()==="bye")continue;
       const key=team.external_id+":"+other.external_id;
@@ -30,20 +34,20 @@ function opponentCoverage(teams, now=Date.now()) {
 }
 
 export default function DataManagementScreen({diagnostics=false}) {
-  const [snapshot, setSnapshot] = useState(null);
+  const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [historyOnly, setHistoryOnly] = useState(false);
   const [fullHistory,setFullHistory]=useState(false);
   const [retryUnresolved, setRetryUnresolved] = useState(false);
   const [partialOnly,setPartialOnly]=useState(false);
-  const [targetMatch,setTargetMatch] = useState(null);
+  const [targetMatch,setTargetMatch] = useState<CoverageMatch | null>(null);
   const [historyStatus, setHistoryStatus] = useState("");
   const stopHistory = useRef(false);
   const [includeStats, setIncludeStats] = useState(false);
   const [error, setError] = useState("");
-  const dialog = useRef(null);
-  const tokenField = useRef(null);
-  const activeRequest = useRef(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const tokenField = useRef<HTMLInputElement>(null);
+  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -64,11 +68,11 @@ export default function DataManagementScreen({diagnostics=false}) {
     dialog.current?.close();
   }
 
-  async function sync(event) {
+  async function sync(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (activeRequest.current) return;
     const value = tokenField.current?.value;
-    if (!value) return;
+    if (!value || !tokenField.current) return;
     tokenField.current.value = "";
     const abort = new AbortController();
     activeRequest.current = abort;
@@ -86,7 +90,7 @@ export default function DataManagementScreen({diagnostics=false}) {
       do {
       const result = await snapshotRequest({
         method: "POST", signal: abort.signal,
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || "" },
         body: JSON.stringify(historyOnly ? { confirmed: true, temporary_token: value, history_only: true, ...(!targetMatch && !retryStartedAt && fullHistory ? {full_history:true} : {}), ...(targetMatch ? {match_external_id:String(targetMatch.id)} : retryStartedAt ? { retry_started_at: retryStartedAt, ...(partialOnly ? {partial_only:true} : {}) } : {}) } : { confirmed: true, temporary_token: value, include_player_stats: includeStats })
       });
       if (!abort.signal.aborted) {
@@ -115,8 +119,8 @@ export default function DataManagementScreen({diagnostics=false}) {
           failed+=m?.failures||0;
           const progress=attempted+" attempted · "+recovered+" positions recovered · "+failed+" failed · "+(result.data_coverage?.partial_matches??"—")+" partial matches remaining.";
           const interrupted=m?.status!=="complete_batch";
-          setHistoryStatus(progress+(interrupted?" Interrupted; resume with fresh authorization.":!m.requests?" Recovery pass complete. Remaining gaps may be legitimate.":" Continuing…"));
-          if(interrupted||!m.requests)break;
+          setHistoryStatus(progress+(interrupted?" Interrupted; resume with fresh authorization.":!m?.requests?" Recovery pass complete. Remaining gaps may be legitimate.":" Continuing…"));
+          if(interrupted||!m?.requests)break;
           if(!stopHistory.current)await new Promise(resolve=>setTimeout(resolve,750));
           continue;
         }
@@ -129,9 +133,9 @@ export default function DataManagementScreen({diagnostics=false}) {
           setHistoryStatus("Import interrupted. Resume with Sync history.");
           break;
         }
-        const interrupted = Object.values(batch).some(stage => stage.status !== "complete_batch");
+        const interrupted = Object.values(batch).some(stage => stage?.status !== "complete_batch");
         const downstreamProgress = (batch.schedules?.imported_teams || 0) + (batch.matches?.imported_matches || 0) + (batch.matches?.deferred_matches || 0) + (batch.matches?.failures || 0);
-        const requests = Object.values(batch).reduce((sum, stage) => sum + (stage.requests || 0), 0);
+        const requests = Object.values(batch).reduce((sum, stage) => sum + (stage?.requests || 0), 0);
         const interruption = batch.discovery?.interruption;
         const discoveryProgress = (batch.discovery?.imported_sessions || 0) + (batch.discovery?.division_recovery?.imported_teams || 0);
         if (interrupted && !downstreamProgress && !(interruption?.reason === "batch_time_budget" && discoveryProgress > 0)) {
@@ -153,7 +157,7 @@ export default function DataManagementScreen({diagnostics=false}) {
       }
     } catch (failure) {
       if (!abort.signal.aborted) {
-        setError(failure.message);
+        setError(failure instanceof Error ? failure.message : String(failure));
         closeDialog();
       }
     } finally {
@@ -176,7 +180,7 @@ export default function DataManagementScreen({diagnostics=false}) {
       {!diagnostics && snapshot?.sync_available && <section className="apa-card apa-team-import">
         <div className="apa-roster-heading"><h2>Historical import</h2><button disabled={syncing} onClick={() => { setHistoryOnly(true); setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(false); dialog.current?.showModal(); }}>Sync history</button></div>
         <p className="apa-muted">Imports five years of teammate history and verified divisions in bounded batches. Previously imported records from other leagues remain available for analytics. Keep this page open until synchronization finishes.</p>
-        <div className="apa-team-summary">{[["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Failed matches", "failed_matches"], ["Individual matches", "individual_matches"]].map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
+        <div className="apa-team-summary">{([["Players", "players"], ["Sessions", "sessions"], ["Schedules", "schedules_imported"], ["Team matches", "team_matches"], ["Scored matches", "scored_matches"], ["Failed matches", "failed_matches"], ["Individual matches", "individual_matches"]] as const).map(([label, key]) => <div key={key}><small>{label}</small><strong>{snapshot.history_progress?.[key] ?? 0}</strong></div>)}</div>
         <p><Link to="/diagnostics">View data coverage and troubleshoot imports</Link></p>
       </section>}
       {diagnostics&&snapshot&&<DataCoverage snapshot={snapshot} coverage={coverage} syncing={syncing}
@@ -185,12 +189,12 @@ export default function DataManagementScreen({diagnostics=false}) {
         onMatch={match=>{setHistoryOnly(true);setPartialOnly(false);setRetryUnresolved(false);setTargetMatch(match);dialog.current?.showModal();}}
         onPartial={()=>{setHistoryOnly(true);setTargetMatch(null);setRetryUnresolved(false);setPartialOnly(true);dialog.current?.showModal();}}
         onRetry={()=>{setHistoryOnly(true);setTargetMatch(null); setPartialOnly(false);setRetryUnresolved(true);dialog.current?.showModal();}}/>}
-      {diagnostics && snapshot && <details className="apa-card"><summary>Latest import details</summary>        {Object.keys(snapshot.history_progress?.failure_reasons || {}).length > 0 && <p className="apa-muted">Import failures: {Object.entries(snapshot.history_progress.failure_reasons).map(([reason, count]) => reason.replaceAll("_", " ") + ": " + count).join(" · ")}</p>}
+      {diagnostics && snapshot && <details className="apa-card"><summary>Latest import details</summary>        {Object.keys(snapshot.history_progress?.failure_reasons || {}).length > 0 && <p className="apa-muted">Import failures: {Object.entries(snapshot.history_progress?.failure_reasons ?? {}).map(([reason, count]) => reason.replaceAll("_", " ") + ": " + count).join(" · ")}</p>}
         {snapshot.history_progress?.batch?.discovery?.interruption && (() => {
           const issue = snapshot.history_progress.batch.discovery.interruption;
           return <div role="status" className="apa-sync-status"><strong>Discovery interruption: {issue.reason.replaceAll("_", " ")}</strong><p className="apa-muted">{[issue.stage?.replaceAll("_", " "), issue.operation, issue.player_name, issue.alias_external_id && "Alias "+issue.alias_external_id, issue.session_name, issue.team_id && "Team "+issue.team_id].filter(Boolean).join(" · ")}. {issue.retryable ? "May be retried later." : "Requires investigation or fresh authorization before retrying."}</p></div>;
         })()}
-        {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).map(([stage, result]) => stage + ": " + result.status.replaceAll("_", " ") + " (" + result.requests + " requests" + (result.failures == null ? "" : ", " + result.failures + " failed") + (result.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
+        {snapshot.history_progress?.batch && <p role="status" className="apa-muted">Latest batch: {Object.entries(snapshot.history_progress.batch).filter(([,result])=>result!=null).map(([stage, result]) => stage + ": " + result?.status.replaceAll("_", " ") + " (" + result?.requests + " requests" + (result?.failures == null ? "" : ", " + result.failures + " failed") + (result?.eligible_matches == null ? "" : ", " + result.eligible_matches + " eligible") + ")").join(" · ")}</p>}
 </details>}
       {diagnostics && <HistoryIntegrityPanel />}
       {snapshot?.sync_available && <dialog ref={dialog} className="apa-authorization-dialog" aria-labelledby="sync-heading" onCancel={event => {
