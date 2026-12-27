@@ -10,6 +10,7 @@ test("optimizer selects by validation despite opposing test ranking",()=>{
  assert.equal(result.ranked[0].model.opponentWeight,.5);
  assert.ok(result.evaluated<=16);
  assert.equal(result.ranked.length,10);
+ assert.ok(result.current);
  assert.equal(result.current.validation.scoreLogLoss,2);
 });
 test("no validation evidence yields no recommendation",()=>assert.equal(optimizeModels(()=>({models:[]})),null));

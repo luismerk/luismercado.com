@@ -11,7 +11,7 @@ test("calculates match losses and win rate from verified counts", () => {
 test("missing and invalid counts do not produce fabricated statistics", () => {
   const unknown = { played: null, won: null, lost: null, winRate: null };
   for (const player of [{}, { matches_played: null, matches_won: null }, { matches_played: 1, matches_won: 2 }, { matches_played: "8", matches_won: 2 }]) {
-    assert.deepEqual(playerMatchMetrics(player), unknown);
+    assert.deepEqual(playerMatchMetrics(player as Parameters<typeof playerMatchMetrics>[0]), unknown);
   }
 });
 
