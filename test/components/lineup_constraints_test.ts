@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { MemoryRouter } = require("react-router-dom");
-const routerBridge = {
+const routerBridge: import("vite").Plugin = {
   name: "test-router-commonjs-bridge",
   enforce: "pre",
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
@@ -17,16 +17,16 @@ const routerBridge = {
   }
 };
 
-let server;
-let TeamLineups;
+let server: Awaited<ReturnType<typeof createServer>>;
+let TeamLineups: typeof import("../../app/javascript/apa/LineupsScreen.tsx").TeamLineups;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   TeamLineups = (await server.ssrLoadModule("/app/javascript/apa/LineupsScreen.tsx")).TeamLineups;
 });
 after(async () => { await server?.close(); });
 
-function render(skills, match = null, identified = true) {
-  const team = { external_id: "12", players: skills.map((skill_level, i) => ({ name: "Player " + (i + 1), skill_level, ...(identified ? { external_id: String(i + 1) } : {}) })) };
+function render(skills: (number | null)[], match: React.ComponentProps<typeof TeamLineups>["match"] = null, identified = true) {
+  const team = { external_id: "12", name: "Test team", players: skills.map((skill_level, i) => ({ name: "Player " + (i + 1), skill_level, ...(identified ? { external_id: String(i + 1) } : {}) })) };
   return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(TeamLineups, { team, match, teams: [team], normalizedHistory: {} })));
 }
 

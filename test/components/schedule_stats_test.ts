@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { MemoryRouter } = require("react-router-dom");
-const routerBridge = {
+const routerBridge: import("vite").Plugin = {
   name: "test-router-commonjs-bridge",
   enforce: "pre",
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
@@ -17,7 +17,11 @@ const routerBridge = {
   }
 };
 
-let server, ScheduleScreen, NextMatch, StatsScreen, HistoricalMatches;
+let server: Awaited<ReturnType<typeof createServer>>;
+let ScheduleScreen: typeof import("../../app/javascript/apa/ScheduleScreen.tsx").default;
+let NextMatch: typeof import("../../app/javascript/apa/ScheduleScreen.tsx").NextMatch;
+let StatsScreen: typeof import("../../app/javascript/apa/StatsScreen.tsx").default;
+let HistoricalMatches: typeof import("../../app/javascript/apa/HistoricalMatches.tsx").default;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   ({default: ScheduleScreen, NextMatch} = await server.ssrLoadModule("/app/javascript/apa/ScheduleScreen.tsx"));
@@ -25,7 +29,7 @@ before(async () => {
   HistoricalMatches = (await server.ssrLoadModule("/app/javascript/apa/HistoricalMatches.tsx")).default;
 });
 after(async () => { await server?.close(); });
-const render = (component, props = {}) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));
+const render = <P extends object>(component: React.ComponentType<P>, props: P = {} as P) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));
 test("schedule starts loading without showing a false empty result", () => {
   const html = render(ScheduleScreen);
   assert.match(html, /Loading schedule/);
@@ -64,6 +68,6 @@ test("statistics initially loads without presenting zero or missing-data totals"
     assert.doesNotMatch(html, /No teams available yet|No confirmed scores available|Player performance/);
   } finally {
     if (descriptor) Object.defineProperty(globalThis,"localStorage",descriptor);
-    else delete globalThis.localStorage;
+    else Reflect.deleteProperty(globalThis, "localStorage");
   }
 });

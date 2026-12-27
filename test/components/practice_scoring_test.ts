@@ -5,15 +5,17 @@ import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-let server, MatchDetail;
+import type { SavedPracticeMatch, SavedPracticeGame } from "../../app/javascript/types/practice.ts";
+let server: Awaited<ReturnType<typeof createServer>>;
+let MatchDetail: typeof import("../../app/javascript/apa/PracticeScreen.tsx").MatchDetail;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   MatchDetail = (await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.tsx")).MatchDetail;
 });
 after(async () => { await server?.close(); });
 
-const base = { player_name: "Me", opponent_name: "Alex", played_on: "2026-12-25", game_type: "eight_ball", race_unit: "racks", player_race_to: null, opponent_race_to: null, games: [], scores: {player: 0, opponent: 0}, points: {player: 0, opponent: 0}, track_scratches: true, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", can_choose_breaker: true, game_started: false };
-function render(overrides = {}) {
+const base: SavedPracticeMatch = { id: 1, classification: "practice", revision: 0, finished: false, mixed_players: false, manually_finished: false, half_inning: false, turn_start: null, current_shooter: null, breaker: null, lag_winner_name: null, winner: null, race_scores: {player: 0, opponent: 0}, player_name: "Me", opponent_name: "Alex", played_on: "2026-12-25", game_type: "eight_ball", race_unit: "racks", player_race_to: null, opponent_race_to: null, games: [], scores: {player: 0, opponent: 0}, points: {player: 0, opponent: 0}, track_scratches: true, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", can_choose_breaker: true, game_started: false };
+function render(overrides: Partial<SavedPracticeMatch> = {}) {
   return renderToStaticMarkup(createElement(MatchDetail, { match: {...base, ...overrides}, names: ["Me", "Alex"], selfName: "Merk", busy: false, mutate() {}, onBack() {} }));
 }
 
@@ -49,7 +51,7 @@ test("nine-ball exposes point controls and respects disabled scratch tracking", 
 });
 
 test("historical scratch data remains visible even when current tracking is off", () => {
-  const game = { id: 1, game_number: 1, player_name: "Me", opponent_name: "Alex", winner: "player", breaker: "opponent", finish_reason: "eight_scratch", innings: 4, player_defensive_shots: 1, opponent_defensive_shots: 0, player_scratches: null, opponent_scratches: 1 };
+  const game: SavedPracticeGame = { point_order: "", id: 1, game_number: 1, player_name: "Me", opponent_name: "Alex", winner: "player", breaker: "opponent", finish_reason: "eight_scratch", innings: 4, player_defensive_shots: 1, opponent_defensive_shots: 0, player_scratches: null, opponent_scratches: 1 };
   const html = render({ games: [game], track_scratches: false });
   assert.match(html, /Scratch on the 8-ball/);
   assert.match(html, /P1 scr\./);
