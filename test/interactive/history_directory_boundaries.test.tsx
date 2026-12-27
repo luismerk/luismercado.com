@@ -13,7 +13,7 @@ function setup(teams: unknown[]=[base],fetcher?: ReturnType<typeof vi.fn>){
 const names=()=>screen.getAllByRole("rowheader").map(x=>x.textContent);
 const sort=(label: string)=>screen.getByRole("button",{name:new RegExp("^"+label+" ")});
 test("directory exposes loading until fetch resolves",async()=>{
- let resolve;
+ let resolve!: (value: unknown) => void;
  setup([],vi.fn(()=>new Promise(r=>{resolve=r;})));
  expect(screen.getByRole("status")).toHaveTextContent("Loading imported teams");
  resolve(response({teams:[base]}));
@@ -28,10 +28,10 @@ test("directory exposes network rejection",async()=>{
  expect(await screen.findByRole("alert")).toHaveTextContent("Network unavailable");
 });
 test("unmount aborts pending directory request",()=>{
- const fetcher=vi.fn(()=>new Promise(()=>{}));
+ const fetcher=vi.fn<(...args: [string, RequestInit]) => Promise<unknown>>(()=>new Promise(()=>{}));
  vi.stubGlobal("fetch",fetcher);
  const view=render(<MemoryRouter><HistoryTeamDirectory/></MemoryRouter>);
- const signal=fetcher.mock.calls[0][1].signal;
+ const signal=fetcher.mock.calls[0]![1].signal!;
  expect(signal.aborted).toBe(false);
  view.unmount();
  expect(signal.aborted).toBe(true);

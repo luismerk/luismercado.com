@@ -20,7 +20,7 @@ afterEach(() => {
     else Reflect.deleteProperty(dialogPrototype, name);
   }
 });
-function setup(fetch, diagnostics = false) {
+function setup(fetch: ReturnType<typeof vi.fn>, diagnostics = false) {
   vi.stubGlobal("fetch", fetch);
   const meta = document.createElement("meta");
   meta.name = "csrf-token";
@@ -38,8 +38,8 @@ async function open(user: ReturnType<typeof userEvent.setup>, name: string) {
 const partial = { id: 42, home: "Own", away: "Rival", session: "Winter", imported_positions: 3 };
 const unresolved = { id: 43, home: "Other", away: "Rival", session: "Winter", failure: "authorization_expired" };
 const diagnostic = { ...snapshot, data_coverage: { imported_matches: 3, eligible_matches: 5, missing_schedules: [], partial_matches: 1, partial_details: [partial], pending_matches: 1, unresolved_matches: [unresolved], sessions: [] } };
-const batch = (matches, remaining = 1) => ({ ...diagnostic, data_coverage: { ...diagnostic.data_coverage, partial_matches: remaining }, history_progress: { batch: matches === undefined ? {} : { matches: { status: "complete_batch", requests: 0, ...matches } } } });
-function mock(...results) {
+const batch = (matches: unknown[], remaining = 1) => ({ ...diagnostic, data_coverage: { ...diagnostic.data_coverage, partial_matches: remaining }, history_progress: { batch: matches === undefined ? {} : { matches: { status: "complete_batch", requests: 0, ...matches } } } });
+function mock(...results: unknown[]) {
   return vi.fn().mockImplementation((url, options) => {
     if (url !== "/api/league-snapshot") return Promise.resolve(response({}));
     if (options?.method !== "POST") return Promise.resolve(response(diagnostic));
@@ -55,7 +55,7 @@ async function launch(fetch, action, summary) {
   await user.click(dialog.getByRole("button", { name: "Sync now" }));
   return user;
 }
-const posts = fetch => fetch.mock.calls.filter(([url, opts]) => url === "/api/league-snapshot" && opts?.method === "POST");
+const posts = (fetch: ReturnType<typeof vi.fn>) => fetch.mock.calls.filter(([url, opts]) => url === "/api/league-snapshot" && opts?.method === "POST");
 const payload = fetch => JSON.parse(posts(fetch)[0][1].body);
 
 test.each([
@@ -172,7 +172,7 @@ test("recovery authorization rejection allows fresh retry", async () => {
 });
 
 test("recovery controls disabled while a targeted request is pending", async () => {
-  let resolve;
+  let resolve!: (value: unknown) => void;
   const fetch = vi.fn().mockImplementation((url, opts) => url !== "/api/league-snapshot" ? Promise.resolve(response({})) : opts?.method === "POST" ? new Promise(r => { resolve = r; }) : Promise.resolve(response(diagnostic)));
   await launch(fetch, "Retry match", "Unresolved matches (1)");
   expect(screen.getByRole("button", { name: "Fill roster gaps" })).toBeDisabled();

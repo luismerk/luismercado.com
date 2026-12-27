@@ -34,16 +34,16 @@ async function open(user: ReturnType<typeof userEvent.setup>, name: string) {
   return within(screen.getByRole("dialog"));
 }
 
-const batch = (stages, extra = {}) => ({ ...snapshot, history_progress: { ...extra, batch: stages } });
+const batch = (stages: unknown, extra = {}) => ({ ...snapshot, history_progress: { ...extra, batch: stages } });
 const complete = (requests = 0, extra = {}) => ({ status: "complete_batch", requests, ...extra });
-async function start(fetch, name = "Sync history") {
+async function start(fetch: ReturnType<typeof vi.fn>, name = "Sync history") {
   const user = setup(fetch);
   const dialog = await open(user, name);
   await user.type(dialog.getByLabelText("APA authorization token"), "synthetic-token");
   await user.click(dialog.getByRole("button", { name: "Sync now" }));
   return user;
 }
-const mock = (...results) => {
+const mock = (...results: unknown[]) => {
   const fetch = vi.fn().mockResolvedValueOnce(response(snapshot));
   results.forEach(result => fetch.mockResolvedValueOnce(response(result)));
   return fetch;
@@ -113,7 +113,7 @@ test.each([
 });
 
 test("stop history retains imported records and prevents another batch", async () => {
-  let resolve;
+  let resolve!: (value: unknown) => void;
   const fetch = vi.fn().mockResolvedValueOnce(response(snapshot)).mockImplementationOnce(() => new Promise(r => { resolve = r; }));
   const user = await start(fetch);
   await user.click(screen.getByRole("button", { name: "Stop after current batch" }));

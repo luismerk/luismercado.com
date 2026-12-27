@@ -18,12 +18,12 @@ afterEach(()=>{
 });
 const base={teams:[],sync_available:true,history_progress:{}};
 const response=(body: unknown, ok=true,status=200)=>({ok,status,json:async()=>body});
-function setup(snapshot=base,diagnostics=false,fetcher){
- vi.stubGlobal("fetch",fetcher||vi.fn(async url=>response(url==="/api/league-snapshot"?snapshot:{})));
+function setup(snapshot: unknown=base,diagnostics=false,fetcher?: ReturnType<typeof vi.fn>){
+ vi.stubGlobal("fetch",fetcher||vi.fn(async (url: string)=>response(url==="/api/league-snapshot"?snapshot:{})));
  const view=render(<MemoryRouter><DataManagementScreen diagnostics={diagnostics}/></MemoryRouter>);
  return {...view,user:userEvent.setup()};
 }
-const button=name=>screen.getByRole("button",{name});
+const button=(name: string)=>screen.getByRole("button",{name});
 test("initial synchronization request bypasses cache",async()=>{
  const fetcher=vi.fn(async()=>response(base));
  setup(base,false,fetcher);
@@ -31,14 +31,14 @@ test("initial synchronization request bypasses cache",async()=>{
  expect(fetcher).toHaveBeenCalledWith("/api/league-snapshot",expect.objectContaining({credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}}));
 });
 test("initial synchronization request is aborted on unmount",()=>{
- const fetcher=vi.fn(()=>new Promise(()=>{}));
+ const fetcher=vi.fn<(...args: [string, RequestInit]) => Promise<unknown>>(()=>new Promise(()=>{}));
  const view=setup(base,false,fetcher);
- const signal=fetcher.mock.calls[0][1].signal;
+ const signal=fetcher.mock.calls[0]![1].signal!;
  view.unmount();
  expect(signal.aborted).toBe(true);
 });
 test("pending snapshot exposes loading status",()=>{
- setup(base,false,vi.fn(()=>new Promise(()=>{})));
+ setup(base,false,vi.fn<(...args: [string, RequestInit]) => Promise<unknown>>(()=>new Promise(()=>{})));
  expect(screen.getByRole("status")).toHaveTextContent("Loading APA data");
 });
 test.each([[401,"Your dashboard session expired. Sign in again."],[500,"Unable to load APA data. Try again."]])("snapshot failure %s has actionable fallback",async(status,message)=>{
