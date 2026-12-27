@@ -1,4 +1,8 @@
-import OfficialComparison from "./OfficialComparison.jsx";
+import type { PracticeListResponse } from "../types/practice.ts";
+import { readPracticeMatches } from "./practiceApi.ts";
+
+type PoolAppProps = {logoutPath?: string; logoutToken?: string; admin?: boolean};
+import OfficialComparison from "./OfficialComparison.tsx";
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen, { RollingTrends, ConsistencyDetails, BreakDetails } from "../apa/PracticeScreen";
 import { useEffect, useState } from "react";
@@ -13,7 +17,7 @@ const navIcons = {
   "/settings": "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6"
 };
 
-const sections = [
+const sections: {path: keyof typeof navIcons; label: string}[] = [
   { path: "/", label: "Overview" },
   { path: "/play", label: "Play" },
   { path: "/history", label: "History" },
@@ -24,17 +28,16 @@ const sections = [
 
 function Overview() {
   const [classification, setClassification] = useState("");
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<PracticeListResponse | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/practice-matches", { headers: { Accept: "application/json" }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error("Unable to load matches."); return response.json(); })
+    readPracticeMatches(controller.signal, "Unable to load matches.")
       .then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
   }, [reload]);
-  const percent = value => value == null ? "—" : value.toFixed(1) + "%";
+  const percent = (value: number | null | undefined) => value == null ? "—" : value.toFixed(1) + "%";
   const matches = (data?.matches || []).filter(match => !classification || (match.classification || "practice") === classification);
   const active = matches.filter(match => !match.finished);
   const stats = practiceStatistics(matches, SELF, "");
@@ -76,15 +79,14 @@ function Overview() {
 
 function Players() {
   const [classification, setClassification] = useState("");
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<PracticeListResponse | null>(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(SELF);
   const [rival, setRival] = useState("");
   const [discipline, setDiscipline] = useState("");
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/practice-matches", { headers: { Accept: "application/json" }, signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error("Unable to load players."); return response.json(); })
+    readPracticeMatches(controller.signal, "Unable to load players.")
       .then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
   }, []);
@@ -92,13 +94,13 @@ function Players() {
   if (!data) return <><h1>Players</h1><p role="status">Loading players…</p></>;
   const matches = data.matches.filter(match => !classification || (match.classification || "practice") === classification);
   const names = [...new Map([SELF, ...data.matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
-  const display = name => opponentKey(name) === opponentKey(SELF) ? data.practice_display_name || SELF : name;
+  const display = (name: string) => opponentKey(name) === opponentKey(SELF) ? data.practice_display_name || SELF : name;
   const scoped = discipline ? matches.filter(match => match.game_type === discipline) : matches;
   const stats = practiceStatistics(matches, selected, "");
   const opponents = names.filter(name => opponentKey(name) !== opponentKey(selected)).map(name => ({ name, result: practiceStatistics(scoped, selected, name) })).filter(row => row.result.games).sort((a, b) => b.result.games - a.result.games);
   const matchup = opponents.find(row => opponentKey(row.name) === opponentKey(rival));
-  const number = value => value == null ? "—" : value.toFixed(1);
-  const percent = value => value == null ? "—" : value.toFixed(1) + "%";
+  const number = (value: number | null | undefined) => value == null ? "—" : value.toFixed(1);
+  const percent = (value: number | null | undefined) => value == null ? "—" : value.toFixed(1) + "%";
   const history = matches.filter(match => participants(match).some(name => opponentKey(name) === opponentKey(selected)));
   return <>
     <h1>Players</h1>
@@ -161,13 +163,11 @@ function Analytics() {
   return <><PracticeScreen section="analytics" onViewHistory={filters => navigate("/history?" + new URLSearchParams(filters).toString())} /><OfficialComparison /></>;
 }
 
-function PendingScreen({ title }) {
+function PendingScreen({ title }: {title: string}) {
   return <><h1>{title}</h1><section className="apa-card"><p>This section is not connected yet.</p></section></>;
 }
 
-// Unmounted scaffold. Authentication and host routing must be implemented
-// before this component is exposed to users or connected to private data.
-export default function PoolApp({ logoutPath, logoutToken, admin }) {
+export default function PoolApp({ logoutPath, logoutToken, admin }: PoolAppProps) {
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem("pool-color-theme");

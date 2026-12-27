@@ -1,4 +1,4 @@
-import type { PracticeMatch, PracticeGame, PlayerSide, GameType } from "../types/practice.ts";
+import type { PracticeMatch, PracticeGame, PlayerSide, GameType, FinishReason } from "../types/practice.ts";
 import { isInteger } from "../types/apa.ts";
 
 type TrackedRack = PracticeGame & { match_id: number; played_on: string; game_type: GameType; lag_winner_name?: string | null; points_for: number; points_against: number };
@@ -66,7 +66,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   const nineBall = games.filter(game => game.game_type === "nine_ball");
   const scratchGames = games.filter(game => isInteger(game.player_scratches) && isInteger(game.opponent_scratches));
   const eightBall = games.filter(game => game.game_type === "eight_ball");
-  const finishBreakdown = ["eight_made", "eight_scratch", "eight_wrong_pocket", "eight_early", "eight_on_break"].map(reason => ({
+  const finishBreakdown = (["eight_made", "eight_scratch", "eight_wrong_pocket", "eight_early", "eight_on_break"] satisfies FinishReason[]).map(reason => ({
     reason,
     wins: eightBall.filter(game => game.finish_reason === reason && game.winner === "player").length,
     losses: eightBall.filter(game => game.finish_reason === reason && game.winner === "opponent").length
@@ -218,7 +218,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
     { label: "Longest scratch-free rack streak", ...streakRecord(games, row => row.player_scratches === 0) },
     { label: "Most racks in one day", ...bestRack([...dailyRecords.values()], row => row.count, (a, b) => a > b) },
     { label: "Best match 9-ball points per inning", ...bestMatchEfficiency }
-  ].filter(row => row.date);
+  ].filter((row): row is Milestone & {label: string} => Boolean(row.date));
   const breakSummary = (source: readonly TrackedRack[]) => (["player", "opponent"] satisfies PlayerSide[]).map(side => {
     const rows = source.filter(game => game.breaker === side);
     const nine = rows.filter(game => game.game_type === "nine_ball");

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import PracticeScreen from "../../app/javascript/apa/PracticeScreen.jsx";
+import PracticeScreen from "../../app/javascript/apa/PracticeScreen.tsx";
 
 const game = { id: 1, game_number: 1, player_name: "Me", opponent_name: "Alex", winner: "player", breaker: "player", innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", finish_reason: "eight_made" };
 const base = { id: 1, revision: 1, player_name: "Me", opponent_name: "Alex", played_on: "2026-12-20", game_type: "eight_ball", race_unit: "racks", player_race_to: null, opponent_race_to: null, games: [game, { ...game, id: 2, game_number: 2, winner: "opponent", finish_reason: "eight_scratch", player_scratches: 1 }], scores: { player: 1, opponent: 1 }, points: { player: 0, opponent: 0 }, track_scratches: true, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", can_choose_breaker: true, game_started: false };

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 test("new match setup has a scoped two-column layout and narrow fallback", () => {
-  const screen = readFileSync(new URL("../../app/javascript/apa/PracticeScreen.jsx", import.meta.url), "utf8");
+  const screen = readFileSync(new URL("../../app/javascript/apa/PracticeScreen.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../../app/javascript/apa/application.css", import.meta.url), "utf8");
   assert.ok(screen.includes('(section === "play" || startingMatch) ? <section'));
   assert.ok(screen.includes('onCancel={section === "play" ? undefined : closeMatchSetup}'));

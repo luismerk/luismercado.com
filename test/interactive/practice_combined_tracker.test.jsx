@@ -1,7 +1,7 @@
 import {render,screen,within,waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {expect,test,vi} from "vitest";
-import PracticeScreen,{GameBallIcon} from "../../app/javascript/apa/PracticeScreen.jsx";
+import PracticeScreen,{GameBallIcon} from "../../app/javascript/apa/PracticeScreen.tsx";
 const base={id:1,revision:1,player_name:"Me",opponent_name:"Alex",played_on:"2026-12-20",game_type:"eight_ball",race_unit:"racks",player_race_to:null,opponent_race_to:null,games:[],scores:{player:0,opponent:0},points:{player:0,opponent:0},track_scratches:true,innings:0,player_defensive_shots:0,opponent_defensive_shots:0,player_scratches:0,opponent_scratches:0,point_order:"",can_choose_breaker:true,game_started:false};
 const response=(body,ok=true)=>({ok,json:async()=>body});
 const data=(matches=[],name="Merk")=>({matches,practice_display_name:name});

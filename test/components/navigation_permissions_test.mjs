@@ -21,7 +21,7 @@ let server, App, PoolApp;
 before(async()=>{
   server=await createServer({configFile:false,plugins:[routerBridge,react()],ssr:{noExternal:["react-router-dom"]},server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
   App=(await server.ssrLoadModule("/app/javascript/apa/App.jsx")).default;
-  PoolApp=(await server.ssrLoadModule("/app/javascript/pool/PoolApp.jsx")).default;
+  PoolApp=(await server.ssrLoadModule("/app/javascript/pool/PoolApp.tsx")).default;
 });
 after(async()=>{await server?.close();});
 function render(component,props,path,theme="dark"){

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { RollingTrends } from "../../app/javascript/apa/PracticeScreen.jsx";
+import { RollingTrends } from "../../app/javascript/apa/PracticeScreen.tsx";
 
 const row = (racks, winRate, extra = {}) => ({ date: "2026-12-20", racks, winRate, innings: 3.5, defenses: 1.2, scratches: 0.8, scratchRacks: 4, pointsPerInning: 2.4, nineRacks: 3, ...extra });
 const rolling = [{ size: 10, rows: [row(10, 60)] }, { size: 25, rows: [row(15, 40), row(25, 64)] }, { size: 50, rows: [row(50, 70)] }];

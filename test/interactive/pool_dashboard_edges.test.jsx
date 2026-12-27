@@ -2,7 +2,7 @@ import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,test,vi} from "vitest";
-import PoolApp from "../../app/javascript/pool/PoolApp.jsx";
+import PoolApp from "../../app/javascript/pool/PoolApp.tsx";
 const game={id:1,game_number:1,player_name:"Me",opponent_name:"Alex",winner:"player",breaker:"player",innings:2,player_defensive_shots:2,opponent_defensive_shots:0,player_scratches:1,opponent_scratches:0,point_order:"",finish_reason:"eight_made"};
 const base={id:1,revision:1,player_name:"Me",opponent_name:"Alex",played_on:"2025-12-20",game_type:"eight_ball",race_unit:"racks",player_race_to:1,opponent_race_to:1,games:[game],scores:{player:1,opponent:0},points:{player:0,opponent:0},track_scratches:true,innings:0,player_defensive_shots:0,opponent_defensive_shots:0,player_scratches:0,opponent_scratches:0,point_order:"",can_choose_breaker:true,game_started:false,finished:true,winner:"player"};
 const response=(body,ok=true)=>({ok,json:async()=>body});
