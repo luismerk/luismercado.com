@@ -6,8 +6,8 @@ import PlayerProfileScreen from "../../app/javascript/apa/PlayerProfileScreen.ts
 import PlayerPerformanceCharts from "../../app/javascript/apa/PlayerPerformanceCharts.tsx";
 const row={external_id:"a",starts_at:"2026-02-01",session_name:"Winter",team_name:"Own",team_external_id:"12",match_external_id:"99",opponent_team_name:"Rival",opponent_name:"Bob",opponent_alias_external_id:"202",skill_level:3,opponent_skill_level:4,won:true,points:3,opponent_points:0};
 const older={...row,external_id:"b",starts_at:"2026-01-01",session_name:"Fall",team_name:"Other",team_external_id:"13",match_external_id:"98",skill_level:2,won:false,points:1};
-const section=name=>within(screen.getByRole("heading",{name,exact:true}).closest("section"));
-function charts(rows,callback){
+const section=(name: string)=>within(screen.getByRole("heading",{name,exact:true}).closest("section")!);
+function charts(rows: React.ComponentProps<typeof PlayerPerformanceCharts>["rows"],callback: React.ComponentProps<typeof PlayerPerformanceCharts>["onDrill"] = ()=>{}){
  render(<PlayerPerformanceCharts rows={rows} allRows={rows} onDrill={callback}/>);
 }
 test("single dated result is centered in progression chart",()=>{
@@ -40,7 +40,7 @@ test("session without points shows unknown average",()=>{
 });
 test("session trends order oldest session first",()=>{
  charts([row,older]);
- expect([...screen.getByRole("heading",{name:"Session trends"}).closest("section").querySelectorAll(".apa-profile-session > strong")].map(e=>e.textContent)).toEqual(["Fall","Winter"]);
+ expect([...screen.getByRole("heading",{name:"Session trends"}).closest("section")!.querySelectorAll(".apa-profile-session > strong")].map(e=>e.textContent)).toEqual(["Fall","Winter"]);
 });
 test.each([[true,"positive"],[false,"negative"]])("matchup tone reflects win=%s",(won,tone)=>{
  charts([{...row,won}]);
@@ -56,7 +56,7 @@ test("matchup drill emits exact opponent skill",async()=>{
  await user.click(section("Matchup performance").getByRole("button",{name:"View matches"}));
  expect(callback).toHaveBeenCalledWith("opponentSkill","vs SL 4",4);
 });
-async function profile(scores=[row,older],memberships=[]){
+async function profile(scores: import("../../app/javascript/types/apa.ts").ScoreObservation[]=[row,older],memberships: unknown[]=[]){
  vi.stubGlobal("fetch",vi.fn(async()=>({ok:true,json:async()=>({name:"Alice",alias_external_id:"101",scores,memberships})})));
  render(<MemoryRouter initialEntries={["/players/101"]}><Routes><Route path="/players/:aliasId" element={<PlayerProfileScreen/>}/></Routes></MemoryRouter>);
  await screen.findByRole("heading",{name:"Alice"});

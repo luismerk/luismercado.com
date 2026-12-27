@@ -11,7 +11,7 @@ afterEach(() => {
 });
 
 const member = { email: "synthetic@example.test", practiceOnly: false, admin: false, captainTools: false };
-function apa(props = {}) {
+function apa(props: Partial<React.ComponentProps<typeof App>> = {}) {
   render(<MemoryRouter initialEntries={["/practice"]}><App {...member} {...props} /></MemoryRouter>);
   return userEvent.setup();
 }

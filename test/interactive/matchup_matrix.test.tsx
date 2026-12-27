@@ -6,9 +6,9 @@ import MatchupMatrix from "../../app/javascript/apa/MatchupMatrix.tsx";
 
 const players = [{ id: "1", external_id: "1", name: "Player One", skill_level: 3 }];
 const opponents = [{ external_id: "2", name: "Opponent One", skill_level: 4 }, { external_id: "3", name: "Opponent Two", skill_level: 3 }];
-function setup(roster = opponents) {
-  const team = { external_id: "12", players, opponent_rosters: { "13": { players: roster } } };
-  const match = { home: { external_id: "12" }, away: { external_id: "13" } };
+function setup(roster: import("../../app/javascript/types/apa.ts").RosterPlayer[] = opponents) {
+  const team = { external_id: "12", name: "Own team", players, opponent_rosters: { "13": { players: roster } } };
+  const match = { external_id: "match", home: { external_id: "12", name: "Own team" }, away: { external_id: "13", name: "Opponent team" } };
   render(<MemoryRouter><MatchupMatrix team={team} match={match} teams={[team]} normalizedHistory={{}} players={players} /></MemoryRouter>);
   return userEvent.setup();
 }

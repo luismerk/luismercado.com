@@ -5,8 +5,8 @@ import {afterEach,expect,test,vi} from "vitest";
 import App from "../../app/javascript/apa/App.tsx";
 import PoolApp from "../../app/javascript/pool/PoolApp.tsx";
 
-const response=body=>({ok:true,json:async()=>body});
-function apa(path="/practice",props={}){
+const response=(body: unknown)=>({ok:true,json:async()=>body});
+function apa(path="/practice",props: Partial<React.ComponentProps<typeof App>>={}){
  vi.stubGlobal("fetch",vi.fn(async()=>response({teams:[]})));
  render(<MemoryRouter initialEntries={[path]}><App email="test@example.test" {...props}/></MemoryRouter>);
  return userEvent.setup();
@@ -61,15 +61,15 @@ test("APA logout form includes CSRF and delete method",()=>{
  const button=screen.getByRole("button",{name:"Sign out"}),form=button.closest("form");
  expect(form).toHaveAttribute("action","/logout");
  expect(form).toHaveAttribute("method","post");
- expect(form.querySelector('[name="_method"]')).toHaveValue("delete");
- expect(form.querySelector('[name="authenticity_token"]')).toHaveValue("synthetic");
+ expect(form!.querySelector('[name="_method"]')).toHaveValue("delete");
+ expect(form!.querySelector('[name="authenticity_token"]')).toHaveValue("synthetic");
  expect(button).toHaveAttribute("title","Signed in as test@example.test");
 });
 test("APA logout without CSRF does not invent token",()=>{
  apa();
- expect(screen.getByRole("button",{name:"Sign out"}).closest("form").querySelector('[name="authenticity_token"]')).toHaveValue("");
+ expect(screen.getByRole("button",{name:"Sign out"}).closest("form")!.querySelector('[name="authenticity_token"]')).toHaveValue("");
 });
-function pool({saved,systemDark=false,admin=false}={}){
+function pool({saved,systemDark=false,admin=false}: {saved?:string;systemDark?:boolean;admin?:boolean}={}){
  if(saved!==undefined)localStorage.setItem("pool-color-theme",saved);
  vi.stubGlobal("matchMedia",vi.fn(()=>({matches:systemDark})));
  vi.stubGlobal("fetch",vi.fn(async()=>response({matches:[],practice_display_name:"Merk"})));
@@ -101,8 +101,8 @@ test("pool logout uses host-specific action and token",()=>{
  pool({saved:"light"});
  const form=screen.getByRole("button",{name:"Sign out"}).closest("form");
  expect(form).toHaveAttribute("action","/custom-logout");
- expect(form.querySelector('[name="authenticity_token"]')).toHaveValue("synthetic");
- expect(form.querySelector('[name="_method"]')).toHaveValue("delete");
+ expect(form!.querySelector('[name="authenticity_token"]')).toHaveValue("synthetic");
+ expect(form!.querySelector('[name="_method"]')).toHaveValue("delete");
 });
 test("ordinary pool settings omit invitation management",async()=>{
  pool({saved:"light"});
