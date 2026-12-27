@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: node --experimental-test-coverage --test test/javascript/*_test.js test/javascript/*_test.mjs
+      - run: node --experimental-test-coverage --test test/javascript/*_test.js test/javascript/*_test.mjs test/javascript/*_test.ts
       - name: React component rendering tests
         run: node --test test/components/*_test.mjs
       - name: Interactive React tests and source coverage
