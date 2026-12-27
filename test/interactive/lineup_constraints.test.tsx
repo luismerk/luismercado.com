@@ -8,20 +8,20 @@ const players = Array.from({ length: 6 }, (_, i) => ({ name: "Player " + (i + 1)
 const team = { external_id: "12", name: "Own", in_latest_sync: true, last_seen_at: "2025-01-01", players };
 const match = { external_id: "99", week: 2, starts_at: "2099-01-01", home: { external_id: "12", name: "Own" }, away: { external_id: "13", name: "Rival" } };
 const empty = { availability: {}, required_player_ids: [], lineup_player_ids: [] };
-const response = (body, ok = true, status = 200) => ({ ok, status, json: async () => body });
+const response = (body: unknown, ok = true, status = 200) => ({ ok, status, json: async () => body });
 afterEach(() => sessionStorage.clear());
-function direct(roster = players, props = {}, plan = empty) {
+function direct(roster: React.ComponentProps<typeof TeamLineups>["team"]["players"] = players, props = {}, plan: object = empty) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(plan)));
   render(<MemoryRouter><TeamLineups team={{ ...team, players: roster }} {...props} /></MemoryRouter>);
   return userEvent.setup();
 }
-function page(teams, path = "/lineups", result = response({ teams })) {
+function page(teams: object[], path = "/lineups", result = response({ teams })) {
   vi.stubGlobal("fetch", vi.fn().mockImplementation(url => Promise.resolve(url === "/api/league-snapshot" ? result : response(empty))));
   render(<MemoryRouter initialEntries={[path]}><LineupsScreen /></MemoryRouter>);
   return userEvent.setup();
 }
-const group = name => within(screen.getByRole("group", { name }));
-const strategy = user => user.click(screen.getByRole("button", { name: "Continue to matchup strategy" }));
+const group = (name: string) => within(screen.getByRole("group", { name }));
+const strategy = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Continue to matchup strategy" }));
 test("empty roster provides synchronization navigation", () => {
   direct([]);
   expect(screen.getByText(/This team has no synchronized roster/)).toBeVisible();
@@ -90,9 +90,9 @@ test("selected sixth lineup stays visible when alternatives collapse", async () 
   await screen.findByText(/6 eligible · 6 legal lineups/);
   await strategy(user);
   await user.click(screen.getByRole("button", { name: "Show all 6 lineups" }));
-  await user.click(screen.getAllByRole("button", { name: "Select", exact: true })[5]);
+  await user.click(screen.getAllByRole("button", { name: "Select" })[5]);
   await user.click(screen.getByRole("button", { name: "Show top 5" }));
-  expect(screen.getByRole("button", { name: "Selected", exact: true })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Selected" })).toBeVisible();
   expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(7);
 });
 test("planner reports empty synchronized teams", async () => {

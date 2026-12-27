@@ -7,20 +7,20 @@ const players=Array.from({length:6},(_,i)=>({name:"Player "+(i+1),skill_level:3,
 const team={external_id:"12",name:"Own",in_latest_sync:true,last_seen_at:"2025-01-01",players};
 const match={external_id:"99",week:2,starts_at:"2099-01-01",home:{external_id:"12",name:"Own"},away:{external_id:"13",name:"Rival"}};
 const empty={availability:{},required_player_ids:[],lineup_player_ids:[]};
-const response=(body,ok=true,status=200)=>({ok,status,json:async()=>body});
+const response=(body: unknown,ok=true,status=200)=>({ok,status,json:async()=>body});
 afterEach(()=>sessionStorage.clear());
-function direct(fetcher=vi.fn(async()=>response(empty)),props={}){
+function direct(fetcher: ReturnType<typeof vi.fn> = vi.fn(async()=>response(empty)),props={}){
  vi.stubGlobal("fetch",fetcher);
  const view=render(<MemoryRouter><TeamLineups team={team} match={match} {...props}/></MemoryRouter>);
  return {...view,user:userEvent.setup(),fetcher};
 }
-function page(matches,query="",fetcher=vi.fn(async url=>response(url==="/api/league-snapshot"?{teams:[{...team,schedule:{matches}}]}:empty))){
+function page(matches: object[],query="",fetcher=vi.fn(async url=>response(url==="/api/league-snapshot"?{teams:[{...team,schedule:{matches}}]}:empty))){
  vi.stubGlobal("fetch",fetcher);
  const view=render(<MemoryRouter initialEntries={["/lineups"+query]}><LineupsScreen/></MemoryRouter>);
  return {...view,fetcher};
 }
-const button=name=>screen.getByRole("button",{name,exact:true});
-const check=(player,name)=>within(screen.getByRole("group",{name:"Player "+player})).getByRole("checkbox",{name});
+const button=(name: string)=>screen.getByRole("button",{name});
+const check=(player: number,name: string)=>within(screen.getByRole("group",{name:"Player "+player})).getByRole("checkbox",{name});
 const ready=()=>screen.findByRole("heading",{name:"Match workflow"});
 test("plan request encodes both identifiers",async()=>{
  const fetcher=vi.fn(async()=>response(empty));
@@ -29,7 +29,7 @@ test("plan request encodes both identifiers",async()=>{
  expect(fetcher).toHaveBeenCalledWith("/api/teams/a%2Fb/matches/x%20y/plan",expect.objectContaining({cache:"no-store",credentials:"same-origin"}));
 });
 test("pending plan hides editable controls",()=>{
- direct(vi.fn(()=>new Promise(()=>{})));
+ direct(vi.fn<(url: string, options: RequestInit)=>Promise<unknown>>(()=>new Promise(()=>{})));
  expect(screen.getByRole("status")).toHaveTextContent("Loading match plan");
  expect(screen.queryByRole("button",{name:"Save current plan"})).not.toBeInTheDocument();
 });
@@ -100,7 +100,7 @@ test("save sends complete availability and required identifiers",async()=>{
  expect(payload).toEqual({availability:{"1":"available","2":"available","3":"available","4":"available","5":"available","6":"unavailable"},required_player_ids:["1"],lineup_player_ids:[]});
 });
 test("pending save disables save control",async()=>{
- let resolve;
+ let resolve!: (value: unknown)=>void;
  const fetcher=vi.fn().mockResolvedValueOnce(response(empty)).mockImplementationOnce(()=>new Promise(r=>{resolve=r;}));
  const {user}=direct(fetcher);
  await ready();

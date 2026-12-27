@@ -11,7 +11,7 @@ const data={bye_matches:0,imported_matches:4,eligible_matches:8,missing_schedule
 const coverage={ready:1,total:2,missing:[]};
 function setup(overrides={},props={}){
  const callbacks={onTeams:vi.fn(),onHistory:vi.fn(),onRetry:vi.fn(),onMatch:vi.fn(),onPartial:vi.fn()};
- render(<MemoryRouter><DataCoverage snapshot={{data_coverage:data,sync_available:true,...overrides}} coverage={coverage} syncing={false} {...callbacks} {...props}/></MemoryRouter>);
+ render(<MemoryRouter><DataCoverage snapshot={{teams:[],data_coverage:data,sync_available:true,...overrides}} coverage={coverage} syncing={false} {...callbacks} {...props}/></MemoryRouter>);
  return {user:userEvent.setup(),...callbacks};
 }
 async function open(user: ReturnType<typeof userEvent.setup>,name: string){await user.click(screen.getByText(name,{exact:true}));}

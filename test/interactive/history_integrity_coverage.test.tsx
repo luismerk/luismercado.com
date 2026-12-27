@@ -119,7 +119,7 @@ test("pending audit disables repeat requests", async () => {
 const coverage = { ready: 1, total: 3, missing: [{ name: "Rival", ready: false }, { name: "Rival", ready: false }] };
 const snapshot = { sync_available: true, teams: [{ external_id: "1", name: "Own", in_latest_sync: true, players: [{ name: "Known", alias_external_id: "1" }, { name: "Unknown", alias_external_id: "2" }, { name: "Unlinked", external_id: "3" }], opponent_rosters: { "4": { players: [{ name: "Known", alias_external_id: "1" }] } } }], history_evidence: { one: { scores: [{ external_id: "1", alias_external_id: "1" }] } }, data_coverage: { bye_matches: 0, imported_matches: 3, eligible_matches: 5, missing_schedules: [{ id: "1", name: "Own", session: "Winter" }], partial_matches: 0, pending_matches: 0, unresolved_matches: [], sessions: [{ id: "1", name: "Complete session", imported: 3, eligible: 3, failed: 0 }, { id: "2", name: "Gap session", imported: 0, eligible: 2, failed: 1 }] } };
 function setupCoverage(overrides = {}) {
-  render(<MemoryRouter><DataCoverage snapshot={snapshot} coverage={coverage} syncing={false} {...overrides} /></MemoryRouter>);
+  render(<MemoryRouter><DataCoverage snapshot={snapshot} coverage={coverage} syncing={false} onTeams={vi.fn()} onHistory={vi.fn()} onRetry={vi.fn()} onMatch={vi.fn()} onPartial={vi.fn()} {...overrides} /></MemoryRouter>);
   return userEvent.setup();
 }
 

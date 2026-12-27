@@ -10,16 +10,16 @@ const team = { external_id: "12", name: "Own", players, opponent_rosters: { "13"
 const match = { external_id: "99", starts_at: "2099-01-01", home: { external_id: "12", name: "Own" }, away: { external_id: "13", name: "Rival" } };
 const empty = { availability: {}, required_player_ids: [], lineup_player_ids: [] };
 const history = { a: { status: "complete", scores: [{ external_id: "history:a", match_external_id: "a", match_position: 1, player_external_id: "1", alias_external_id: "101", skill_level: 3, opponent_skill_level: 3, won: true, points: 3, opponent_points: 0, starts_at: "2026-01-01" }] } };
-const response = body => ({ ok: true, status: 200, json: async () => body });
-async function setup(evidence = history, roster = team) {
-  const fetch = vi.fn().mockImplementation(() => Promise.resolve(response(empty)));
+const response = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+async function setup(evidence: React.ComponentProps<typeof TeamLineups>["normalizedHistory"] = history, roster = team) {
+  const fetch = vi.fn<(url: string, opts: {method?: string; body: string}) => Promise<ReturnType<typeof response>>>(() => Promise.resolve(response(empty)));
   vi.stubGlobal("fetch", fetch);
   render(<MemoryRouter><TeamLineups team={roster} match={match} teams={[roster]} normalizedHistory={evidence} /></MemoryRouter>);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Continue to matchup strategy" }));
   return { user, fetch };
 }
-const section = name => within(screen.getByRole("heading", { name, exact: true }).closest("section"));
+const section = (name: string) => within(screen.getByRole("heading", { name }).closest("section")!);
 const recommendation = () => section("Recommended lineup");
 const ranking = () => screen.getByLabelText("Ranking strategy");
 test.each([
@@ -47,7 +47,7 @@ test("recommended roster includes player with positive evidence", async () => {
 test("recommendation displays win tie and loss probabilities", async () => {
   await setup();
   for (const label of ["Win probability","Tie probability","Loss probability"]) {
-    expect(recommendation().getByText(label).parentElement.querySelector("strong").textContent).toMatch(/^\d+(\.\d+)?%$/);
+    expect(recommendation().getByText(label).parentElement!.querySelector("strong")!.textContent).toMatch(/^\d+(\.\d+)?%$/);
   }
 });
 test("recommendation explicitly distinguishes coverage from confidence", async () => {
@@ -60,7 +60,7 @@ test("recommended lineup can be selected and saved", async () => {
   expect(recommendation().getByRole("button", { name: "Recommended lineup selected" })).toHaveAttribute("aria-pressed", "true");
   await user.click(recommendation().getByRole("button", { name: "Save current plan" }));
   expect(await recommendation().findByText("Match plan saved.")).toBeVisible();
-  const body = JSON.parse(fetch.mock.calls.find(([, opts]) => opts.method === "PUT")[1].body);
+  const body = JSON.parse(fetch.mock.calls.find(([, opts]) => opts.method === "PUT")![1].body);
   expect(body.lineup_player_ids).toHaveLength(5);
   expect(body.lineup_player_ids).toContain("1");
 });
