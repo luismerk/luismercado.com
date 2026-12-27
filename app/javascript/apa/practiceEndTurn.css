@@ -117,19 +117,41 @@
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
     box-sizing: border-box;
   }
-  .apa-mobile-winner button {
+  .apa-mobile-score {
     flex: 1 1 0;
     min-width: 0;
-    margin: 0;
-    border-radius: 0;
-    min-height: 48px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 5px;
+    padding: 0 5px;
     color: #fff;
   }
-  .apa-mobile-winner button[data-side="player"] { background: #245b9e; border-color: #245b9e; }
-  .apa-mobile-winner button[data-side="opponent"] { background: #a34b16; border-color: #a34b16; }
+  .apa-mobile-score[data-side="player"] { background: #245b9e; }
+  .apa-mobile-score[data-side="opponent"] { background: #a34b16; }
+  .apa-mobile-score-info, .apa-mobile-score-value {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.15;
+    font-size: 13px;
+  }
+  .apa-mobile-score-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .apa-mobile-score-info small { font-size: 11px; white-space: nowrap; }
+  .apa-mobile-score-value { align-items: flex-end; font-variant-numeric: tabular-nums; }
+  .apa-mobile-hill { background: #facc15; color: #422006; border-radius: 2px; padding: 1px 3px; font-size: 9px; font-weight: 700; }
+  .apa-mobile-winner .apa-mobile-score button {
+    margin: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    border: 1px solid #fff;
+    border-radius: 4px;
+    background: transparent;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
   body:has(.apa-mobile-winner) { padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
   html:has(.apa-mobile-winner) { scroll-padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
 }
