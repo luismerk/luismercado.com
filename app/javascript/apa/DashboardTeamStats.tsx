@@ -1,10 +1,12 @@
+import type { LeagueSnapshot, SnapshotTeam } from "../types/apa.ts";
+import type { LegacyHistoryTeam } from "../types/apaAnalytics.ts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { rosterSummary } from "./rosterSummary";
 
-const display = (value) => value ?? "—";
+const display = (value: number | null | undefined) => value ?? "—";
 
-function LatestSession({ team }) {
+function LatestSession({ team }: {team: LegacyHistoryTeam}) {
   // The history API returns sessions newest first. Never substitute an
   // older non-empty value for an unknown metric in the latest session.
   const session = team.sessions[0];
@@ -33,7 +35,7 @@ function LatestSession({ team }) {
 }
 
 function ArchivedTeamStats() {
-  const [teams, setTeams] = useState(null);
+  const [teams, setTeams] = useState<LegacyHistoryTeam[] | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -42,7 +44,8 @@ function ArchivedTeamStats() {
       .then(async (response) => {
         if (response.status === 401) throw new Error("Your session expired. Sign in again.");
         if (!response.ok) throw new Error("Unable to load team statistics.");
-        setTeams((await response.json()).teams);
+        const data: {teams: LegacyHistoryTeam[]} = await response.json();
+        setTeams(data.teams);
       })
       .catch((failure) => { if (!abort.signal.aborted) setError(failure.message); });
     return () => abort.abort();
@@ -63,12 +66,12 @@ function ArchivedTeamStats() {
   );
 }
 
-function SynchronizedTeam({ team }) {
+function SynchronizedTeam({ team }: {team: SnapshotTeam}) {
   const summary = rosterSummary(team);
   const observation = team.player_statistics;
   return <section className="apa-card">
     <h2>{team.name}</h2>
-    <p className="apa-muted">{team.in_latest_sync ? "Current roster" : "Archived roster"} · {new Date(team.last_seen_at).toLocaleString()}</p>
+    <p className="apa-muted">{team.in_latest_sync ? "Current roster" : "Archived roster"} · {new Date(team.last_seen_at ?? "").toLocaleString()}</p>
     <div className="apa-metrics">
       <div className="apa-card"><span className="apa-muted">Roster size</span><strong>{summary.rosterSize}</strong></div>
       <div className="apa-card"><span className="apa-muted">Average SL</span><strong>{summary.averageSkill?.toFixed(1) ?? "—"}</strong></div>
@@ -80,20 +83,20 @@ function SynchronizedTeam({ team }) {
         <div className="apa-card"><span className="apa-muted">Player wins</span><strong>{display(summary.won)}</strong></div>
         <div className="apa-card"><span className="apa-muted">Player win rate</span><strong>{summary.winRate == null ? "—" : summary.winRate.toFixed(1) + "%"}</strong></div>
       </div>
-      <p className="apa-muted">{summary.knownStats} of {observation.players.length} observed players have match counts · Statistics synced {new Date(observation.synced_at).toLocaleString()}. {observation.synced_at !== team.last_seen_at && "Statistics predate the latest roster observation. "}Individual matches, not team results.</p>
+      <p className="apa-muted">{summary.knownStats} of {observation.players.length} observed players have match counts · Statistics synced {new Date(observation.synced_at ?? "").toLocaleString()}. {observation.synced_at !== team.last_seen_at && "Statistics predate the latest roster observation. "}Individual matches, not team results.</p>
     </> : <p className="apa-muted">Player match statistics are not available yet.</p>}
   </section>;
 }
 
 export default function DashboardTeamStats() {
-  const [snapshot, setSnapshot] = useState(null);
+  const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     const abort = new AbortController();
     fetch("/api/league-snapshot", { credentials: "same-origin", cache: "no-store", signal: abort.signal, headers: { Accept: "application/json" } })
       .then(async response => {
         if (!response.ok) throw new Error("Unable to load synchronized teams.");
-        const result = await response.json();
+        const result: LeagueSnapshot = await response.json();
         if (!abort.signal.aborted) setSnapshot(result);
       }).catch(failure => { if (!abort.signal.aborted) setError(failure.message); });
     return () => abort.abort();

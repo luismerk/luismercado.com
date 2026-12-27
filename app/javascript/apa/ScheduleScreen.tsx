@@ -1,3 +1,5 @@
+import type { LeagueSnapshot, ScheduleMatch, SnapshotTeam } from "../types/apa.ts";
+import { isInteger, timestamp } from "../types/apa.ts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import HistoricalMatches from "./HistoricalMatches";
@@ -5,12 +7,12 @@ import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 
 export function useScheduleSnapshot() {
-  const [snapshot, setSnapshot] = useState(null);
+  const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     const abort = new AbortController();
     fetch("/api/league-snapshot", { credentials: "same-origin", cache: "no-store", signal: abort.signal, headers: { Accept: "application/json" } })
-      .then(async response => {
+      .then(async (response): Promise<LeagueSnapshot> => {
         if (!response.ok) throw new Error("Unable to load your schedule.");
         return response.json();
       })
@@ -21,7 +23,7 @@ export function useScheduleSnapshot() {
   return { snapshot, error };
 }
 
-function MatchDetails({ match, team }) {
+function MatchDetails({ match, team }: {match: ScheduleMatch; team: SnapshotTeam}) {
   const home = match.home?.external_id === team.external_id;
   const opponent = home ? match.away : match.home;
   return <>
@@ -32,17 +34,17 @@ function MatchDetails({ match, team }) {
   </>;
 }
 
-function finalResult(match, team) {
+function finalResult(match: ScheduleMatch, team: SnapshotTeam) {
   if (match.status !== "COMPLETED" || match.scored !== true) return null;
   const { home, away } = match.scores || {};
-  if (![home, away].every(value => Number.isInteger(value) && value >= 0)) return null;
+  if (!isInteger(home) || home < 0 || !isInteger(away) || away < 0) return null;
   if (!match.home || !match.away) return null;
   const ours = match.home.external_id === team.external_id ? home : away;
   const theirs = match.home.external_id === team.external_id ? away : home;
-  return { ours, theirs, outcome: ours > theirs ? "W" : ours < theirs ? "L" : "T" };
+  return { ours, theirs, outcome: ours > theirs ? "W" as const : ours < theirs ? "L" as const : "T" as const };
 }
 
-function MatchResult({ result }) {
+function MatchResult({ result }: {result: NonNullable<ReturnType<typeof finalResult>>}) {
   const label = { W: "Win", L: "Loss", T: "Tie" }[result.outcome];
   return <strong className={`apa-match-action apa-match-result apa-match-result-${result.outcome.toLowerCase()}`} title={label}>
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -53,7 +55,7 @@ function MatchResult({ result }) {
   </strong>;
 }
 
-function MatchRow({ match, team }) {
+function MatchRow({ match, team }: {match: ScheduleMatch; team: SnapshotTeam}) {
   const home = match.home?.external_id === team.external_id;
   const opponent = home ? match.away : match.home;
   const result = finalResult(match, team);
@@ -61,7 +63,7 @@ function MatchRow({ match, team }) {
   return <li className="apa-match-row">
     <span className="apa-match-week">{match.week != null ? `Wk ${match.week}` : "—"}</span>
     <strong className="apa-match-opponent"><Link to={"/matches/"+encodeURIComponent(team.external_id)+"/"+encodeURIComponent(match.external_id)}>{opponent?.name || "Opponent unavailable"}</Link></strong>
-    <span className="apa-match-date">{date ? <time dateTime={match.starts_at}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time> : "Date unavailable"}</span>
+    <span className="apa-match-date">{date ? <time dateTime={match.starts_at ?? undefined}>{date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} · {date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time> : "Date unavailable"}</span>
     <span className="apa-match-venue">{home ? "Home" : "Away"} · {match.venue || "Venue unavailable"}</span>
     <span className="apa-match-status">{match.status || "Status unavailable"}</span>
     {result && <MatchResult result={result} />}
@@ -76,7 +78,7 @@ export default function ScheduleScreen() {
   const matches = [...(schedule?.matches || [])].sort((a, b) => (a.starts_at ? Date.parse(a.starts_at) : Infinity) - (b.starts_at ? Date.parse(b.starts_at) : Infinity));
   const upcoming = matches.filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED");
   const other = matches.filter(match => !upcoming.includes(match)).reverse();
-  const results = selected ? matches.map(match => finalResult(match, selected)).filter(Boolean) : [];
+  const results = selected ? matches.map(match => finalResult(match, selected)).filter(result=>result!==null) : [];
   const wins = results.filter(result => result.outcome === "W").length;
   const losses = results.filter(result => result.outcome === "L").length;
   const ties = results.length - wins - losses;
@@ -87,10 +89,10 @@ export default function ScheduleScreen() {
     {snapshot && !selected && <p>No teams available. <Link to="/team">View teams</Link></p>}
     {selected && <section className="apa-card apa-schedule-toolbar">
       <TeamSelect id="schedule-team" teams={teams} selectedId={selected.external_id} onChange={choose} />
-      <p className="apa-muted">{schedule ? "Schedule updated " + new Date(schedule.synced_at).toLocaleString() : "Schedule unavailable."}</p>
+      <p className="apa-muted">{schedule ? "Schedule updated " + new Date(schedule.synced_at ?? "").toLocaleString() : "Schedule unavailable."}</p>
     </section>}
     {schedule && <div className="apa-schedule-summary apa-muted">{results.length ? <><strong>{wins}W · {losses}L · {ties}T</strong><span> · {Math.round(100 * wins / results.length)}% wins</span></> : "No confirmed final scores available."}</div>}
-    {schedule && [["Upcoming matches", upcoming], ["Past and other matches", other]].map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
+    {selected && schedule && ([["Upcoming matches", upcoming], ["Past and other matches", other]] as const).map(([title, rows]) => <section className="apa-card apa-schedule-list" key={title}>
       <div className="apa-schedule-heading"><h2>{title}</h2><span className="apa-muted">{rows.length} matches</span></div>
       {!rows.length && <p>No matches available.</p>}
       {!!rows.length && <ul className="apa-match-list">{rows.map(match => <MatchRow key={match.external_id} match={match} team={selected} />)}</ul>}
@@ -103,19 +105,19 @@ export function NextMatch() {
   const { snapshot, error } = useScheduleSnapshot();
   const [team, choose] = useSnapshotTeam(snapshot?.teams || []);
   const matches = team?.schedule?.matches || [];
-  const next = matches.filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED" && match.scored !== true).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))[0];
-  const recent = team ? [...matches].sort((a, b) => Date.parse(b.starts_at || 0) - Date.parse(a.starts_at || 0)).filter(match => finalResult(match, team)).slice(0, 4) : [];
+  const next = matches.filter(match => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED" && match.scored !== true).sort((a, b) => timestamp(a.starts_at) - timestamp(b.starts_at))[0];
+  const recent = team ? [...matches].sort((a, b) => Date.parse(b.starts_at || "0") - Date.parse(a.starts_at || "0")).filter(match => finalResult(match, team)).slice(0, 4) : [];
   return <div className="apa-home-match-grid">
     <section className="apa-card apa-next apa-home-hero">
-      <div className="apa-home-hero-top"><h2>Next match</h2>{team && <TeamSelect id="home-team" teams={snapshot.teams} selectedId={team.external_id} onChange={choose} />}</div>
-      {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading schedule…</p> : next ? <>
+      <div className="apa-home-hero-top"><h2>Next match</h2>{team && <TeamSelect id="home-team" teams={snapshot?.teams ?? []} selectedId={team.external_id} onChange={choose} />}</div>
+      {error ? <p role="alert">{error}</p> : !snapshot ? <p role="status">Loading schedule…</p> : next && team ? <>
         <MatchDetails match={next} team={team} />
       </> : <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>}
       <Link to="/matches">View match schedule</Link>
     </section>
     <section className="apa-card apa-home-recent">
       <div className="apa-home-hero-top"><h2>Recent results</h2><Link to="/matches">All matches</Link></div>
-      {recent.length ? <ul>{recent.map(match => <li key={match.external_id}><span>{(match.home?.external_id === team.external_id ? match.away : match.home)?.name || "Opponent unavailable"}</span><MatchResult result={finalResult(match, team)} /></li>)}</ul> : <p className="apa-muted">No confirmed final scores available.</p>}
+      {recent.length && team ? <ul>{recent.map(match => {const result=finalResult(match,team);return <li key={match.external_id}><span>{(match.home?.external_id === team.external_id ? match.away : match.home)?.name || "Opponent unavailable"}</span>{result && <MatchResult result={result} />}</li>;})}</ul> : <p className="apa-muted">No confirmed final scores available.</p>}
     </section>
   </div>;
 }

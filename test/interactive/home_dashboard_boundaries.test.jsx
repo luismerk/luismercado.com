@@ -2,7 +2,7 @@ import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {afterEach,expect,test,vi} from "vitest";
-import HomeDashboard from "../../app/javascript/apa/HomeDashboard.jsx";
+import HomeDashboard from "../../app/javascript/apa/HomeDashboard.tsx";
 const own={external_id:"12",name:"Own"},rival={external_id:"13",name:"Rival"};
 const fixture={external_id:"20",home:own,away:rival,starts_at:"2099-01-01",status:"SCHEDULED",week:2,venue:"Club"};
 const final={...fixture,starts_at:"2025-01-01",status:"COMPLETED",scored:true,scores:{home:9,away:6}};

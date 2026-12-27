@@ -71,23 +71,37 @@ export interface MatchEvidence<Row extends ScoreObservation = ScoreObservation> 
 }
 export type EvidenceMap<Row extends ScoreObservation = ScoreObservation> = Record<ExternalId, MatchEvidence<Row>>;
 
+export interface ScheduleSide extends IdentifiedTeam { name: string | null }
+
 export interface ScheduleMatch {
   external_id: ExternalId;
   starts_at?: Nullable<string>;
   status?: Nullable<string>;
   scored?: Nullable<boolean>;
-  home?: Nullable<NamedTeam>;
-  away?: Nullable<NamedTeam>;
+  week?: Nullable<number>;
+  venue?: Nullable<string>;
+  home?: Nullable<ScheduleSide>;
+  away?: Nullable<ScheduleSide>;
   scores?: Nullable<{home?: Nullable<number>; away?: Nullable<number>}>;
 }
 
 export interface SnapshotTeam extends NamedTeam, SessionContext {
   in_latest_sync?: boolean;
   players: RosterPlayer[];
-  player_statistics?: Nullable<{players?: PlayerMatchCounts[]}>;
+  last_seen_at?: string;
+  player_statistics?: Nullable<{players: (RosterPlayer & PlayerMatchCounts)[]; synced_at?: string}>;
   opponent_rosters?: Record<ExternalId, {players?: RosterPlayer[]}>;
   match_score_history?: EvidenceMap;
-  schedule?: Nullable<{matches?: ScheduleMatch[]}>;
+  schedule?: Nullable<{matches?: ScheduleMatch[]; synced_at?: string}>;
+}
+
+export interface LeagueSnapshot {
+  source?: "apa_snapshot";
+  teams: SnapshotTeam[];
+  synced_at?: string | null;
+  history_evidence?: EvidenceMap;
+  sync_available?: boolean;
+  error?: string;
 }
 
 export interface ScoreOutcome {

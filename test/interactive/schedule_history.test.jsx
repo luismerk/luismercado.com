@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
-import ScheduleScreen, { NextMatch } from "../../app/javascript/apa/ScheduleScreen.jsx";
+import ScheduleScreen, { NextMatch } from "../../app/javascript/apa/ScheduleScreen.tsx";
 
 const home = { external_id: "12", name: "Our Team" };
 const other = (id, name) => ({ external_id: id, name });

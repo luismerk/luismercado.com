@@ -1,10 +1,11 @@
+import { timestamp } from "../types/apa.ts";
 import { Link } from "react-router-dom";
 import TeamSelect from "./TeamSelect";
 import { useScheduleSnapshot } from "./ScheduleScreen";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 import { dashboardResults, dashboardContributions } from "./homeDashboard";
 
-export default function HomeDashboard({ captainTools }) {
+export default function HomeDashboard({ captainTools }: {captainTools?: boolean}) {
   const { snapshot, error } = useScheduleSnapshot();
   const teams = snapshot?.teams || [];
   const current = teams.filter(team => team.in_latest_sync !== false);
@@ -16,14 +17,14 @@ export default function HomeDashboard({ captainTools }) {
   const wins = results.filter(row => row.outcome === "W").length;
   const losses = results.filter(row => row.outcome === "L").length;
   const points = results.reduce((sum,row) => sum + row.points,0);
-  const next = (team.schedule?.matches || []).filter(row => Date.parse(row.starts_at) >= Date.now() && row.status !== "COMPLETED" && row.scored !== true).sort((a,b) => Date.parse(a.starts_at)-Date.parse(b.starts_at))[0];
+  const next = (team.schedule?.matches || []).filter(row => timestamp(row.starts_at) >= Date.now() && row.status !== "COMPLETED" && row.scored !== true).sort((a,b) => timestamp(a.starts_at)-timestamp(b.starts_at))[0];
   const opponent = next && (next.home?.external_id === team.external_id ? next.away : next.home);
   const bye = opponent?.name?.trim().toLowerCase() === "bye";
   const players = dashboardContributions(team,snapshot.history_evidence);
   return <div className="apa-home apa-current-dashboard">
     <header className="apa-dashboard-heading"><div><span className="apa-home-eyebrow">8-ball · Current team</span><h1>{team.name}</h1></div><TeamSelect id="home-team" teams={current} selectedId={team.external_id} onChange={choose} /></header>
     <section className="apa-card apa-home-hero"><div className="apa-home-hero-top"><h2>Next match</h2>{next?.week != null && <span>Week {next.week}</span>}</div>
-      {next ? <><h3>{bye ? "Bye week" : opponent?.name || "Opponent unavailable"}</h3><p>{new Date(next.starts_at).toLocaleString()} {next.venue && " · "+next.venue}</p></> : <p>{team.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>}
+      {next ? <><h3>{bye ? "Bye week" : opponent?.name || "Opponent unavailable"}</h3><p>{new Date(timestamp(next.starts_at)).toLocaleString()} {next.venue && " · "+next.venue}</p></> : <p>{team.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>}
       <div className="apa-dashboard-actions">{next && <Link to={"/matches/"+encodeURIComponent(team.external_id)+"/"+encodeURIComponent(next.external_id)}>Match details</Link>}<Link to="/matches">Match schedule</Link>{captainTools && next && !bye && <Link to={"/lineups?team="+encodeURIComponent(team.external_id)+"&match="+encodeURIComponent(next.external_id)}>Plan lineup</Link>}</div>
     </section>
     <section className="apa-card"><h2>Session overview</h2><div className="apa-dashboard-metrics">{[["Team points",results.length?points:"—"],["W–L–T",results.length?wins+"–"+losses+"–"+(results.length-wins-losses):"—"],["Points / match",results.length?(points/results.length).toFixed(1):"—"],["Matches played",results.length||"—"]].map(([label,value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><p className="apa-muted">Confirmed scores from the selected team schedule. Standings are not available here.</p></section>

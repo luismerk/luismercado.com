@@ -63,8 +63,9 @@ export interface DirectoryPlayer extends HistoricalPlayer {
   skill_level: number | null;
   memberships: PlayerMembership[];
 }
+export interface PlayerProfile { name: string; alias_external_id: string; memberships: PlayerMembership[]; scores: ScoreObservation[]; error?: string }
 export interface LegacySessionResult {
-  id: number; season: string; year: number;
+  id: number; season: string; year: number; source?: string;
   session_points: number | null; matches_played: number | null; matches_won: number | null;
   matches_lost: number | null; matches_tied: number | null; win_rate: number | null; division_rank: number | null;
 }

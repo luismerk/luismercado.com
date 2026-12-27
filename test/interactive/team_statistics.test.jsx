@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
-import StatsScreen from "../../app/javascript/apa/StatsScreen.jsx";
+import StatsScreen from "../../app/javascript/apa/StatsScreen.tsx";
 
 const players = [{ external_id: "1", alias_external_id: "101", name: "Alex", skill_level: 3, matches_played: 4, matches_won: 3 }, { external_id: "2", name: "Blake", skill_level: 5, matches_played: 8, matches_won: 4 }];
 const team = { external_id: "12", name: "Test Team", in_latest_sync: true, last_seen_at: "2026-01-01", players, player_statistics: { synced_at: "2025-12-01", players }, schedule: { matches: [{ external_id: "20", home: { external_id: "12" }, away: { external_id: "13", name: "Other Team" }, status: "COMPLETED", scored: true, scores: { home: 8, away: 5 } }] } };

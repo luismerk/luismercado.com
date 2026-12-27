@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import PlayerProfileScreen from "../../app/javascript/apa/PlayerProfileScreen.jsx";
+import PlayerProfileScreen from "../../app/javascript/apa/PlayerProfileScreen.tsx";
 
 const membership = { team_external_id: "12", team_name: "Test Team", session_name: "Fall" };
 const base = { ...membership, opponent_team_name: "Other Team", skill_level: 3, opponent_skill_level: 4, opponent_alias_external_id: "2", opponent_name: "Opponent One", racks_won: 2, opponent_racks_won: 1 };

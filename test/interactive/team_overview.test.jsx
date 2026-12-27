@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
-import TeamScreen from "../../app/javascript/apa/TeamScreen.jsx";
+import TeamScreen from "../../app/javascript/apa/TeamScreen.tsx";
 
 const team = { external_id: "12", name: "Test Team", in_latest_sync: true,
   players: [{ external_id: "1", alias_external_id: "101", name: "Player One", skill_level: 3 }, { external_id: "2", name: "Player Two", skill_level: 5 }, { external_id: "3", name: "New Player", skill_level: null }],

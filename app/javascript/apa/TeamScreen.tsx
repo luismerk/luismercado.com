@@ -1,10 +1,12 @@
+import type { LeagueSnapshot } from "../types/apa.ts";
+import { isInteger } from "../types/apa.ts";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import TeamSelect from "./TeamSelect";
 import { dashboardResults, dashboardContributions } from "./homeDashboard";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 
-async function snapshotRequest(options = {}) {
+async function snapshotRequest(options: RequestInit = {}): Promise<LeagueSnapshot> {
   const response = await fetch("/api/league-snapshot", {
     credentials: "same-origin", cache: "no-store", ...options,
     headers: { Accept: "application/json", ...options.headers }
@@ -16,18 +18,18 @@ async function snapshotRequest(options = {}) {
 }
 
 export default function TeamScreen() {
-  const [snapshot,setSnapshot]=useState(null);
+  const [snapshot,setSnapshot]=useState<LeagueSnapshot | null>(null);
   const [error,setError]=useState("");
   useEffect(()=>{const abort=new AbortController();snapshotRequest({signal:abort.signal}).then(result=>{if(!abort.signal.aborted)setSnapshot(result);}).catch(failure=>{if(!abort.signal.aborted)setError(failure.message);});return ()=>abort.abort();},[]);
   const teams=snapshot?.teams||[];
   const [selected,setSelectedId]=useSnapshotTeam(teams);
   const roster = selected?.players || [];
   const results = selected ? dashboardResults(selected) : [];
-  const contributions = selected ? dashboardContributions(selected, snapshot.history_evidence) : [];
+  const contributions = selected ? dashboardContributions(selected, snapshot?.history_evidence) : [];
   const points = results.reduce((sum,row) => sum + row.points,0);
   const wins = results.filter(row => row.outcome === "W").length;
   const losses = results.filter(row => row.outcome === "L").length;
-  const levels = roster.map(player => player.skill_level).filter(level => Number.isInteger(level) && level >= 2 && level <= 7);
+  const levels = roster.map(player => player.skill_level).filter((level): level is number => isInteger(level) && level >= 2 && level <= 7);
   const counts = new Map((selected?.player_statistics?.players || []).filter(player => player.external_id).map(player => [player.external_id, player]));
 
   return <>
@@ -55,7 +57,7 @@ export default function TeamScreen() {
                 const contribution = contributions[index];
                 const played = stats?.matches_played;
                 const won = stats?.matches_won;
-                const known = Number.isInteger(played) && Number.isInteger(won) && played >= won && won >= 0;
+                const known = isInteger(played) && isInteger(won) && played >= won && won >= 0;
                 return <article className="apa-team-player-card" key={player.external_id || index}>
                   <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"} aria-label={player.skill_level == null ? "Unknown skill level" : "Skill level " + player.skill_level}>{player.skill_level ?? "—"}</span>
                   <div><strong>{player.alias_external_id ? <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link> : player.name}</strong><small>{known ? won + " wins / " + played + " played" : "Statistics unavailable"}</small></div>

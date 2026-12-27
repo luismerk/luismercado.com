@@ -25,9 +25,9 @@ test("selects current teams by default and preserves explicitly selected archive
 
 test("team selector is themed and statistics page reads the owner snapshot only", () => {
   const source = name => readFileSync(new URL("../../app/javascript/apa/" + name, import.meta.url), "utf8");
-  assert.match(source("TeamSelect.jsx"), /apa-roster-form apa-team-picker/);
-  assert.match(source("TeamSelect.jsx"), /<optgroup/);
-  assert.match(source("StatsScreen.jsx"), /fetch\("\/api\/league-snapshot"/);
-  assert.doesNotMatch(source("StatsScreen.jsx"), /\/api\/teams\b|temporary_token/);
+  assert.match(source("TeamSelect.tsx"), /apa-roster-form apa-team-picker/);
+  assert.match(source("TeamSelect.tsx"), /<optgroup/);
+  assert.match(source("StatsScreen.tsx"), /fetch\("\/api\/league-snapshot"/);
+  assert.doesNotMatch(source("StatsScreen.tsx"), /\/api\/teams\b|temporary_token/);
   assert.match(source("DataManagementScreen.jsx"), /include_player_stats: includeStats/);
 });

@@ -1,7 +1,7 @@
 import {render,screen,within} from "@testing-library/react";
 import {MemoryRouter,Routes,Route} from "react-router-dom";
 import {expect,test,vi} from "vitest";
-import MatchDetailScreen from "../../app/javascript/apa/MatchDetailScreen.jsx";
+import MatchDetailScreen from "../../app/javascript/apa/MatchDetailScreen.tsx";
 const home={external_id:"12",name:"Own Team"},away={external_id:"13",name:"Rival"};
 const fixture={external_id:"20",home,away,starts_at:"2099-01-01",week:2,status:"SCHEDULED"};
 const row={match_external_id:"20",team_external_id:"12",match_position:1,player_name:"Alex",alias_external_id:"101",skill_level:3,opponent_name:"Blake",opponent_skill_level:4,points:3,opponent_points:0,won:true};
