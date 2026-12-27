@@ -1,4 +1,4 @@
-const pageNames = {
+const pageNames: Record<string, string | undefined> = {
   "/": "Captain's Room",
   "/team": "Teams",
   "/players": "Players",
@@ -15,7 +15,7 @@ const pageNames = {
   "/activate": "Activate Your Account"
 };
 
-export function apaPageTitle(pathname) {
+export function apaPageTitle(pathname: string): string {
   // Match the router's case-insensitive paths and optional trailing slash.
   const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
   return `${pageNames[path] || (/^\/matches\/[^/]+\/[^/]+$/.test(path) ? "Match Details" : null) || (/^\/history\/teams\/[^/]+$/.test(path) ? "Team Profile" : null) || (/^\/players\/[^/]+$/.test(path) ? "Player Profile" : "Page Not Found")} | APA Captain`;
