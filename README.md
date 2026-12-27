@@ -56,3 +56,7 @@ dashboard, Pool Tracker, shared analytics and all three Rails Vite entrypoints.
   intentionally allow missing historical fields where older snapshots may omit them.
   TypeScript does not by itself validate untrusted JSON at runtime. Rails remains
   authoritative for authorization, scoring rules, and revision conflicts.
+
+Vite, Vitest and ESLint configuration use TypeScript. Ruby, shell scripts,
+YAML and JSON remain in their native formats. Generated assets and dependencies
+are not first-party TypeScript sources.
