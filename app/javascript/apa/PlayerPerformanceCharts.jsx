@@ -1,3 +1,5 @@
+import { profileSessionKey, profileSessionLabel } from "./playerProfileFilters";
+
 const tone = rate => rate > .5 ? "positive" : rate < .5 ? "negative" : "neutral";
 
 function metrics(rows) {
@@ -20,8 +22,9 @@ export default function PlayerPerformanceCharts({ rows, allRows, onDrill }) {
   const y = row => 20 + (7 - row.skill_level) * 26;
   const sessions = new Map();
   [...allRows].reverse().forEach(row => {
-    if (!sessions.has(row.session_name)) sessions.set(row.session_name, []);
-    sessions.get(row.session_name).push(row);
+    const key = profileSessionKey(row);
+    if (!sessions.has(key)) sessions.set(key, []);
+    sessions.get(key).push(row);
   });
   return <>
     <section className="apa-card"><h2>Skill-level progression</h2><p className="apa-muted">Recorded match handicaps within the selected filters. Gaps in imported history do not establish when a handicap changed.</p>
@@ -33,7 +36,7 @@ export default function PlayerPerformanceCharts({ rows, allRows, onDrill }) {
     </section>
     <section className="apa-card"><h2>Session trends</h2><p className="apa-muted">Sessions with recorded results matching the selected filters. PPM scale: 0–3.</p>
       {!sessions.size && <p>No imported results.</p>}
-      {[...sessions.entries()].map(([name, matches]) => { const stats = metrics(matches); return <div className="apa-profile-session" key={name}><strong>{name}</strong><small> · {stats.count} matches</small><Bar label="Win rate" value={stats.rate} max={1} kind={tone(stats.rate)} /><Bar label="PPM" value={stats.ppm} max={3} kind="accent" /></div>; })}
+      {[...sessions.entries()].map(([key, matches]) => { const stats = metrics(matches); return <div className="apa-profile-session" key={key}><strong>{profileSessionLabel(matches[0])}</strong><small> · {stats.count} matches</small><Bar label="Win rate" value={stats.rate} max={1} kind={tone(stats.rate)} /><Bar label="PPM" value={stats.ppm} max={3} kind="accent" /></div>; })}
     </section>
     <section className="apa-card"><h2>Matchup performance</h2><p className="apa-muted">Against opponent skill levels matching the selected filters. Green: above 50%; red: below 50%; neutral: 50% or no results.</p><div className="apa-profile-matchups">
       {[2,3,4,5,6,7].map(sl => { const stats = metrics(rows.filter(row => row.opponent_skill_level === sl)); return <div key={sl} className="apa-profile-matchup" data-tone={stats.count ? tone(stats.rate) : "neutral"}><small>SL {sl}</small><strong>{stats.count ? Math.round(stats.rate*100)+"%" : "—"}</strong><small>{stats.count ? stats.wins+"/"+stats.count+" wins" : "No results"}</small><small>PPM {stats.ppm === null ? "—" : stats.ppm.toFixed(2)}</small>{onDrill&&stats.count>0&&<button type="button" className="apa-secondary" onClick={()=>onDrill("opponentSkill","vs SL "+sl,sl)}>View matches</button>}</div>; })}
