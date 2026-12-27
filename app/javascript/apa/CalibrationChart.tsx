@@ -1,12 +1,13 @@
+import type { EvaluatedModel } from "../types/apaAnalytics.ts";
 import { useState } from "react";
-export default function CalibrationChart({models}) {
+export default function CalibrationChart({models}: {models: EvaluatedModel[]}) {
   const [name,setName]=useState("current");
   const selected=models.find(m=>m.model.name===name)||models[0];
   if(!selected)return null;
-  const x=p=>45+300*p,y=p=>230-200*p;
+  const x=(p: number)=>45+300*p,y=(p: number)=>230-200*p;
   return <section><h3>Win probability calibration</h3><p className="apa-muted">Perfect calibration follows the diagonal. Empty bins are omitted; small bins are noisy.</p><label>Model <select value={selected.model.name} onChange={e=>setName(e.target.value)}>{models.map(m=><option key={m.model.name} value={m.model.name}>{m.model.name}</option>)}</select></label>
-  {["validation","test"].map(period=>{
-    const bins=selected[period].calibration.filter(b=>b.count>0);
+  {(["validation","test"] as const).map(period=>{
+    const bins=selected[period].calibration.filter((b): b is typeof b & {predicted: number; observed: number}=>b.count>0 && b.predicted != null && b.observed != null);
     return <div key={period}><h4>{period==="validation"?"Validation":"Exploratory test"}</h4><svg viewBox="0 0 370 270" width="100%" style={{maxWidth:480}} role="img" aria-label={period+" observed win frequency versus predicted probability"}>
       {[0,.25,.5,.75,1].map(p=><g key={p} fill="currentColor" fontSize="10"><path d={`M45 ${y(p)} H345 M${x(p)} 30 V230`} stroke="currentColor" opacity=".12"/><text x="38" y={y(p)+4} textAnchor="end">{Math.round(p*100)}%</text><text x={x(p)} y="245" textAnchor="middle">{Math.round(p*100)}%</text></g>)}
       <path d="M45 230 L345 30" stroke="currentColor" strokeDasharray="5 4" opacity=".6"/>

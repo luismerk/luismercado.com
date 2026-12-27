@@ -2,8 +2,8 @@ import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {MemoryRouter} from "react-router-dom";
 import {expect,test,vi} from "vitest";
-import TeamHistoryScreen from "../../app/javascript/apa/TeamHistoryScreen.jsx";
-import HistoryTemporalPanel from "../../app/javascript/apa/HistoryTemporalPanel.jsx";
+import TeamHistoryScreen from "../../app/javascript/apa/TeamHistoryScreen.tsx";
+import HistoryTemporalPanel from "../../app/javascript/apa/HistoryTemporalPanel.tsx";
 
 const session={id:1,season:"winter",year:2025,session_points:0,matches_played:0,matches_won:0,matches_lost:0,matches_tied:0,win_rate:0,division_rank:1};
 const team={id:1,name:"Legacy team",sessions:[session]};

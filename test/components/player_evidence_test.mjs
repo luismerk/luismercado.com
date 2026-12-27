@@ -9,7 +9,7 @@ let server;
 let Panel;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
-  Panel = (await server.ssrLoadModule("/app/javascript/apa/PlayerEvidencePanel.jsx")).default;
+  Panel = (await server.ssrLoadModule("/app/javascript/apa/PlayerEvidencePanel.tsx")).default;
 });
 after(async () => { await server?.close(); });
 

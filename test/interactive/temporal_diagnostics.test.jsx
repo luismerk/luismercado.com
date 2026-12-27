@@ -1,7 +1,7 @@
 import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {expect,test} from "vitest";
-import HistoryTemporalPanel from "../../app/javascript/apa/HistoryTemporalPanel.jsx";
+import HistoryTemporalPanel from "../../app/javascript/apa/HistoryTemporalPanel.tsx";
 const row={id:"20",home:"Alpha",away:"Beta",session:"Fall",session_id:"12",positions:3,failure:"Unavailable"};
 const data={counts:{},repeated_match_ids:[[row]],identical_score_groups:[[row]],future_scored:[row],future_session_scored:[],imported_before_start:[],failed_matches:[row]};
 test("duplicate candidates can be expanded without implying confirmed duplicates",async()=>{

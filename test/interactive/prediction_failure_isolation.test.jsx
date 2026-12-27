@@ -1,9 +1,9 @@
 import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {afterEach,expect,test,vi} from "vitest";
-import BacktestPanel from "../../app/javascript/apa/BacktestPanel.jsx";
-import DatasetBacktestPanel from "../../app/javascript/apa/DatasetBacktestPanel.jsx";
-import FreshHoldout from "../../app/javascript/apa/FreshHoldout.jsx";
+import BacktestPanel from "../../app/javascript/apa/BacktestPanel.tsx";
+import DatasetBacktestPanel from "../../app/javascript/apa/DatasetBacktestPanel.tsx";
+import FreshHoldout from "../../app/javascript/apa/FreshHoldout.tsx";
 const history=Object.fromEntries(Array.from({length:10},(_,i)=>{
  const id=String(i+1),won=i%2===0;
  return [id,{status:"complete",scores:[{external_id:"history:"+id,match_external_id:id,match_position:1,player_external_id:"11",alias_external_id:"101",opponent_alias_external_id:"202",skill_level:3,opponent_skill_level:4,starts_at:"2025-01-"+id.padStart(2,"0"),won,points:won?2:1,opponent_points:won?1:2}]}];

@@ -22,7 +22,7 @@ before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   ({default: ScheduleScreen, NextMatch} = await server.ssrLoadModule("/app/javascript/apa/ScheduleScreen.jsx"));
   StatsScreen = (await server.ssrLoadModule("/app/javascript/apa/StatsScreen.jsx")).default;
-  HistoricalMatches = (await server.ssrLoadModule("/app/javascript/apa/HistoricalMatches.jsx")).default;
+  HistoricalMatches = (await server.ssrLoadModule("/app/javascript/apa/HistoricalMatches.tsx")).default;
 });
 after(async () => { await server?.close(); });
 const render = (component, props = {}) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));

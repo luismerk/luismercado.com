@@ -1,8 +1,9 @@
+import type { EvidenceMap, SnapshotTeam, RosterPlayer } from "../types/apa.ts";
 import {useMemo,useState} from "react";
 import {auditPlayerEvidence} from "./playerEvidenceAudit";
 const skills=[2,3,4,5,6,7];
-const date=n=>n===null?"—":new Date(n).toLocaleDateString();
-export default function PlayerEvidencePanel({history,roster,storedPlayers}){
+const date=(n: number | null)=>n===null?"—":new Date(n).toLocaleDateString();
+export default function PlayerEvidencePanel({history,roster,storedPlayers}: {history?: EvidenceMap; roster?: readonly Pick<SnapshotTeam, "name" | "players">[]; storedPlayers?: readonly RosterPlayer[]}){
   const players=useMemo(()=>auditPlayerEvidence(history,roster,storedPlayers),[history,roster,storedPlayers]);
   const [scope,setScope]=useState("roster");
   const [query,setQuery]=useState("");
@@ -10,7 +11,7 @@ export default function PlayerEvidencePanel({history,roster,storedPlayers}){
   const [page,setPage]=useState(0);
   const filtered=players.filter(p=>(scope==="all"||p.roster.length)&&String(p.name||"").toLowerCase().includes(query.toLowerCase()));
   const current=players.find(p=>p.alias===selected);
-  const buckets=[["0",p=>p.total===0],["1–4",p=>p.total>=1&&p.total<=4],["5–9",p=>p.total>=5&&p.total<=9],["10+",p=>p.total>=10]];
+  const buckets: [string, (player: (typeof players)[number]) => boolean][] =[["0",p=>p.total===0],["1–4",p=>p.total>=1&&p.total<=4],["5–9",p=>p.total>=5&&p.total<=9],["10+",p=>p.total>=10]];
   const unidentified=(roster||[]).reduce((n,t)=>n+(t.players||[]).filter(p=>!p.alias_external_id).length,0);
   return <section className="apa-card apa-strategy-analysis"><h2>Player evidence coverage</h2>
     <p className="apa-muted">Eligible normalized results, grouped by verified player alias. Roster skill levels reflect teams in the latest saved league sync, not live APA data. Historical team results remain included.</p>

@@ -1,10 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import BacktestPanel from "../../app/javascript/apa/BacktestPanel.jsx";
-import DatasetBacktestPanel from "../../app/javascript/apa/DatasetBacktestPanel.jsx";
-import FreshHoldout from "../../app/javascript/apa/FreshHoldout.jsx";
-import CalibrationChart from "../../app/javascript/apa/CalibrationChart.jsx";
+import BacktestPanel from "../../app/javascript/apa/BacktestPanel.tsx";
+import DatasetBacktestPanel from "../../app/javascript/apa/DatasetBacktestPanel.tsx";
+import FreshHoldout from "../../app/javascript/apa/FreshHoldout.tsx";
+import CalibrationChart from "../../app/javascript/apa/CalibrationChart.tsx";
 
 const history = Object.fromEntries(Array.from({ length: 10 }, (_, i) => {
   const id = String(i + 1);

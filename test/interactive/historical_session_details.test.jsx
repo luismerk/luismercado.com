@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test, vi } from "vitest";
-import HistoricalMatches from "../../app/javascript/apa/HistoricalMatches.jsx";
+import HistoricalMatches from "../../app/javascript/apa/HistoricalMatches.tsx";
 
 const teams = [{name:"Own",external_id:"12",session_name:"Winter",session_year:2026,session_external_id:"2"},{name:"Own",external_id:"11",session_name:"Fall",session_year:2025,session_external_id:"1"},{name:"Rival",external_id:"13",session_name:"Spring",session_year:2026,session_external_id:"3"}];
 const matches = [

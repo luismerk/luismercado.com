@@ -1,21 +1,22 @@
+import type { HistoryDirectoryTeam } from "../types/apaAnalytics.ts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { sortHistoryTeams } from "./historyTeamSort";
 
 export default function HistoryTeamDirectory() {
-  const [teams,setTeams] = useState(null);
+  const [teams,setTeams] = useState<HistoryDirectoryTeam[] | null>(null);
   const [error,setError] = useState("");
   const [scope,setScope] = useState("divisions");
   const [query,setQuery] = useState("");
   const [session,setSession] = useState("");
   const [sort,setSort] = useState({key:"session",direction:"desc"});
-  const changeSort = key => setSort(previous => ({key,direction:previous.key===key ? (previous.direction==="asc"?"desc":"asc") : key==="team"?"asc":"desc"}));
+  const changeSort = (key: string) => setSort(previous => ({key,direction:previous.key===key ? (previous.direction==="asc"?"desc":"asc") : key==="team"?"asc":"desc"}));
   const [page,setPage] = useState(1);
   useEffect(()=>setPage(1),[query,session,scope,sort]);
   useEffect(() => {
     const abort = new AbortController();
     fetch("/api/history-teams", {signal:abort.signal,headers:{Accept:"application/json"}})
-      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load teams."); return data.teams; })
+      .then(async response => { const data: {teams: HistoryDirectoryTeam[]; error?: string} = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load teams."); return data.teams; })
       .then(data => { if (!abort.signal.aborted) setTeams(data); })
       .catch(err => { if (!abort.signal.aborted) setError(err.message); });
     return () => abort.abort();
@@ -24,7 +25,7 @@ export default function HistoryTeamDirectory() {
   if (!teams) return <p role="status">Loading imported teams…</p>;
   const completed = teams.filter(team => team.session_completed === true);
   const scoped = scope === "divisions" ? completed.filter(team => team.in_my_divisions === true) : completed;
-  const sessions = [...new Map(scoped.map(team => [team.session_external_id,[team.session_name,team.session_year]])).entries()].sort((a,b) => (b[1][1]||0)-(a[1][1]||0)||Number(b[0])-Number(a[0]));
+  const sessions = [...new Map(scoped.map(team => [team.session_external_id,[team.session_name,team.session_year] as const])).entries()].sort((a,b) => (b[1][1]||0)-(a[1][1]||0)||Number(b[0])-Number(a[0]));
   const rows = sortHistoryTeams(scoped.filter(team => team.name.toLowerCase().includes(query.trim().toLowerCase()) && (!session || String(team.session_external_id) === session)),sort.key,sort.direction);
   const pages=Math.max(1,Math.ceil(rows.length/25));
   const active=Math.min(page,pages);

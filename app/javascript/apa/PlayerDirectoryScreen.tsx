@@ -1,9 +1,10 @@
+import type { DirectoryPlayer } from "../types/apaAnalytics.ts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 export default function PlayerDirectoryScreen() {
-  const [players, setPlayers] = useState(null);
-  const [ownTeamIds, setOwnTeamIds] = useState([]);
+  const [players, setPlayers] = useState<DirectoryPlayer[] | null>(null);
+  const [ownTeamIds, setOwnTeamIds] = useState<string[]>([]);
   const [scope, setScope] = useState("own");
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -17,7 +18,7 @@ export default function PlayerDirectoryScreen() {
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/players", { signal: controller.signal, headers: { Accept: "application/json" } })
-      .then(async response => { const data = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load players."); return data; })
+      .then(async response => { const data: {players: DirectoryPlayer[]; own_team_ids?: string[]; error?: string} = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load players."); return data; })
       .then(data => { if (!controller.signal.aborted) { setPlayers(data.players); setOwnTeamIds(data.own_team_ids || []); } })
       .catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
@@ -32,7 +33,7 @@ export default function PlayerDirectoryScreen() {
   const rows = scopedPlayers.filter(player => player.name.toLowerCase().includes(query.trim().toLowerCase()) &&
     (!skill || String(player.skill_level ?? "unknown") === skill) &&
     ((!team && !session) || player.memberships.some(row => (scope !== "own" || ownIds.has(String(row.team_external_id))) && (!team || row.team_external_id === team) && (!session || row.session_external_id === session))));
-  const metric = player => sort === "played" ? player.played : !player.played ? -1 : sort === "win" ? player.wins / player.played : player.points / player.played;
+  const metric = (player: DirectoryPlayer) => sort === "played" ? player.played : !player.played ? -1 : sort === "win" ? player.wins / player.played : player.points / player.played;
   rows.sort((a,b) => {
     if (sort === "name") return a.name.localeCompare(b.name) * (direction === "asc" ? -1 : 1);
     if (sort !== "played" && Boolean(a.played) !== Boolean(b.played)) return a.played ? -1 : 1;
@@ -42,7 +43,7 @@ export default function PlayerDirectoryScreen() {
   const pages = Math.max(1, Math.ceil(rows.length / pageSize));
   const activePage = Math.min(page, pages);
   const visible = rows.slice((activePage-1)*pageSize, activePage*pageSize);
-  const changeSort = key => { if (sort === key) setDirection(d => d === "asc" ? "desc" : "asc"); else { setSort(key); setDirection("desc"); } };
+  const changeSort = (key: string) => { if (sort === key) setDirection(d => d === "asc" ? "desc" : "asc"); else { setSort(key); setDirection("desc"); } };
   return <div className="apa-player-directory"><h1>Players</h1><p className="apa-muted">By default, show players from your connected teams. Switch to all imported players to scout opponents. Statistics are career-wide imported results; filters select players, not their contributing matches.</p>
     <section className="apa-card apa-player-filters"><div className="apa-directory-heading"><h2>Find players</h2><button type="button" onClick={()=>{setQuery("");setTeam("");setSession("");setSkill("");setSort("name");setDirection("desc");setPage(1);}}>Clear filters</button></div><div className="apa-evidence-filters">
       <label>Player scope<select value={scope} onChange={event => { setScope(event.target.value); setTeam(""); setSession(""); }}><option value="own">My teams</option><option value="all">All imported players</option></select></label>
