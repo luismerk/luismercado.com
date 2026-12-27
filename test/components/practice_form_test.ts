@@ -13,10 +13,10 @@ before(async () => {
 });
 after(async () => { await server?.close(); });
 
-function render(match: React.ComponentProps<typeof MatchForm>["match"] = null, busy = false) {
+function render(match: React.ComponentProps<typeof MatchForm>["match"] = undefined, busy = false) {
   return renderToStaticMarkup(createElement(MatchForm, { match, names: ["Alex"], selfName: "Merk", busy, onSave() {} }));
 }
-const existing = { id: 1, player_name: "Merk", opponent_name: "Alex", game_type: "nine_ball", race_unit: "points", player_race_to: 25, opponent_race_to: 38, played_on: "2026-12-25", games: [], track_scratches: false } as const;
+const existing: NonNullable<React.ComponentProps<typeof MatchForm>["match"]> = { id: 1, player_name: "Merk", opponent_name: "Alex", game_type: "nine_ball", race_unit: "points", player_race_to: 25, opponent_race_to: 38, played_on: "2026-12-25", games: [], track_scratches: false, classification: "practice", revision: 0, point_order: "", finished: false, mixed_players: false, manually_finished: false, game_started: false, half_inning: false, can_choose_breaker: false, turn_start: null, current_shooter: null, breaker: null, lag_winner_name: null, winner: null, scores: {player: 0, opponent: 0}, points: {player: 0, opponent: 0}, race_scores: {player: 0, opponent: 0}, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0 };
 
 test("new practice match defaults to self, eight-ball, open-ended and scratch tracking", () => {
   const html = render();
@@ -41,7 +41,7 @@ test("nine-ball handicapped points race restores both targets and APA presets", 
 });
 
 test("fixed race with completed games locks player names and game discipline", () => {
-  const html = render({ ...existing, games: [{ id: 1, game_number: 1, winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0 }] });
+  const html = render({ ...existing, games: [{ id: 1, game_number: 1, winner: "player", innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_name: "Merk", opponent_name: "Alex", point_order: "", breaker: null, finish_reason: null, player_scratches: null, opponent_scratches: null }] });
   assert.equal((html.match(/<input[^>]*disabled=""[^>]*>/g) || []).length, 2);
   assert.match(html, /Game<select disabled="">/);
 });
