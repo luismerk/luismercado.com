@@ -8,6 +8,8 @@ test("race formats distinguish open, even and handicapped races", () => {
 });
 test("comparison periods are inclusive, adjacent and equal length", () => {
   assert.deepEqual(comparisonPeriods("2026-03-01","2026-03-03","2026-12-22"), {current:{from:"2026-03-01",to:"2026-03-03"},previous:{from:"2026-02-26",to:"2026-02-28"}});
-  assert.equal(comparisonPeriods("","","2026-03-01").current.from,"2026-01-31");
+  const defaultPeriod = comparisonPeriods("","","2026-03-01");
+  assert.ok(defaultPeriod);
+  assert.equal(defaultPeriod.current.from,"2026-01-31");
   assert.equal(comparisonPeriods("2026-03-02","2026-03-01","2026-03-01"),null);
 });
