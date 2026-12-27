@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 let server, RollingTrends, ConsistencyDetails, BreakDetails, GameBallIcon, PracticeScreen;
 before(async () => {
   server = await createServer({configFile:false,plugins:[react()],server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
-  ({default:PracticeScreen,RollingTrends,ConsistencyDetails,BreakDetails,GameBallIcon} = await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.jsx"));
+  ({default:PracticeScreen,RollingTrends,ConsistencyDetails,BreakDetails,GameBallIcon} = await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.tsx"));
 });
 after(async()=>{await server?.close();});
 const render=(component,props)=>renderToStaticMarkup(createElement(component,props));

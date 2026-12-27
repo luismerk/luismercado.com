@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
-import PracticeScreen from "../../app/javascript/apa/PracticeScreen.jsx";
+import PracticeScreen from "../../app/javascript/apa/PracticeScreen.tsx";
 
 const response = (body, ok = true) => ({ ok, json: async () => body });
 const empty = { matches: [], practice_display_name: "Merk" };

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { MatchForm, MatchDetail } from "../../app/javascript/apa/PracticeScreen.jsx";
+import { MatchForm, MatchDetail } from "../../app/javascript/apa/PracticeScreen.tsx";
 
 function form() {
   const onSave = vi.fn();

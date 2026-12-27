@@ -9,7 +9,7 @@ let server;
 let MatchForm;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
-  MatchForm = (await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.jsx")).MatchForm;
+  MatchForm = (await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.tsx")).MatchForm;
 });
 after(async () => { await server?.close(); });
 

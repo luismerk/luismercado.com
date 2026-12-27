@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import App from "../../app/javascript/apa/App.jsx";
-import PoolApp from "../../app/javascript/pool/PoolApp.jsx";
+import PoolApp from "../../app/javascript/pool/PoolApp.tsx";
 
 afterEach(() => {
   localStorage.clear();

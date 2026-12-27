@@ -1,18 +1,17 @@
+import type { OfficialComparisonResponse, PracticeListResponse } from "../types/practice.ts";
+import { readOfficialComparison, readPracticeMatches } from "./practiceApi.ts";
 import { useEffect, useState } from "react";
 import { comparisonMatches, comparisonStats, comparisonPercent } from "./officialComparison";
 import { SELF, participants, opponentKey } from "../apa/practiceStatistics";
 
 export default function OfficialComparison() {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<[OfficialComparisonResponse, PracticeListResponse] | null>(null);
   const [error, setError] = useState("");
   const [official, setOfficial] = useState("");
   const [player, setPlayer] = useState(SELF);
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all(["/api/official-comparison", "/api/practice-matches"].map(url =>
-      fetch(url, { headers: { Accept: "application/json" }, signal: controller.signal })
-        .then(response => { if (!response.ok) throw new Error("Unable to load comparison."); return response.json(); })
-    )).then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
+    Promise.all([readOfficialComparison(controller.signal), readPracticeMatches(controller.signal, "Unable to load comparison.")]).then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
     return () => controller.abort();
   }, []);
   if (error) return <section className="apa-card"><h2>Official APA vs. practice</h2><p role="alert">{error}</p></section>;

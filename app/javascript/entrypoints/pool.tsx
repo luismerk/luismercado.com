@@ -3,14 +3,15 @@ import { BrowserRouter } from "react-router-dom";
 import PoolApp from "../pool/PoolApp";
 import "../apa/application.css";
 
-function applyTheme(theme) {
+type Theme = "dark" | "light";
+function applyTheme(theme: Theme) {
   document.documentElement.dataset.apaTheme = theme;
   document.querySelectorAll("[data-pool-theme-toggle]").forEach(button => {
     button.textContent = theme === "dark" ? "☀" : "☾";
     button.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
   });
 }
-let theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+let theme: Theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 try {
   const saved = localStorage.getItem("pool-color-theme");
   if (saved === "dark" || saved === "light") theme = saved;
@@ -24,7 +25,7 @@ document.querySelectorAll("[data-pool-theme-toggle]").forEach(button => {
   });
 });
 
-const invitationToken = document.getElementById("apa-invitation-token");
+const invitationToken = document.querySelector<HTMLInputElement>("#apa-invitation-token");
 if (invitationToken && window.location.hash) {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
   if (token) invitationToken.value = token;

@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 let server, MatchDetail;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
-  MatchDetail = (await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.jsx")).MatchDetail;
+  MatchDetail = (await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.tsx")).MatchDetail;
 });
 after(async () => { await server?.close(); });
 

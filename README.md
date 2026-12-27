@@ -58,3 +58,9 @@ They intentionally allow missing historical fields where previous snapshots may
 not contain them. Shared analytics and the public React site are typed; the
 remaining APA and Pool views will adopt these types as their API consumers are
 converted. TypeScript does not by itself validate untrusted JSON at runtime.
+
+The Pool Tracker entrypoint, navigation, official/practice comparison and shared
+scoring screen are now TypeScript. Practice metadata, scoring commands, edits,
+preferences and saved responses use the Rails-derived contracts in
+`app/javascript/types/practice.ts`. Rails still validates all scoring rules and
+revision conflicts; frontend types are not a substitute for server validation.
