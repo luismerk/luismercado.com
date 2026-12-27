@@ -226,7 +226,6 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const save = async (...args: PracticeActionArgs) => { if (await action(...args)) setEditing(null); };
   return <>
     {showEndTurn && shooter && <>
-      <div className="apa-mobile-end-turn-space" aria-hidden="true" />
       <div className="apa-mobile-end-turn">
         <button type="button" disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => action("end_turn", { side: shooter })}>
           <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`}</span>
