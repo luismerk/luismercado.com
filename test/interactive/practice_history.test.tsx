@@ -34,7 +34,7 @@ test.each([
   ["Against", "Sam", ["2026-12-21", "2026-12-22"]]
 ])("filters %s by %s", async (label, value, dates) => {
   const { user } = await setup();
-  await select(user: ReturnType<typeof userEvent.setup>, label: string, value: string);
+  await select(user, label, value);
   expect(rows()).toHaveLength(dates.length);
   dates.forEach(date => expect(rows().some(row => row.includes(date))).toBe(true));
 });
