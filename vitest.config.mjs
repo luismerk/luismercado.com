@@ -5,11 +5,11 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
-    include: ["test/interactive/**/*.test.jsx"],
+    include: ["test/interactive/**/*.test.{jsx,tsx}"],
     setupFiles: ["./test/interactive/setup.js"],
     coverage: {
       provider: "v8",
-      include: ["app/javascript/{apa,pool}/**/*.{js,jsx}"],
+      include: ["app/javascript/{apa,pool}/**/*.{js,jsx,ts,tsx}"],
       reporter: ["text", "json-summary"],
       thresholds: { statements: 90, branches: 85, functions: 92, lines: 90 }
     }

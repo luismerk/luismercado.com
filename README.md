@@ -34,3 +34,20 @@ See [APA Foundation](docs/apa_foundation.md) for PostgreSQL setup, local host ro
 See [APA project history](docs/apa_project_history.md) for the implementation journey, architecture decisions, production incidents, fixes, and lessons learned through the first successful administrator login.
 
 See [deployment memory and recovery](docs/deployment_memory.md) for build swap, deployment triggers, and recovery steps.
+
+## Frontend TypeScript migration
+
+Keep Rails as the backend and Vite as the frontend compiler. JavaScript and TypeScript
+can coexist while the React frontends are migrated in focused PRs.
+
+- New or migrated frontend modules use `.ts` or `.tsx` with strict TypeScript checking.
+- Run `npm run typecheck` and `npm run lint` before opening a PR. Vite builds alone do
+  not type-check source code; Application CI runs the compiler separately.
+- Existing JavaScript is not yet strictly type-checked. Avoid explicit `any`,
+  suppression directives, and unchecked assertions in migrated modules; type API
+  responses at the Rails boundary based on actual response contracts.
+- Preserve Node's native unit-test imports (explicit file extensions) and existing
+  coverage thresholds. TypeScript used by those tests must use erasable syntax.
+
+Migration order: foundational tooling, shared utilities and API contracts, public
+site, pool tracker, APA dashboard, then remaining tests and JavaScript-only tooling.
