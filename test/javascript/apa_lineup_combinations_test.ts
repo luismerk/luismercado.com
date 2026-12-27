@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { lineupCombinations, filterLineups } from "../../app/javascript/apa/lineupCombinations.ts";
 
-const roster = levels => levels.map((skill_level, id) => ({ id, skill_level }));
+const roster = (levels: (number | null)[]) => levels.map((skill_level, id) => ({ id, skill_level }));
 test("accepts exactly 23 and rejects over-limit and three seniors", () => {
   assert.equal(lineupCombinations(roster([7,6,4,3,3])).length, 1);
   assert.equal(lineupCombinations(roster([7,6,4,4,3])).length, 0);
@@ -32,9 +32,9 @@ test("lineups use the selected snapshot roster and fall back to the current team
     { external_id: "12", in_latest_sync: false, players: roster([7,6,4,4,3]) },
     { external_id: "13", in_latest_sync: true, players: roster([7,6,4,3,3]) }
   ];
-  assert.equal(filterLineups(selectSnapshotTeam(teams, "12").players).length, 0);
-  assert.equal(filterLineups(selectSnapshotTeam(teams, "13").players).length, 1);
-  assert.equal(selectSnapshotTeam(teams, "other-owner").external_id, "13");
+  assert.equal(filterLineups(selectSnapshotTeam(teams, "12")!.players).length, 0);
+  assert.equal(filterLineups(selectSnapshotTeam(teams, "13")!.players).length, 1);
+  assert.equal(selectSnapshotTeam(teams, "other-owner")!.external_id, "13");
   assert.equal(selectSnapshotTeam([], "12"), undefined);
 });
 
