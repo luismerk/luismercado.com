@@ -61,3 +61,30 @@ test("five completed matches end the simulation and undo reopens it", async () =
   expect(screen.getByText("4/5", { exact: true })).toBeVisible();
   expect(screen.getByLabelText("Opponent put-up")).toBeVisible();
 });
+
+test("our first put-up fixes the player before choosing a legal counter", async () => {
+  const user = setup();
+  await user.selectOptions(screen.getByLabelText("Who puts up first?"), "ours");
+  const counter = screen.getByLabelText("Actual opponent counter");
+  expect(counter).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Put up Player 2", exact: true }));
+  expect(counter).toBeEnabled();
+  await user.selectOptions(counter, "11");
+  expect(screen.getByRole("heading", { name: "Selected matchup · projected final score" })).toBeVisible();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Record completed match" }));
+  expect(screen.getByText("1/5", { exact: true })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Put up Player 2", exact: true })).not.toBeInTheDocument();
+  expect(counter).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Undo last result" }));
+  expect(screen.getByRole("button", { name: "Put up Player 2", exact: true })).toBeVisible();
+});
+test("changing our selected put-up clears the previously chosen counter", async () => {
+  const user = setup();
+  await user.selectOptions(screen.getByLabelText("Who puts up first?"), "ours");
+  await user.click(screen.getByRole("button", { name: "Put up Player 1", exact: true }));
+  await user.selectOptions(screen.getByLabelText("Actual opponent counter"), "11");
+  await user.click(screen.getByRole("button", { name: "Put up Player 2", exact: true }));
+  expect(screen.getByLabelText("Actual opponent counter")).toHaveValue("");
+  expect(screen.queryByRole("button", { name: "Record completed match" })).not.toBeInTheDocument();
+});

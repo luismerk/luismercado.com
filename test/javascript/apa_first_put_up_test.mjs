@@ -16,3 +16,16 @@ test("strong counter lowers conditional margin",()=>{
  const rows=firstPutUpOptions(players,opponents,[],[],[],predictions);
  const target=rows.find(r=>r.player.id==="p0");assert.equal(target.worst.opponent.id,"o0");assert.ok(Math.abs(target.worst.margin+3)<1e-9);assert.notEqual(rows[0].player.id,"p0");
 });
+
+test("late match excludes counters that violate senior and skill limits",()=>{
+ const own=[...players.slice(0,4),{...players[4],skill_level:6},{...players[5],skill_level:7}];
+ const other=opponents.map((p,i)=>({...p,skill_level:[6,6,4,3,4,6][i]}));
+ const completed=Array.from({length:4},(_,i)=>({playerId:"p"+i,opponentId:"o"+i,own:2,away:1}));
+ const rows=firstPutUpOptions(own,other,[],[],completed,new Map());
+ assert.equal(rows.length,2);
+ assert.ok(rows.every(r=>r.counters.length===1&&r.worst.opponent.id==="o4"&&Math.abs(r.worst.margin-4)<1e-9));
+});
+test("duplicate completed player or opponent is rejected",()=>{
+ const first={playerId:"p0",opponentId:"o0",own:2,away:1};
+ for(const next of [{...first,opponentId:"o1"},{...first,playerId:"p1"}]) assert.deepEqual(firstPutUpOptions(players,opponents,[],[],[first,next],new Map()),[]);
+});
