@@ -5,8 +5,8 @@ import { expect, test, vi, afterEach } from "vitest";
 import { MatchForm } from "../../app/javascript/apa/PracticeScreen.tsx";
 import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.tsx";
 import PoolApp from "../../app/javascript/pool/PoolApp.tsx";
-const button=name=>screen.getByRole("button",{name,exact:true});
-const select=(user,label,value)=>user.selectOptions(screen.getByLabelText(label,{exact:true}),value);
+const button=(name: string)=>screen.getByRole("button",{name});
+const select=(user: ReturnType<typeof userEvent.setup>,label: string,value: string)=>user.selectOptions(screen.getByLabelText(label,{exact:true}),value);
 async function handicap(){
  const onSave=vi.fn(),user=userEvent.setup();
  render(<MatchForm names={["Me","Alex"]} selfName="Merk" busy={false} onSave={onSave}/>);
@@ -46,8 +46,8 @@ const players=Array.from({length:5},(_,i)=>({name:"Own "+i,external_id:String(i+
 const opponents=Array.from({length:5},(_,i)=>({name:"Rival "+i,external_id:String(i+21),skill_level:3}));
 const team={external_id:"12",name:"Own",players,opponent_rosters:{"13":{players:opponents}}};
 const match={external_id:"99",starts_at:"2099-01-01",home:{external_id:"12",name:"Own"},away:{external_id:"13",name:"Rival"}};
-const response=body=>({ok:true,status:200,json:async()=>body});
-async function planner(roster=team){
+const response=(body: unknown)=>({ok:true,status:200,json:async()=>body});
+async function planner(roster: React.ComponentProps<typeof TeamLineups>["team"]=team){
  const fetcher=vi.fn(async()=>response({availability:{},required_player_ids:[],lineup_player_ids:[]}));
  vi.stubGlobal("fetch",fetcher);
  render(<MemoryRouter><TeamLineups team={roster} match={match}/></MemoryRouter>);
@@ -99,8 +99,8 @@ test("analytics history navigation preserves opponent and discipline filters",as
  await select(user,"Against","Alex");
  await select(user,"Game","eight_ball");
  await user.click(button("View matching history"));
- await screen.findByRole("heading",{name:"Match history",exact:true});
- const url=new URL(screen.getByTestId("location").textContent,"https://example.test");
+ await screen.findByRole("heading",{name:"Match history"});
+ const url=new URL(screen.getByTestId("location").textContent!,"https://example.test");
  expect(url.pathname).toBe("/history");
  expect(url.searchParams.get("opponent")).toBe("Alex");
  expect(url.searchParams.get("game")).toBe("eight_ball");
@@ -111,7 +111,7 @@ test("activity day navigation preserves exact date bounds",async()=>{
  await user.click(button("2026-12-20: 1 racks"));
  await user.click(button("Filter history to this day"));
  await user.click(button("View matching history"));
- await screen.findByRole("heading",{name:"Match history",exact:true});
+ await screen.findByRole("heading",{name:"Match history"});
  expect(screen.getByLabelText("From")).toHaveValue("2026-12-20");
  expect(screen.getByLabelText("Through")).toHaveValue("2026-12-20");
 });

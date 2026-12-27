@@ -8,9 +8,9 @@ import DataCoverage from "../../app/javascript/apa/DataCoverage.tsx";
 const audit = { players: 12, team_matches: 8, individual_matches: 25, valid_matches: 24, invalid_matches: 1, invalid_scores: 1, invalid_skills: 0, invalid_positions: 0, identity_conflicts: 0, missing_dates: 0, imported_team_matches: 6, partial_imports: 1,
   completeness: { counts: { complete: 5, partial: 1, bye: 1, future: 0, failed: 1, awaiting_import: 0, past_unscored: 0, unknown_date: 0 }, failures: { rejected: 1 }, partial_matches: [{ id: 42, home: "Own", away: "Rival", missing_positions: [4, 5] }] },
   reconciliation: { counts: { matching: 1, partial_matching: 1, missing_team_score: 0, individual_exceeds: 0, team_exceeds: 5, mixed_difference: 0 }, bonus_counts: { exact: 1, bonus_consistent: 4, partial_plausible: 1, unresolved: 0, missing_team_score: 0 }, difference_distribution: [{ scope: "complete", home: 2, away: 2, count: 4 }], discrepancy_count: 1, discrepancies: [{ id: 42, home: "Own", away: "Rival", stored: [null, 7], individual: [4, 5], bonus_status: "partial_plausible", missing_positions: [4, 5] }] } };
-const response = (body, ok = true) => ({ ok, json: async () => body });
+const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 const run = () => screen.getByRole("button", { name: "Run data integrity audit" });
-async function setupAudit(data = audit) {
+async function setupAudit(data: unknown = audit) {
   const fetch = vi.fn().mockResolvedValue(response(data));
   vi.stubGlobal("fetch", fetch);
   render(<HistoryIntegrityPanel />);
@@ -19,12 +19,12 @@ async function setupAudit(data = audit) {
   await screen.findByText("Stored players");
   return { user, fetch };
 }
-const row = label => screen.getByText(label, { exact: true }).closest("tr");
-async function expand(user, label) {
+const row = (label: string) => screen.getByText(label, { exact: true }).closest("tr")!;
+async function expand(user: ReturnType<typeof userEvent.setup>, label: string) {
   const summary = screen.getByText(label, { exact: true });
   await user.click(summary);
-  expect(summary.closest("details")).toHaveAttribute("open");
-  return within(summary.closest("details"));
+  expect(summary.closest("details")!).toHaveAttribute("open");
+  return within(summary.closest("details")!);
 }
 
 test("audit is read-only and requires explicit activation", async () => {
@@ -39,7 +39,7 @@ test("audit is read-only and requires explicit activation", async () => {
 
 test.each([["Stored players","12"],["Passed row checks","24"],["Failed row checks","1"],["Invalid scores","1"],["Imported with other than five results","1"]])("audit displays %s count", async (label, value) => {
   await setupAudit();
-  expect(within(row(label)).getByRole("cell", { name: value, exact: true })).toBeVisible();
+  expect(within(row(label)).getByRole("cell", { name: value })).toBeVisible();
 });
 
 test("completeness distinguishes complete and partial imports", async () => {
@@ -64,7 +64,7 @@ test("partial import details identify missing positions", async () => {
 test("raw reconciliation exposes differences separately", async () => {
   const { user } = await setupAudit();
   const panel = await expand(user, "Raw score reconciliation");
-  expect(within(panel.getByText("Team totals exceed individual totals").closest("tr")).getByRole("cell", { name: "5" })).toBeVisible();
+  expect(within(panel.getByText("Team totals exceed individual totals").closest("tr")!).getByRole("cell", { name: "5" })).toBeVisible();
 });
 
 test("bonus-aware totals combine exact and bonus-consistent matches", async () => {
@@ -75,7 +75,7 @@ test("bonus-aware totals combine exact and bonus-consistent matches", async () =
 test("difference distribution shows both team differences", async () => {
   const { user } = await setupAudit();
   const panel = await expand(user, "Score difference distribution");
-  expect(within(panel.getByText("complete").closest("tr")).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["complete","2","2","4"]);
+  expect(within(panel.getByText("complete").closest("tr")!).getAllByRole("cell").map(cell => cell.textContent)).toEqual(["complete","2","2","4"]);
 });
 
 test("discrepancy details preserve missing totals and bonus assessment", async () => {
@@ -105,7 +105,7 @@ test("failed audit can be retried successfully", async () => {
 });
 
 test("pending audit disables repeat requests", async () => {
-  let resolve;
+  let resolve!: (value: unknown) => void;
   const fetch = vi.fn().mockImplementation(() => new Promise(r => { resolve = r; }));
   vi.stubGlobal("fetch", fetch);
   render(<HistoryIntegrityPanel />);

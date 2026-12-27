@@ -4,14 +4,14 @@ import {expect,test} from "vitest";
 import PlayerEvidencePanel from "../../app/javascript/apa/PlayerEvidencePanel.tsx";
 import DatasetCoveragePanel from "../../app/javascript/apa/DatasetCoveragePanel.tsx";
 
-const row={alias_external_id:"101",player_name:"Alice",match_external_id:"a",match_position:1,skill_level:3,opponent_skill_level:4,starts_at:"2026-01-01"};
+const row={external_id:"a-1",alias_external_id:"101",player_name:"Alice",match_external_id:"a",match_position:1,skill_level:3,opponent_skill_level:4,starts_at:"2026-01-01"};
 const roster=[{name:"Own",players:[{alias_external_id:"101",name:"Alice",skill_level:3},{alias_external_id:"102",name:"Bob",skill_level:null},{name:"Unlinked",skill_level:3}]}];
 const storedPlayers=[{alias_external_id:"103",name:"Former"}];
-function setup(rows=[row],teams=roster,stored=storedPlayers){
+function setup(rows: React.ComponentProps<typeof PlayerEvidencePanel>["history"][string]["scores"]=[row],teams=roster,stored=storedPlayers){
  render(<PlayerEvidencePanel history={{a:{scores:rows}}} roster={teams} storedPlayers={stored}/>);
  return userEvent.setup();
 }
-const playerRow=name=>within(screen.getByRole("button",{name,exact:true}).closest("tr"));
+const playerRow=(name: string)=>within(screen.getByRole("button",{name}).closest("tr")!);
 test("unknown roster skill is not treated as zero relevant matches",()=>{
  setup();
  expect(playerRow("Bob").getByText("Own: Unknown / —")).toBeVisible();
@@ -45,7 +45,7 @@ test("undated observation shows unknown first and latest dates",()=>{
 test("skill matrix separates historical own and opposing skill",async()=>{
  const user=setup([row,{...row,match_external_id:"b",skill_level:4,opponent_skill_level:3}]);
  await user.click(screen.getByRole("button",{name:"Alice"}));
- const table=screen.getAllByRole("table").at(-1);
+ const table=screen.getAllByRole("table").at(-1)!;
  const rows=within(table).getAllByRole("row");
  expect(within(rows[2]).getAllByRole("cell").map(c=>c.textContent)).toEqual(["0","0","1","0","0","0","1"]);
  expect(within(rows[3]).getAllByRole("cell").map(c=>c.textContent)).toEqual(["0","1","0","0","0","0","1"]);
@@ -73,7 +73,7 @@ test("empty evidence dataset renders zero totals",()=>{
  expect(screen.getByText(/0 identified players · 0 with results · 0 match appearances/)).toBeVisible();
 });
 const broad={stored:100,eligible:80,excluded:20},focused={stored:50,eligible:40,excluded:10};
-const coverageRow=label=>within(screen.getByText(label,{exact:true}).closest("tr"));
+const coverageRow=(label: string)=>within(screen.getByText(label,{exact:true}).closest("tr")!);
 test("dataset coverage reports retained percentages for each category",()=>{
  render(<DatasetCoveragePanel broad={broad} focused={focused}/>);
  for(const label of ["Stored matches","Valid dated matches","Quality exclusions"]) expect(coverageRow(label).getByText("50.0%")).toBeVisible();
@@ -90,7 +90,7 @@ test("missing coverage counts default to zero",()=>{
  render(<DatasetCoveragePanel broad={{}} focused={{}}/>);
  expect(coverageRow("Stored matches").getAllByRole("cell").map(c=>c.textContent)).toEqual(["Stored matches","0","0","—"]);
 });
-test.each([["broad",null,focused],["focused",broad,null]])("missing %s dataset shows refresh guidance",(_label,a,b)=>{
+test.each([["broad",undefined,focused],["focused",broad,undefined]])("missing %s dataset shows refresh guidance",(_label,a,b)=>{
  render(<DatasetCoveragePanel broad={a} focused={b}/>);
  expect(screen.getByText(/Focused coverage is not available yet/)).toBeVisible();
  expect(screen.queryByRole("table")).not.toBeInTheDocument();
