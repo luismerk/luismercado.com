@@ -19,4 +19,4 @@ Scoring commands are JSON requests to the existing authenticated APA-only API, w
 
 ## Verification and rollout
 
-Run the existing Rails migration/test workflow, frontend lint/build checks, and `node --test test/javascript/practice_statistics_test.js`. The original migration creates two tables; the player-name migration backfills existing games with their original match opponent and the self identity, and adds an account display-name preference. Existing official/legacy league records are unchanged. Normal deployment migrations are sufficient; no external integration or new environment variable is required.
+Run the existing Rails migration/test workflow, frontend lint/build checks, and `node --test test/javascript/practice_statistics_test.ts`. The original migration creates two tables; the player-name migration backfills existing games with their original match opponent and the self identity, and adds an account display-name preference. Existing official/legacy league records are unchanged. Normal deployment migrations are sufficient; no external integration or new environment variable is required.
