@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { MemoryRouter } = require("react-router-dom");
-const routerBridge = {
+const routerBridge: import("vite").Plugin = {
   name: "test-router-commonjs-bridge",
   enforce: "pre",
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
@@ -17,15 +17,18 @@ const routerBridge = {
   }
 };
 
-let server, components={};
+let server: Awaited<ReturnType<typeof createServer>>;
+const components: Partial<Record<ComponentName, React.ComponentType<Record<string, unknown>>>> = {};
+const componentNames = ["TeamScreen","PredictionAnalyticsScreen","DatasetCoveragePanel","PlayerEvidencePanel","BacktestPanel"] as const;
+type ComponentName = typeof componentNames[number];
 before(async()=>{
   server=await createServer({configFile:false,plugins:[routerBridge,react()],ssr:{noExternal:["react-router-dom"]},server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
-  for(const name of ["TeamScreen","PredictionAnalyticsScreen","DatasetCoveragePanel","PlayerEvidencePanel","BacktestPanel"]){
-    components[name]=(await server.ssrLoadModule("/app/javascript/apa/"+name+".jsx")).default;
+  for(const name of componentNames){
+    components[name]=(await server.ssrLoadModule("/app/javascript/apa/"+name+".tsx")).default;
   }
 });
 after(async()=>{await server?.close();});
-const render=(name,props={})=>renderToStaticMarkup(createElement(MemoryRouter,null,createElement(components[name],props)));
+const render=(name: ComponentName,props: Record<string, unknown>={})=>{ const component = components[name]; assert.ok(component); return renderToStaticMarkup(createElement(MemoryRouter,null,createElement(component,props))); };
 test("team overview waits for snapshot before reporting roster totals",()=>{
   const html=render("TeamScreen");
   assert.match(html,/role="status">Loading teams/);

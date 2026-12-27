@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { MemoryRouter } = require("react-router-dom");
-const routerBridge = {
+const routerBridge: import("vite").Plugin = {
   name: "test-router-commonjs-bridge",
   enforce: "pre",
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
@@ -17,7 +17,10 @@ const routerBridge = {
   }
 };
 
-let server, TeamSelect, OpponentComparison, MatchupMatrix;
+let server: Awaited<ReturnType<typeof createServer>>;
+let TeamSelect: typeof import("../../app/javascript/apa/TeamSelect.tsx").default;
+let OpponentComparison: typeof import("../../app/javascript/apa/OpponentComparison.tsx").default;
+let MatchupMatrix: typeof import("../../app/javascript/apa/MatchupMatrix.tsx").default;
 before(async () => {
   server = await createServer({ configFile: false, plugins: [routerBridge, react()], ssr: { noExternal: ["react-router-dom"] }, server: { middlewareMode: true, hmr: false, ws: false }, appType: "custom" });
   TeamSelect = (await server.ssrLoadModule("/app/javascript/apa/TeamSelect.tsx")).default;
@@ -25,7 +28,7 @@ before(async () => {
   MatchupMatrix = (await server.ssrLoadModule("/app/javascript/apa/MatchupMatrix.tsx")).default;
 });
 after(async () => { await server?.close(); });
-const render = (component, props) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));
+const render = <P extends object>(component: React.ComponentType<P>, props: NoInfer<P> = {} as P) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));
 const players = [{external_id:"1", id:"1", name:"Player A", skill_level:3}];
 const team = {external_id:"10", name:"Our team", players, last_seen_at:"2026-12-01", in_latest_sync:true};
 const match = {home:{external_id:"10"}, away:{external_id:"20", name:"Other team"}};

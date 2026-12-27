@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { MemoryRouter } = require("react-router-dom");
-const routerBridge = {
+const routerBridge: import("vite").Plugin = {
   name: "test-router-commonjs-bridge",
   enforce: "pre",
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
@@ -17,21 +17,23 @@ const routerBridge = {
   }
 };
 
-let server, App, PoolApp;
+let server: Awaited<ReturnType<typeof createServer>>;
+let App: typeof import("../../app/javascript/apa/App.tsx").default;
+let PoolApp: typeof import("../../app/javascript/pool/PoolApp.tsx").default;
 before(async()=>{
   server=await createServer({configFile:false,plugins:[routerBridge,react()],ssr:{noExternal:["react-router-dom"]},server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
   App=(await server.ssrLoadModule("/app/javascript/apa/App.tsx")).default;
   PoolApp=(await server.ssrLoadModule("/app/javascript/pool/PoolApp.tsx")).default;
 });
 after(async()=>{await server?.close();});
-function render(component,props,path,theme="dark"){
+function render<P extends object>(component: React.ComponentType<P>,props: NoInfer<P>,path: string,theme="dark"){
   const globals={document:{querySelector:()=>({content:"synthetic-csrf"})},localStorage:{getItem:()=>theme},window:{matchMedia:()=>({matches:false})}};
   const descriptors=Object.fromEntries(Object.keys(globals).map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
   try{
     for(const [key,value] of Object.entries(globals))Object.defineProperty(globalThis,key,{configurable:true,value});
     return renderToStaticMarkup(createElement(MemoryRouter,{initialEntries:[path]},createElement(component,props)));
   }finally{
-    for(const [key,descriptor] of Object.entries(descriptors)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
+    for(const [key,descriptor] of Object.entries(descriptors)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else Reflect.deleteProperty(globalThis,key);}
   }
 }
 const member={email:"synthetic@example.test",practiceOnly:false,admin:false,captainTools:false};

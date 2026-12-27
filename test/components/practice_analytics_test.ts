@@ -5,13 +5,18 @@ import react from "@vitejs/plugin-react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-let server, RollingTrends, ConsistencyDetails, BreakDetails, GameBallIcon, PracticeScreen;
+let server: Awaited<ReturnType<typeof createServer>>;
+let RollingTrends: typeof import("../../app/javascript/apa/PracticeScreen.tsx").RollingTrends;
+let ConsistencyDetails: typeof import("../../app/javascript/apa/PracticeScreen.tsx").ConsistencyDetails;
+let BreakDetails: typeof import("../../app/javascript/apa/PracticeScreen.tsx").BreakDetails;
+let GameBallIcon: typeof import("../../app/javascript/apa/PracticeScreen.tsx").GameBallIcon;
+let PracticeScreen: typeof import("../../app/javascript/apa/PracticeScreen.tsx").default;
 before(async () => {
   server = await createServer({configFile:false,plugins:[react()],server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
   ({default:PracticeScreen,RollingTrends,ConsistencyDetails,BreakDetails,GameBallIcon} = await server.ssrLoadModule("/app/javascript/apa/PracticeScreen.tsx"));
 });
 after(async()=>{await server?.close();});
-const render=(component,props)=>renderToStaticMarkup(createElement(component,props));
+const render = <P extends object>(component: React.ComponentType<P>, props: NoInfer<P> = {} as P)=>renderToStaticMarkup(createElement(component,props));
 test("history icons distinguish both disciplines and omit unknown games",()=>{
   assert.match(render(GameBallIcon,{gameType:"eight_ball"}),/aria-label="8-ball"/);
   assert.match(render(GameBallIcon,{gameType:"nine_ball"}),/aria-label="9-ball"/);

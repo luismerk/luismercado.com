@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { MemoryRouter } = require("react-router-dom");
-const routerBridge = {
+const routerBridge: import("vite").Plugin = {
   name: "test-router-commonjs-bridge",
   enforce: "pre",
   resolveId(id) { if (id === "react-router-dom") return "\0test-router-bridge"; },
@@ -17,11 +17,15 @@ const routerBridge = {
   }
 };
 
-let server, DataManagementScreen, DataCoverage, HistoryIntegrityPanel, HistoryTemporalPanel;
+let server: Awaited<ReturnType<typeof createServer>>;
+let DataManagementScreen: typeof import("../../app/javascript/apa/DataManagementScreen.tsx").default;
+let DataCoverage: typeof import("../../app/javascript/apa/DataCoverage.tsx").default;
+let HistoryIntegrityPanel: typeof import("../../app/javascript/apa/HistoryIntegrityPanel.tsx").default;
+let HistoryTemporalPanel: typeof import("../../app/javascript/apa/HistoryTemporalPanel.tsx").default;
 before(async()=>{
   server=await createServer({configFile:false,plugins:[routerBridge,react()],ssr:{noExternal:["react-router-dom"]},server:{middlewareMode:true,hmr: false, ws: false},appType:"custom"});
   for(const name of ["DataManagementScreen","DataCoverage","HistoryIntegrityPanel","HistoryTemporalPanel"]){
-    const component=(await server.ssrLoadModule("/app/javascript/apa/"+name+".jsx")).default;
+    const component=(await server.ssrLoadModule("/app/javascript/apa/"+name+".tsx")).default;
     if(name==="DataManagementScreen")DataManagementScreen=component;
     if(name==="DataCoverage")DataCoverage=component;
     if(name==="HistoryIntegrityPanel")HistoryIntegrityPanel=component;
@@ -29,7 +33,7 @@ before(async()=>{
   }
 });
 after(async()=>{await server?.close();});
-const render=(component,props={})=>renderToStaticMarkup(createElement(MemoryRouter,null,createElement(component,props)));
+const render = <P extends object>(component: React.ComponentType<P>, props: NoInfer<P> = {} as P)=>renderToStaticMarkup(createElement(MemoryRouter,null,createElement(component,props)));
 const data={imported_matches:3,eligible_matches:5,missing_schedules:[],bye_matches:1,partial_matches:0,pending_matches:0,unresolved_matches:[],sessions:[{id:1,name:"Complete session",imported:3,eligible:3,failed:0},{id:2,name:"Incomplete session",imported:0,eligible:2,failed:1}]};
 const coverage={ready:1,total:2,missing:[{name:"Other team"}]};
 test("management does not expose synchronization controls before authorization is known",()=>{
