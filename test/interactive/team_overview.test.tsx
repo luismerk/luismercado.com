@@ -15,7 +15,7 @@ const snapshot = { teams: [team, { external_id: "13", name: "Empty Team", player
   { external_id: "52", alias_external_id: "101", team_external_id: "13", won: true, points: 3 }
 ] } } };
 afterEach(() => sessionStorage.clear());
-function setup(body = snapshot, status = 200) {
+function setup(body: unknown = snapshot, status = 200) {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: status === 200, status, json: async () => body })));
   render(<MemoryRouter><TeamScreen /></MemoryRouter>);
   return userEvent.setup();
@@ -33,14 +33,14 @@ test("roster contributions distinguish imported results from APA counts", async 
   setup();
   const link = await screen.findByRole("link", { name: "Player One" });
   expect(link).toHaveAttribute("href", "/players/101");
-  const card = within(link.closest("article"));
+  const card = within(link.closest("article")!);
   expect(card.getByText("3 wins / 4 played")).toBeVisible();
   expect(card.getByText("75%")).toBeVisible();
   expect(card.getByText("1–1")).toBeVisible();
   expect(card.getByText("2.0")).toBeVisible();
   expect(card.getByText("W")).toBeVisible();
   expect(card.getByText("L")).toBeVisible();
-  expect(within(screen.getByText("Player Two").closest("article")).getByText("Statistics unavailable")).toBeVisible();
+  expect(within(screen.getByText("Player Two").closest("article")!).getByText("Statistics unavailable")).toBeVisible();
 });
 test("selecting empty team updates heading and persists choice", async () => {
   const user = setup();

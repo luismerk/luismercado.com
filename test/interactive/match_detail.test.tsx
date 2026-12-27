@@ -5,9 +5,9 @@ import MatchDetailScreen from "../../app/javascript/apa/MatchDetailScreen.tsx";
 const home={external_id:"12",name:"Own Team"},away={external_id:"13",name:"Rival"};
 const fixture={external_id:"20",home,away,starts_at:"2099-01-01",week:2,status:"SCHEDULED"};
 const row={match_external_id:"20",team_external_id:"12",match_position:1,player_name:"Alex",alias_external_id:"101",skill_level:3,opponent_name:"Blake",opponent_skill_level:4,points:3,opponent_points:0,won:true};
-function setup({match=fixture,history=null,live=true,captain=true,ok=true,rows=[],roster=[]}={}){
+function setup({match=fixture,history=null,live=true,captain=true,ok=true,rows=[],roster=[]}: {match?: import("../../app/javascript/types/apa.ts").ScheduleMatch;history?:unknown;live?:boolean;captain?:boolean;ok?:boolean;rows?:unknown[];roster?:unknown[]}={}){
  const team={...home,in_latest_sync:true,schedule:{matches:[match]},opponent_rosters:{"13":{players:roster}}};
- vi.stubGlobal("fetch",vi.fn(async path=>({ok,json:async()=>path==="/api/league-snapshot"?{teams:live?[team]:[],history_evidence:{group:{scores:rows}}}:history||{matches:[]}})));
+ vi.stubGlobal("fetch",vi.fn(async (path: string)=>({ok,json:async()=>path==="/api/league-snapshot"?{teams:live?[team]:[],history_evidence:{group:{scores:rows}}}:history||{matches:[]}})));
  render(<MemoryRouter initialEntries={["/matches/12/20"]}><Routes><Route path="/matches/:teamId/:matchId" element={<MatchDetailScreen captainTools={captain}/>}/></Routes></MemoryRouter>);
 }
 test("upcoming captain match exposes planning and verified opponent roster",async()=>{

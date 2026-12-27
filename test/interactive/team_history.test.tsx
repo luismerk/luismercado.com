@@ -12,8 +12,8 @@ const teams = [
   { ...base, external_id: "3", name: "Gamma", in_my_divisions: false },
   { ...base, external_id: "4", name: "Current Team", session_completed: false }
 ];
-function setup({ rows = teams, Component = HistoryTeamDirectory, ok = true, archive = [] } = {}) {
-  vi.stubGlobal("fetch", vi.fn(async path => ({ ok, json: async () => ok ? { teams: path === "/api/team-history" ? archive : rows } : { error: "History unavailable" } })));
+function setup({ rows = teams, Component = HistoryTeamDirectory, ok = true, archive = [] }: {rows?: typeof teams; Component?: React.ComponentType; ok?: boolean; archive?: unknown[]} = {}) {
+  vi.stubGlobal("fetch", vi.fn(async (path: string) => ({ ok, json: async () => ok ? { teams: path === "/api/team-history" ? archive : rows } : { error: "History unavailable" } })));
   render(<MemoryRouter><Component /></MemoryRouter>);
   return userEvent.setup();
 }
@@ -72,5 +72,5 @@ test("archived manual summaries can be expanded and filtered separately", async 
   await user.selectOptions(select, "2");
   expect(screen.getByText("No team session results recorded yet.")).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Legacy One" })).not.toBeInTheDocument();
-  expect(within(screen.getByRole("heading", { name: "Completed session history" }).closest("section")).getByRole("link", { name: "Alpha" })).toBeVisible();
+  expect(within(screen.getByRole("heading", { name: "Completed session history" }).closest("section")!).getByRole("link", { name: "Alpha" })).toBeVisible();
 });

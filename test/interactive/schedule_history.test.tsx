@@ -5,15 +5,15 @@ import { afterEach, expect, test, vi } from "vitest";
 import ScheduleScreen, { NextMatch } from "../../app/javascript/apa/ScheduleScreen.tsx";
 
 const home = { external_id: "12", name: "Our Team" };
-const other = (id, name) => ({ external_id: id, name });
-const past = (id, name, scores, reversed = false) => ({ external_id: id, home: reversed ? other(id, name) : home, away: reversed ? home : other(id, name), starts_at: "2020-01-01T12:00:00Z", status: "COMPLETED", scored: true, scores });
+const other = (id: string, name: string) => ({ external_id: id, name });
+const past = (id: string, name: string, scores: {home?:number;away?:number}, reversed = false) => ({ external_id: id, home: reversed ? other(id, name) : home, away: reversed ? home : other(id, name), starts_at: "2020-01-01T12:00:00Z", status: "COMPLETED", scored: true, scores });
 const future = { external_id: "30", home, away: other("30", "Future Opponent"), starts_at: "2099-01-01T12:00:00Z", status: "SCHEDULED", venue: "Test Venue", week: 4 };
 const teams = [{ ...home, in_latest_sync: true, schedule: { synced_at: "2026-01-01", matches: [past("20", "Won Opponent", { home: 8, away: 5 }), past("21", "Lost Opponent", { home: 8, away: 5 }, true), past("22", "Tied Opponent", { home: 6, away: 6 }), past("23", "Unconfirmed Opponent", {}), future] } }, { external_id: "13", name: "Second Team", in_latest_sync: false }];
 const history = [{ external_id: "40", name: "Historical Team", session_name: "Fall", session_year: 2020 }];
 const profile = { session_name: "Fall", schedule_imported: true, matches: [{ external_id: "41", opponent_name: "Historical Win", points: 8, opponent_points: 5 }, { external_id: "42", opponent_name: "Historical Future", starts_at: "2099-01-01T12:00:00Z" }] };
 afterEach(() => sessionStorage.clear());
-function setup(Component = ScheduleScreen, fail = false) {
-  vi.stubGlobal("fetch", vi.fn(async path => ({ ok: !(fail && path === "/api/league-snapshot"), json: async () => path === "/api/history-teams" ? { teams: history } : path === "/api/history-teams/40" ? profile : { teams } })));
+function setup(Component: React.ComponentType = ScheduleScreen, fail = false) {
+  vi.stubGlobal("fetch", vi.fn(async (path: string) => ({ ok: !(fail && path === "/api/league-snapshot"), json: async () => path === "/api/history-teams" ? { teams: history } : path === "/api/history-teams/40" ? profile : { teams } })));
   render(<MemoryRouter><Component /></MemoryRouter>);
   return userEvent.setup();
 }
@@ -53,7 +53,7 @@ test("schedule request failure displays an error", async () => {
 test("historical session selection and filters separate scored and upcoming matches", async () => {
   const user = setup();
   await screen.findByRole("option", { name: "Historical Team" });
-  const section = within(screen.getByRole("heading", { name: "Previous sessions" }).closest("section"));
+  const section = within(screen.getByRole("heading", { name: "Previous sessions" }).closest("section")!);
   await user.selectOptions(section.getByLabelText("Team"), "Historical Team");
   await user.selectOptions(section.getByLabelText("Session"), "40");
   expect(await section.findByRole("link", { name: "Historical Win" })).toBeVisible();

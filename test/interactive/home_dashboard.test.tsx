@@ -11,7 +11,7 @@ const team = { ...home, in_latest_sync: true, players: [{ external_id: "1", alia
 const bye = { external_id: "14", name: "Bye Team", in_latest_sync: true, players: [], schedule: { matches: [{ ...fixture, external_id: "21", home: { external_id: "14" }, away: { name: "Bye" } }] } };
 const snapshot = { teams: [team, bye, { external_id: "15", name: "Archived Team", in_latest_sync: false }], history_evidence: { group: { scores: [{ external_id: "50", team_external_id: "12", alias_external_id: "101", match_external_id: "19", won: true, points: 3 }] } }, synced_at: "2026-01-01" };
 afterEach(() => sessionStorage.clear());
-function setup(body = snapshot, captainTools = true, ok = true) {
+function setup(body: unknown = snapshot, captainTools = true, ok = true) {
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok, json: async () => body })));
   render(<MemoryRouter><HomeDashboard captainTools={captainTools} /></MemoryRouter>);
   return userEvent.setup();

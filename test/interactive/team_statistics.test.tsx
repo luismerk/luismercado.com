@@ -9,8 +9,8 @@ const team = { external_id: "12", name: "Test Team", in_latest_sync: true, last_
 const snapshot = { teams: [team, { external_id: "14", name: "Archived Team", last_seen_at: "2025-01-01", players: [] }], history_evidence: { group: { scores: [{ external_id: "50", team_external_id: "12", alias_external_id: "101", match_external_id: "20", skill_level: 3, won: true, points: 3 }] } } };
 const identityKey = "apa.stats.player.test@example.test";
 afterEach(() => { localStorage.clear(); sessionStorage.clear(); });
-function setup(body = snapshot, status = 200) {
-  vi.stubGlobal("fetch", vi.fn(async path => ({ ok: path === "/api/history-teams" || status === 200, status, json: async () => path === "/api/history-teams" ? { teams: [] } : body })));
+function setup(body: unknown = snapshot, status = 200) {
+  vi.stubGlobal("fetch", vi.fn(async (path: string) => ({ ok: path === "/api/history-teams" || status === 200, status, json: async () => path === "/api/history-teams" ? { teams: [] } : body })));
   render(<MemoryRouter><StatsScreen email="test@example.test" /></MemoryRouter>);
   return userEvent.setup();
 }
@@ -33,7 +33,7 @@ test("official roster statistics can be expanded and sorted", async () => {
   const user = setup();
   await screen.findByRole("heading", { name: "Session performance" });
   await user.click(screen.getByText("Official APA roster statistics"));
-  const official = within(screen.getByText("Official APA roster statistics").closest("details"));
+  const official = within(screen.getByText("Official APA roster statistics").closest("details")!);
   expect(official.getByText("Statistics may not reflect recent roster changes.")).toBeVisible();
   expect(official.getAllByRole("rowheader").map(row => row.textContent)).toEqual(["Alex", "Blake"]);
   await user.selectOptions(official.getByLabelText("Sort players"), "played");
