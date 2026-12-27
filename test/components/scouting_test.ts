@@ -31,7 +31,7 @@ after(async () => { await server?.close(); });
 const render = <P extends object>(component: React.ComponentType<P>, props: NoInfer<P> = {} as P) => renderToStaticMarkup(createElement(MemoryRouter, null, createElement(component, props)));
 const players = [{external_id:"1", id:"1", name:"Player A", skill_level:3}];
 const team = {external_id:"10", name:"Our team", players, last_seen_at:"2026-12-01", in_latest_sync:true};
-const match = {home:{external_id:"10"}, away:{external_id:"20", name:"Other team"}};
+const match = {external_id:"match",home:{external_id:"10",name:"Our team"}, away:{external_id:"20", name:"Other team"}};
 const other = {name:"Other team", players:[{external_id:"2", name:"Player B", skill_level:4}]};
 const withOpponent = {...team, opponent_rosters:{"20":other}};
 test("team selector groups current and historical teams and restores selection", () => {
@@ -52,7 +52,7 @@ test("opponent comparison distinguishes missing roster from empty history", () =
   assert.match(html, /Missing data is not a loss/);
 });
 test("opponent comparison displays valid statistics and rejects inconsistent totals", () => {
-  const own = {...withOpponent, player_statistics:{players:[{external_id:"1",matches_played:4,matches_won:3}]}, opponent_rosters:{"20":{...other,player_statistics:[{external_id:"2",matches_played:2,matches_won:3}]}}};
+  const own = {...withOpponent, player_statistics:{players:[{external_id:"1",name:"Player A",matches_played:4,matches_won:3}]}, opponent_rosters:{"20":{...other,player_statistics:[{external_id:"2",name:"Player B",matches_played:2,matches_won:3}]}}};
   const html = render(OpponentComparison,{team:own,match});
   assert.match(html, /<td>3\/4<\/td><td>75%<\/td>/);
   assert.match(html, /<td>Player B<\/td><td>4<\/td><td>—<\/td><td>—<\/td>/);
