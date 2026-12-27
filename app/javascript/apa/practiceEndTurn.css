@@ -102,3 +102,37 @@
     scroll-padding-right: calc(48px + env(safe-area-inset-right, 0px));
   }
 }
+
+.apa-mobile-winner { display: none; }
+
+@media (max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
+  .apa-mobile-winner {
+    display: flex;
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(48px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    box-sizing: border-box;
+  }
+  .apa-mobile-winner button {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    border-radius: 0;
+    min-height: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fff;
+  }
+  .apa-mobile-winner button[data-side="player"] { background: #245b9e; border-color: #245b9e; }
+  .apa-mobile-winner button[data-side="opponent"] { background: #a34b16; border-color: #a34b16; }
+  body:has(.apa-mobile-winner) { padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
+  html:has(.apa-mobile-winner) { scroll-padding-top: calc(48px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
+  .apa-mobile-winner { right: calc(48px + env(safe-area-inset-right, 0px)); padding-right: 0; }
+}
