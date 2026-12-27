@@ -158,3 +158,21 @@
 @media (max-height: 600px) and (orientation: landscape) and (pointer: coarse) {
   .apa-mobile-winner { right: calc(48px + env(safe-area-inset-right, 0px)); padding-right: 0; }
 }
+
+.apa-practice-scoreboard.apa-compact-counter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.apa-practice-counter.apa-compact-counter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 6px;
+  min-width: 0;
+}
+.apa-compact-counter > span { font-size: 12px; overflow-wrap: anywhere; }
+.apa-compact-counter > strong { font-size: 16px; line-height: 1; }
+.apa-compact-counter > div { grid-column: 1 / -1; display: flex; gap: 4px; }
+.apa-compact-counter > div > button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; margin: 0; }
