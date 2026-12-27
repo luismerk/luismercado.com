@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createTemporaryCredential } from "../../app/javascript/apa/temporaryCredential.ts";
 
-const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), {status});
 
 test("only explicit requests reuse a remembered credential for team and roster lookups", async () => {
   const credential = createTemporaryCredential();
-  const requests = [];
-  const fetcher = async (path, options) => {
-    requests.push({ path, body: JSON.parse(options.body) });
-    assert.equal(options.cache, "no-store");
-    assert.equal(options.headers["X-CSRF-Token"], "synthetic-csrf");
+  const requests: {path: Parameters<typeof fetch>[0]; body: unknown}[] = [];
+  const fetcher: typeof fetch = async (path, options) => {
+    requests.push({ path, body: JSON.parse(String(options?.body)) });
+    assert.equal(options?.cache, "no-store");
+    assert.equal(new Headers(options?.headers).get("X-CSRF-Token"), "synthetic-csrf");
     return reply(200, { teams: [], remembered: true });
   };
   assert.equal(credential.has(), false);
@@ -31,7 +31,7 @@ test("only explicit requests reuse a remembered credential for team and roster l
 });
 
 test("expiry, rejection, invalid credentials and a lost dashboard session clear the token", async () => {
-  for (const [status, code] of [[422, "credential_expired"], [422, "credential_missing"], [422, "credential_rejected"], [422, "credential_invalid"], [401, undefined]]) {
+  for (const [status, code] of [[422, "credential_expired"], [422, "credential_missing"], [422, "credential_rejected"], [422, "credential_invalid"], [401, undefined]] as const) {
     const credential = createTemporaryCredential();
     credential.set("synthetic-token");
     await assert.rejects(credential.request({ fetcher: async () => reply(status, { error: "Rejected", code }) }));
@@ -49,28 +49,28 @@ test("transient failures, rate limits and unrelated validation errors retain the
   }
   await assert.rejects(credential.request({ fetcher: async () => { throw new Error("Network failure"); } }));
   assert.equal(credential.has(), true);
-  await assert.rejects(credential.request({ fetcher: async () => ({ status: 429, ok: false, json: async () => { throw new Error("Not JSON"); } }) }));
+  await assert.rejects(credential.request({ fetcher: async () => new Response("Not JSON", {status: 429}) }));
   assert.equal(credential.has(), true);
 });
 
 test("a stale rejection cannot clear a replacement token", async () => {
   const credential = createTemporaryCredential();
   credential.set("synthetic-first");
-  let finish;
-  const pending = credential.request({ fetcher: () => new Promise(resolve => { finish = resolve; }) });
+  let finish!: (response: Response) => void;
+  const pending = credential.request({ fetcher: () => new Promise<Response>(resolve => { finish = resolve; }) });
   credential.set("synthetic-second");
   finish(reply(422, { code: "credential_expired" }));
   await assert.rejects(pending);
   assert.equal(credential.has(), true);
   await credential.request({ fetcher: async (_path, options) => {
-    assert.equal(JSON.parse(options.body).temporary_token, "synthetic-second");
+    assert.equal(JSON.parse(String(options?.body)).temporary_token, "synthetic-second");
     return reply(200, {});
   } });
 });
 
 test("selected source and team results survive view navigation, until expiry or explicit switch", async () => {
   const credential = createTemporaryCredential();
-  const modes = [];
+  const modes: string[] = [];
   const unsubscribe = credential.subscribe(() => modes.push(credential.getSnapshot().mode));
   credential.set("synthetic-token");
   const teams = [{ external_id: "12", name: "Synthetic Team", format: "EIGHT" }];
@@ -91,8 +91,8 @@ test("a new page restores the selected authorization without sending the raw val
   const credential = createTemporaryCredential("temporary");
   assert.equal(credential.has(), true);
   await credential.request({ fetcher: async (_path, options) => {
-    assert.deepEqual(JSON.parse(options.body), { confirmed: true });
-    assert.equal(options.credentials, "same-origin");
+    assert.deepEqual(JSON.parse(String(options?.body)), { confirmed: true });
+    assert.equal(options?.credentials, "same-origin");
     return reply(200, { teams: [], remembered: true });
   } });
   await assert.rejects(credential.request({ fetcher: async () => reply(422, { code: "credential_missing" }) }));
@@ -105,8 +105,8 @@ test("disconnect clears the selected source only after server acknowledgement", 
   assert.equal(credential.has(), true);
   await credential.disconnect({ csrf: "synthetic-csrf", fetcher: async (path, options) => {
     assert.equal(path, "/api/temporary-connection/disconnect");
-    assert.deepEqual(JSON.parse(options.body), {});
-    assert.equal(options.headers["X-CSRF-Token"], "synthetic-csrf");
+    assert.deepEqual(JSON.parse(String(options?.body)), {});
+    assert.equal(new Headers(options?.headers).get("X-CSRF-Token"), "synthetic-csrf");
     return reply(200, { disconnected: true });
   } });
   assert.equal(credential.getSnapshot().mode, "configured");
@@ -115,12 +115,12 @@ test("disconnect clears the selected source only after server acknowledgement", 
 test("opening Team after a full reload uses the remembered token and loads once", async () => {
   const credential = createTemporaryCredential("temporary");
   let requests = 0;
-  const options = { csrf: "synthetic-csrf", fetcher: async (path, request) => {
+  const options = { csrf: "synthetic-csrf", fetcher: (async (path, request) => {
     requests++;
     assert.equal(path, "/api/temporary-connection");
-    assert.deepEqual(JSON.parse(request.body), { confirmed: true });
+    assert.deepEqual(JSON.parse(String(request?.body)), { confirmed: true });
     return reply(200, { teams: [{ external_id: "12" }], remembered: true });
-  }};
+  }) satisfies typeof fetch};
   await credential.restoreTeams(options);
   assert.deepEqual(credential.getSnapshot().teams, [{ external_id: "12" }]);
   assert.equal(credential.restoreTeams(options), null);
@@ -131,10 +131,10 @@ test("opening Team after a full reload uses the remembered token and loads once"
 
 test("initial test does not select the live view until teams arrive", async () => {
   const credential = createTemporaryCredential();
-  let finish;
+  let finish!: (response: Response) => void;
   const pending = credential.test({ value: "synthetic-token", fetcher: (_path, options) => {
-    assert.deepEqual(JSON.parse(options.body), { confirmed: true, temporary_token: "synthetic-token" });
-    return new Promise(resolve => { finish = resolve; });
+    assert.deepEqual(JSON.parse(String(options?.body)), { confirmed: true, temporary_token: "synthetic-token" });
+    return new Promise<Response>(resolve => { finish = resolve; });
   } });
   assert.equal(credential.has(), false);
   assert.equal(credential.restoreTeams({}), null);
@@ -145,7 +145,7 @@ test("initial test does not select the live view until teams arrive", async () =
   assert.equal(credential.isRemembered(), true);
   assert.deepEqual(credential.getSnapshot().teams, teams);
   await credential.request({ teamId: "12", fetcher: async (_path, options) => {
-    assert.deepEqual(JSON.parse(options.body), { confirmed: true, roster: { team_id: "12" } });
+    assert.deepEqual(JSON.parse(String(options?.body)), { confirmed: true, roster: { team_id: "12" } });
     return reply(200, { roster: { players: [] } });
   } });
 });
