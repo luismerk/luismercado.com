@@ -14,17 +14,17 @@ const matches = [
 ];
 const practice = { matches, practice_display_name: "Merk" };
 const league = { teams: [{ team_name: "Own", players: [{ name: "Official Alex", matches_played: 4, matches_won: 3 }, { name: "Unknown" }] }] };
-const response = (body, ok = true) => ({ ok, json: async () => body });
+const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 afterEach(() => localStorage.clear());
-function setup(path = "/", data = practice, props = {}) {
+function setup(path = "/", data: unknown = practice, props = {}) {
   localStorage.setItem("pool-color-theme", "light");
   vi.stubGlobal("fetch", vi.fn().mockImplementation(url => Promise.resolve(response(url === "/api/official-comparison" ? league : data))));
   render(<MemoryRouter initialEntries={[path]}><PoolApp logoutPath="/logout" logoutToken="synthetic" {...props} /></MemoryRouter>);
   return userEvent.setup();
 }
-const metric = label => screen.getByText(label, { exact: true }).parentElement;
-const select = (user, label, value) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
-const detail = name => within(within(screen.getByRole("heading", { name: "Head-to-head", exact: true }).closest("section")).getByText(name, { exact: true }).closest(".apa-practice-history")).getByRole("button", { name: "Details" });
+const metric = (label: string) => screen.getByText(label, { exact: true }).parentElement;
+const select = (user: ReturnType<typeof userEvent.setup>, label: string, value: string) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
+const detail = (name: string) => within(within(screen.getByRole("heading", { name: "Head-to-head" }).closest("section")!).getByText(name, { exact: true }).closest(".apa-practice-history")!).getByRole("button", { name: "Details" });
 
 test("overview shows active match resume link and display name", async () => {
   setup();
@@ -85,7 +85,7 @@ test("player selection changes perspective and clears opponent details", async (
   await user.click(detail("Alex"));
   expect(screen.getByRole("heading", { name: "Merk vs Alex" })).toBeVisible();
   await select(user, "Player", "Alex");
-  expect(screen.getByRole("heading", { name: "Alex", exact: true })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Alex" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Merk vs Alex" })).not.toBeInTheDocument();
 });
 test("head-to-head discipline filters opponents", async () => {
