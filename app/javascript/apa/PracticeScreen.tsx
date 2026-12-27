@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import "./practiceEndTurn.css";
 import type {
   Classification, CounterDelta, FinishReason, GameEditPayload, GameType, LiveCounter,
   PlayerPair, PlayerSide, PracticeActionArgs,
@@ -211,6 +212,8 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   };
   const draftEmpty = draftIsEmpty(match);
   const scoringBusy = busy || !match.game_started;
+  const shooter = match.current_shooter;
+  const showEndTurn = !match.finished && match.game_started && !!shooter;
   const nine = match.game_type === "nine_ball";
   const action = async (...args: PracticeActionArgs) => {
     const type = args[0];
@@ -222,6 +225,14 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const adjustPoint = (side: PlayerSide) => (delta: CounterDelta) => action("point", { side, delta });
   const save = async (...args: PracticeActionArgs) => { if (await action(...args)) setEditing(null); };
   return <>
+    {showEndTurn && shooter && <>
+      <div className="apa-mobile-end-turn-space" aria-hidden="true" />
+      <div className="apa-mobile-end-turn">
+        <button type="button" disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => action("end_turn", { side: shooter })}>
+          <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`}</span>
+        </button>
+      </div>
+    </>}
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
     <section className="apa-card">
       <h2>{displayName(match.player_name, selfName)} vs {displayName(match.opponent_name, selfName)}</h2>
