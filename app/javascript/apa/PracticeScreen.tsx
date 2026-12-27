@@ -200,6 +200,20 @@ function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }: Game
   </form>;
 }
 
+function TurnElapsed({ startedAt }: { startedAt?: string | null }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!startedAt) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [startedAt]);
+  const start = startedAt ? Date.parse(startedAt) : NaN;
+  const seconds = Math.max(0, Math.floor((now - start) / 1000));
+  const elapsed = Number.isFinite(seconds) ? `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}` : "--:--";
+  return <small className="apa-mobile-turn-elapsed" aria-label={`Turn elapsed time ${elapsed}`}>{elapsed}</small>;
+}
+
 export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: MatchDetailProps) {
   const [editing, setEditing] = useState<number | "players" | "match" | null>(null);
   const [confirm, setConfirm] = useState<"" | "undo" | "finish" | "delete">("");
@@ -228,7 +242,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
     {showEndTurn && shooter && <>
       <div className="apa-mobile-end-turn">
         <button type="button" disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => action("end_turn", { side: shooter })}>
-          <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`} <small className="apa-mobile-inning" aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}>{match.half_inning ? "BOT" : "TOP"} {match.innings + 1}</small></span>
+          <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`} <small className="apa-mobile-inning" aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}>{match.half_inning ? "BOT" : "TOP"} {match.innings + 1}</small> <TurnElapsed startedAt={match.current_turn_started_at} /></span>
         </button>
       </div>
     </>}
