@@ -239,7 +239,13 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const adjustPoint = (side: PlayerSide) => (delta: CounterDelta) => action("point", { side, delta });
   const save = async (...args: PracticeActionArgs) => { if (await action(...args)) setEditing(null); };
   return <>
-    {showEndTurn && shooter && <>
+    {!match.finished && match.game_started && <div className="apa-mobile-winner">
+        {(["player", "opponent"] as const).map(side => <button key={side} type="button" data-side={side} disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => {
+          if (nine) void action("win", { winner: side });
+          else setFinishWinner(side);
+        }}>{displayName(side === "player" ? match.player_name : match.opponent_name, selfName)} wins</button>)}
+      </div>}
+      {showEndTurn && shooter && <>
       <div className="apa-mobile-end-turn" data-shooter={shooter}>
         <button type="button" disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => action("end_turn", { side: shooter })}>
           <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`} <small className="apa-mobile-inning" aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}>{match.half_inning ? "BOT" : "TOP"} {match.innings + 1}</small> <TurnElapsed startedAt={match.current_turn_started_at} /></span>
@@ -257,7 +263,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
             {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
       </div>
       {!match.finished && <>
-        {!nine && finishWinner && <div className="apa-practice-confirm">
+        {!nine && finishWinner && <div className="apa-practice-confirm" ref={element => { if (element && window.matchMedia("(max-width: 767px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) and (pointer: coarse)").matches) element.scrollIntoView({ block: "start" }); }}>
           <h3>How did {displayName(winnerName, selfName)} win?</h3>
           <div className="apa-roster-actions">
             <button disabled={busy} onClick={() => finishGame("eight_made")}>{displayName(winnerName, selfName)} made the 8-ball</button>
