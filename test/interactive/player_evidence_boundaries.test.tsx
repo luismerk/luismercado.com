@@ -37,7 +37,7 @@ test("distinct positions in same match are counted separately",()=>{
 });
 test("same name with distinct verified aliases remains separate",()=>{
  setup([row,{...row,alias_external_id:"102"}],[player,{...player,alias_external_id:"102"}]);
- expect(screen.getAllByRole("button",{name:"Alice",exact:true})).toHaveLength(2);
+ expect(screen.getAllByRole("button",{name:"Alice"})).toHaveLength(2);
  expect(screen.getByText(/2 identified players · 2 with results · 2 match appearances/)).toBeVisible();
 });
 test("unnamed identified player falls back to alias",()=>{

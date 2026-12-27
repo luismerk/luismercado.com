@@ -6,16 +6,16 @@ import PracticeScreen from "../../app/javascript/apa/PracticeScreen.tsx";
 const game = { id: 1, game_number: 1, player_name: "Me", opponent_name: "Alex", winner: "player", breaker: "player", innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", finish_reason: "eight_made" };
 const base = { id: 1, revision: 1, player_name: "Me", opponent_name: "Alex", played_on: "2026-12-20", game_type: "eight_ball", race_unit: "racks", player_race_to: null, opponent_race_to: null, games: [game, { ...game, id: 2, game_number: 2, winner: "opponent", finish_reason: "eight_scratch", player_scratches: 1 }], scores: { player: 1, opponent: 1 }, points: { player: 0, opponent: 0 }, track_scratches: true, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", can_choose_breaker: true, game_started: false };
 const nine = { ...base, id: 2, opponent_name: "Sam", played_on: "2026-12-21", game_type: "nine_ball", race_unit: "points", games: [{ ...game, id: 3, opponent_name: "Sam", point_order: "11112211", finish_reason: null }], scores: { player: 1, opponent: 0 }, points: { player: 6, opponent: 2 } };
-const button = name => screen.getByRole("button", { name, exact: true });
-const heading = name => screen.getByRole("heading", { name, exact: true });
+const button = (name: string) => screen.getByRole("button", { name });
+const heading = (name: string) => screen.getByRole("heading", { name });
 async function setup(props = {}, matches = [base, nine]) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ matches, practice_display_name: "Merk" }) }));
   render(<PracticeScreen section="analytics" initialFilters={{ from: "2026-12-01", to: "2026-12-26" }} {...props} />);
   await screen.findByRole("heading", { name: "Filter history and statistics" });
   return userEvent.setup();
 }
-const section = name => heading(name).closest("section");
-const select = (user, label, value) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
+const section = (name: string) => heading(name).closest("section")!;
+const select = (user: ReturnType<typeof userEvent.setup>, label: string, value: string) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
 
 test("overview presents period comparison and selected player statistics", async () => {
   await setup();

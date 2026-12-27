@@ -14,8 +14,8 @@ function setup(overrides = {}) {
   render(<MemoryRouter><OpponentComparison team={team} match={match} normalizedHistory={history} {...overrides} /></MemoryRouter>);
   return userEvent.setup();
 }
-const player = (name: string) => within(screen.getAllByRole("link", { name, exact: true }).find(link => link.closest("article"))!.closest("article")!);
-const rosterRow = (name: string) => within(screen.getAllByRole("link", { name, exact: true }).find(link => link.closest("tr"))!.closest("tr")!);
+const player = (name: string) => within(screen.getAllByRole("link", { name }).find(link => link.closest("article"))!.closest("article")!);
+const rosterRow = (name: string) => within(screen.getAllByRole("link", { name }).find(link => link.closest("tr"))!.closest("tr")!);
 const scope = (user: ReturnType<typeof userEvent.setup>, value: string) => user.selectOptions(screen.getByLabelText("Historical scope"), value);
 const session = (user: ReturnType<typeof userEvent.setup>, value: string) => user.selectOptions(screen.getByLabelText("Session"), value);
 
