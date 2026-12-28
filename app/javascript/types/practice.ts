@@ -36,6 +36,7 @@ export interface PracticeGame {
 }
 
 export interface PracticeMatch extends PlayerNames, RaceTargets {
+  created_at?: string;
   turn_durations?: TurnDuration[];
   id: number;
   played_on: string;
