@@ -64,9 +64,6 @@ export default defineConfig([
       'max-len': ['warn', { code: 120, ignoreUrls: true, ignoreRegExpLiterals: true }],
       'max-statements-per-line': ['warn', { max: 1 }],
       'curly': ['warn', 'all'],
-      'max-len': ['warn', { code: 120, ignoreUrls: true, ignoreRegExpLiterals: true }],
-      'max-statements-per-line': ['warn', { max: 1 }],
-      'curly': ['warn', 'all'],
     },
   },
 ]);
