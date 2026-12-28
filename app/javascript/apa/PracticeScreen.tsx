@@ -20,7 +20,7 @@ import { useUrlSelection } from "../pool/useUrlSelection";
 import { TurnTiming } from "./TurnTiming";
 import { GameElapsedCell } from "./GameElapsedCell";
 import type {
-  Classification, CounterDelta, FinishReason, LiveCounter,
+  CounterDelta, FinishReason, LiveCounter,
   PlayerSide, PracticeActionArgs,
   PracticeFilters, PracticeListResponse, PracticeMatch, PracticeMetadata, PracticePreferenceResponse,
   PracticeSaveResponse, PracticeUpdate, SavedPracticeGame, SavedPracticeMatch
