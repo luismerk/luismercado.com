@@ -147,20 +147,19 @@ function Players() {
 }
 
 function Play() {
-  const [params] = useSearchParams();
-  const matchId = params.get("match");
-  return <PracticeScreen key={matchId || "play"} section="play" resumeMatchId={matchId} />;
+  const [params, setParams] = useSearchParams();
+  return <PracticeScreen section="play" resumeMatchId={params.get("match")} onOpenMatch={id => setParams(previous => { const next = new URLSearchParams(previous); next.set("match", String(id)); return next; })} onCloseMatch={() => setParams(previous => { const next = new URLSearchParams(previous); next.delete("match"); return next; })} />;
 }
 
 function History() {
   const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(["from", "to", "game", "player", "opponent", "classification", "format"].map(key => [key, params.get(key) || ""]));
-  return <PracticeScreen key={params.toString()} section="history" initialFilters={filters} resumeMatchId={params.get("match")} onCloseMatch={() => { if (params.has("match")) { const next = new URLSearchParams(params); next.delete("match"); setParams(next, { replace: true }); } }} />;
+  return <PracticeScreen key={JSON.stringify(filters)} section="history" initialFilters={filters} resumeMatchId={params.get("match")} onOpenMatch={id => setParams(previous => { const next = new URLSearchParams(previous); next.set("match", String(id)); return next; })} onCloseMatch={() => setParams(previous => { const next = new URLSearchParams(previous); next.delete("match"); return next; })} />;
 }
 
 function Analytics() {
   const navigate = useNavigate();
-  return <><PracticeScreen section="analytics" onViewHistory={filters => navigate("/history?" + new URLSearchParams(filters).toString())} /><OfficialComparison /></>;
+  return <><PracticeScreen section="analytics" onOpenMatch={id => navigate("/history?match=" + id)} onViewHistory={filters => navigate("/history?" + new URLSearchParams(filters).toString())} /><OfficialComparison /></>;
 }
 
 function PendingScreen({ title }: {title: string}) {
