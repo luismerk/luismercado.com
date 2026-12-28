@@ -18,6 +18,13 @@ interface GameHistoryProps {
 export function GameHistory({ match, names, selfName, busy, editing, onEdit, onSave }: GameHistoryProps) {
   const nine = match.game_type === "nine_ball";
   const { showScratches, showMissingScratchLegend } = scratchHistoryVisibility(match);
+  const columns = [
+    "Game", "Players", "Breaker", "Winner",
+    nine ? "Points P1–P2" : "Finish",
+    "Innings", "Elapsed", "P1 def.", "P2 def.",
+    ...(showScratches ? ["P1 scr.", "P2 scr."] : []),
+    "Edit",
+  ];
   return (
     <section className="apa-card">
       <h2>Game history</h2>
@@ -25,7 +32,9 @@ export function GameHistory({ match, names, selfName, busy, editing, onEdit, onS
 <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Practice game history">
         <table className="apa-stat-table">
           <thead>
-          <tr>{["Game", "Players", "Breaker", "Winner", ...(nine ? ["Points P1–P2"] : ["Finish"]), "Innings", "Elapsed", "P1 def.", "P2 def.", ...(showScratches ? ["P1 scr.", "P2 scr."] : []), "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr>
+          <tr>
+            {columns.map(label => <th scope="col" key={label}>{label}</th>)}
+          </tr>
           </thead>
           <tbody>
           {match.games.map(game => (
@@ -53,7 +62,16 @@ export function GameHistory({ match, names, selfName, busy, editing, onEdit, onS
       {!nine && !!match.games.length && <p className="apa-muted">* Opponent scratched on the 8-ball · ★ 8-ball on the break</p>}
       {!!match.games.length && <p className="apa-muted">Elapsed: recorded playing time when all turns are available; ≈ indicates an estimated interval from match creation or previous game completion, including downtime. — indicates unavailable timing.</p>}
       {showMissingScratchLegend && <p className="apa-muted">— indicates scratch totals were not recorded for that game.</p>}
-      {match.games.filter(game => game.id === editing).map(game => <GameEdit key={game.id} game={game} match={match} names={names} selfName={selfName} busy={busy} onSave={data => onSave(data)} onCancel={() => onEdit(null)} />)}
+      {match.games.filter(game => game.id === editing).map(game => <GameEdit
+        key={game.id}
+        game={game}
+        match={match}
+        names={names}
+        selfName={selfName}
+        busy={busy}
+        onSave={onSave}
+        onCancel={() => onEdit(null)}
+      />)}
     </section>
   );
 }

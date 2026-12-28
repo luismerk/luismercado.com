@@ -1,6 +1,8 @@
 import type { CounterDelta, FinishReason, LiveCounter, PlayerSide, PracticeActionArgs, SavedPracticeMatch } from "../types/practice";
 import { draftIsEmpty } from "./practiceFormHelpers";
-import { Counter } from "./Counter";
+import { NineBallCounters } from "./NineBallCounters";
+import { ShootingControls } from "./ShootingControls";
+import { RackCounters } from "./RackCounters";
 import { GameHistory } from "./GameHistory";
 import { ChangePlayers } from "./ChangePlayers";
 import { MatchSettings } from "./MatchSettings";
@@ -10,7 +12,6 @@ import { MobileScoring } from "./MobileScoring";
 import { MatchScoreboard } from "./MatchScoreboard";
 import { GameSetup } from "./GameSetup";
 import { useState } from "react";
-import { pointCount } from "./practiceStatistics";
 import { raceLabel, titleFor } from "./practicePresentation";
 
 type MatchDetailProps = {
@@ -84,37 +85,10 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
         )}
         <GameSetup match={match} selfName={selfName} busy={busy} action={action} />
         {nine && (
-<>
-          <div className="apa-practice-scoreboard">
-            {([[match.player_name, "player", "1"], [match.opponent_name, "opponent", "2"]] as const).map(([name, side, digit]) =>
-              <Counter key={side} label={displayName(name, selfName) + " regular balls"} count={pointCount(match.point_order, digit)} busy={scoringBusy} max={8 - pointCount(match.point_order, digit === "1" ? "2" : "1")} onAdjust={adjustPoint(side)} />)}
-          </div>
-          <p className="apa-muted">Each regular ball is 1 point. Record the 9-ball above for 2 points and to finish the rack. Points races finish after the rack; the first player to reach their target wins.</p>
-        </>
-)}
-        <div className="apa-practice-scoreboard">
-          {([[match.player_name, "player"], [match.opponent_name, "opponent"]] as const).map(([name, side]) => (
-            <div key={side} style={{ outline: match.current_shooter === side ? "2px solid currentColor" : undefined }}>
-              <strong style={{ fontSize: "1rem" }}>{displayName(name, selfName)}</strong>
-              <span>{match.current_shooter === side ? "At the table" : match.current_shooter ? "Waiting" : "Not started"}</span>
-              <button disabled={scoringBusy || (!!match.current_shooter && match.current_shooter !== side)} onClick={() => action("end_turn", { side })}>Done shooting</button>
-            </div>
-          ))}
-        </div>
-        <p aria-live="polite">{!match.game_started ? "Waiting to start" : match.half_inning ? "Half inning completed" : "Full inning boundary"}</p>
-        <button className="apa-secondary" disabled={scoringBusy || !match.turn_start || (!match.half_inning && !match.innings)} onClick={() => action("undo_turn")}>Undo last shooting turn</button>
-        <Counter label="Innings" count={match.innings} busy={scoringBusy} onAdjust={adjust("innings")} />
-        <div className="apa-practice-scoreboard apa-compact-counter-grid">
-          <Counter compact label={displayName(match.player_name, selfName) + " defenses"} count={match.player_defensive_shots} busy={scoringBusy} addDisabled={match.current_shooter !== "player"} onAdjust={adjust("player_defensive_shots")} />
-          <Counter compact label={displayName(match.opponent_name, selfName) + " defenses"} count={match.opponent_defensive_shots} busy={scoringBusy} addDisabled={match.current_shooter !== "opponent"} onAdjust={adjust("opponent_defensive_shots")} />
-        </div>
-        {match.track_scratches && (
-<div className="apa-practice-scoreboard apa-compact-counter-grid">
-          <Counter compact label={displayName(match.player_name, selfName) + " scratches"} count={match.player_scratches} busy={scoringBusy} addDisabled={match.current_shooter !== "player"} onAdjust={adjust("player_scratches")} />
-          <Counter compact label={displayName(match.opponent_name, selfName) + " scratches"} count={match.opponent_scratches} busy={scoringBusy} addDisabled={match.current_shooter !== "opponent"} onAdjust={adjust("opponent_scratches")} />
-        </div>
-)}
-        <p className="apa-muted">Innings increase automatically after both players finish shooting. Use the inning counter for manual corrections. Every change is saved.</p>
+          <NineBallCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjustPoint={adjustPoint} />
+        )}
+        <ShootingControls match={match} selfName={selfName} scoringBusy={scoringBusy} action={action} />
+        <RackCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjust={adjust} />
       </>
 )}
       {!match.finished && match.player_race_to == null && (
