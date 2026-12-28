@@ -5,7 +5,7 @@ import { GameHistory } from "./GameHistory";
 import { ChangePlayers } from "./ChangePlayers";
 import { MatchSettings } from "./MatchSettings";
 import { displayName } from "./practicePresentation";
-import { FinishReasonModal } from "./FinishReasonModal";
+import { RackFinishDialog } from "./RackFinishDialog";
 import { MobileScoring } from "./MobileScoring";
 import { MatchScoreboard } from "./MatchScoreboard";
 import { GameSetup } from "./GameSetup";
@@ -73,20 +73,15 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
       {!match.finished && (
 <>
         {!nine && finishWinner && (
-<FinishReasonModal busy={busy} onCancel={() => setFinishWinner(null)}>
-          <h3>How did {displayName(winnerName, selfName)} win?</h3>
-          <div className="apa-roster-actions">
-            <button disabled={busy} onClick={() => finishGame("eight_made")}>{displayName(winnerName, selfName)} made the 8-ball</button>
-            <button disabled={busy} onClick={() => finishGame("eight_scratch")}>{displayName(loserName, selfName)} scratched on the 8-ball *</button>
-            <button disabled={busy} onClick={() => finishGame("eight_wrong_pocket")}>{displayName(loserName, selfName)} made the 8 in the wrong pocket</button>
-            <button disabled={busy} onClick={() => finishGame("eight_early")}>{displayName(loserName, selfName)} accidentally made the 8-ball early</button>
-            <button disabled={busy} onClick={() => finishGame("eight_on_break")}>{displayName(winnerName, selfName)} made the 8 on the break ★</button>
-            <button disabled={busy} onClick={() => finishGame(null)}>Other / unspecified</button>
-            <button disabled={busy} className="apa-secondary" onClick={() => setFinishWinner(null)}>Cancel</button>
-          </div>
-          {match.track_scratches && <p className="apa-muted">A scratch on the 8 adds one scratch to the losing player automatically. Do not count that final scratch separately.</p>}
-        </FinishReasonModal>
-)}
+          <RackFinishDialog
+            winnerName={displayName(winnerName, selfName)}
+            loserName={displayName(loserName, selfName)}
+            busy={busy}
+            trackScratches={match.track_scratches}
+            onFinish={finishGame}
+            onCancel={() => setFinishWinner(null)}
+          />
+        )}
         <GameSetup match={match} selfName={selfName} busy={busy} action={action} />
         {nine && (
 <>
