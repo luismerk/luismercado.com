@@ -2,9 +2,10 @@ import type { PracticeMatch, PracticeGame, PlayerSide } from "../types/practice"
 import "./turnTiming.css";
 import { opponentKey, gameOpponent } from "./practiceStatistics";
 
-export function gameInterval(previous: PracticeGame | undefined, game: PracticeGame): number | null {
-  if (!previous?.created_at || !game.created_at || previous.game_number + 1 !== game.game_number) return null;
-  const seconds = (Date.parse(game.created_at) - Date.parse(previous.created_at)) / 1000;
+export function gameInterval(previous: PracticeGame | undefined, game: PracticeGame, matchCreatedAt?: string): number | null {
+  const start = game.game_number === 1 ? matchCreatedAt : previous?.game_number === game.game_number - 1 ? previous.created_at : undefined;
+  if (!start || !game.created_at) return null;
+  const seconds = (Date.parse(game.created_at) - Date.parse(start)) / 1000;
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
@@ -34,7 +35,7 @@ export function TurnTiming({matches, player, opponent}: {matches: PracticeMatch[
       const rival = gameOpponent(match, game, player);
       if (!rival || (opponent && opponentKey(rival) !== opponentKey(opponent))) return;
       eligible++;
-      const interval = gameInterval(games[i - 1], game);
+      const interval = gameInterval(games[i - 1], game, match.created_at);
       if (interval !== null) {
         intervals.push(interval);
         const turns = game.innings * 2 + (game.half_inning ? 1 : 0) + 1;
@@ -73,8 +74,8 @@ export function TurnTiming({matches, player, opponent}: {matches: PracticeMatch[
     </section>
     <section className="apa-card timing-section"><h2>Turn duration and success</h2><p className="apa-muted">Average of per-game turn averages, grouped by result.</p>{wins.length || losses.length ? comparison([{label: "Games won", values: wins, tone: "win"}, {label: "Games lost", values: losses, tone: "loss"}], "games") : <div className="timing-empty">No measured game results to compare yet.</div>}<p className="apa-muted">Partial timing coverage and longer successful runs can influence these comparisons.</p></section>
     <section className="apa-card timing-section"><div className="timing-heading"><h2>Historical game intervals</h2><span className="timing-tag">Estimated</span></div>
-      {intervals.length ? <>{metrics(intervals, "Game intervals")}<div className="timing-highlight"><span>Estimated average time per turn · both players</span><strong>{timingLabel(average(estimates))}</strong></div><div className="timing-row-label"><span>Historical coverage</span><strong>{intervals.length} / {eligible} games</strong></div><div className="timing-track" aria-hidden="true"><div className="timing-fill timing-secondary" style={{width: `${eligible ? intervals.length / eligible * 100 : 0}%`}} /></div></> : <div className="timing-empty">No consecutive game timestamps in this selection.</div>}
-      <p className="apa-muted">Intervals include racking and breaks. They are not measured playing time.</p>
+      {intervals.length ? <>{metrics(intervals, "Game intervals")}<div className="timing-highlight"><span>Estimated average time per turn · both players</span><strong>{timingLabel(average(estimates))}</strong></div><div className="timing-row-label"><span>Historical coverage</span><strong>{intervals.length} / {eligible} games</strong></div><div className="timing-track" aria-hidden="true"><div className="timing-fill timing-secondary" style={{width: `${eligible ? intervals.length / eligible * 100 : 0}%`}} /></div></> : <div className="timing-empty">No valid game interval timestamps in this selection.</div>}
+      <p className="apa-muted">First-game intervals start at match creation; subsequent intervals start at the previous game completion. Intervals include setup, racking and breaks. They are not measured playing time.</p>
     </section>
   </div>;
 }
