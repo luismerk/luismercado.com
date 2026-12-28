@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { MatchForm } from "../../app/javascript/apa/PracticeScreen.tsx";
-import { base, active, completed, button, detail } from "./practice_detail_fixture.tsx";
+import { base, active, completed, game, button, detail } from "./practice_detail_fixture.tsx";
 test.each([
   ["Alex made the 8-ball", "eight_made"],
   ["Merk made the 8 in the wrong pocket", "eight_wrong_pocket"],
@@ -112,4 +112,26 @@ test("edits classification and scratch preference on an existing match", async (
   await user.selectOptions(screen.getByLabelText("Track scratches"), "no");
   await user.click(button("Save match"));
   expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ classification: "competitive", track_scratches: false, player_name: "Me", opponent_name: "Alex" }));
+});
+
+test.each(["racks", "points"] as const)("summarizes every rotating session participant by %s", raceUnit => {
+  detail({
+    finished: true,
+    manually_finished: true,
+    mixed_players: true,
+    opponent_name: "Sam",
+    game_type: raceUnit === "points" ? "nine_ball" : "eight_ball",
+    race_unit: raceUnit,
+    games: [
+      { ...game, point_order: "1112" },
+      { ...game, id: 2, game_number: 2, opponent_name: "Sam", point_order: "111" },
+      { ...game, id: 3, game_number: 3, player_name: "Alex", opponent_name: "Me", point_order: "112" }
+    ]
+  });
+  const summary = within(screen.getByLabelText("Session scores"));
+  const unit = raceUnit === "points" ? "pts" : "racks";
+  expect(summary.getByText("Merk").parentElement).toHaveTextContent(raceUnit === "points" ? "7 " + unit : "2 " + unit);
+  expect(summary.getByText("Alex").parentElement).toHaveTextContent(raceUnit === "points" ? "3 " + unit : "1 " + unit);
+  expect(summary.getByText("Sam").parentElement).toHaveTextContent("0 " + unit);
+  expect(screen.queryByRole("button", { name: "Alex won game" })).not.toBeInTheDocument();
 });
