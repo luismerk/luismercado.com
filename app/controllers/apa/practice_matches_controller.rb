@@ -79,7 +79,7 @@ module Apa
         turn_durations: match.turn_durations, current_turn_started_at: match.current_turn_started_at, game_started: match.game_started?, half_inning: match.half_inning?, turn_start: match.turn_start, current_shooter: match.finished? || !match.game_started? ? nil : match.current_shooter,
         breaker: match.finished? ? nil : match.current_breaker, can_choose_breaker: !match.finished? && match.draft_empty? && match.automatic_breaker.nil?,
         scores: match.scores, points: match.points, race_scores: match.race_scores, finished: match.finished?, mixed_players: match.mixed_players?, winner: match.winner,
-        games: match.practice_games.map { |game| game.as_json(only: %i[id game_number winner player_name opponent_name point_order finish_reason breaker turn_durations] + PracticeMatch::LIVE_COUNTERS) }
+        games: match.practice_games.map { |game| game.as_json(only: %i[id game_number winner player_name opponent_name point_order finish_reason breaker turn_durations created_at half_inning] + PracticeMatch::LIVE_COUNTERS) }
       )
     end
   end
