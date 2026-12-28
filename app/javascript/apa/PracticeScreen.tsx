@@ -1,5 +1,7 @@
 import type { FormEvent, ReactNode } from "react";
 import "./practiceEndTurn.css";
+import { useInRouterContext } from "react-router-dom";
+import { useUrlSelection } from "../pool/useUrlSelection";
 import { TurnTiming, gameInterval, timingLabel } from "./TurnTiming";
 import type {
   Classification, CounterDelta, FinishReason, GameEditPayload, GameType, LiveCounter,
@@ -25,7 +27,7 @@ type MatchDetailProps = {match: SavedPracticeMatch; names: string[]; selfName: s
 type ActivityProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; from: string; to: string; onSelect: (from: string, to: string) => void};
 type StatsProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; selfName: string; category?: StatsCategory; onOpenMatch: (id: number) => void; busy: boolean};
 type PeriodProps = {matches: PracticeMatch[]; player: string; opponent: string; from: string; to: string};
-type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onCloseMatch?: (() => void) | null};
+type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onOpenMatch?: ((id: number) => void) | null; onCloseMatch?: (() => void) | null};
 type TrendMetric = "winRate" | "innings" | "defenses" | "scratches" | "pointsPerInning";
 type TrendRow = {date: string; racks: number; winRate: number | null; scratchRacks?: number; nineRacks?: number} & Partial<Record<Exclude<TrendMetric, "winRate">, number | null>>;
 
@@ -654,30 +656,33 @@ export function GameBallIcon({ gameType }: {gameType: string}) {
   </svg>;
 }
 
-export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onCloseMatch = null }: ScreenProps) {
-  const [category, setCategory] = useState<StatsCategory>("overview");
+export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onOpenMatch = null, onCloseMatch = null }: ScreenProps) {
+  const inRouter = useInRouterContext();
+  const [categoryParam, setCategory] = useUrlSelection("category", "overview");
+  const category = choice(categoryParam, ["overview", "performance", "eight", "nine", "opponents", "records", "activity", "timing"] as const, "overview");
   const [matches, setMatches] = useState<SavedPracticeMatch[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [startingMatch, setStartingMatch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [filter, setFilter] = useState(initialFilters.opponent || "");
-  const [classificationFilter, setClassificationFilter] = useState(initialFilters.classification || "");
-  const [formatFilter, setFormatFilter] = useState(initialFilters.format || "");
-  const [discipline, setDiscipline] = useState(initialFilters.game || "");
-  const [statPlayer, setStatPlayer] = useState(initialFilters.player || (section === "history" ? "" : SELF));
+  const [filter, setFilter] = useUrlSelection("opponent", "", initialFilters.opponent || "");
+  const [classificationFilter, setClassificationFilter] = useUrlSelection("classification", "", initialFilters.classification || "");
+  const [formatFilter, setFormatFilter] = useUrlSelection("format", "", initialFilters.format || "");
+  const [discipline, setDiscipline] = useUrlSelection("game", "", initialFilters.game || "");
+  const [statPlayer, setStatPlayer] = useUrlSelection("player", section === "history" ? "" : SELF, initialFilters.player || (section === "history" ? "" : SELF));
   const [selfName, setSelfName] = useState(SELF);
   const [nameSetting, setNameSetting] = useState(SELF);
-  const [from, setFrom] = useState(initialFilters.from || "");
-  const [to, setTo] = useState(initialFilters.to || "");
+  const [from, setFrom] = useUrlSelection("from", "", initialFilters.from || "");
+  const [to, setTo] = useUrlSelection("to", "", initialFilters.to || "");
   const [reload, setReload] = useState(0);
   const pending = useRef(false);
   const resumePending = useRef(resumeMatchId);
+
   useEffect(() => {
     const abort = new AbortController();
     request<PracticeListResponse>(api, "GET", undefined, abort.signal).then(result => {
       setMatches(result.matches);
-      if (resumePending.current !== null) {
+      if (resumePending.current !== null && !onOpenMatch) {
         const match = result.matches.find(item => String(item.id) === resumePending.current && (section === "history" || !item.finished));
         if (match) setSelected(match.id);
         else setError(section === "history" ? "This match is no longer available." : "This unfinished match is no longer available.");
@@ -688,6 +693,17 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
     }).catch(err => { if (!abort.signal.aborted) setError(errorMessage(err)); });
     return () => abort.abort();
   }, [reload]);
+
+  useEffect(() => {
+    if (!onOpenMatch || matches === null) return;
+    if (resumeMatchId === null) {
+      setSelected(null);
+      return;
+    }
+    const match = matches.find(item => String(item.id) === resumeMatchId);
+    setSelected(match?.id ?? null);
+    if (!match) setError("This match is no longer available.");
+  }, [resumeMatchId, matches, onOpenMatch]);
 
   async function save(path: string, method: "POST" | "PATCH", data: PracticeMetadata | PracticeUpdate) {
     if (pending.current) return false;
@@ -700,6 +716,8 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
         return (result.match ? [...others, result.match] : others).sort((a, b) => b.played_on.localeCompare(a.played_on) || b.id - a.id);
       });
       setSelected(result.match?.id ?? null);
+      if (result.match && String(result.match.id) !== resumeMatchId) onOpenMatch?.(result.match.id);
+      else if (!result.match) onCloseMatch?.();
       return true;
     } catch (err) { setError(errorMessage(err)); return false; }
     finally { pending.current = false; setBusy(false); }
@@ -724,6 +742,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   function openSavedMatch(id: number) {
     closeMatchSetup();
     setSelected(id);
+    onOpenMatch?.(id);
   }
   const names = [...new Map([SELF, ...(matches || []).flatMap(participants)].map(name => [opponentKey(name), name])).values()].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
   const effectiveDiscipline = section === "analytics" && category === "eight" ? "eight_ball" : section === "analytics" && category === "nine" ? "nine_ball" : discipline;
@@ -760,13 +779,13 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
         <label>Classification<select value={classificationFilter} onChange={e => setClassificationFilter(e.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
         <label>Race format<select value={formatFilter} onChange={e => setFormatFilter(e.target.value)}><option value="">All formats</option><option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option></select></label>
         <label>Game<select value={effectiveDiscipline} disabled={section === "analytics" && ["eight","nine"].includes(category)} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
-        <label>{section === "history" ? "Player" : "Statistics for"}<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value); setFilter(""); }}>{section === "history" && <option value="">All players</option>}{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
+        <label>{section === "history" ? "Player" : "Statistics for"}<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value, {opponent: ""}); if (!inRouter) setFilter(""); }}>{section === "history" && <option value="">All players</option>}{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <label>Against<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">All opponents</option>{names.filter(name => opponentKey(name) !== opponentKey(statPlayer)).map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
-        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); setClassificationFilter(""); setFormatFilter(""); }}>Clear filters</button>
+        <button className="apa-secondary" onClick={() => { setStatPlayer(section === "history" ? "" : SELF, {opponent: "", from: "", to: "", game: "", classification: "", format: ""}); if (!inRouter) { setFilter(""); setFrom(""); setTo(""); setDiscipline(""); setClassificationFilter(""); setFormatFilter(""); } }}>Clear filters</button>
       </section>
       {section !== "history" && <>
-      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start); setTo(end); }} />}
+      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start, {to: end}); if (!inRouter) setTo(end); }} />}
       {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter, format: formatFilter })}>View matching history</button></div>}
       {section === "analytics" && category === "overview" && <PeriodComparison matches={scoped} player={statPlayer} opponent={filter} from={from} to={to} />}
       {section === "analytics" && category === "timing" && <TurnTiming matches={dated} player={statPlayer} opponent={filter} />}

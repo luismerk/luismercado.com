@@ -1,5 +1,6 @@
 import type { OfficialComparisonResponse, PracticeListResponse } from "../types/practice.ts";
 import { readOfficialComparison, readPracticeMatches } from "./practiceApi.ts";
+import { useUrlSelection } from "./useUrlSelection";
 import { useEffect, useState } from "react";
 import { comparisonMatches, comparisonStats, comparisonPercent } from "./officialComparison";
 import { SELF, participants, opponentKey } from "../apa/practiceStatistics";
@@ -7,8 +8,8 @@ import { SELF, participants, opponentKey } from "../apa/practiceStatistics";
 export default function OfficialComparison() {
   const [data, setData] = useState<[OfficialComparisonResponse, PracticeListResponse] | null>(null);
   const [error, setError] = useState("");
-  const [official, setOfficial] = useState("");
-  const [player, setPlayer] = useState(SELF);
+  const [official, setOfficial] = useUrlSelection("official");
+  const [player, setPlayer] = useUrlSelection("comparisonPlayer", SELF);
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([readOfficialComparison(controller.signal), readPracticeMatches(controller.signal, "Unable to load comparison.")]).then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
