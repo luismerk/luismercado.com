@@ -1,55 +1,16 @@
-import type { PracticeMatch, PracticeGame, PlayerSide } from "../types/practice";
+import type { PracticeMatch } from "../types/practice";
 import "./turnTiming.css";
-import { opponentKey, gameOpponent } from "./practiceStatistics";
+import { collectTurnTiming, average } from "./collectTurnTiming";
+import { timingLabel } from "./turnIntervals";
+export { gameInterval, timingLabel } from "./turnIntervals";
 
-export function gameInterval(previous: PracticeGame | undefined, game: PracticeGame, matchCreatedAt?: string): number | null {
-  const start = game.game_number === 1 ? matchCreatedAt : previous?.game_number === game.game_number - 1 ? previous.created_at : undefined;
-  if (!start || !game.created_at) {return null;}
-  const seconds = (Date.parse(game.created_at) - Date.parse(start)) / 1000;
-  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
-}
-
-export function timingLabel(seconds: number | null): string {
-  if (seconds === null) {return "—";}
-  const rounded = Math.round(seconds);
-  return `${Math.floor(rounded / 60)}m ${rounded % 60}s`;
-}
-
-const average = (values: number[]) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length ? (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.floor(sorted.length / 2)]) / 2 : null;
 };
 
 export function TurnTiming({matches, player, opponent}: {matches: PracticeMatch[]; player: string; opponent: string}) {
-  const intervals: number[] = [];
-  const estimates: number[] = [];
-  const measured: number[] = [];
-  const rivals: number[] = [];
-  const wins: number[] = [];
-  const losses: number[] = [];
-  let eligible = 0;
-  for (const match of matches) {
-    const games = [...match.games].sort((a, b) => a.game_number - b.game_number);
-    games.forEach((game, i) => {
-      const rival = gameOpponent(match, game, player);
-      if (!rival || (opponent && opponentKey(rival) !== opponentKey(opponent))) {return;}
-      eligible++;
-      const interval = gameInterval(games[i - 1], game, match.created_at);
-      if (interval !== null) {
-        intervals.push(interval);
-        const turns = game.innings * 2 + (game.half_inning ? 1 : 0) + 1;
-        if (turns > 0) {estimates.push(interval / turns);}
-      }
-      const side: PlayerSide = opponentKey(game.player_name) === opponentKey(player) ? "player" : "opponent";
-      const valid = (game.turn_durations || []).filter(turn => Number.isFinite(turn.seconds) && turn.seconds >= 0);
-      const own = valid.filter(turn => turn.side === side).map(turn => turn.seconds);
-      measured.push(...own);
-      rivals.push(...valid.filter(turn => turn.side !== side).map(turn => turn.seconds));
-      const mean = average(own);
-      if (mean !== null) {(game.winner === side ? wins : losses).push(mean);}
-    });
-  }
+  const { intervals, estimates, measured, rivals, wins, losses, eligible } = collectTurnTiming(matches, player, opponent);
   const metrics = (values: number[], sampleLabel: string) => (
 <div className="apa-metrics apa-practice-metrics timing-metrics">{[
     ["Average", timingLabel(average(values))], ["Median", timingLabel(median(values))],

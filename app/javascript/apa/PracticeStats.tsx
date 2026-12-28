@@ -2,7 +2,9 @@ import type { PracticeMatch } from "../types/practice";
 import { finishLabels } from "./practiceFormHelpers";
 import { IndividualMatchTrends } from "./IndividualMatchTrends";
 import { BreakDetails } from "./BreakDetails";
-import { ConsistencyDetails } from "./ConsistencyDetails";
+import { PracticeConsistency } from "./PracticeConsistency";
+import { PracticeRecords } from "./PracticeRecords";
+import { NineBallEfficiency } from "./NineBallEfficiency";
 import { RollingTrends } from "./RollingTrends";
 import { number, displayName, matchTitle } from "./practicePresentation";
 import { opponentKey, practiceStatistics, gameOpponent } from "./practiceStatistics";
@@ -54,58 +56,9 @@ export function Stats({ matches, statPlayer, filter, selfName, category = "all",
       <p className="apa-muted">Completed games for the selected player only. Match win rate excludes rotating sessions and includes ties as non-wins. Adjusted innings subtract that player's defenses from each game's innings, with a zero minimum. These are practice metrics, not APA skill ratings.</p>
     </section>
 )}
-    {show("nine") && !!stats.nineBallGames && (
-<section className="apa-card">
-      <h2>9-ball efficiency by rack outcome</h2>
-      <div className="apa-stat-table-wrap" tabIndex={0} aria-label="9-ball efficiency by rack outcome"><table className="apa-stat-table"><thead><tr><th scope="col">Metric</th>{stats.nineBallByOutcome.map(row => <th key={row.label} scope="col">{row.label}</th>)}</tr></thead><tbody>
-        {([["Recorded racks", "racks", ""], ["Points per rack", "pointsPerRack", ""], ["Point differential per rack", "differentialPerRack", ""], ["Share of awarded points", "pointShare", "%"], ["Points per completed inning", "pointsPerInning", ""], ["Racks eligible for inning rate", "eligibleRacks", ""]] as const).map(([label, key, suffix]) => <tr key={key}><th scope="row">{label}</th>{stats.nineBallByOutcome.map(row => <td key={row.label}>{number(row[key], suffix)}</td>)}</tr>)}
-      </tbody></table></div>
-      <p className="apa-muted">Completed racks only. Point share divides points earned by points awarded to either player; dead balls are excluded. Inning efficiency divides points in positive-inning racks by their total completed innings. Shooting-turn and offensive-only inning rates are unavailable because historical turns and defensive innings are not separately recorded.</p>
-    </section>
-)}
-    {show("records") && !!stats.games && (
-<section className="apa-card">
-      <h2>Personal records</h2>
-      <p className="apa-muted">Best results within the selected filters. Missing scratch counts interrupt scratch-free streaks.</p>
-      <div className="apa-metrics apa-practice-metrics">{([
-        ["Longest rack win streak", stats.longest],
-        ["Longest match win streak", stats.records.longestMatchStreak],
-        ["Fewest innings in an 8-ball win", stats.records.fewestWinningInnings],
-        ["Most 9-ball points in a rack", stats.records.mostPoints],
-        ["Best 9-ball points per inning", number(stats.records.bestPointsPerInning)],
-        ["Best match 9-ball points per inning", number(stats.records.bestMatchPointsPerInning)],
-        ["Longest scratch-free rack streak", stats.records.longestScratchFree],
-        ["Most racks in one day", stats.records.mostRacksPerDay],
-        ["Recorded 8-balls on the break", stats.records.eightOnBreak]
-      ] as const).map(([label, value]) => <div key={label} className="apa-card"><strong>{value ?? "—"}</strong><span>{label}</span></div>)}</div>
-      <h3>Record dates</h3>
-       {!stats.milestones.length && <p className="apa-muted">No qualifying discipline records yet.</p>}
-       {stats.milestones.map(row => <div key={row.label} className="apa-card"><strong>{row.label}</strong><p>{row.label === "First recorded 8-ball on the break" ? row.date : number(row.value) + " · " + row.date}</p><button type="button" className="apa-secondary" disabled={busy} onClick={() => onOpenMatch(row.matchId)}>View source match</button></div>)}
-       <p className="apa-muted">Record dates show when the best result was first achieved within the selected filters. Daily totals link to the last qualifying rack’s match on that day. Match efficiency uses finished non-rotating 9-ball matches and only positive-inning racks. Match streaks exclude rotating sessions.</p>
-    </section>
-)}
-    {show("performance") && !!stats.games && (
-<section className="apa-card">
-      <h2>Consistency and streaks</h2>
-      <p className="apa-muted">Last {stats.consistency.recentResults.length} qualifying racks, oldest to newest.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(28px, 1fr))", gap: 4 }}>
-        {stats.consistency.recentResults.map((result, index) => <span key={index} aria-label={"Rack " + (index + 1) + ": " + (result === "W" ? "Win" : "Loss")} style={{ textAlign: "center", padding: 4, borderRadius: 4, border: "1px solid currentColor", background: result === "W" ? "rgba(22, 131, 75, .2)" : "rgba(190, 55, 55, .2)" }}>{result}</span>)}
-      </div>
-      <div className="apa-metrics apa-practice-metrics">{([
-        ["Current streak", Math.abs(stats.consistency.currentStreak) + (stats.consistency.currentStreak > 0 ? " W" : " L")],
-        ["Longest win streak", stats.longest],
-        ["Longest loss streak", stats.consistency.longestLossStreak]
-      ] as const).map(([label, value]) => <div key={label} className="apa-card"><strong>{value}</strong><span>{label}</span></div>)}</div>
-      <ConsistencyDetails consistency={stats.consistency} />
-       <h3>Session progression</h3>
-      <p className="apa-muted">First versus last half of qualifying racks in {stats.consistency.progression.sessions} finished sessions. Single-rack sessions and odd middle racks are excluded.</p>
-      {(["early", "late"] as const).map(key => {
-        const row = stats.consistency.progression[key];
-        const rate = row.racks ? row.wins * 100 / row.racks : null;
-        return <div key={key}><p>{key === "early" ? "Early session" : "Late session"}: {row.wins}/{row.racks} wins · {number(rate, "%")}</p>{rate != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: rate + "%" }} /></div>}</div>;
-      })}
-    </section>
-)}
+    {show("nine") && !!stats.nineBallGames && <NineBallEfficiency stats={stats} />}
+    {show("records") && !!stats.games && <PracticeRecords stats={stats} busy={busy} onOpenMatch={onOpenMatch} />}
+    {show("performance") && !!stats.games && <PracticeConsistency stats={stats} />}
     {show("performance") && !!stats.games && <RollingTrends rolling={stats.rolling} rollingMatches={stats.rollingMatches} />}
     {show("eight") && !!stats.finishKnown && (
 <section className="apa-card">
