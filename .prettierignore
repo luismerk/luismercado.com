@@ -1,0 +1,7 @@
+node_modules/
+app/assets/builds/
+public/assets/
+public/vite*/
+vendor/
+coverage/
+tmp/

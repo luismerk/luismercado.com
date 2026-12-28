@@ -39,6 +39,8 @@
     "build": "vite build",
     "lint": "eslint --flag unstable_native_nodejs_ts_config .",
     "typecheck": "tsc --noEmit",
-    "check:typescript": "node script/check_typescript.ts"
+    "check:typescript": "node script/check_typescript.ts",
+    "format": "prettier --write \"app/javascript/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"app/javascript/**/*.{ts,tsx}\""
   }
 }
