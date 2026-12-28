@@ -27,7 +27,6 @@ import { historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participan
 import { raceFormat } from "./practicePeriods";
 
 
-type PracticeStats = ReturnType<typeof practiceStatistics>;
 type PracticeSection = "all" | "play" | "history" | "analytics" | "settings";
 type StatsCategory = "all" | "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
 type MatchFormProps = {match?: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; onSave: (data: PracticeMetadata) => void; onCancel?: () => void};
@@ -38,7 +37,6 @@ type MatchDetailProps = {match: SavedPracticeMatch; names: string[]; selfName: s
 type StatsProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; selfName: string; category?: StatsCategory; onOpenMatch: (id: number) => void; busy: boolean};
 
 type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onOpenMatch?: ((id: number) => void) | null; onCloseMatch?: (() => void) | null};
-type TrendMetric = "winRate" | "innings" | "defenses" | "scratches" | "pointsPerInning";
 
 
 // Select controls emit strings; only accept one of their rendered choices.
