@@ -14,7 +14,12 @@ export interface RaceTargets {
   opponent_race_to?: number | null;
 }
 
+export interface TurnDuration { side: PlayerSide; seconds: number; reason: string; index: number }
+
 export interface PracticeGame {
+  created_at?: string;
+  half_inning?: boolean;
+  turn_durations?: TurnDuration[];
   id: number;
   game_number: number;
   player_name?: string | null;
@@ -31,6 +36,7 @@ export interface PracticeGame {
 }
 
 export interface PracticeMatch extends PlayerNames, RaceTargets {
+  turn_durations?: TurnDuration[];
   id: number;
   played_on: string;
   game_type: GameType;
