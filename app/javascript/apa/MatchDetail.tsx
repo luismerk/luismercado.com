@@ -93,7 +93,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
         <p className="apa-muted">
           {match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}
         </p>
-        {rotatingSession ? (
+        {match.finished ? (
           <SessionScoreboard match={match} selfName={selfName} />
         ) : (
           <MatchScoreboard match={match} selfName={selfName} disabled={scoringBusy} onWin={markWinner} />

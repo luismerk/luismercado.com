@@ -148,3 +148,42 @@ test.each(["racks", "points"] as const)("summarizes every rotating session parti
   }
   expect(screen.queryByRole("button", { name: "Alex won game" })).not.toBeInTheDocument();
 });
+
+test.each([null, 1, 3])("shows participation stats in a completed two-player match with opponent target %s", target => {
+  detail({
+    ...completed,
+    finished: true,
+    winner: "player",
+    player_race_to: target == null ? null : 1,
+    opponent_race_to: target
+  });
+  const summary = within(screen.getByLabelText("Session scores"));
+  const merk = summary.getByText("Merk").parentElement;
+  const alex = summary.getByText("Alex").parentElement;
+  expect(merk).toHaveTextContent("1 rack won");
+  expect(merk).toHaveTextContent("1 rack played");
+  expect(merk).toHaveTextContent("100% win rate");
+  expect(alex).toHaveTextContent("0 racks won");
+  expect(alex).toHaveTextContent("1 rack played");
+  expect(alex).toHaveTextContent("0% win rate");
+  if (target != null) {
+    expect(merk).toHaveTextContent("Race score: 1 / 1 racks");
+    expect(alex).toHaveTextContent("Race score: 0 / " + target + " racks");
+  }
+});
+
+test("preserves points race targets in completed two-player summaries", () => {
+  detail({
+    ...completed,
+    finished: true,
+    winner: "player",
+    game_type: "nine_ball",
+    race_unit: "points",
+    player_race_to: 4,
+    opponent_race_to: 5,
+    games: [{ ...game, point_order: "111122" }]
+  });
+  const summary = within(screen.getByLabelText("Session scores"));
+  expect(summary.getByText("Merk").parentElement).toHaveTextContent("Race score: 4 / 4 pts");
+  expect(summary.getByText("Alex").parentElement).toHaveTextContent("Race score: 2 / 5 pts");
+});
