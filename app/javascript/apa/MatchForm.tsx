@@ -100,13 +100,7 @@ to win
 <option value="">Custom target</option>
 {apaTargets.map((target, i) => (
 <option key={target} value={i + 1}>
-SL
-{i + 1}
-{' '}
-—{' '}
-{target}
-{' '}
-points
+{`SL ${i + 1} — ${target} points`}
 </option>
 ))}
 </select>
@@ -118,13 +112,7 @@ Player 2 APA skill level preset
 <option value="">Custom target</option>
 {apaTargets.map((target, i) => (
 <option key={target} value={i + 1}>
-SL
-{i + 1}
-{' '}
-—{' '}
-{target}
-{' '}
-points
+{`SL ${i + 1} — ${target} points`}
 </option>
 ))}
 </select>
