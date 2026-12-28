@@ -60,3 +60,12 @@ dashboard, Pool Tracker, shared analytics and all three Rails Vite entrypoints.
 Vite, Vitest and ESLint configuration use TypeScript. Ruby, shell scripts,
 YAML and JSON remain in their native formats. Generated assets and dependencies
 are not first-party TypeScript sources.
+
+## Frontend readability standards
+
+- Keep lines within 120 characters, use one statement per line and braces for control flow.
+- Prefer focused modules (400 lines) and functions/components (100 lines). Extract named components, hooks and pure calculations rather than hiding complexity in inline JSX callbacks.
+- Limit cyclomatic complexity to 15, nesting depth to 3 and positional parameters to 4. Avoid nested ternaries; use named variables or explicit branches.
+- Use Prettier for TypeScript and JSX formatting: `npm run format` applies formatting and `npm run format:check` verifies it in CI. ESLint retains structural readability checks and an explicit line-length audit.
+- Keep business logic outside JSX. Use descriptive names and typed props. Do not bypass readability rules with blanket disables or split code mechanically just to meet a limit.
+- The initial rollout reports warnings via `npm run lint` without blocking unrelated changes. Resolve existing warnings in focused refactoring PRs, preserve behavior with tests, then promote the rules to errors and enforce zero warnings in CI.

@@ -29,5 +29,5 @@ test("team selector is themed and statistics page reads the owner snapshot only"
   assert.match(source("TeamSelect.tsx"), /<optgroup/);
   assert.match(source("StatsScreen.tsx"), /fetch\("\/api\/league-snapshot"/);
   assert.doesNotMatch(source("StatsScreen.tsx"), /\/api\/teams\b|temporary_token/);
-  assert.match(source("DataManagementScreen.tsx"), /include_player_stats: includeStats/);
+  assert.match(source("dataSync.ts"), /include_player_stats: options.includeStats/);
 });

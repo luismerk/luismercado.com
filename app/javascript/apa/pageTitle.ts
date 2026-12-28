@@ -12,7 +12,7 @@ const pageNames: Record<string, string | undefined> = {
   "/practice": "Practice Tracker",
   "/admin/practice-invitations": "Invite Practice Players",
   "/login": "Sign In",
-  "/activate": "Activate Your Account"
+  "/activate": "Activate Your Account",
 };
 
 export function apaPageTitle(pathname: string): string {
