@@ -329,14 +329,14 @@ function SyncAuthorizationForm({
         />
         {historyOnly && !targetMatch && !retryUnresolved && !partialOnly && (
           <label className="apa-confirm">
-            <input type="checkbox" checked={fullHistory} onChange={(event) => setFullHistory(event.target.checked)} />{" "}
-            Full career history (finish initial import)
+            <input type="checkbox" checked={fullHistory} onChange={(e) => setFullHistory(e.target.checked)} /> Full
+            career history (finish initial import)
           </label>
         )}
         {!historyOnly && (
           <label className="apa-confirm">
-            <input type="checkbox" checked={includeStats} onChange={(event) => setIncludeStats(event.target.checked)} />{" "}
-            Include player match statistics (experimental)
+            <input type="checkbox" checked={includeStats} onChange={(e) => setIncludeStats(e.target.checked)} /> Include
+            player match statistics (experimental)
           </label>
         )}
         {!historyOnly && includeStats && (

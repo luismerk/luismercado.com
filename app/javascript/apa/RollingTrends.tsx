@@ -56,41 +56,9 @@ export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "
           </select>
         </label>
       ) : (
-        <>
-          <label>
-            Window{" "}
-            <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
-              {[10, 25, 50].map((n) => (
-                <option key={n} value={n}>
-                  {n} racks
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Metric{" "}
-            <select
-              value={metric}
-              onChange={(e) =>
-                setMetric(
-                  choice(e.target.value, ["winRate", "innings", "defenses", "scratches", "pointsPerInning"], metric),
-                )
-              }
-            >
-              {Object.entries(labels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </>
+        <RackTrendOptions size={size} setSize={setSize} metric={metric} setMetric={setMetric} labels={labels} />
       )}
-      <p>
-        <strong>{number(last?.[activeMetric], activeMetric === "winRate" ? "%" : "")}</strong> · {last?.racks || 0}{" "}
-        {unit} in latest window{!matchMode && metric === "scratches" && " · " + (last?.scratchRacks || 0) + " tracked"}
-        {!matchMode && metric === "pointsPerInning" && " · " + (last?.nineRacks || 0) + " eligible 9-ball racks"}
-      </p>
+      <TrendWindowSummary last={last} activeMetric={activeMetric} unit={unit} matchMode={matchMode} metric={metric} />
       {values.some((value) => value != null) ? (
         <RollingTrendPlot
           matchMode={matchMode}
@@ -175,5 +143,74 @@ function RollingTrendPlot({
         0
       </text>
     </svg>
+  );
+}
+
+function RackTrendOptions({
+  size,
+  setSize,
+  metric,
+  setMetric,
+  labels,
+}: {
+  size: number;
+  setSize: import("react").Dispatch<import("react").SetStateAction<number>>;
+  metric: TrendMetric;
+  setMetric: import("react").Dispatch<import("react").SetStateAction<TrendMetric>>;
+  labels: { winRate: string; innings: string; defenses: string; scratches: string; pointsPerInning: string };
+}) {
+  return (
+    <>
+      <label>
+        Window{" "}
+        <select value={size} onChange={(e) => setSize(Number(e.target.value))}>
+          {[10, 25, 50].map((n) => (
+            <option key={n} value={n}>
+              {n} racks
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Metric{" "}
+        <select
+          value={metric}
+          onChange={(e) =>
+            setMetric(
+              choice(e.target.value, ["winRate", "innings", "defenses", "scratches", "pointsPerInning"], metric),
+            )
+          }
+        >
+          {Object.entries(labels).map(([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
+function TrendWindowSummary({
+  last,
+  activeMetric,
+  unit,
+  matchMode,
+  metric,
+}: {
+  last: TrendRow | undefined;
+  activeMetric: TrendMetric;
+  unit: "matches" | "racks";
+  matchMode: boolean;
+  metric: TrendMetric;
+}) {
+  const latest = number(last?.[activeMetric], activeMetric === "winRate" ? "%" : "");
+  return (
+    <p>
+      <strong>{latest}</strong> · {last?.racks || 0} {unit} in latest window
+      {!matchMode && metric === "scratches" && " · " + (last?.scratchRacks || 0) + " tracked"}
+      {!matchMode && metric === "pointsPerInning" && " · " + (last?.nineRacks || 0) + " eligible 9-ball racks"}
+    </p>
   );
 }

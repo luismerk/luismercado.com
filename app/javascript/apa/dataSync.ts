@@ -147,15 +147,7 @@ function historyProgress(result: LeagueSnapshot, progress: BatchProgress): Batch
     return { message: "Import interrupted. Resume with Sync history.", done: true };
   }
   const interrupted = Object.values(batch).some((stage) => stage?.status !== "complete_batch");
-  const downstreamProgress =
-    (batch.schedules?.imported_teams || 0) +
-    (batch.matches?.imported_matches || 0) +
-    (batch.matches?.deferred_matches || 0) +
-    (batch.matches?.failures || 0);
-  const requests = Object.values(batch).reduce((sum, stage) => sum + (stage?.requests || 0), 0);
-  const interruption = batch.discovery?.interruption;
-  const discoveryProgress =
-    (batch.discovery?.imported_sessions || 0) + (batch.discovery?.division_recovery?.imported_teams || 0);
+  const { downstreamProgress, requests, interruption, discoveryProgress } = batchProgress(batch);
   if (interrupted && !downstreamProgress && !(interruption?.reason === "batch_time_budget" && discoveryProgress > 0)) {
     return {
       done: true,
@@ -241,6 +233,35 @@ export async function runSyncBatches({
       await new Promise((resolve) => setTimeout(resolve, 750));
     }
   } while (!signal.aborted && !stopped() && progress.batches < 100);
+  finishSync({ signal, stopped, options, progress, onStatus });
+}
+
+function batchProgress(batch: NonNullable<NonNullable<LeagueSnapshot["history_progress"]>["batch"]>) {
+  const downstreamProgress =
+    (batch.schedules?.imported_teams || 0) +
+    (batch.matches?.imported_matches || 0) +
+    (batch.matches?.deferred_matches || 0) +
+    (batch.matches?.failures || 0);
+  const requests = Object.values(batch).reduce((sum, stage) => sum + (stage?.requests || 0), 0);
+  const interruption = batch.discovery?.interruption;
+  const discoveryProgress =
+    (batch.discovery?.imported_sessions || 0) + (batch.discovery?.division_recovery?.imported_teams || 0);
+  return { downstreamProgress, requests, interruption, discoveryProgress };
+}
+
+function finishSync({
+  signal,
+  stopped,
+  options,
+  progress,
+  onStatus,
+}: {
+  signal: AbortSignal;
+  stopped: () => boolean;
+  options: SyncOptions;
+  progress: BatchProgress;
+  onStatus: (message: string) => void;
+}) {
   if (signal.aborted) {
     return;
   }

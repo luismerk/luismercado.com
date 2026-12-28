@@ -136,20 +136,7 @@ export default function ScheduleScreen() {
   const { snapshot, error } = useScheduleSnapshot();
   const teams = snapshot?.teams || [];
   const [selected, choose] = useSnapshotTeam(teams);
-  const schedule = selected?.schedule;
-  const matches = [...(schedule?.matches || [])].sort(
-    (a, b) => (a.starts_at ? Date.parse(a.starts_at) : Infinity) - (b.starts_at ? Date.parse(b.starts_at) : Infinity),
-  );
-  const upcoming = matches.filter(
-    (match) => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED",
-  );
-  const other = matches.filter((match) => !upcoming.includes(match)).reverse();
-  const results = selected
-    ? matches.map((match) => finalResult(match, selected)).filter((result) => result !== null)
-    : [];
-  const wins = results.filter((result) => result.outcome === "W").length;
-  const losses = results.filter((result) => result.outcome === "L").length;
-  const ties = results.length - wins - losses;
+  const { schedule, upcoming, other, results, wins, losses, ties } = scheduleModel(selected);
   return (
     <div className="apa-schedule-screen">
       <h1>Matches</h1>
@@ -297,4 +284,22 @@ function NextMatchStatus({
     return <MatchDetails match={next} team={team} />;
   }
   return <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>;
+}
+
+function scheduleModel(selected: import("../types/apa.ts").SnapshotTeam | undefined) {
+  const schedule = selected?.schedule;
+  const matches = [...(schedule?.matches || [])].sort(
+    (a, b) => (a.starts_at ? Date.parse(a.starts_at) : Infinity) - (b.starts_at ? Date.parse(b.starts_at) : Infinity),
+  );
+  const upcoming = matches.filter(
+    (match) => match.starts_at && Date.parse(match.starts_at) >= Date.now() && match.status !== "COMPLETED",
+  );
+  const other = matches.filter((match) => !upcoming.includes(match)).reverse();
+  const results = selected
+    ? matches.map((match) => finalResult(match, selected)).filter((result) => result !== null)
+    : [];
+  const wins = results.filter((result) => result.outcome === "W").length;
+  const losses = results.filter((result) => result.outcome === "L").length;
+  const ties = results.length - wins - losses;
+  return { schedule, upcoming, other, results, wins, losses, ties };
 }

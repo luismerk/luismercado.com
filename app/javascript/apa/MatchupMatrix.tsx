@@ -36,23 +36,13 @@ export default function MatchupMatrix({
   normalizedHistory?: EvidenceMap;
   players: LineupPlayer[];
 }) {
-  const [metric, setMetric] = useState("points");
-  const [selected, setSelected] = useState<{ playerId: PlayerId; opponentId: string | null | undefined } | null>(null);
-  const side = [match.home, match.away].find((entry) => entry && entry.external_id !== team.external_id);
-  const opponent = side && team.opponent_rosters?.[side.external_id];
-  const opponents = (opponent?.players || []).map(planningPlayer).filter(knownSkill);
-  const { entries } = crossSessionEvidence(teams || [team], players, normalizedHistory);
-  const histories = new Map(entries.map(({ player, history }) => [player.id, history?.scores || []]));
-  const cutoff = timestamp(match.starts_at);
-  const options = Number.isFinite(cutoff) ? { asOf: Math.min(cutoff, Date.now()) } : { asOf: Date.now() };
-  const matrix = players.map((player) => ({
-    player,
-    cells: opponents.map((other) => ({
-      other,
-      prediction: predictMatchup(player, other, histories.get(player.id), options),
-    })),
-  }));
-  const auditRow = matrix.find((row) => row.player.id === selected?.playerId);
+  const { auditRow, selected, metric, setMetric, opponents, matrix, setSelected } = matchupMatrixModel({
+    match,
+    team,
+    teams,
+    players,
+    normalizedHistory,
+  });
   const audit = auditRow?.cells.find((cell) => cell.other.external_id === selected?.opponentId);
   return (
     <section className="apa-card apa-scout">
@@ -260,4 +250,37 @@ function MatchupEvidence({
       </div>
     </section>
   );
+}
+
+function matchupMatrixModel({
+  match,
+  team,
+  teams,
+  players,
+  normalizedHistory,
+}: {
+  match: ScheduleMatch;
+  team: SnapshotTeam;
+  teams: readonly SnapshotTeam[] | undefined;
+  players: LineupPlayer[];
+  normalizedHistory: EvidenceMap | undefined;
+}) {
+  const [metric, setMetric] = useState("points");
+  const [selected, setSelected] = useState<{ playerId: PlayerId; opponentId: string | null | undefined } | null>(null);
+  const side = [match.home, match.away].find((entry) => entry && entry.external_id !== team.external_id);
+  const opponent = side && team.opponent_rosters?.[side.external_id];
+  const opponents = (opponent?.players || []).map(planningPlayer).filter(knownSkill);
+  const { entries } = crossSessionEvidence(teams || [team], players, normalizedHistory);
+  const histories = new Map(entries.map(({ player, history }) => [player.id, history?.scores || []]));
+  const cutoff = timestamp(match.starts_at);
+  const options = Number.isFinite(cutoff) ? { asOf: Math.min(cutoff, Date.now()) } : { asOf: Date.now() };
+  const matrix = players.map((player) => ({
+    player,
+    cells: opponents.map((other) => ({
+      other,
+      prediction: predictMatchup(player, other, histories.get(player.id), options),
+    })),
+  }));
+  const auditRow = matrix.find((row) => row.player.id === selected?.playerId);
+  return { auditRow, selected, metric, setMetric, opponents, matrix, setSelected };
 }

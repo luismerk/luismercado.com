@@ -160,17 +160,7 @@ export function firstPutUpOptions<T extends PlanningPlayer & { name: string }, O
 ) {
   const played = completed.map((r) => r.playerId);
   const faced = completed.map((r) => r.opponentId);
-  if (
-    played.length >= 5 ||
-    new Set(played).size !== played.length ||
-    new Set(faced).size !== faced.length ||
-    completed.some(
-      (r) =>
-        !players.some((p) => p.id === r.playerId) ||
-        !opponents.some((p) => p.id === r.opponentId) ||
-        !["3:0", "2:0", "2:1", "1:2", "0:2", "0:3"].includes(r.own + ":" + r.away),
-    )
-  ) {
+  if (invalidPutUpHistory({ played, faced, players, opponents, completed })) {
     return [];
   }
   const legal = filterLineups(
@@ -253,4 +243,30 @@ export function firstPutUpOptions<T extends PlanningPlayer & { name: string }, O
         b.completions - a.completions ||
         a.player.name.localeCompare(b.player.name),
     );
+}
+
+function invalidPutUpHistory({
+  played,
+  faced,
+  players,
+  opponents,
+  completed,
+}: {
+  played: PlayerId[];
+  faced: PlayerId[];
+  players: readonly PlanningPlayer[];
+  opponents: readonly PlanningPlayer[];
+  completed: readonly CompletedPair[];
+}) {
+  return (
+    played.length >= 5 ||
+    new Set(played).size !== played.length ||
+    new Set(faced).size !== faced.length ||
+    completed.some(
+      (r) =>
+        !players.some((p) => p.id === r.playerId) ||
+        !opponents.some((p) => p.id === r.opponentId) ||
+        !["3:0", "2:0", "2:1", "1:2", "0:2", "0:3"].includes(r.own + ":" + r.away),
+    )
+  );
 }

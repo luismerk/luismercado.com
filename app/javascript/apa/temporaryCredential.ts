@@ -154,34 +154,11 @@ async function requestCredential(
   }
   const currentGeneration = context.getGeneration();
   const token = context.getToken();
-  const response = await fetcher(
-    teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster",
-    {
-      method: "POST",
-      credentials: "same-origin",
-      cache: "no-store",
-      signal,
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-CSRF-Token": csrf || "",
-      },
-      body: JSON.stringify({
-        confirmed: true,
-        ...(token ? { temporary_token: token } : {}),
-        ...(teamId === undefined ? {} : { roster: { team_id: teamId } }),
-      }),
-    },
-  );
+  const response = await fetchCredential({ teamId, csrf, signal, fetcher }, token);
   if (signal?.aborted) {
     throw new Error("Request cancelled.");
   }
-  if (response.status === 401) {
-    if (context.getGeneration() === currentGeneration) {
-      context.invalidate(false);
-    }
-    throw new Error("Your dashboard session expired. Sign in again.");
-  }
+  verifyDashboardSession(response, currentGeneration, context);
   const result: CredentialResult = (await response.json().catch(() => ({}))) ?? {};
   if (!response.ok) {
     rejectCredential(response, result, { signal, testing, currentGeneration }, context);
@@ -217,4 +194,32 @@ function rejectCredential(
     result.error ||
       (response.status === 429 ? "Wait before refreshing APA data." : "Unable to retrieve APA data. Try again later."),
   );
+}
+
+function fetchCredential({ teamId, csrf, signal, fetcher = globalThis.fetch }: CredentialOptions, token: string) {
+  return fetcher(teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster", {
+    method: "POST",
+    credentials: "same-origin",
+    cache: "no-store",
+    signal,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      "X-CSRF-Token": csrf || "",
+    },
+    body: JSON.stringify({
+      confirmed: true,
+      ...(token ? { temporary_token: token } : {}),
+      ...(teamId === undefined ? {} : { roster: { team_id: teamId } }),
+    }),
+  });
+}
+
+function verifyDashboardSession(response: Response, currentGeneration: number, context: RequestContext) {
+  if (response.status === 401) {
+    if (context.getGeneration() === currentGeneration) {
+      context.invalidate(false);
+    }
+    throw new Error("Your dashboard session expired. Sign in again.");
+  }
 }

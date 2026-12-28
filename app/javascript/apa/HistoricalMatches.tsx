@@ -81,18 +81,7 @@ export default function HistoricalMatches({ analytics = false }: { analytics?: b
       (a, b) =>
         (b.session_year || 0) - (a.session_year || 0) || Number(b.session_external_id) - Number(a.session_external_id),
     );
-  const scored = (r: HistoricalMatch): r is HistoricalMatch & { points: number; opponent_points: number } =>
-    isInteger(r.points) && isInteger(r.opponent_points);
-  const results = (profile?.matches || []).filter(scored).map((r) => ({
-    ...r,
-    against: r.opponent_points,
-    outcome: matchOutcome(r.points, r.opponent_points),
-  }));
-  const totals = summarizeResults(results);
-  const rows = (profile?.matches || []).filter(
-    (r) =>
-      filter === "all" || (filter === "completed" ? scored(r) : !scored(r) && timestamp(r.starts_at) >= Date.now()),
-  );
+  const { scored, totals, rows } = historicalResults(profile, filter);
   return (
     <section className="apa-card">
       <h2>Previous sessions</h2>
@@ -270,4 +259,20 @@ function HistoricalMatchTable({
       {!rows.length && <p>No matching fixtures.</p>}
     </div>
   );
+}
+
+function historicalResults(profile: ReturnType<typeof useHistoricalProfile>["profile"], filter: string) {
+  const scored = (r: HistoricalMatch): r is HistoricalMatch & { points: number; opponent_points: number } =>
+    isInteger(r.points) && isInteger(r.opponent_points);
+  const results = (profile?.matches || []).filter(scored).map((r) => ({
+    ...r,
+    against: r.opponent_points,
+    outcome: matchOutcome(r.points, r.opponent_points),
+  }));
+  const totals = summarizeResults(results);
+  const rows = (profile?.matches || []).filter(
+    (r) =>
+      filter === "all" || (filter === "completed" ? scored(r) : !scored(r) && timestamp(r.starts_at) >= Date.now()),
+  );
+  return { scored, totals, rows };
 }

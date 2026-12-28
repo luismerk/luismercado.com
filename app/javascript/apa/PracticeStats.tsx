@@ -27,51 +27,7 @@ type StatsProps = {
 export function Stats({ matches, statPlayer, filter, selfName, category = "all", onOpenMatch, busy }: StatsProps) {
   const show = (...categories: StatsCategory[]) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
-  const metrics: [string, string | number][] = [
-    ["Completed matches", stats.matches],
-    ["Match record (W–L–T)", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
-    ["Match win rate", number(stats.matchWinRate, "%")],
-    ["Games played", stats.games],
-    ["Game record (W–L)", stats.wins + "–" + stats.losses],
-    ["Game win rate", number(stats.gameWinRate, "%")],
-    ["Total innings", stats.innings],
-    ["Avg. innings", number(stats.averageInnings)],
-    ["Longest win streak", stats.longest],
-    ["Avg. innings per win", number(stats.inningsPerWin)],
-    ["Avg. innings per loss", number(stats.inningsPerLoss)],
-    ["Player adjusted innings/game", number(stats.playerAdjusted)],
-    ["Opponent adjusted innings/game", number(stats.opponentAdjusted)],
-    ["Player defenses (total / game)", stats.playerDefense + " / " + number(stats.playerDefenseRate)],
-    ["Opponent defenses (total / game)", stats.opponentDefense + " / " + number(stats.opponentDefenseRate)],
-  ];
-  if (stats.scratchGames) {
-    metrics.push(
-      ["Player scratches (total / tracked game)", stats.playerScratches + " / " + number(stats.playerScratchRate)],
-      [
-        "Opponent scratches (total / tracked game)",
-        stats.opponentScratches + " / " + number(stats.opponentScratchRate),
-      ],
-    );
-  }
-  if (stats.nineBallGames) {
-    metrics.push(
-      ["9-ball points for", stats.pointsFor],
-      ["9-ball points against", stats.pointsAgainst],
-      ["9-ball points / rack", number(stats.pointsPerRack)],
-    );
-  }
-  if (stats.nineBallGames && show("nine")) {
-    const efficiency = stats.nineBallEfficiency;
-    metrics.push(
-      ["9-ball point differential", efficiency.differential],
-      ["Differential / rack", number(efficiency.differentialPerRack)],
-      ["Point share", number(efficiency.pointShare, "%")],
-      ["Opponent points / rack", number(efficiency.opponentPointsPerRack)],
-      ["Points / completed inning", number(efficiency.pointsPerInning)],
-      ["Opponent points / completed inning", number(efficiency.opponentPointsPerInning)],
-      ["Racks included in inning efficiency", efficiency.eligibleRacks + " / " + stats.nineBallGames],
-    );
-  }
+  const metrics = overviewMetrics(stats, show("nine"));
   return (
     <>
       {show("overview", "eight", "nine") && (
@@ -79,9 +35,11 @@ export function Stats({ matches, statPlayer, filter, selfName, category = "all",
       )}
       {show("nine") && !!stats.nineBallGames && <NineBallEfficiency stats={stats} />}
       {show("records") && !!stats.games && <PracticeRecords stats={stats} busy={busy} onOpenMatch={onOpenMatch} />}
-      {show("performance") && !!stats.games && <PracticeConsistency stats={stats} />}
       {show("performance") && !!stats.games && (
-        <RollingTrends rolling={stats.rolling} rollingMatches={stats.rollingMatches} />
+        <>
+          <PracticeConsistency stats={stats} />
+          <RollingTrends rolling={stats.rolling} rollingMatches={stats.rollingMatches} />
+        </>
       )}
       {show("eight") && !!stats.finishKnown && (
         <EightBallFinishAnalysis
@@ -165,4 +123,53 @@ function PracticeOverview({
       </p>
     </section>
   );
+}
+
+function overviewMetrics(stats: ReturnType<typeof practiceStatistics>, showNine: boolean) {
+  const metrics: [string, string | number][] = [
+    ["Completed matches", stats.matches],
+    ["Match record (W–L–T)", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
+    ["Match win rate", number(stats.matchWinRate, "%")],
+    ["Games played", stats.games],
+    ["Game record (W–L)", stats.wins + "–" + stats.losses],
+    ["Game win rate", number(stats.gameWinRate, "%")],
+    ["Total innings", stats.innings],
+    ["Avg. innings", number(stats.averageInnings)],
+    ["Longest win streak", stats.longest],
+    ["Avg. innings per win", number(stats.inningsPerWin)],
+    ["Avg. innings per loss", number(stats.inningsPerLoss)],
+    ["Player adjusted innings/game", number(stats.playerAdjusted)],
+    ["Opponent adjusted innings/game", number(stats.opponentAdjusted)],
+    ["Player defenses (total / game)", stats.playerDefense + " / " + number(stats.playerDefenseRate)],
+    ["Opponent defenses (total / game)", stats.opponentDefense + " / " + number(stats.opponentDefenseRate)],
+  ];
+  if (stats.scratchGames) {
+    metrics.push(
+      ["Player scratches (total / tracked game)", stats.playerScratches + " / " + number(stats.playerScratchRate)],
+      [
+        "Opponent scratches (total / tracked game)",
+        stats.opponentScratches + " / " + number(stats.opponentScratchRate),
+      ],
+    );
+  }
+  if (stats.nineBallGames) {
+    metrics.push(
+      ["9-ball points for", stats.pointsFor],
+      ["9-ball points against", stats.pointsAgainst],
+      ["9-ball points / rack", number(stats.pointsPerRack)],
+    );
+  }
+  if (stats.nineBallGames && showNine) {
+    const efficiency = stats.nineBallEfficiency;
+    metrics.push(
+      ["9-ball point differential", efficiency.differential],
+      ["Differential / rack", number(efficiency.differentialPerRack)],
+      ["Point share", number(efficiency.pointShare, "%")],
+      ["Opponent points / rack", number(efficiency.opponentPointsPerRack)],
+      ["Points / completed inning", number(efficiency.pointsPerInning)],
+      ["Opponent points / completed inning", number(efficiency.opponentPointsPerInning)],
+      ["Racks included in inning efficiency", efficiency.eligibleRacks + " / " + stats.nineBallGames],
+    );
+  }
+  return metrics;
 }

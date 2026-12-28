@@ -70,72 +70,8 @@ export default function HistoryIntegrityPanel() {
             Failure categories can overlap. Partial imports may include legitimate forfeits. Passing checks does not
             verify provider accuracy or historical completeness.
           </p>
-          {data.completeness && (
-            <>
-              <h3>Import completeness</h3>
-              <IntegrityCounts data={data} />
-              <p className="apa-muted">
-                Past unscored matches may be byes, postponed or missing scores. Stored team scores do not establish
-                official finalization.
-              </p>
-              <details>
-                <summary>Failure reasons</summary>
-                {Object.entries(data.completeness.failures).map(([reason, count]) => (
-                  <p key={reason}>
-                    {reason}: {count}
-                  </p>
-                ))}
-              </details>
-              <details>
-                <summary>Partial imports (up to 100)</summary>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Match</th>
-                      <th>Missing positions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.completeness.partial_matches.map((match) => (
-                      <tr key={match.id}>
-                        <td>
-                          {match.home} vs {match.away} ({match.id})
-                        </td>
-                        <td>{match.missing_positions.join(", ")}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </>
-          )}
-          {data.reconciliation && (
-            <>
-              <h3>Team score reconciliation</h3>
-              <p className="apa-muted">
-                Compares stored team totals with imported individual points. Bonuses, penalties, forfeits or missing
-                results may explain differences; this does not verify official scores.
-              </p>
-              <IntegrityDetails data={data} />
-              {data.reconciliation.bonus_counts && (
-                <>
-                  <h4>Bonus-aware reconciliation</h4>
-                  <p className="apa-muted">
-                    Allows zero or two bonus points per team. Missing positions may contribute a legal individual score
-                    or zero points if unplayed. Consistency is not confirmation of a bonus or forfeit.
-                  </p>
-                  <IntegrityIssuesTable data={data} />
-                  <p>
-                    Complete and reconciled:{" "}
-                    {data.reconciliation.bonus_counts.exact + data.reconciliation.bonus_counts.bonus_consistent} ·
-                    Plausible partial: {data.reconciliation.bonus_counts.partial_plausible}
-                  </p>
-                  <IntegrityExceptions data={data} />
-                </>
-              )}
-              <IntegritySources data={data} />
-            </>
-          )}
+          {data.completeness && <ImportCompleteness data={data} completeness={data.completeness} />}
+          {data.reconciliation && <TeamReconciliation data={data} reconciliation={data.reconciliation} />}
         </>
       )}
       <HistoryTemporalPanel data={data?.temporal} />
@@ -295,4 +231,91 @@ function IntegritySources({ data }: { data: IntegrityAudit }) {
       </table>
     </details>
   );
+}
+
+function ImportCompleteness({
+  data,
+  completeness,
+}: {
+  data: IntegrityAudit;
+  completeness: NonNullable<IntegrityAudit["completeness"]>;
+}) {
+  return (
+    <>
+      <h3>Import completeness</h3>
+      <IntegrityCounts data={data} />
+      <p className="apa-muted">
+        Past unscored matches may be byes, postponed or missing scores. Stored team scores do not establish official
+        finalization.
+      </p>
+      <details>
+        <summary>Failure reasons</summary>
+        {Object.entries(completeness.failures).map(([reason, count]) => (
+          <p key={reason}>
+            {reason}: {count}
+          </p>
+        ))}
+      </details>
+      <details>
+        <summary>Partial imports (up to 100)</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Missing positions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {completeness.partial_matches.map((match) => (
+              <tr key={match.id}>
+                <td>
+                  {match.home} vs {match.away} ({match.id})
+                </td>
+                <td>{match.missing_positions.join(", ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
+}
+
+function TeamReconciliation({
+  data,
+  reconciliation,
+}: {
+  data: IntegrityAudit;
+  reconciliation: NonNullable<IntegrityAudit["reconciliation"]>;
+}) {
+  return (
+    <>
+      <h3>Team score reconciliation</h3>
+      <p className="apa-muted">
+        Compares stored team totals with imported individual points. Bonuses, penalties, forfeits or missing results may
+        explain differences; this does not verify official scores.
+      </p>
+      <IntegrityDetails data={data} />
+      {reconciliation.bonus_counts && (
+        <>
+          <h4>Bonus-aware reconciliation</h4>
+          <p className="apa-muted">
+            Allows zero or two bonus points per team. Missing positions may contribute a legal individual score or zero
+            points if unplayed. Consistency is not confirmation of a bonus or forfeit.
+          </p>
+          <IntegrityIssuesTable data={data} />
+          <p>
+            Complete and reconciled: {reconciledCount(reconciliation.bonus_counts)} · Plausible partial:{" "}
+            {reconciliation.bonus_counts.partial_plausible}
+          </p>
+          <IntegrityExceptions data={data} />
+        </>
+      )}
+      <IntegritySources data={data} />
+    </>
+  );
+}
+
+function reconciledCount(counts: Record<string, number>) {
+  return counts.exact + counts.bonus_consistent;
 }

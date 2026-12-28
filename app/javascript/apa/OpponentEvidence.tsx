@@ -1,19 +1,17 @@
+import { EvidenceImportSummary, historyStatus } from "./EvidenceImportSummary";
 import type { SnapshotTeam, EvidenceMap, RosterPlayer, OpponentRoster, ScoreObservation } from "../types/apa.ts";
 import { useState } from "react";
 import { crossSessionEvidence } from "./historyEvidence";
 import { Link } from "react-router-dom";
 
-export function HistoryEvidence({
-  team,
-  opponent,
-  teams,
-  normalizedHistory,
-}: {
+type HistoryEvidenceProps = {
   team: SnapshotTeam;
   opponent?: OpponentRoster | null;
   teams: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
-}) {
+};
+
+export function HistoryEvidence({ team, opponent, teams, normalizedHistory }: HistoryEvidenceProps) {
   const [audit, setAudit] = useState<{ player: RosterPlayer; sl?: number; scores: ScoreObservation[] } | null>(null);
   const [scope, setScope] = useState("current");
   const [session, setSession] = useState("");
@@ -37,65 +35,16 @@ export function HistoryEvidence({
         By default only matches played at each player’s current skill level count. The import totals below cover all
         loaded evidence, not just this roster.
       </p>
-      <div className="apa-evidence-metrics" role="status">
-        <div>
-          <strong>{imported.length}</strong>
-          <span>Loaded team matches</span>
-        </div>
-        <div>
-          <strong>{individualCount}</strong>
-          <span>Loaded individual matchups</span>
-        </div>
-        <div>
-          <strong>{failures.length}</strong>
-          <span>Failed attempts</span>
-        </div>
-      </div>
-      {failures.length > 0 && (
-        <p className="apa-muted">
-          {Object.entries(
-            failures.reduce<Record<string, number>>(
-              (counts, entry) => ({
-                ...counts,
-                [entry.status ?? "undefined"]: (counts[entry.status ?? "undefined"] || 0) + 1,
-              }),
-              {},
-            ),
-          )
-            .map(([status, count]) => `${historyStatus[status] || "Unknown status"}: ${count}`)
-            .join(" · ")}
-          . Previously imported results are retained.
-        </p>
-      )}
-      {matchEntries.length === 0 && (
-        <p className="apa-muted">
-          No finalized team match retrieval recorded yet. Synchronize with player statistics enabled.
-        </p>
-      )}
-      {team.match_history_diagnostics && (
-        <details className="apa-evidence-diagnostics">
-          <summary>Synchronization details</summary>
-          <p role="status">
-            Selected team schedule sync: {new Date(team.match_history_diagnostics.attempted_at).toLocaleString()} ·{" "}
-            {team.match_history_diagnostics.enabled ? "Enabled" : "Disabled"} ·{" "}
-            {team.match_history_diagnostics.schedule_available ? "Schedule available" : "Schedule unavailable"} ·{" "}
-            {team.match_history_diagnostics.scored_matches} match candidates eligible ·{" "}
-            {team.match_history_diagnostics.attempted_matches} attempted.
-          </p>
-        </details>
-      )}
-      {matchEntries.length === 0 && rejected > 0 && (
-        <p role="status">
-          The previous player-history query was rejected for {rejected} of {entries.length} players. This does not
-          invalidate synchronized rosters or schedules. The response does not establish whether the credential or
-          history access is restricted.
-        </p>
-      )}
-      {matchEntries.length === 0 && expired && (
-        <p role="status">
-          APA explicitly reported an expired token during history sync. Previously retrieved scores remain available.
-        </p>
-      )}
+      <EvidenceImportSummary
+        imported={imported}
+        individualCount={individualCount}
+        failures={failures}
+        matchEntries={matchEntries}
+        team={team}
+        rejected={rejected}
+        entries={entries}
+        expired={expired}
+      />
       <EvidenceFilters
         scope={scope}
         setScope={setScope}
@@ -185,15 +134,7 @@ function EvidenceFilters({
   );
 }
 
-function EvidenceGroups({
-  team,
-  entries,
-  opponent,
-  scope,
-  session,
-  setAudit,
-  matchEntries,
-}: {
+type EvidenceGroupsProps = {
   team: SnapshotTeam;
   entries: {
     player: RosterPlayer & { external_id: import("../types/apa.ts").ExternalId };
@@ -206,7 +147,9 @@ function EvidenceGroups({
     import("react").SetStateAction<{ player: RosterPlayer; sl?: number; scores: ScoreObservation[] } | null>
   >;
   matchEntries: import("../types/apa.ts").MatchEvidence<ScoreObservation>[];
-}) {
+};
+
+function EvidenceGroups({ team, entries, opponent, scope, session, setAudit, matchEntries }: EvidenceGroupsProps) {
   return (
     <div className="apa-evidence-groups">
       {[
@@ -256,35 +199,7 @@ function EvidenceGroups({
                         </strong>
                       )}
                     </header>
-                    <div className="apa-evidence-skill-grid">
-                      {[2, 3, 4, 5, 6, 7].map((sl) => {
-                        const scores = current.filter((score) => score.opponent_skill_level === sl);
-                        const won = scores.filter((score) => score.won === true).length;
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => setAudit({ player, sl, scores })}
-                            key={sl}
-                            className="apa-evidence-skill"
-                            data-empty={!scores.length}
-                            data-tone={evidenceTone(won, scores.length)}
-                            title={
-                              scores.length
-                                ? won + " wins, " + (scores.length - won) + " losses"
-                                : "No imported matches"
-                            }
-                          >
-                            <small>SL {sl}</small>
-                            <strong>{scores.length ? won + "/" + scores.length : "—"}</strong>
-                            {scores.length > 0 && (
-                              <span className="apa-evidence-track" aria-hidden="true">
-                                <span style={{ width: (100 * won) / scores.length + "%" }} />
-                              </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <EvidenceSkillGrid current={current} setAudit={setAudit} player={player} />
                     <button
                       type="button"
                       className="apa-secondary"
@@ -404,16 +319,6 @@ function PlayerEvidenceAudit({
   );
 }
 
-const historyStatus: Record<string, string> = {
-  access_rejected: "History access rejected",
-  legacy_history: "Legacy history unavailable",
-  rate_limited: "Rate limited",
-  unsupported_response: "Unsupported history response",
-  unavailable: "History unavailable",
-  complete: "Synced",
-  token_expired: "Token expired",
-};
-
 function evidenceTone(wins: number, played: number) {
   if (!played) {
     return "unknown";
@@ -422,4 +327,44 @@ function evidenceTone(wins: number, played: number) {
     return "even";
   }
   return wins * 2 > played ? "positive" : "negative";
+}
+
+function EvidenceSkillGrid({
+  current,
+  setAudit,
+  player,
+}: {
+  current: ScoreObservation[];
+  setAudit: import("react").Dispatch<
+    import("react").SetStateAction<{ player: RosterPlayer; sl?: number; scores: ScoreObservation[] } | null>
+  >;
+  player: RosterPlayer & { external_id: import("../types/apa.ts").ExternalId };
+}) {
+  return (
+    <div className="apa-evidence-skill-grid">
+      {[2, 3, 4, 5, 6, 7].map((sl) => {
+        const scores = current.filter((score) => score.opponent_skill_level === sl);
+        const won = scores.filter((score) => score.won === true).length;
+        return (
+          <button
+            type="button"
+            onClick={() => setAudit({ player, sl, scores })}
+            key={sl}
+            className="apa-evidence-skill"
+            data-empty={!scores.length}
+            data-tone={evidenceTone(won, scores.length)}
+            title={scores.length ? won + " wins, " + (scores.length - won) + " losses" : "No imported matches"}
+          >
+            <small>SL {sl}</small>
+            <strong>{scores.length ? won + "/" + scores.length : "—"}</strong>
+            {scores.length > 0 && (
+              <span className="apa-evidence-track" aria-hidden="true">
+                <span style={{ width: (100 * won) / scores.length + "%" }} />
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
 }

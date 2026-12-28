@@ -5,6 +5,27 @@ import { formatProjectedScore } from "./lineupProjection";
 import { skillLabel } from "./lineupCombinations";
 import { lineupTone } from "./LineupRecommendations";
 
+type LineupResultsProps = {
+  recommended: ProjectedLineup<Lineup<PlayerId>>;
+  candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
+  match: ScheduleMatch | undefined;
+  saving: boolean;
+  save: () => Promise<void>;
+  message: string;
+  preferred: PlayerId[];
+  setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
+  available: number;
+  required: PlayerId[];
+  projected: boolean;
+  strategyLabels: Record<string, string>;
+  strategy: string;
+  opposingLineups: Lineup<number>[];
+  showAll: boolean;
+  playerById: Map<PlayerId, LineupPlayer>;
+  signed: (n: number) => string;
+  setShowAll: import("react").Dispatch<import("react").SetStateAction<boolean>>;
+};
+
 export function LineupResults({
   recommended,
   candidates,
@@ -24,26 +45,7 @@ export function LineupResults({
   playerById,
   signed,
   setShowAll,
-}: {
-  recommended: ProjectedLineup<Lineup<PlayerId>>;
-  candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
-  match: ScheduleMatch | undefined;
-  saving: boolean;
-  save: () => Promise<void>;
-  message: string;
-  preferred: PlayerId[];
-  setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
-  available: number;
-  required: PlayerId[];
-  projected: boolean;
-  strategyLabels: Record<string, string>;
-  strategy: string;
-  opposingLineups: Lineup<number>[];
-  showAll: boolean;
-  playerById: Map<PlayerId, LineupPlayer>;
-  signed: (n: number) => string;
-  setShowAll: import("react").Dispatch<import("react").SetStateAction<boolean>>;
-}) {
+}: LineupResultsProps) {
   return (
     <section className="apa-card apa-lineup-results" aria-live="polite">
       <div className="apa-projection-toolbar">
@@ -109,6 +111,17 @@ export function LineupResults({
   );
 }
 
+type LineupRankingTableProps = {
+  projected: boolean;
+  match: ScheduleMatch | undefined;
+  candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
+  showAll: boolean;
+  preferred: PlayerId[];
+  playerById: Map<PlayerId, LineupPlayer>;
+  signed: (n: number) => string;
+  setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
+};
+
 function LineupRankingTable({
   projected,
   match,
@@ -118,36 +131,11 @@ function LineupRankingTable({
   playerById,
   signed,
   setPreferred,
-}: {
-  projected: boolean;
-  match: ScheduleMatch | undefined;
-  candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
-  showAll: boolean;
-  preferred: PlayerId[];
-  playerById: Map<PlayerId, LineupPlayer>;
-  signed: (n: number) => string;
-  setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
-}) {
+}: LineupRankingTableProps) {
   return (
     <div className="apa-projection-scroll">
       <table className="apa-ranking-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Players</th>
-            <th>Skill total</th>
-            <th>Seniors</th>
-            {projected && (
-              <>
-                <th>Most likely final (us – them)</th>
-                <th>Margin</th>
-                <th>Margin range</th>
-                <th>Same-SL coverage</th>
-              </>
-            )}
-            {match && <th>Plan</th>}
-          </tr>
-        </thead>
+        <LineupRankingHeader projected={projected} match={match} />
         <tbody>
           {candidates
             .map((lineup, index) => ({ lineup, index }))
@@ -217,5 +205,27 @@ function LineupRankingTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function LineupRankingHeader({ projected, match }: Pick<LineupRankingTableProps, "projected" | "match">) {
+  return (
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Players</th>
+        <th>Skill total</th>
+        <th>Seniors</th>
+        {projected && (
+          <>
+            <th>Most likely final (us – them)</th>
+            <th>Margin</th>
+            <th>Margin range</th>
+            <th>Same-SL coverage</th>
+          </>
+        )}
+        {match && <th>Plan</th>}
+      </tr>
+    </thead>
   );
 }

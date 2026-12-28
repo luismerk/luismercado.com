@@ -122,22 +122,11 @@ export function backtestMatchups(
   histories: readonly PlayerHistory[],
   { splitAt, evaluationIds, configurations = defaultConfigurations }: BacktestOptions = {},
 ) {
-  if (typeof splitAt !== "number" || !Number.isFinite(splitAt)) {
-    throw new Error("A chronological validation/test cutoff is required.");
-  }
+  assertCutoff(splitAt);
   validateConfigurations(configurations);
   const models: ModelConfiguration[] = [{ name: "neutral", baseline: true }, ...configurations];
   const results = models.map((model) => ({ model, validation: metrics(), test: metrics() }));
-  const byAlias = new Map<string | null | undefined, Map<string, ScoreObservation>>();
-  for (const { rows } of histories) {
-    for (const row of rows) {
-      if (row.alias_external_id) {
-        const entries = byAlias.get(row.alias_external_id) ?? new Map<string, ScoreObservation>();
-        entries.set(key(row), row);
-        byAlias.set(row.alias_external_id, entries);
-      }
-    }
-  }
+  const byAlias = indexByAlias(histories);
   const seen = new Set();
   const exclusions = { missingPosition: 0, invalidDate: 0, invalidScore: 0, invalidSkill: 0, duplicate: 0 };
   for (const { rows } of histories) {
@@ -254,5 +243,25 @@ function evaluateModels({
     }
     const d = prediction.scoreDistribution;
     record(time < splitAt ? result.validation : result.test, d, row);
+  }
+}
+
+function indexByAlias(histories: readonly PlayerHistory[]) {
+  const byAlias = new Map<string | null | undefined, Map<string, ScoreObservation>>();
+  for (const { rows } of histories) {
+    for (const row of rows) {
+      if (row.alias_external_id) {
+        const entries = byAlias.get(row.alias_external_id) ?? new Map<string, ScoreObservation>();
+        entries.set(key(row), row);
+        byAlias.set(row.alias_external_id, entries);
+      }
+    }
+  }
+  return byAlias;
+}
+
+function assertCutoff(splitAt: unknown): asserts splitAt is number {
+  if (typeof splitAt !== "number" || !Number.isFinite(splitAt)) {
+    throw new Error("A chronological validation/test cutoff is required.");
   }
 }

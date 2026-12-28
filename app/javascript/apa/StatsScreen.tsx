@@ -84,6 +84,85 @@ export default function StatsScreen({ email }: { email?: string }) {
   );
   const maxScore = Math.max(1, ...results.flatMap((r) => [r.points, r.against]));
   return (
+    <TeamSessionStatistics
+      snapshot={snapshot}
+      error={error}
+      selected={selected}
+      teams={teams}
+      setSelectedId={setSelectedId}
+      totals={totals}
+      alias={alias}
+      setAlias={setAlias}
+      identityKey={identityKey}
+      identityOptions={identityOptions}
+      results={results}
+      playedMatches={playedMatches}
+      maxScore={maxScore}
+      contributions={contributions}
+      skills={skills}
+      observation={observation}
+      known={known}
+      played={played}
+      won={won}
+      players={players}
+      sort={sort}
+      setSort={setSort}
+    />
+  );
+}
+
+type TeamSessionStatisticsProps = {
+  snapshot: LeagueSnapshot | null;
+  error: string;
+  selected: import("../types/apa.ts").SnapshotTeam | undefined;
+  teams: import("../types/apa.ts").SnapshotTeam[];
+  setSelectedId: (next: string) => void;
+  totals: ReturnType<typeof summarizeResults>;
+  alias: string;
+  setAlias: import("react").Dispatch<import("react").SetStateAction<string>>;
+  identityKey: string;
+  identityOptions: RosterPlayer[];
+  results: ReturnType<typeof dashboardResults>;
+  playedMatches: Set<string>;
+  maxScore: number;
+  contributions: ReturnType<typeof dashboardContributions>;
+  skills: { level: number; played: number; wins: number; points: number }[];
+  observation:
+    | import("../types/apa.ts").Nullable<{ players: (RosterPlayer & PlayerMatchCounts)[]; synced_at?: string }>
+    | undefined;
+  known: { played: number; won: number; lost: number; winRate: number | null }[];
+  played: number;
+  won: number;
+  players: (RosterPlayer & PlayerMatchCounts)[];
+  sort: PlayerSortField;
+  setSort: import("react").Dispatch<import("react").SetStateAction<PlayerSortField>>;
+};
+
+function TeamSessionStatistics({
+  snapshot,
+  error,
+  selected,
+  teams,
+  setSelectedId,
+  totals,
+  alias,
+  setAlias,
+  identityKey,
+  identityOptions,
+  results,
+  playedMatches,
+  maxScore,
+  contributions,
+  skills,
+  observation,
+  known,
+  played,
+  won,
+  players,
+  sort,
+  setSort,
+}: TeamSessionStatisticsProps) {
+  return (
     <>
       <h1>Team statistics</h1>
       <p className="apa-muted">Scoring trends, match performance and player contributions.</p>
@@ -100,114 +179,188 @@ export default function StatsScreen({ email }: { email?: string }) {
         </section>
       )}
       {selected && (
-        <section className="apa-card apa-player-stats">
-          <TeamSelect id="stats-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
-          {!selected.in_latest_sync && (
-            <p className="apa-muted">
-              Archived team · Last updated {new Date(selected.last_seen_at ?? "").toLocaleString()}.
-            </p>
-          )}
-          <h2>Session performance</h2>
-          <div className="apa-dashboard-metrics">
-            {[
-              ["Points scored", totals.played ? totals.points : "—"],
-              ["Points conceded", totals.played ? totals.against : "—"],
-              ["Average points", totals.average?.toFixed(1) ?? "—"],
-              ["Win rate", totals.played ? ((100 * totals.wins) / totals.played).toFixed(1) + "%" : "—"],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </div>
-            ))}
-          </div>
-          <h3>Scoring by match</h3>
-          <label className="apa-score-identity">
-            Your APA player
-            <select
-              value={alias}
-              onChange={(e) => {
-                setAlias(e.target.value);
-                localStorage.setItem(identityKey, e.target.value);
-              }}
-            >
-              <option value="">Select yourself</option>
-              {identityOptions.map((p) => (
-                <option key={p.alias_external_id} value={p.alias_external_id ?? undefined}>
-                  {p.name} · #{p.alias_external_id}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="apa-muted">
-            Your selection is remembered in this browser. Played marks confirmed individual results only; missing
-            scoresheets may hide appearances.
-          </p>
-          {results.length ? (
-            <>
-              <p className="apa-muted">
-                Team score on the left, opponent on the right. Bar lengths share a common point scale; scores include
-                any bonus points.
-              </p>
-              <SessionScoreChart
-                results={results}
-                selected={selected}
-                playedMatches={playedMatches}
-                maxScore={maxScore}
-              />
-            </>
-          ) : (
-            <p>No confirmed scores available.</p>
-          )}
-          <h3>Home and away</h3>
-          <ScoreResultsTable results={results} selected={selected} />
-          <h2>Individual scoring contributions</h2>
-          <p className="apa-muted">
-            Imported individual results for this team session only. Missing scoresheets are not counted as losses.
-          </p>
-          <OpponentStatsTable contributions={contributions} />
-          <h3>Performance by skill level at time of play</h3>
-          {skills.length ? (
-            <div className="apa-stat-table-wrap">
-              <table className="apa-stat-table">
-                <thead>
-                  <tr>
-                    {["SL", "Played", "Win %", "Points / match"].map((l) => (
-                      <th key={l}>{l}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {skills.map((r) => (
-                    <tr key={r.level}>
-                      <th scope="row">{r.level}</th>
-                      <td>{r.played}</td>
-                      <td>{((100 * r.wins) / r.played).toFixed(1)}%</td>
-                      <td>{(r.points / r.played).toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p>No imported individual results available.</p>
-          )}
-          <OfficialPlayerPerformance
-            observation={observation}
-            selected={selected}
-            known={known}
-            played={played}
-            won={won}
-            players={players}
-            sort={sort}
-            setSort={setSort}
-          />
-        </section>
+        <SessionPerformance
+          teams={teams}
+          selected={selected}
+          setSelectedId={setSelectedId}
+          totals={totals}
+          alias={alias}
+          setAlias={setAlias}
+          identityKey={identityKey}
+          identityOptions={identityOptions}
+          results={results}
+          playedMatches={playedMatches}
+          maxScore={maxScore}
+          contributions={contributions}
+          skills={skills}
+          observation={observation}
+          known={known}
+          played={played}
+          won={won}
+          players={players}
+          sort={sort}
+          setSort={setSort}
+        />
       )}
       <HistoricalMatches analytics />
       <p>
         <Link to="/history">View archived team results</Link>
       </p>
+    </>
+  );
+}
+
+function SessionPerformance({
+  teams,
+  selected,
+  setSelectedId,
+  totals,
+  alias,
+  setAlias,
+  identityKey,
+  identityOptions,
+  results,
+  playedMatches,
+  maxScore,
+  contributions,
+  skills,
+  observation,
+  known,
+  played,
+  won,
+  players,
+  sort,
+  setSort,
+}: Omit<TeamSessionStatisticsProps, "snapshot" | "error" | "selected"> & {
+  selected: NonNullable<TeamSessionStatisticsProps["selected"]>;
+}) {
+  return (
+    <section className="apa-card apa-player-stats">
+      <TeamSelect id="stats-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
+      {!selected.in_latest_sync && (
+        <p className="apa-muted">
+          Archived team · Last updated {new Date(selected.last_seen_at ?? "").toLocaleString()}.
+        </p>
+      )}
+      <h2>Session performance</h2>
+      <div className="apa-dashboard-metrics">
+        {[
+          ["Points scored", totals.played ? totals.points : "—"],
+          ["Points conceded", totals.played ? totals.against : "—"],
+          ["Average points", totals.average?.toFixed(1) ?? "—"],
+          ["Win rate", totals.played ? ((100 * totals.wins) / totals.played).toFixed(1) + "%" : "—"],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
+      </div>
+      <SessionScoring
+        alias={alias}
+        setAlias={setAlias}
+        identityKey={identityKey}
+        identityOptions={identityOptions}
+        results={results}
+        selected={selected}
+        playedMatches={playedMatches}
+        maxScore={maxScore}
+      />
+      <h2>Individual scoring contributions</h2>
+      <p className="apa-muted">
+        Imported individual results for this team session only. Missing scoresheets are not counted as losses.
+      </p>
+      <OpponentStatsTable contributions={contributions} />
+      <h3>Performance by skill level at time of play</h3>
+      {skills.length ? (
+        <div className="apa-stat-table-wrap">
+          <table className="apa-stat-table">
+            <thead>
+              <tr>
+                {["SL", "Played", "Win %", "Points / match"].map((l) => (
+                  <th key={l}>{l}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {skills.map((r) => (
+                <tr key={r.level}>
+                  <th scope="row">{r.level}</th>
+                  <td>{r.played}</td>
+                  <td>{((100 * r.wins) / r.played).toFixed(1)}%</td>
+                  <td>{(r.points / r.played).toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>No imported individual results available.</p>
+      )}
+      <OfficialPlayerPerformance
+        observation={observation}
+        selected={selected}
+        known={known}
+        played={played}
+        won={won}
+        players={players}
+        sort={sort}
+        setSort={setSort}
+      />
+    </section>
+  );
+}
+
+function SessionScoring({
+  alias,
+  setAlias,
+  identityKey,
+  identityOptions,
+  results,
+  selected,
+  playedMatches,
+  maxScore,
+}: Pick<
+  TeamSessionStatisticsProps,
+  "alias" | "setAlias" | "identityKey" | "identityOptions" | "results" | "playedMatches" | "maxScore"
+> & { selected: NonNullable<TeamSessionStatisticsProps["selected"]> }) {
+  return (
+    <>
+      <h3>Scoring by match</h3>
+      <label className="apa-score-identity">
+        Your APA player
+        <select
+          value={alias}
+          onChange={(e) => {
+            setAlias(e.target.value);
+            localStorage.setItem(identityKey, e.target.value);
+          }}
+        >
+          <option value="">Select yourself</option>
+          {identityOptions.map((p) => (
+            <option key={p.alias_external_id} value={p.alias_external_id ?? undefined}>
+              {p.name} · #{p.alias_external_id}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="apa-muted">
+        Your selection is remembered in this browser. Played marks confirmed individual results only; missing
+        scoresheets may hide appearances.
+      </p>
+      {results.length ? (
+        <>
+          <p className="apa-muted">
+            Team score on the left, opponent on the right. Bar lengths share a common point scale; scores include any
+            bonus points.
+          </p>
+          <SessionScoreChart results={results} selected={selected} playedMatches={playedMatches} maxScore={maxScore} />
+        </>
+      ) : (
+        <p>No confirmed scores available.</p>
+      )}
+      <h3>Home and away</h3>
+      <ScoreResultsTable results={results} selected={selected} />
     </>
   );
 }

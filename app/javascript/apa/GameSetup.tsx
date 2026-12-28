@@ -16,11 +16,7 @@ export function GameSetup({ match, selfName, busy, action }: GameSetupProps) {
   } else if (match.lag_winner_name === match.opponent_name) {
     lagWinner = "opponent";
   }
-  const canCancel =
-    match.game_started &&
-    [...counters, ...scratchCounters].every((key) => (match[key] ?? 0) === 0) &&
-    !match.point_order &&
-    !match.turn_start;
+  const canCancel = canCancelGame(match);
 
   return (
     <>
@@ -81,5 +77,14 @@ export function GameSetup({ match, selfName, busy, action }: GameSetupProps) {
         </button>
       )}
     </>
+  );
+}
+
+function canCancelGame(match: SavedPracticeMatch) {
+  return (
+    match.game_started &&
+    [...counters, ...scratchCounters].every((key) => (match[key] ?? 0) === 0) &&
+    !match.point_order &&
+    !match.turn_start
   );
 }

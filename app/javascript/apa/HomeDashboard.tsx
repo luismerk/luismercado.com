@@ -29,11 +29,7 @@ export default function HomeDashboard({ captainTools }: { captainTools?: boolean
   const wins = results.filter((row) => row.outcome === "W").length;
   const losses = results.filter((row) => row.outcome === "L").length;
   const points = results.reduce((sum, row) => sum + row.points, 0);
-  const next = (team.schedule?.matches || [])
-    .filter((row) => timestamp(row.starts_at) >= Date.now() && row.status !== "COMPLETED" && row.scored !== true)
-    .sort((a, b) => timestamp(a.starts_at) - timestamp(b.starts_at))[0];
-  const opponent = next && (next.home?.external_id === team.external_id ? next.away : next.home);
-  const bye = opponent?.name?.trim().toLowerCase() === "bye";
+  const { next, opponent, bye } = nextMatchDetails(team);
   const players = dashboardContributions(team, snapshot.history_evidence);
   return (
     <div className="apa-home apa-current-dashboard">
@@ -237,4 +233,13 @@ function PlayerContributions({
       </p>
     </section>
   );
+}
+
+function nextMatchDetails(team: import("../types/apa.ts").SnapshotTeam) {
+  const next = (team.schedule?.matches || [])
+    .filter((row) => timestamp(row.starts_at) >= Date.now() && row.status !== "COMPLETED" && row.scored !== true)
+    .sort((a, b) => timestamp(a.starts_at) - timestamp(b.starts_at))[0];
+  const opponent = next && (next.home?.external_id === team.external_id ? next.away : next.home);
+  const bye = opponent?.name?.trim().toLowerCase() === "bye";
+  return { next, opponent, bye };
 }

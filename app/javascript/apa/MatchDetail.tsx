@@ -132,6 +132,30 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   );
 }
 
+type MatchScoringProps = {
+  rotatingSession: boolean;
+  match: SavedPracticeMatch;
+  selfName: string;
+  scoringBusy: boolean;
+  markWinner: (side: PlayerSide) => void;
+  nine: boolean;
+  finishWinner: PlayerSide | null;
+  winnerName: string;
+  loserName: string;
+  busy: boolean;
+  finishGame: (reason: FinishReason | null) => Promise<void>;
+  setFinishWinner: import("react").Dispatch<import("react").SetStateAction<PlayerSide | null>>;
+  action: (...args: PracticeActionArgs) => Promise<boolean>;
+  adjustPoint: (side: PlayerSide) => (delta: CounterDelta) => Promise<boolean>;
+  adjust: (counter: LiveCounter) => (delta: CounterDelta) => Promise<boolean>;
+  editing: number | "match" | "players" | null;
+  names: string[];
+  draftEmpty: boolean;
+  save: (...args: PracticeActionArgs) => Promise<void>;
+  setEditing: import("react").Dispatch<import("react").SetStateAction<number | "match" | "players" | null>>;
+  setConfirm: import("react").Dispatch<import("react").SetStateAction<"" | "finish" | "undo" | "delete">>;
+};
+
 function MatchScoring({
   rotatingSession,
   match,
@@ -154,29 +178,7 @@ function MatchScoring({
   save,
   setEditing,
   setConfirm,
-}: {
-  rotatingSession: boolean;
-  match: SavedPracticeMatch;
-  selfName: string;
-  scoringBusy: boolean;
-  markWinner: (side: PlayerSide) => void;
-  nine: boolean;
-  finishWinner: PlayerSide | null;
-  winnerName: string;
-  loserName: string;
-  busy: boolean;
-  finishGame: (reason: FinishReason | null) => Promise<void>;
-  setFinishWinner: import("react").Dispatch<import("react").SetStateAction<PlayerSide | null>>;
-  action: (...args: PracticeActionArgs) => Promise<boolean>;
-  adjustPoint: (side: PlayerSide) => (delta: CounterDelta) => Promise<boolean>;
-  adjust: (counter: LiveCounter) => (delta: CounterDelta) => Promise<boolean>;
-  editing: number | "match" | "players" | null;
-  names: string[];
-  draftEmpty: boolean;
-  save: (...args: PracticeActionArgs) => Promise<void>;
-  setEditing: import("react").Dispatch<import("react").SetStateAction<number | "match" | "players" | null>>;
-  setConfirm: import("react").Dispatch<import("react").SetStateAction<"" | "finish" | "undo" | "delete">>;
-}) {
+}: MatchScoringProps) {
   return (
     <section className="apa-card">
       <h2>
@@ -212,6 +214,48 @@ function MatchScoring({
           <RackCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjust={adjust} />
         </>
       )}
+      <MatchActions
+        match={match}
+        editing={editing}
+        names={names}
+        selfName={selfName}
+        busy={busy}
+        draftEmpty={draftEmpty}
+        save={save}
+        setEditing={setEditing}
+        setConfirm={setConfirm}
+        action={action}
+      />
+      {!draftEmpty && <p className="apa-muted">Finish or cancel the current game before undoing or ending a match.</p>}
+    </section>
+  );
+}
+
+function MatchActions({
+  match,
+  editing,
+  names,
+  selfName,
+  busy,
+  draftEmpty,
+  save,
+  setEditing,
+  setConfirm,
+  action,
+}: {
+  match: SavedPracticeMatch;
+  editing: number | "match" | "players" | null;
+  names: string[];
+  selfName: string;
+  busy: boolean;
+  draftEmpty: boolean;
+  save: (...args: PracticeActionArgs) => Promise<void>;
+  setEditing: import("react").Dispatch<import("react").SetStateAction<number | "match" | "players" | null>>;
+  setConfirm: import("react").Dispatch<import("react").SetStateAction<"" | "finish" | "undo" | "delete">>;
+  action: (...args: PracticeActionArgs) => Promise<boolean>;
+}) {
+  return (
+    <>
       {!match.finished && match.player_race_to == null && (
         <>
           {editing === "players" ? (
@@ -247,7 +291,6 @@ function MatchScoring({
           </button>
         )}
       </div>
-      {!draftEmpty && <p className="apa-muted">Finish or cancel the current game before undoing or ending a match.</p>}
-    </section>
+    </>
   );
 }

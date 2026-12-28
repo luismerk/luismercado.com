@@ -3,6 +3,17 @@ import type { OpponentCoverage, CoverageMatch } from "../types/apaSync.ts";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+type DataCoverageProps = {
+  snapshot: LeagueSnapshot;
+  coverage: OpponentCoverage;
+  syncing: boolean;
+  onTeams: () => void;
+  onHistory: () => void;
+  onRetry: () => void;
+  onMatch: (match: CoverageMatch) => void;
+  onPartial: () => void;
+};
+
 export default function DataCoverage({
   snapshot,
   coverage,
@@ -12,35 +23,13 @@ export default function DataCoverage({
   onRetry,
   onMatch,
   onPartial,
-}: {
-  snapshot: LeagueSnapshot;
-  coverage: OpponentCoverage;
-  syncing: boolean;
-  onTeams: () => void;
-  onHistory: () => void;
-  onRetry: () => void;
-  onMatch: (match: CoverageMatch) => void;
-  onPartial: () => void;
-}) {
+}: DataCoverageProps) {
   const [onlyGaps, setOnlyGaps] = useState(true);
   const data = snapshot.data_coverage;
   if (!data) {
     return null;
   }
-  const scores = Object.values(snapshot.history_evidence || {}).flatMap((entry) => entry.scores || []);
-  const aliases = new Set(scores.map((row) => String(row.alias_external_id)));
-  const players = new Map<string, RosterPlayer>();
-  for (const team of (snapshot.teams || []).filter((t) => t.in_latest_sync)) {
-    for (const roster of [team, ...Object.values(team.opponent_rosters || {})]) {
-      for (const player of roster.players || []) {
-        const key = player.alias_external_id ? "alias:" + player.alias_external_id : "member:" + player.external_id;
-        players.set(key, player);
-      }
-    }
-  }
-  const missing = [...players.values()].filter(
-    (p) => !p.alias_external_id || !aliases.has(String(p.alias_external_id)),
-  );
+  const { players, missing } = rosterHistoryCoverage(snapshot);
   return (
     <section className="apa-card apa-team-coverage">
       <h2>Data coverage</h2>
@@ -279,4 +268,22 @@ function UnresolvedMatchCoverage({
       </div>
     </details>
   );
+}
+
+function rosterHistoryCoverage(snapshot: LeagueSnapshot) {
+  const scores = Object.values(snapshot.history_evidence || {}).flatMap((entry) => entry.scores || []);
+  const aliases = new Set(scores.map((row) => String(row.alias_external_id)));
+  const players = new Map<string, RosterPlayer>();
+  for (const team of (snapshot.teams || []).filter((t) => t.in_latest_sync)) {
+    for (const roster of [team, ...Object.values(team.opponent_rosters || {})]) {
+      for (const player of roster.players || []) {
+        const key = player.alias_external_id ? "alias:" + player.alias_external_id : "member:" + player.external_id;
+        players.set(key, player);
+      }
+    }
+  }
+  const missing = [...players.values()].filter(
+    (p) => !p.alias_external_id || !aliases.has(String(p.alias_external_id)),
+  );
+  return { players, missing };
 }

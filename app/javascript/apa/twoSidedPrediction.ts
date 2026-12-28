@@ -36,8 +36,7 @@ export function predictTwoSided(
       if (!validObservation(row, options.asOf)) {
         continue;
       }
-      const ownSkill = reverse ? row.opponent_skill_level : row.skill_level;
-      const otherSkill = reverse ? row.skill_level : row.opponent_skill_level;
+      const [ownSkill, otherSkill] = perspectiveSkills(row, reverse);
       if (
         !validPerspective(
           ownSkill,
@@ -120,4 +119,8 @@ function reverseObservation(row: ScoreObservation, player: PredictionPlayer, opp
         ? opponent.alias_external_id
         : null,
   };
+}
+
+function perspectiveSkills(row: ScoreObservation, reverse: boolean) {
+  return reverse ? [row.opponent_skill_level, row.skill_level] : [row.skill_level, row.opponent_skill_level];
 }

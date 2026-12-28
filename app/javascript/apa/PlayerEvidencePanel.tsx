@@ -129,6 +129,21 @@ function PlayerEvidenceGroups({ current }: { current: AuditPlayer }) {
   );
 }
 
+type PlayerEvidenceContentProps = {
+  players: AuditPlayer[];
+  buckets: [string, (player: AuditPlayer) => boolean][];
+  unidentified: number;
+  scope: string;
+  setScope: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setPage: import("react").Dispatch<import("react").SetStateAction<number>>;
+  query: string;
+  setQuery: import("react").Dispatch<import("react").SetStateAction<string>>;
+  filtered: AuditPlayer[];
+  page: number;
+  setSelected: import("react").Dispatch<import("react").SetStateAction<string>>;
+  current: AuditPlayer | undefined;
+};
+
 function PlayerEvidenceContent({
   players,
   buckets,
@@ -142,20 +157,7 @@ function PlayerEvidenceContent({
   page,
   setSelected,
   current,
-}: {
-  players: AuditPlayer[];
-  buckets: [string, (player: AuditPlayer) => boolean][];
-  unidentified: number;
-  scope: string;
-  setScope: import("react").Dispatch<import("react").SetStateAction<string>>;
-  setPage: import("react").Dispatch<import("react").SetStateAction<number>>;
-  query: string;
-  setQuery: import("react").Dispatch<import("react").SetStateAction<string>>;
-  filtered: AuditPlayer[];
-  page: number;
-  setSelected: import("react").Dispatch<import("react").SetStateAction<string>>;
-  current: AuditPlayer | undefined;
-}) {
+}: PlayerEvidenceContentProps) {
   return (
     <section className="apa-card apa-strategy-analysis">
       <h2>Player evidence coverage</h2>
@@ -163,45 +165,7 @@ function PlayerEvidenceContent({
         Eligible normalized results, grouped by verified player alias. Roster skill levels reflect teams in the latest
         saved league sync, not live APA data. Historical team results remain included.
       </p>
-      <p>
-        {players.length} identified players · {players.filter((p) => p.total > 0).length} with results ·{" "}
-        {players.reduce((n, p) => n + p.total, 0)} match appearances
-      </p>
-      <div className="apa-projection-scroll">
-        <table className="apa-ranking-table">
-          <thead>
-            <tr>
-              <th>Historical matches</th>
-              <th>Players</th>
-            </tr>
-          </thead>
-          <tbody>
-            {buckets.map(([label, test]) => (
-              <tr key={label}>
-                <td>{label}</td>
-                <td>{players.filter(test).length}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p>
-        Roster players with fewer than five results at a known current skill:{" "}
-        {players.filter((p) => p.roster.some((r) => r.relevant !== null && r.relevant < 5)).length}. Unlinked roster
-        entries: {unidentified}.
-      </p>
-      <p>
-        Roster players with no eligible results:{" "}
-        {players
-          .filter((p) => p.roster.length && p.total === 0)
-          .map((p) => p.name || p.alias)
-          .join(", ") || "None"}
-        . Absence of results does not establish an import failure.
-      </p>
-      <p className="apa-muted">
-        Five is a descriptive low-evidence threshold, not a validated confidence cutoff. Unlinked entries are not
-        matched by name.
-      </p>
+      <EvidenceCoverageSummary players={players} buckets={buckets} unidentified={unidentified} />
       <label>
         Scope{" "}
         <select
@@ -243,5 +207,59 @@ function PlayerEvidenceContent({
         </>
       )}
     </section>
+  );
+}
+
+function EvidenceCoverageSummary({
+  players,
+  buckets,
+  unidentified,
+}: {
+  players: AuditPlayer[];
+  buckets: [string, (player: AuditPlayer) => boolean][];
+  unidentified: number;
+}) {
+  return (
+    <>
+      <p>
+        {players.length} identified players · {players.filter((p) => p.total > 0).length} with results ·{" "}
+        {players.reduce((n, p) => n + p.total, 0)} match appearances
+      </p>
+      <div className="apa-projection-scroll">
+        <table className="apa-ranking-table">
+          <thead>
+            <tr>
+              <th>Historical matches</th>
+              <th>Players</th>
+            </tr>
+          </thead>
+          <tbody>
+            {buckets.map(([label, test]) => (
+              <tr key={label}>
+                <td>{label}</td>
+                <td>{players.filter(test).length}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Roster players with fewer than five results at a known current skill:{" "}
+        {players.filter((p) => p.roster.some((r) => r.relevant !== null && r.relevant < 5)).length}. Unlinked roster
+        entries: {unidentified}.
+      </p>
+      <p>
+        Roster players with no eligible results:{" "}
+        {players
+          .filter((p) => p.roster.length && p.total === 0)
+          .map((p) => p.name || p.alias)
+          .join(", ") || "None"}
+        . Absence of results does not establish an import failure.
+      </p>
+      <p className="apa-muted">
+        Five is a descriptive low-evidence threshold, not a validated confidence cutoff. Unlinked entries are not
+        matched by name.
+      </p>
+    </>
   );
 }

@@ -85,27 +85,7 @@ export default function OpponentComparison({
   return (
     <section className="apa-card apa-scout">
       <h2>Matchup comparison</h2>
-      <div className="apa-scout-grid">
-        <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
-        {opponent?.players?.length ? (
-          <RosterColumn
-            name={opponent.name || side?.name}
-            players={opponent.players || []}
-            statistics={opponent.player_statistics}
-          />
-        ) : (
-          <div>
-            <h3>{side?.name || "Opponent unavailable"}</h3>
-            <p>
-              No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.
-            </p>
-            <p className="apa-muted">
-              Scouting imports upcoming opponents in bounded batches. Repeat team synchronization to fill missing
-              rosters, then synchronize history.
-            </p>
-          </div>
-        )}
-      </div>
+      <OpponentRosterComparison team={team} opponent={opponent} side={side} />
       <HistoryEvidence
         key={`${team.external_id}:${side?.external_id || ""}`}
         team={team}
@@ -119,13 +99,59 @@ export default function OpponentComparison({
           {opponent?.attempted_at && ` Last attempt: ${new Date(opponent.attempted_at).toLocaleString()}.`}
         </p>
       )}
-      <p className="apa-muted">
-        Own roster observed {new Date(team.last_seen_at ?? "").toLocaleString()}.
-        {team.player_statistics?.synced_at &&
-          ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}
-        {opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P =
-        wins/played. Unknown values are not zero. Combinations assume all players available and do not predict outcomes.
-      </p>
+      <RosterObservationDates team={team} opponent={opponent} />
     </section>
+  );
+}
+
+function OpponentRosterComparison({
+  team,
+  opponent,
+  side,
+}: {
+  team: SnapshotTeam;
+  opponent: NonNullable<SnapshotTeam["opponent_rosters"]>[string] | undefined | null;
+  side: ScheduleMatch["home"] | undefined;
+}) {
+  return (
+    <div className="apa-scout-grid">
+      <RosterColumn name={team.name} players={team.players || []} statistics={team.player_statistics?.players} />
+      {opponent?.players?.length ? (
+        <RosterColumn
+          name={opponent.name || side?.name}
+          players={opponent.players || []}
+          statistics={opponent.player_statistics}
+        />
+      ) : (
+        <div>
+          <h3>{side?.name || "Opponent unavailable"}</h3>
+          <p>
+            No synchronized opponent roster. <Link to="/team">Synchronize teams</Link>.
+          </p>
+          <p className="apa-muted">
+            Scouting imports upcoming opponents in bounded batches. Repeat team synchronization to fill missing rosters,
+            then synchronize history.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RosterObservationDates({
+  team,
+  opponent,
+}: {
+  team: SnapshotTeam;
+  opponent?: import("../types/apa.ts").OpponentRoster | null;
+}) {
+  return (
+    <p className="apa-muted">
+      Own roster observed {new Date(team.last_seen_at ?? "").toLocaleString()}.
+      {team.player_statistics?.synced_at &&
+        ` Own statistics observed ${new Date(team.player_statistics.synced_at).toLocaleString()}.`}
+      {opponent?.synced_at && ` Opponent observed ${new Date(opponent.synced_at).toLocaleString()}.`} W/P = wins/played.
+      Unknown values are not zero. Combinations assume all players available and do not predict outcomes.
+    </p>
   );
 }

@@ -248,6 +248,21 @@ function metricDrill(label: string): "wins" | "losses" | "points" | "all" {
   return label.startsWith("Points") ? "points" : "all";
 }
 
+type PlayerProfileFilterControlsProps = {
+  session: string;
+  setSession: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setDrill: import("react").Dispatch<import("react").SetStateAction<ProfileDrill | null>>;
+  sessions: [string, import("../types/apa.ts").Nullable<string> | undefined][];
+  team: string;
+  setTeam: import("react").Dispatch<import("react").SetStateAction<string>>;
+  teamOptions: [string, import("../types/apaAnalytics.ts").PlayerMembership | ScoreObservation][];
+  skill: string;
+  setSkill: import("react").Dispatch<import("react").SetStateAction<string>>;
+  opponentSkill: string;
+  setOpponentSkill: import("react").Dispatch<import("react").SetStateAction<string>>;
+  clearFilters: () => void;
+};
+
 function PlayerProfileFilterControls({
   session,
   setSession,
@@ -261,20 +276,7 @@ function PlayerProfileFilterControls({
   opponentSkill,
   setOpponentSkill,
   clearFilters,
-}: {
-  session: string;
-  setSession: import("react").Dispatch<import("react").SetStateAction<string>>;
-  setDrill: import("react").Dispatch<import("react").SetStateAction<ProfileDrill | null>>;
-  sessions: [string, import("../types/apa.ts").Nullable<string> | undefined][];
-  team: string;
-  setTeam: import("react").Dispatch<import("react").SetStateAction<string>>;
-  teamOptions: [string, import("../types/apaAnalytics.ts").PlayerMembership | ScoreObservation][];
-  skill: string;
-  setSkill: import("react").Dispatch<import("react").SetStateAction<string>>;
-  opponentSkill: string;
-  setOpponentSkill: import("react").Dispatch<import("react").SetStateAction<string>>;
-  clearFilters: () => void;
-}) {
+}: PlayerProfileFilterControlsProps) {
   return (
     <div className="apa-evidence-filters">
       <label>

@@ -64,6 +64,11 @@ function collectEvidence(
       }
     }
   }
+  mergeNormalizedEvidence(matches, normalizedHistory);
+  return { aliases, ambiguous, matches };
+}
+
+function mergeNormalizedEvidence(matches: Map<ExternalId, MatchEvidence>, normalizedHistory: EvidenceMap) {
   for (const [id, entry] of Object.entries(normalizedHistory || {})) {
     const previous = matches.get(id);
     const normalized = entry.scores || [];
@@ -71,5 +76,4 @@ function collectEvidence(
     const retained = (previous?.scores || []).filter((score) => !positions.has(score.match_position));
     matches.set(id, { ...previous, ...entry, scores: [...retained, ...normalized] });
   }
-  return { aliases, ambiguous, matches };
 }

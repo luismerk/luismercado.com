@@ -159,29 +159,7 @@ function recordMilestones({
   for (const game of games) {
     dailyRecords.set(game.played_on, { ...game, count: daily.get(game.played_on) ?? 0 });
   }
-  const eligibleByMatch = new Map<number, TrackedRack[]>();
-  for (const row of nineBall) {
-    if (row.innings <= 0) {
-      continue;
-    }
-    const eligible = eligibleByMatch.get(row.match_id) || [];
-    eligible.push(row);
-    eligibleByMatch.set(row.match_id, eligible);
-  }
-  const matchEfficiency = completed
-    .filter((match) => match.game_type === "nine_ball")
-    .flatMap((match) => {
-      const eligible = eligibleByMatch.get(match.id) || [];
-      return eligible.length
-        ? [
-            {
-              played_on: match.played_on,
-              match_id: match.id,
-              rate: sum(eligible, "points_for") / sum(eligible, "innings"),
-            },
-          ]
-        : [];
-    });
+  const matchEfficiency = eligibleMatchEfficiency(nineBall, completed);
   const bestMatchEfficiency = bestRack(
     matchEfficiency,
     (row) => row.rate,
@@ -371,4 +349,31 @@ export function nineBallStats(nineBall: readonly TrackedRack[]) {
     pointsAgainst: sum(nineBall, "points_against"),
     pointsPerRack: average(sum(nineBall, "points_for"), nineBall.length),
   };
+}
+
+function eligibleMatchEfficiency(nineBall: readonly TrackedRack[], completed: readonly PracticeMatch[]) {
+  const eligibleByMatch = new Map<number, TrackedRack[]>();
+  for (const row of nineBall) {
+    if (row.innings <= 0) {
+      continue;
+    }
+    const eligible = eligibleByMatch.get(row.match_id) || [];
+    eligible.push(row);
+    eligibleByMatch.set(row.match_id, eligible);
+  }
+  const matchEfficiency = completed
+    .filter((match) => match.game_type === "nine_ball")
+    .flatMap((match) => {
+      const eligible = eligibleByMatch.get(match.id) || [];
+      return eligible.length
+        ? [
+            {
+              played_on: match.played_on,
+              match_id: match.id,
+              rate: sum(eligible, "points_for") / sum(eligible, "innings"),
+            },
+          ]
+        : [];
+    });
+  return matchEfficiency;
 }

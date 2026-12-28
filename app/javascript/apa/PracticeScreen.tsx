@@ -79,17 +79,7 @@ export default function PracticeScreen({
           }}
         />
       )}
-      {matches != null && !active && (
-        <>
-          {section === "settings" && <PracticeSettings {...controller} />}
-          {(section === "all" || section === "play") && (
-            <PracticePlay controller={controller} matches={matches} section={section} />
-          )}
-          {section !== "play" && section !== "settings" && (
-            <PracticeAnalytics controller={controller} section={section} onViewHistory={onViewHistory} />
-          )}
-        </>
-      )}
+      <PracticeSections controller={controller} section={section} onViewHistory={onViewHistory} />
       <p className="apa-muted" role="status">
         {busy ? "Saving…" : ""}
       </p>
@@ -192,15 +182,13 @@ function PracticePlay({
     </>
   );
 }
-function PracticeAnalytics({
-  controller,
-  section,
-  onViewHistory,
-}: {
+type PracticeAnalyticsProps = {
   controller: PracticeController;
   section: "all" | "history" | "analytics";
   onViewHistory: ScreenProps["onViewHistory"];
-}) {
+};
+
+function PracticeAnalytics({ controller, section, onViewHistory }: PracticeAnalyticsProps) {
   const {
     category,
     setCategory,
@@ -227,41 +215,22 @@ function PracticeAnalytics({
       <PracticeHistoryFilters {...controller} section={section} />
       {section !== "history" && (
         <>
-          {(section !== "analytics" || category === "activity") && (
-            <ActivityCalendar
-              matches={dated}
-              statPlayer={statPlayer}
-              filter={filter}
-              from={from}
-              to={to}
-              onSelect={(start, end) => {
-                setFrom(start, { to: end });
-                if (!inRouter) {
-                  setTo(end);
-                }
-              }}
-            />
-          )}
-          {section === "analytics" && category === "activity" && onViewHistory && (
-            <div className="apa-roster-actions">
-              <button
-                className="apa-secondary"
-                onClick={() =>
-                  onViewHistory({
-                    from,
-                    to,
-                    game: effectiveDiscipline,
-                    player: statPlayer,
-                    opponent: filter,
-                    classification: classificationFilter,
-                    format: formatFilter,
-                  })
-                }
-              >
-                View matching history
-              </button>
-            </div>
-          )}
+          <PracticeActivitySection
+            section={section}
+            category={category}
+            dated={dated}
+            statPlayer={statPlayer}
+            filter={filter}
+            from={from}
+            to={to}
+            setFrom={setFrom}
+            inRouter={inRouter}
+            setTo={setTo}
+            onViewHistory={onViewHistory}
+            effectiveDiscipline={effectiveDiscipline}
+            classificationFilter={classificationFilter}
+            formatFilter={formatFilter}
+          />
           {section === "analytics" && category === "overview" && (
             <PeriodComparison matches={scoped} player={statPlayer} opponent={filter} from={from} to={to} />
           )}
@@ -290,6 +259,105 @@ function PracticeAnalytics({
           busy={busy}
           openSavedMatch={openSavedMatch}
         />
+      )}
+    </>
+  );
+}
+
+function PracticeActivitySection({
+  section,
+  category,
+  dated,
+  statPlayer,
+  filter,
+  from,
+  to,
+  setFrom,
+  inRouter,
+  setTo,
+  onViewHistory,
+  effectiveDiscipline,
+  classificationFilter,
+  formatFilter,
+}: {
+  section: "all" | "analytics";
+  category: "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
+  dated: import("../types/practice.ts").SavedPracticeMatch[];
+  statPlayer: string;
+  filter: string;
+  from: string;
+  to: string;
+  setFrom: (value: string, related?: Record<string, string>) => void;
+  inRouter: boolean;
+  setTo: (value: string, related?: Record<string, string>) => void;
+  onViewHistory: ((filters: Record<string, string>) => void) | null | undefined;
+  effectiveDiscipline: string;
+  classificationFilter: string;
+  formatFilter: string;
+}) {
+  return (
+    <>
+      {(section !== "analytics" || category === "activity") && (
+        <ActivityCalendar
+          matches={dated}
+          statPlayer={statPlayer}
+          filter={filter}
+          from={from}
+          to={to}
+          onSelect={(start, end) => {
+            setFrom(start, { to: end });
+            if (!inRouter) {
+              setTo(end);
+            }
+          }}
+        />
+      )}
+      {section === "analytics" && category === "activity" && onViewHistory && (
+        <div className="apa-roster-actions">
+          <button
+            className="apa-secondary"
+            onClick={() =>
+              onViewHistory({
+                from,
+                to,
+                game: effectiveDiscipline,
+                player: statPlayer,
+                opponent: filter,
+                classification: classificationFilter,
+                format: formatFilter,
+              })
+            }
+          >
+            View matching history
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function PracticeSections({
+  controller,
+  section,
+  onViewHistory,
+}: {
+  controller: ReturnType<typeof usePracticeController>;
+  section: NonNullable<ScreenProps["section"]>;
+  onViewHistory: ScreenProps["onViewHistory"];
+}) {
+  const { matches, active } = controller;
+  return (
+    <>
+      {matches != null && !active && (
+        <>
+          {section === "settings" && <PracticeSettings {...controller} />}
+          {(section === "all" || section === "play") && (
+            <PracticePlay controller={controller} matches={matches} section={section} />
+          )}
+          {section !== "play" && section !== "settings" && (
+            <PracticeAnalytics controller={controller} section={section} onViewHistory={onViewHistory} />
+          )}
+        </>
       )}
     </>
   );

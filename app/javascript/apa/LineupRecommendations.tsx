@@ -118,6 +118,19 @@ export function TeamProjectionOutlook({
   );
 }
 
+type RecommendedLineupProps = {
+  strategyLabels: Record<string, string>;
+  strategy: string;
+  recommended: ProjectedLineup<Lineup<PlayerId>>;
+  playerById: Map<PlayerId, LineupPlayer>;
+  match: ScheduleMatch | undefined;
+  selectedRank: number;
+  setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
+  saving: boolean;
+  save: () => Promise<void>;
+  message: string;
+};
+
 export function RecommendedLineup({
   strategyLabels,
   strategy,
@@ -129,18 +142,7 @@ export function RecommendedLineup({
   saving,
   save,
   message,
-}: {
-  strategyLabels: Record<string, string>;
-  strategy: string;
-  recommended: ProjectedLineup<Lineup<PlayerId>>;
-  playerById: Map<PlayerId, LineupPlayer>;
-  match: ScheduleMatch | undefined;
-  selectedRank: number;
-  setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
-  saving: boolean;
-  save: () => Promise<void>;
-  message: string;
-}) {
+}: RecommendedLineupProps) {
   return (
     <section className="apa-card apa-strategy-recommendation">
       <div className="apa-projection-toolbar">

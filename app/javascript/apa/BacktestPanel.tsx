@@ -6,17 +6,14 @@ import CalibrationChart from "./CalibrationChart";
 import { optimizeModels } from "./modelOptimization";
 import { useState } from "react";
 import { evaluateSnapshot } from "./backtestEvidence";
-export default function BacktestPanel({
-  teams,
-  normalizedHistory,
-  coverage,
-  dataset = "broad",
-}: {
+type BacktestPanelProps = {
   teams: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
   coverage?: DatasetCoverage;
   dataset?: string;
-}) {
+};
+
+export default function BacktestPanel({ teams, normalizedHistory, coverage, dataset = "broad" }: BacktestPanelProps) {
   const [optimized, setOptimized] = useState<Optimization | null>(null);
   const [optimizationError, setOptimizationError] = useState("");
   function optimize() {
@@ -75,73 +72,10 @@ export default function BacktestPanel({
         Optimize model
       </button>
       {optimizationError && <p role="alert">{optimizationError}</p>}
-      {optimized && (
-        <>
-          <h3>Validation-ranked configurations</h3>
-          <p>
-            {optimized.evaluated} candidates evaluated · bounded coordinate search. Existing test period is exploratory,
-            not fresh confirmation.
-          </p>
-          <p>
-            Current score log loss: {number(optimized.current?.validation.scoreLogLoss)} · Best:{" "}
-            {number(optimized.ranked[0].validation.scoreLogLoss)}
-            {optimized.current &&
-              optimized.current.validation.scoreLogLoss != null &&
-              optimized.current.validation.scoreLogLoss > 0 &&
-              improvementLabel(optimized.ranked[0].validation.scoreLogLoss, optimized.current.validation.scoreLogLoss)}
-          </p>
-          <OptimizationRanking optimized={optimized} number={number} />
-          <UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]} />
-          <CalibrationChart models={[optimized.current, ...optimized.ranked].filter((m) => m != null)} />
-        </>
-      )}
+      {optimized && <OptimizationResults optimized={optimized} number={number} />}
       {error && <p role="alert">{error}</p>}
       {ran && !result && !error && <p>Not enough dated historical evidence.</p>}
-      {result && (
-        <>
-          {coverage && (
-            <p>
-              Evaluated unique matches: {result.models[0].validation.count + result.models[0].test.count} · Eligible but
-              not evaluated:{" "}
-              {(coverage.eligible || 0) - result.models[0].validation.count - result.models[0].test.count}. Duplicate
-              player perspectives are not missing matches.
-            </p>
-          )}
-          <p>
-            Test cutoff: {new Date(result.splitAt).toLocaleDateString()} · {result.skipped} observations skipped ·{" "}
-            {result.playerHistories} player histories.
-          </p>
-          <details>
-            <summary>Excluded observations</summary>
-            <dl>
-              {Object.entries(result.exclusions).map(([reason, count]) => (
-                <div key={reason}>
-                  <dt>
-                    {
-                      {
-                        missingPosition: "Missing official position",
-                        invalidDate: "Invalid date",
-                        invalidScore: "Invalid score",
-                        invalidSkill: "Invalid skill",
-                        duplicate: "Duplicate position",
-                      }[reason as keyof Evaluation["exclusions"]]
-                    }
-                  </dt>
-                  <dd>{count}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-          {(["validation", "test"] as const).map((period) => (
-            <BacktestPeriodResults key={period} period={period} result={result} number={number} />
-          ))}
-          <CalibrationChart models={result.models} />
-          <p className="apa-muted">
-            Lower errors are better. Choose candidate settings using validation only; test results are for confirmation.
-            Imported coverage may be incomplete.
-          </p>
-        </>
-      )}
+      {result && <BacktestEvaluationResults coverage={coverage} result={result} number={number} />}
       <FreshHoldout
         dataset={dataset}
         candidate={optimized?.ranked[0]}
@@ -237,4 +171,88 @@ function BacktestPeriodResults({
 
 function improvementLabel(best: number, current: number) {
   return ` · Improvement: ${(100 * (1 - best / current)).toFixed(2)}%`;
+}
+
+function BacktestEvaluationResults({
+  coverage,
+  result,
+  number,
+}: {
+  coverage: DatasetCoverage | undefined;
+  result: Evaluation;
+  number: (n: number | null | undefined) => string;
+}) {
+  return (
+    <>
+      {coverage && (
+        <p>
+          Evaluated unique matches: {result.models[0].validation.count + result.models[0].test.count} · Eligible but not
+          evaluated: {(coverage.eligible || 0) - result.models[0].validation.count - result.models[0].test.count}.
+          Duplicate player perspectives are not missing matches.
+        </p>
+      )}
+      <p>
+        Test cutoff: {new Date(result.splitAt).toLocaleDateString()} · {result.skipped} observations skipped ·{" "}
+        {result.playerHistories} player histories.
+      </p>
+      <details>
+        <summary>Excluded observations</summary>
+        <dl>
+          {Object.entries(result.exclusions).map(([reason, count]) => (
+            <div key={reason}>
+              <dt>
+                {
+                  {
+                    missingPosition: "Missing official position",
+                    invalidDate: "Invalid date",
+                    invalidScore: "Invalid score",
+                    invalidSkill: "Invalid skill",
+                    duplicate: "Duplicate position",
+                  }[reason as keyof Evaluation["exclusions"]]
+                }
+              </dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      {(["validation", "test"] as const).map((period) => (
+        <BacktestPeriodResults key={period} period={period} result={result} number={number} />
+      ))}
+      <CalibrationChart models={result.models} />
+      <p className="apa-muted">
+        Lower errors are better. Choose candidate settings using validation only; test results are for confirmation.
+        Imported coverage may be incomplete.
+      </p>
+    </>
+  );
+}
+
+function OptimizationResults({
+  optimized,
+  number,
+}: {
+  optimized: Optimization;
+  number: (n: number | null | undefined) => string;
+}) {
+  return (
+    <>
+      <h3>Validation-ranked configurations</h3>
+      <p>
+        {optimized.evaluated} candidates evaluated · bounded coordinate search. Existing test period is exploratory, not
+        fresh confirmation.
+      </p>
+      <p>
+        Current score log loss: {number(optimized.current?.validation.scoreLogLoss)} · Best:{" "}
+        {number(optimized.ranked[0].validation.scoreLogLoss)}
+        {optimized.current &&
+          optimized.current.validation.scoreLogLoss != null &&
+          optimized.current.validation.scoreLogLoss > 0 &&
+          improvementLabel(optimized.ranked[0].validation.scoreLogLoss, optimized.current.validation.scoreLogLoss)}
+      </p>
+      <OptimizationRanking optimized={optimized} number={number} />
+      <UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]} />
+      <CalibrationChart models={[optimized.current, ...optimized.ranked].filter((m) => m != null)} />
+    </>
+  );
 }

@@ -12,13 +12,13 @@ import { choice, displayName, localDate } from "./practicePresentation";
 import {
   disciplineChoices,
   unitChoices,
-  formatChoices,
   classifications,
   draftIsEmpty,
   toNames,
   distinct,
 } from "./practiceFormHelpers";
 import { PlayerFields } from "./PlayerFields";
+import { RaceFormatFields } from "./MatchRaceFields";
 
 export type MatchFormProps = {
   match?: SavedPracticeMatch;
@@ -37,31 +37,37 @@ function initialFormat(match?: SavedPracticeMatch): RaceFormat {
 }
 
 export function MatchForm({ match, names, selfName, busy, onSave, onCancel }: MatchFormProps) {
-  const [first, setFirst] = useState(displayName(match?.player_name ?? SELF, selfName));
-  const [second, setSecond] = useState(match ? displayName(match.opponent_name, selfName) : "");
-  const [gameType, setGameType] = useState<GameType>(match?.game_type || "eight_ball");
-  const [unit, setUnit] = useState<RaceUnit>(match?.race_unit || "racks");
-  const [classification, setClassification] = useState<Classification>(match?.classification || "practice");
-  const [trackScratches, setTrackScratches] = useState(match?.track_scratches ?? true);
-  const [date, setDate] = useState(match?.played_on || localDate());
-  const [format, setFormat] = useState<RaceFormat>(initialFormat(match));
-  const [player, setPlayer] = useState<number | string>(match?.player_race_to ?? 5);
-  const points = gameType === "nine_ball" && unit === "points";
-  const targetUnit = points ? "points" : "racks";
-  const apaTargets = [14, 19, 25, 31, 38, 46, 55, 65, 75];
-  const resetTargets = (type: GameType, scoring: RaceUnit) => {
-    if (!match) {
-      const target = type === "nine_ball" && scoring === "points" ? 25 : 5;
-      setPlayer(target);
-      setOpponent(target);
-    }
-  };
-  const [opponent, setOpponent] = useState<number | string>(match?.opponent_race_to ?? 5);
-  const locked = match && ((match.player_race_to != null && match.games.length > 0) || !draftIsEmpty(match));
+  const {
+    first,
+    setFirst,
+    second,
+    setSecond,
+    gameType,
+    setGameType,
+    unit,
+    setUnit,
+    classification,
+    setClassification,
+    trackScratches,
+    setTrackScratches,
+    date,
+    setDate,
+    format,
+    setFormat,
+    player,
+    setPlayer,
+    opponent,
+    setOpponent,
+    points,
+    targetUnit,
+    apaTargets,
+    resetTargets,
+    locked,
+  } = useMatchForm(match, selfName);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     onSave({
-      ...(locked
+      ...(locked && match
         ? { player_name: match.player_name, opponent_name: match.opponent_name }
         : toNames(first, second, names, selfName)),
       played_on: date,
@@ -89,6 +95,69 @@ export function MatchForm({ match, names, selfName, busy, onSave, onCancel }: Ma
         Date
         <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
+      <MatchRulesFields
+        gameType={gameType}
+        busy={busy}
+        match={match}
+        setGameType={setGameType}
+        setUnit={setUnit}
+        resetTargets={resetTargets}
+        unit={unit}
+        classification={classification}
+        setClassification={setClassification}
+        trackScratches={trackScratches}
+        setTrackScratches={setTrackScratches}
+      />
+      <RaceFormatFields
+        format={format}
+        setFormat={setFormat}
+        targetUnit={targetUnit}
+        player={player}
+        setPlayer={setPlayer}
+        opponent={opponent}
+        setOpponent={setOpponent}
+        points={points}
+        apaTargets={apaTargets}
+      />
+      <div className="apa-roster-actions">
+        <button disabled={busy || !distinct(first, second)}>{match ? "Save match" : "Start match"}</button>
+        {onCancel && (
+          <button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>
+            Cancel
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function MatchRulesFields({
+  gameType,
+  busy,
+  match,
+  setGameType,
+  setUnit,
+  resetTargets,
+  unit,
+  classification,
+  setClassification,
+  trackScratches,
+  setTrackScratches,
+}: {
+  gameType: GameType;
+  busy: boolean;
+  match: SavedPracticeMatch | undefined;
+  setGameType: import("react").Dispatch<import("react").SetStateAction<GameType>>;
+  setUnit: import("react").Dispatch<import("react").SetStateAction<RaceUnit>>;
+  resetTargets: (type: GameType, scoring: RaceUnit) => void;
+  unit: RaceUnit;
+  classification: Classification;
+  setClassification: import("react").Dispatch<import("react").SetStateAction<Classification>>;
+  trackScratches: boolean;
+  setTrackScratches: import("react").Dispatch<import("react").SetStateAction<boolean>>;
+}) {
+  return (
+    <>
       <label>
         Game
         <select
@@ -144,111 +213,92 @@ export function MatchForm({ match, names, selfName, busy, onSave, onCancel }: Ma
           <option value="no">Off</option>
         </select>
       </label>
-      <label>
-        Match format
-        <select value={format} onChange={(e) => setFormat(choice(e.target.value, formatChoices, format))}>
-          <option value="open">Open-ended</option>
-          <option value="even">Even race</option>
-          <option value="handicap">Handicapped race</option>
-        </select>
-      </label>
-      {format !== "open" && (
-        <label>
-          {format === "even" ? `${targetUnit} to win (both)` : `Player 1 ${targetUnit} to win`}
-          <input type="number" min="1" max="99" required value={player} onChange={(e) => setPlayer(e.target.value)} />
-        </label>
-      )}
-      {format === "handicap" && (
-        <label>
-          Player 2 {targetUnit} to win
-          <input
-            type="number"
-            min="1"
-            max="99"
-            required
-            value={opponent}
-            onChange={(e) => setOpponent(e.target.value)}
-          />
-        </label>
-      )}
-      {points && format !== "open" && (
-        <ApaTargetPresets
-          format={format}
-          apaTargets={apaTargets}
-          player={player}
-          setPlayer={setPlayer}
-          opponent={opponent}
-          setOpponent={setOpponent}
-        />
-      )}
-      <div className="apa-roster-actions">
-        <button disabled={busy || !distinct(first, second)}>{match ? "Save match" : "Start match"}</button>
-        {onCancel && (
-          <button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>
-            Cancel
-          </button>
-        )}
-      </div>
-    </form>
+    </>
   );
 }
 
-function ApaTargetPresets({
-  format,
-  apaTargets,
-  player,
-  setPlayer,
-  opponent,
-  setOpponent,
-}: {
-  format: "even" | "handicap";
-  apaTargets: number[];
-  player: string | number;
-  setPlayer: import("react").Dispatch<import("react").SetStateAction<string | number>>;
-  opponent: string | number;
-  setOpponent: import("react").Dispatch<import("react").SetStateAction<string | number>>;
-}) {
-  return (
-    <div className="apa-roster-form">
-      <label>
-        {format === "even" ? "APA skill level preset (both)" : "Player 1 APA skill level preset"}
-        <select
-          value={apaTargets.includes(Number(player)) ? String(apaTargets.indexOf(Number(player)) + 1) : ""}
-          onChange={(e) => {
-            if (e.target.value) {
-              setPlayer(apaTargets[Number(e.target.value) - 1]);
-            }
-          }}
-        >
-          <option value="">Custom target</option>
-          {apaTargets.map((target, i) => (
-            <option key={target} value={i + 1}>
-              SL {i + 1} — {target} points
-            </option>
-          ))}
-        </select>
-      </label>
-      {format === "handicap" && (
-        <label>
-          Player 2 APA skill level preset
-          <select
-            value={apaTargets.includes(Number(opponent)) ? String(apaTargets.indexOf(Number(opponent)) + 1) : ""}
-            onChange={(e) => {
-              if (e.target.value) {
-                setOpponent(apaTargets[Number(e.target.value) - 1]);
-              }
-            }}
-          >
-            <option value="">Custom target</option>
-            {apaTargets.map((target, i) => (
-              <option key={target} value={i + 1}>
-                SL {i + 1} — {target} points
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <p className="apa-muted">You can enter custom targets directly above.</p>
-    </div>
-  );
+function useMatchForm(match: SavedPracticeMatch | undefined, selfName: string) {
+  const {
+    first,
+    setFirst,
+    second,
+    setSecond,
+    gameType,
+    setGameType,
+    unit,
+    setUnit,
+    classification,
+    setClassification,
+    trackScratches,
+    setTrackScratches,
+    date,
+    setDate,
+  } = useMatchMetadata(match, selfName);
+  const [format, setFormat] = useState<RaceFormat>(initialFormat(match));
+  const [player, setPlayer] = useState<number | string>(match?.player_race_to ?? 5);
+  const points = gameType === "nine_ball" && unit === "points";
+  const targetUnit: RaceUnit = points ? "points" : "racks";
+  const apaTargets = [14, 19, 25, 31, 38, 46, 55, 65, 75];
+  const resetTargets = (type: GameType, scoring: RaceUnit) => {
+    if (!match) {
+      const target = type === "nine_ball" && scoring === "points" ? 25 : 5;
+      setPlayer(target);
+      setOpponent(target);
+    }
+  };
+  const [opponent, setOpponent] = useState<number | string>(match?.opponent_race_to ?? 5);
+  const locked = match && ((match.player_race_to != null && match.games.length > 0) || !draftIsEmpty(match));
+  return {
+    first,
+    setFirst,
+    second,
+    setSecond,
+    gameType,
+    setGameType,
+    unit,
+    setUnit,
+    classification,
+    setClassification,
+    trackScratches,
+    setTrackScratches,
+    date,
+    setDate,
+    format,
+    setFormat,
+    player,
+    setPlayer,
+    opponent,
+    setOpponent,
+    points,
+    targetUnit,
+    apaTargets,
+    resetTargets,
+    locked,
+  };
+}
+
+function useMatchMetadata(match: SavedPracticeMatch | undefined, selfName: string) {
+  const [first, setFirst] = useState(displayName(match?.player_name ?? SELF, selfName));
+  const [second, setSecond] = useState(match ? displayName(match.opponent_name, selfName) : "");
+  const [gameType, setGameType] = useState<GameType>(match?.game_type || "eight_ball");
+  const [unit, setUnit] = useState<RaceUnit>(match?.race_unit || "racks");
+  const [classification, setClassification] = useState<Classification>(match?.classification || "practice");
+  const [trackScratches, setTrackScratches] = useState(match?.track_scratches ?? true);
+  const [date, setDate] = useState(match?.played_on || localDate());
+  return {
+    first,
+    setFirst,
+    second,
+    setSecond,
+    gameType,
+    setGameType,
+    unit,
+    setUnit,
+    classification,
+    setClassification,
+    trackScratches,
+    setTrackScratches,
+    date,
+    setDate,
+  };
 }

@@ -1,6 +1,28 @@
 import { displayName } from "./practicePresentation";
 import { SELF, opponentKey } from "./practiceStatistics";
 
+type PracticeHistoryFiltersProps = {
+  classificationFilter: string;
+  setClassificationFilter: (value: string, related?: Record<string, string>) => void;
+  formatFilter: string;
+  setFormatFilter: (value: string, related?: Record<string, string>) => void;
+  effectiveDiscipline: string;
+  section: "all" | "history" | "analytics";
+  category: "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
+  setDiscipline: (value: string, related?: Record<string, string>) => void;
+  statPlayer: string;
+  setStatPlayer: (value: string, related?: Record<string, string>) => void;
+  inRouter: boolean;
+  setFilter: (value: string, related?: Record<string, string>) => void;
+  names: string[];
+  selfName: string;
+  filter: string;
+  from: string;
+  to: string;
+  setFrom: (value: string, related?: Record<string, string>) => void;
+  setTo: (value: string, related?: Record<string, string>) => void;
+};
+
 export function PracticeHistoryFilters({
   classificationFilter,
   setClassificationFilter,
@@ -21,59 +43,20 @@ export function PracticeHistoryFilters({
   to,
   setFrom,
   setTo,
-}: {
-  classificationFilter: string;
-  setClassificationFilter: (value: string, related?: Record<string, string>) => void;
-  formatFilter: string;
-  setFormatFilter: (value: string, related?: Record<string, string>) => void;
-  effectiveDiscipline: string;
-  section: "all" | "history" | "analytics";
-  category: "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
-  setDiscipline: (value: string, related?: Record<string, string>) => void;
-  statPlayer: string;
-  setStatPlayer: (value: string, related?: Record<string, string>) => void;
-  inRouter: boolean;
-  setFilter: (value: string, related?: Record<string, string>) => void;
-  names: string[];
-  selfName: string;
-  filter: string;
-  from: string;
-  to: string;
-  setFrom: (value: string, related?: Record<string, string>) => void;
-  setTo: (value: string, related?: Record<string, string>) => void;
-}) {
+}: PracticeHistoryFiltersProps) {
   return (
     <section className="apa-card apa-roster-form apa-practice-filters">
       <h2>Filter history and statistics</h2>
-      <label>
-        Classification
-        <select value={classificationFilter} onChange={(e) => setClassificationFilter(e.target.value)}>
-          <option value="">All matches</option>
-          <option value="practice">Practice</option>
-          <option value="competitive">Competitive</option>
-        </select>
-      </label>
-      <label>
-        Race format
-        <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)}>
-          <option value="">All formats</option>
-          <option value="open">Open-ended</option>
-          <option value="even">Even race</option>
-          <option value="handicap">Handicapped race</option>
-        </select>
-      </label>
-      <label>
-        Game
-        <select
-          value={effectiveDiscipline}
-          disabled={section === "analytics" && ["eight", "nine"].includes(category)}
-          onChange={(e) => setDiscipline(e.target.value)}
-        >
-          <option value="">Both games</option>
-          <option value="eight_ball">8-ball</option>
-          <option value="nine_ball">9-ball</option>
-        </select>
-      </label>
+      <MatchCategoryFilters
+        classificationFilter={classificationFilter}
+        setClassificationFilter={setClassificationFilter}
+        formatFilter={formatFilter}
+        setFormatFilter={setFormatFilter}
+        effectiveDiscipline={effectiveDiscipline}
+        section={section}
+        category={category}
+        setDiscipline={setDiscipline}
+      />
       <label>
         {section === "history" ? "Player" : "Statistics for"}
         <select
@@ -211,5 +194,59 @@ function ResetPracticeFilters({
     >
       Clear filters
     </button>
+  );
+}
+
+function MatchCategoryFilters({
+  classificationFilter,
+  setClassificationFilter,
+  formatFilter,
+  setFormatFilter,
+  effectiveDiscipline,
+  section,
+  category,
+  setDiscipline,
+}: {
+  classificationFilter: string;
+  setClassificationFilter: (value: string, related?: Record<string, string>) => void;
+  formatFilter: string;
+  setFormatFilter: (value: string, related?: Record<string, string>) => void;
+  effectiveDiscipline: string;
+  section: "all" | "history" | "analytics";
+  category: "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
+  setDiscipline: (value: string, related?: Record<string, string>) => void;
+}) {
+  return (
+    <>
+      <label>
+        Classification
+        <select value={classificationFilter} onChange={(e) => setClassificationFilter(e.target.value)}>
+          <option value="">All matches</option>
+          <option value="practice">Practice</option>
+          <option value="competitive">Competitive</option>
+        </select>
+      </label>
+      <label>
+        Race format
+        <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)}>
+          <option value="">All formats</option>
+          <option value="open">Open-ended</option>
+          <option value="even">Even race</option>
+          <option value="handicap">Handicapped race</option>
+        </select>
+      </label>
+      <label>
+        Game
+        <select
+          value={effectiveDiscipline}
+          disabled={section === "analytics" && ["eight", "nine"].includes(category)}
+          onChange={(e) => setDiscipline(e.target.value)}
+        >
+          <option value="">Both games</option>
+          <option value="eight_ball">8-ball</option>
+          <option value="nine_ball">9-ball</option>
+        </select>
+      </label>
+    </>
   );
 }

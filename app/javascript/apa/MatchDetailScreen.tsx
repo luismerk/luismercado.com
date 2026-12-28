@@ -25,8 +25,7 @@ function Player({ name, alias, skill }: { name?: string | null; alias?: string |
 export default function MatchDetailScreen({ captainTools }: { captainTools?: boolean }) {
   const { teamId, matchId } = useParams();
   const { snapshot, error } = useScheduleSnapshot();
-  const liveTeam = snapshot?.teams?.find((row) => row.external_id === teamId);
-  const liveMatch = liveTeam?.schedule?.matches?.find((row) => row.external_id === matchId);
+  const { liveTeam, liveMatch } = findLiveMatch(snapshot, teamId, matchId);
   const { profile, error: historyError } = useHistoricalProfile(snapshot && !liveMatch ? teamId : null);
   const historical = profile?.matches?.find((row) => row.external_id === matchId);
   const team = matchTeam(liveMatch, liveTeam, profile, teamId);
@@ -48,19 +47,47 @@ export default function MatchDetailScreen({ captainTools }: { captainTools?: boo
       </section>
     );
   }
+  return (
+    <MatchDetailContent
+      {...{ match, team, teamId, matchId, snapshot, liveMatch, liveTeam, historical, profile, captainTools }}
+    />
+  );
+}
+function MatchDetailContent({
+  match,
+  team,
+  teamId,
+  matchId,
+  snapshot,
+  liveMatch,
+  liveTeam,
+  historical,
+  profile,
+  captainTools,
+}: {
+  match: ScheduleMatch;
+  team: NonNullable<ReturnType<typeof matchTeam>>;
+  teamId: string;
+  matchId: string;
+  snapshot: import("../types/apa.ts").LeagueSnapshot;
+  liveMatch?: ScheduleMatch;
+  liveTeam?: SnapshotTeam;
+  historical?: HistoricalMatch;
+  profile?: HistoricalTeamProfile;
+  captainTools?: boolean;
+}) {
   const home = match.home?.external_id === teamId;
-  const opponent = home ? match.away : match.home;
-  const bye = opponent?.name?.trim().toLowerCase() === "bye";
-  const result =
-    liveMatch && liveTeam
-      ? dashboardResults(liveTeam).find((row) => row.external_id === matchId)
-      : historicalResult(historical);
-  const completed = match.status === "COMPLETED" || match.scored === true;
-  const upcoming = timestamp(match.starts_at) >= Date.now() && !completed;
-  const rows = liveMatch
-    ? matchScoreRows(snapshot.history_evidence, teamId, matchId)
-    : [...(profile?.individual_results?.[matchId] || [])].sort((a, b) => a.match_position - b.match_position);
-  const roster = liveMatch && opponent ? liveTeam?.opponent_rosters?.[opponent.external_id]?.players || [] : [];
+  const { completed, upcoming, opponent, result, bye, rows, roster } = matchDetailModel({
+    home,
+    match,
+    liveMatch,
+    liveTeam,
+    matchId,
+    historical,
+    snapshot,
+    teamId,
+    profile,
+  });
   return (
     <div className="apa-match-detail">
       <Link to="/matches">‹ Back to matches</Link>
@@ -78,25 +105,7 @@ export default function MatchDetailScreen({ captainTools }: { captainTools?: boo
         matchId={matchId}
       />
       {!bye &&
-        (completed || rows.length > 0 ? (
-          <IndividualMatchResults rows={rows} />
-        ) : (
-          <section className="apa-card">
-            <h2>Opponent roster</h2>
-            {roster.length ? (
-              <div className="apa-team-player-grid">
-                {roster.map((player, i) => (
-                  <article className="apa-team-player-card" key={player.external_id || i}>
-                    <Player name={player.name} alias={player.alias_external_id} skill={player.skill_level} />
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p>Opponent roster unavailable.</p>
-            )}
-            <p className="apa-muted">Saved roster; actual attendance may differ.</p>
-          </section>
-        ))}
+        (completed || rows.length > 0 ? <IndividualMatchResults rows={rows} /> : <OpponentRoster roster={roster} />)}
     </div>
   );
 }
@@ -277,4 +286,75 @@ function historicalResult(historical: HistoricalMatch | undefined) {
     against: historical.opponent_points,
     outcome: matchOutcome(historical.points, historical.opponent_points),
   };
+}
+
+function matchDetailModel({
+  home,
+  match,
+  liveMatch,
+  liveTeam,
+  matchId,
+  historical,
+  snapshot,
+  teamId,
+  profile,
+}: {
+  home: boolean;
+  match: ScheduleMatch;
+  liveMatch: ScheduleMatch | undefined;
+  liveTeam: SnapshotTeam | undefined;
+  matchId: string;
+  historical: HistoricalMatch | undefined;
+  snapshot: import("../types/apa.ts").LeagueSnapshot;
+  teamId: string;
+  profile: HistoricalTeamProfile | undefined;
+}) {
+  const opponent = home ? match.away : match.home;
+  const bye = opponent?.name?.trim().toLowerCase() === "bye";
+  const result =
+    liveMatch && liveTeam
+      ? dashboardResults(liveTeam).find((row) => row.external_id === matchId)
+      : historicalResult(historical);
+  const completed = match.status === "COMPLETED" || match.scored === true;
+  const upcoming = timestamp(match.starts_at) >= Date.now() && !completed;
+  const rows = liveMatch
+    ? matchScoreRows(snapshot.history_evidence, teamId, matchId)
+    : [...(profile?.individual_results?.[matchId] || [])].sort((a, b) => a.match_position - b.match_position);
+  const roster = opponentRoster(liveMatch, liveTeam, opponent);
+  return { completed, upcoming, opponent, result, bye, rows, roster };
+}
+
+function OpponentRoster({ roster }: { roster: import("../types/apa.ts").RosterPlayer[] }) {
+  return (
+    <section className="apa-card">
+      <h2>Opponent roster</h2>
+      {roster.length ? (
+        <div className="apa-team-player-grid">
+          {roster.map((player, i) => (
+            <article className="apa-team-player-card" key={player.external_id || i}>
+              <Player name={player.name} alias={player.alias_external_id} skill={player.skill_level} />
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p>Opponent roster unavailable.</p>
+      )}
+      <p className="apa-muted">Saved roster; actual attendance may differ.</p>
+    </section>
+  );
+}
+
+function opponentRoster(
+  liveMatch: ScheduleMatch | undefined,
+  liveTeam: SnapshotTeam | undefined,
+  opponent: ScheduleMatch["home"],
+) {
+  const roster = liveMatch && opponent ? liveTeam?.opponent_rosters?.[opponent.external_id]?.players || [] : [];
+  return roster;
+}
+
+function findLiveMatch(snapshot: import("../types/apa.ts").LeagueSnapshot | null, teamId?: string, matchId?: string) {
+  const liveTeam = snapshot?.teams?.find((row) => row.external_id === teamId);
+  const liveMatch = liveTeam?.schedule?.matches?.find((row) => row.external_id === matchId);
+  return { liveTeam, liveMatch };
 }

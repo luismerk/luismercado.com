@@ -97,43 +97,16 @@ export function GameEdit({ game, match, names, selfName, busy, onSave, onCancel 
         </select>
       </label>
       {!nine && <FinishReasonField finishReason={finishReason} setFinishReason={setFinishReason} />}
-      <label>
-        Scratch totals
-        <select value={scratchRecorded ? "yes" : "no"} onChange={(e) => setScratchRecorded(e.target.value === "yes")}>
-          <option value="yes">Recorded</option>
-          <option value="no">Not recorded</option>
-        </select>
-      </label>
-      {scratchRecorded &&
-        scratchCounters.map((key, i) => (
-          <label key={key}>
-            {[first, second][i]} scratches
-            <input
-              type="number"
-              required
-              min={minimum(key)}
-              max="10000"
-              value={values[key]}
-              onChange={(e) => setValues((old) => ({ ...old, [key]: e.target.value }))}
-            />
-          </label>
-        ))}
-      {scratchRecorded && finishReason === "eight_scratch" && (
-        <p className="apa-muted">The losing player's total must include the final scratch.</p>
-      )}
-      {counters.map((key, i) => (
-        <label key={key}>
-          {["Innings", first + " defenses", second + " defenses"][i]}
-          <input
-            type="number"
-            required
-            min="0"
-            max="10000"
-            value={values[key]}
-            onChange={(e) => setValues((old) => ({ ...old, [key]: e.target.value }))}
-          />
-        </label>
-      ))}
+      <GameCounterFields
+        scratchRecorded={scratchRecorded}
+        setScratchRecorded={setScratchRecorded}
+        first={first}
+        second={second}
+        minimum={minimum}
+        values={values}
+        setValues={setValues}
+        finishReason={finishReason}
+      />
       <div className="apa-roster-actions">
         <button disabled={busy || !distinct(first, second)}>Save game</button>
         <button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>
@@ -233,5 +206,69 @@ function FinishReasonField({
         ))}
       </select>
     </label>
+  );
+}
+
+function GameCounterFields({
+  scratchRecorded,
+  setScratchRecorded,
+  first,
+  second,
+  minimum,
+  values,
+  setValues,
+  finishReason,
+}: {
+  scratchRecorded: boolean;
+  setScratchRecorded: import("react").Dispatch<import("react").SetStateAction<boolean>>;
+  first: string;
+  second: string;
+  minimum: (key: ScratchCounter) => 0 | 1;
+  values: Record<LiveCounter, string | number> & { winner: PlayerSide };
+  setValues: import("react").Dispatch<
+    import("react").SetStateAction<Record<LiveCounter, string | number> & { winner: PlayerSide }>
+  >;
+  finishReason: "" | FinishReason;
+}) {
+  return (
+    <>
+      <label>
+        Scratch totals
+        <select value={scratchRecorded ? "yes" : "no"} onChange={(e) => setScratchRecorded(e.target.value === "yes")}>
+          <option value="yes">Recorded</option>
+          <option value="no">Not recorded</option>
+        </select>
+      </label>
+      {scratchRecorded &&
+        scratchCounters.map((key, i) => (
+          <label key={key}>
+            {[first, second][i]} scratches
+            <input
+              type="number"
+              required
+              min={minimum(key)}
+              max="10000"
+              value={values[key]}
+              onChange={(e) => setValues((old) => ({ ...old, [key]: e.target.value }))}
+            />
+          </label>
+        ))}
+      {scratchRecorded && finishReason === "eight_scratch" && (
+        <p className="apa-muted">The losing player's total must include the final scratch.</p>
+      )}
+      {counters.map((key, i) => (
+        <label key={key}>
+          {["Innings", first + " defenses", second + " defenses"][i]}
+          <input
+            type="number"
+            required
+            min="0"
+            max="10000"
+            value={values[key]}
+            onChange={(e) => setValues((old) => ({ ...old, [key]: e.target.value }))}
+          />
+        </label>
+      ))}
+    </>
   );
 }
