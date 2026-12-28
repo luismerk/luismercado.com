@@ -4,7 +4,7 @@ import { Counter } from "./Counter";
 import { GameEdit } from "./GameEdit";
 import { ChangePlayers } from "./ChangePlayers";
 import { MatchForm } from "./MatchForm";
-import { number, displayName } from "./practicePresentation";
+import { displayName } from "./practicePresentation";
 import { FinishReasonModal } from "./FinishReasonModal";
 import { TurnElapsed } from "./TurnElapsed";
 import { GameElapsedCell } from "./GameElapsedCell";
