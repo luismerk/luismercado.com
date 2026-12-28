@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { MatchForm } from "../../app/javascript/apa/PracticeScreen.tsx";
-import { base, active, completed, button, detail } from "./practice_detail_fixture.tsx";
+import { base, active, completed, game, button, detail } from "./practice_detail_fixture.tsx";
 test.each([
   ["Alex made the 8-ball", "eight_made"],
   ["Merk made the 8 in the wrong pocket", "eight_wrong_pocket"],
@@ -112,4 +112,39 @@ test("edits classification and scratch preference on an existing match", async (
   await user.selectOptions(screen.getByLabelText("Track scratches"), "no");
   await user.click(button("Save match"));
   expect(onSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ classification: "competitive", track_scratches: false, player_name: "Me", opponent_name: "Alex" }));
+});
+
+test.each(["racks", "points"] as const)("summarizes every rotating session participant by %s", raceUnit => {
+  detail({
+    finished: true,
+    manually_finished: true,
+    mixed_players: true,
+    opponent_name: "Sam",
+    game_type: raceUnit === "points" ? "nine_ball" : "eight_ball",
+    race_unit: raceUnit,
+    games: [
+      { ...game, point_order: "1112" },
+      { ...game, id: 2, game_number: 2, opponent_name: "Sam", point_order: "111" },
+      { ...game, id: 3, game_number: 3, player_name: "Alex", opponent_name: "Me", point_order: "112" }
+    ]
+  });
+  const summary = within(screen.getByLabelText("Session scores"));
+  const merk = summary.getByText("Merk").parentElement;
+  const alex = summary.getByText("Alex").parentElement;
+  const sam = summary.getByText("Sam").parentElement;
+  expect(merk).toHaveTextContent("2 racks won");
+  expect(merk).toHaveTextContent("3 racks played");
+  expect(merk).toHaveTextContent("67% win rate");
+  expect(alex).toHaveTextContent("1 rack won");
+  expect(alex).toHaveTextContent("2 racks played");
+  expect(alex).toHaveTextContent("50% win rate");
+  expect(sam).toHaveTextContent("0 racks won");
+  expect(sam).toHaveTextContent("1 rack played");
+  expect(sam).toHaveTextContent("0% win rate");
+  if (raceUnit === "points") {
+    expect(merk).toHaveTextContent("7 saved pts");
+    expect(alex).toHaveTextContent("3 saved pts");
+    expect(sam).toHaveTextContent("0 saved pts");
+  }
+  expect(screen.queryByRole("button", { name: "Alex won game" })).not.toBeInTheDocument();
 });

@@ -10,6 +10,9 @@ import { displayName } from "./practicePresentation";
 import { RackFinishDialog } from "./RackFinishDialog";
 import { MobileScoring } from "./MobileScoring";
 import { MatchScoreboard } from "./MatchScoreboard";
+import { SessionScoreboard } from "./SessionScoreboard";
+import { participants } from "./practiceStatistics";
+import { matchTitle } from "./practicePresentation";
 import { GameSetup } from "./GameSetup";
 import { useState } from "react";
 import { raceLabel, titleFor } from "./practicePresentation";
@@ -37,6 +40,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const draftEmpty = draftIsEmpty(match);
   const scoringBusy = busy || !match.game_started;
   const nine = match.game_type === "nine_ball";
+  const rotatingSession = match.finished && match.player_race_to == null && participants(match).length > 2;
   const action = async (...args: PracticeActionArgs) => {
     const type = args[0];
     const success = args.length === 1 ? await mutate(match, args[0], {}) : await mutate(match, ...args);
@@ -68,9 +72,11 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
     />
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
     <section className="apa-card">
-      <h2>{displayName(match.player_name, selfName)} vs {displayName(match.opponent_name, selfName)}</h2>
+      <h2>{rotatingSession ? matchTitle(match, selfName) : `${displayName(match.player_name, selfName)} vs ${displayName(match.opponent_name, selfName)}`}</h2>
       <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
-      <MatchScoreboard match={match} selfName={selfName} disabled={scoringBusy} onWin={markWinner} />
+      {rotatingSession ? (
+        <SessionScoreboard match={match} selfName={selfName} />
+      ) : <MatchScoreboard match={match} selfName={selfName} disabled={scoringBusy} onWin={markWinner} />}
       {!match.finished && (
 <>
         {!nine && finishWinner && (
