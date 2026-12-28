@@ -1,11 +1,21 @@
-import { useSearchParams } from "react-router-dom";
+import { useState, useRef } from "react";
+import { useInRouterContext, UNSAFE_LocationContext, UNSAFE_NavigationContext } from "react-router-dom";
+import { useContext } from "react";
 
 export function useUrlSelection(key: string, fallback = ""): [string, (value: string) => void] {
-  const [params, setParams] = useSearchParams();
-  return [params.get(key) ?? fallback, value => setParams(previous => {
-    const next = new URLSearchParams(previous);
+  const inRouter = useInRouterContext();
+  const location = useContext(UNSAFE_LocationContext)?.location;
+  const navigation = useContext(UNSAFE_NavigationContext)?.navigator;
+  const [local, setLocal] = useState(fallback);
+  const latest = useRef(location?.search ?? "");
+  latest.current = location?.search ?? "";
+  if (!inRouter || !location || !navigation) return [local, setLocal];
+  return [new URLSearchParams(location.search).get(key) ?? fallback, value => {
+    const next = new URLSearchParams(latest.current);
     if (value === fallback) next.delete(key);
     else next.set(key, value);
-    return next;
-  })];
+    const search = next.toString();
+    latest.current = search;
+    navigation.push({ pathname: location.pathname, search, hash: location.hash });
+  }];
 }
