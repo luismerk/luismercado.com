@@ -106,7 +106,7 @@ function Players() {
   return <>
     <h1>Players</h1>
     <section className="apa-card"><label>Classification <select value={classification} onChange={event => setClassification(event.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label></section>
-    <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
+    <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value, {opponent: ""}); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
     <section className="apa-card"><h2>{display(selected)}</h2><div className="apa-metrics apa-practice-metrics">{[
       ["Match record", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
       ["Match win rate", percent(stats.matchWinRate)], ["Rack record", stats.wins + "–" + stats.losses], ["Rack win rate", percent(stats.gameWinRate)],
@@ -118,7 +118,7 @@ function Players() {
     })}
     <section className="apa-card">
       <h2>Head-to-head</h2>
-      <label>Game type <select value={discipline} onChange={event => { setDiscipline(event.target.value); }}><option value="">All games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
+      <label>Game type <select value={discipline} onChange={event => { setDiscipline(event.target.value, {opponent: ""}); }}><option value="">All games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
       {!opponents.length && <p>No completed racks against tracked opponents.</p>}
       {opponents.map(({ name, result }) => <div className="apa-practice-history" key={name}><span>{display(name)}<small>{result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</small></span><button type="button" className="apa-secondary" aria-pressed={matchup?.name === name} onClick={() => setRival(matchup?.name === name ? "" : name)}>Details</button></div>)}
       {matchup && <div className="apa-card">
