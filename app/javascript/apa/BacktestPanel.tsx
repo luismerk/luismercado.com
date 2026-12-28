@@ -25,13 +25,13 @@ export default function BacktestPanel({teams,normalizedHistory,coverage,dataset=
 {coverage && (
 <>
 <p>
-Normalized database matches:
+Normalized database matches:{' '}
 {coverage.stored || 0}
 {' '}
-· Eligible:
+· Eligible:{' '}
 {coverage.eligible || 0}
 {' '}
-· Excluded:
+· Excluded:{' '}
 {coverage.excluded || 0}
 </p>
 <details>

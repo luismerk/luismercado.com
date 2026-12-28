@@ -8,10 +8,10 @@ export function BreakDetails({ stats }: {stats: PracticeStats}) {
 <section className="apa-card">
     <h2>Break advantage</h2>
     <p className="apa-muted">
-Breaker recorded in
+Breaker recorded in{' '}
 {stats.breakKnown}
 {' '}
-of
+of{' '}
 {stats.games}
 {' '}
 racks. Unknown breakers are excluded.
@@ -66,21 +66,21 @@ Difference:
     </div>
 ))}
     <p>
-Actual lag wins:
+Actual lag wins:{' '}
 {stats.lagWins}
 /
 {stats.lagKnown}
 {' '}
-·
+·{' '}
 {number(stats.lagRate, "%")}
 </p>
     <p>
-First break:
+First break:{' '}
 {stats.firstBreakWins}
 /
 {stats.firstBreakKnown}
 {' '}
-·
+·{' '}
 {number(stats.firstBreakRate, "%")}
 </p>
     <p className="apa-muted">First-break selection and actual lag outcomes are recorded separately. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>

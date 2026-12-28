@@ -12,13 +12,13 @@ export function ConsistencyDetails({ consistency }: Pick<PracticeStats, "consist
 <div className="apa-card" key={row.size}>
 <strong>{number(row.winRate, "%")}</strong>
 <span>
-Last
+Last{' '}
 {row.racks}
 {' '}
-of
+of{' '}
 {row.size}
 {' '}
-racks ·
+racks ·{' '}
 {row.wins}
 {' '}
 wins

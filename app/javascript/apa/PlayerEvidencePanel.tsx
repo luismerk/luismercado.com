@@ -51,12 +51,12 @@ match appearances
     <p>
 Roster players with fewer than five results at a known current skill:
 {players.filter(p=>p.roster.some(r=>r.relevant!==null&&r.relevant<5)).length}
-. Unlinked roster entries:
+. Unlinked roster entries:{' '}
 {unidentified}
 .
 </p>
     <p>
-Roster players with no eligible results:
+Roster players with no eligible results:{' '}
 {players.filter(p=>p.roster.length&&p.total===0).map(p=>p.name||p.alias).join(", ")||"None"}
 . Absence of results does not establish an import failure.
 </p>

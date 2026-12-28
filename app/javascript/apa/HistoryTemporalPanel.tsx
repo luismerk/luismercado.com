@@ -60,7 +60,7 @@ vs
 {(key === "repeated_match_ids" || key === "identical_score_groups")?data[key].map((group,i)=>(
 <div key={i}>
 <h4>
-Candidate group
+Candidate group{' '}
 {i+1}
 </h4>
 {table(group)}

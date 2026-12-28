@@ -85,7 +85,7 @@ Match format
 )}
     {format === "handicap" && (
 <label>
-Player 2
+Player 2{' '}
 {targetUnit}
 {' '}
 to win
@@ -103,7 +103,7 @@ to win
 SL
 {i + 1}
 {' '}
-—
+—{' '}
 {target}
 {' '}
 points
@@ -121,7 +121,7 @@ Player 2 APA skill level preset
 SL
 {i + 1}
 {' '}
-—
+—{' '}
 {target}
 {' '}
 points
