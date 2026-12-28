@@ -3,10 +3,10 @@ import { nullableSide, counters, scratchCounters, draftIsEmpty } from "./practic
 import { Counter } from "./Counter";
 import { GameHistory } from "./GameHistory";
 import { ChangePlayers } from "./ChangePlayers";
-import { MatchForm } from "./MatchForm";
+import { MatchSettings } from "./MatchSettings";
 import { displayName } from "./practicePresentation";
 import { FinishReasonModal } from "./FinishReasonModal";
-import { TurnElapsed } from "./TurnElapsed";
+import { MobileScoring } from "./MobileScoring";
 import { useState } from "react";
 import { playerWins, playerPoints, pointCount } from "./practiceStatistics";
 import { raceLabel, breakerLabel, titleFor } from "./practicePresentation";
@@ -24,8 +24,6 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   };
   const draftEmpty = draftIsEmpty(match);
   const scoringBusy = busy || !match.game_started;
-  const shooter = match.current_shooter;
-  const showEndTurn = !match.finished && match.game_started && !!shooter;
   const nine = match.game_type === "nine_ball";
   const action = async (...args: PracticeActionArgs) => {
     const type = args[0];
@@ -37,30 +35,19 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const adjustPoint = (side: PlayerSide) => (delta: CounterDelta) => action("point", { side, delta });
   const save = async (...args: PracticeActionArgs) => { if (await action(...args)) setEditing(null); };
   return <>
-    {!match.finished && match.game_started && <div className="apa-mobile-winner">
-        {(["player", "opponent"] as const).map(side => {
-          const name = match[`${side}_name`];
-          const target = match[`${side}_race_to`];
-          const score = match.race_unit === "points" ? playerPoints(match, name) + [...match.point_order].filter(point => point === (side === "player" ? "1" : "2")).length : playerWins(match, name);
-          const total = (kind: "defensive_shots" | "scratches") => match[`${side}_${kind}`] + match.games.reduce((sum, game) => sum + (["player", "opponent"] as const).reduce((subtotal, slot) => subtotal + (game[`${slot}_name`].toLowerCase() === name.toLowerCase() ? (game[`${slot}_${kind}`] ?? 0) : 0), 0), 0);
-          const hill = target != null && target - score === 1;
-          return <div key={side} className="apa-mobile-score" data-side={side}>
-            <div className="apa-mobile-score-info"><strong>{displayName(name, selfName)}</strong><small>D:{total("defensive_shots")}{match.track_scratches && ` S:${total("scratches")}`}</small></div>
-            <div className="apa-mobile-score-value"><strong>{score}{target != null && `/${target}`}</strong>{hill && <small className="apa-mobile-hill">HILL</small>}</div>
-            <button type="button" aria-label={`Mark ${displayName(name, selfName)} winner`} disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => {
-              if (nine) void action("win", { winner: side });
-              else setFinishWinner(side);
-            }}>WIN</button>
-          </div>;
-        })}
-      </div>}
-      {showEndTurn && shooter && <>
-      <div className="apa-mobile-end-turn" data-shooter={shooter}>
-        <button type="button" disabled={scoringBusy || !!finishWinner || !!editing || !!confirm} onClick={() => action("end_turn", { side: shooter })}>
-          <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`} <small className="apa-mobile-inning" aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}>{match.half_inning ? "BOT" : "TOP"} {match.innings + 1}</small> <TurnElapsed startedAt={match.current_turn_started_at} /></span>
-        </button>
-      </div>
-    </>}
+    <MobileScoring
+      match={match}
+      selfName={selfName}
+      disabled={scoringBusy || !!finishWinner || !!editing || !!confirm}
+      onWin={side => {
+        if (nine) {
+          void action("win", { winner: side });
+        } else {
+          setFinishWinner(side);
+        }
+      }}
+      onEndTurn={side => { void action("end_turn", { side }); }}
+    />
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
     <section className="apa-card">
       <h2>{displayName(match.player_name, selfName)} vs {displayName(match.opponent_name, selfName)}</h2>
@@ -145,14 +132,17 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
       onEdit={setEditing}
       onSave={data => save("edit_game", data)}
     />
-    <section className="apa-card">
-      <h2>Match settings</h2>
-      {editing === "match" ? <MatchForm match={match} names={names} selfName={selfName} busy={busy} onSave={data => save("edit_match", data)} onCancel={() => setEditing(null)} /> :
-        <div className="apa-roster-actions"><button className="apa-secondary" disabled={busy} onClick={() => setEditing("match")}>Edit match</button><button className="apa-secondary apa-practice-danger" disabled={busy} onClick={() => setConfirm("delete")}>Delete match</button></div>}
-      {confirm && <div role="alert" className="apa-practice-confirm">
-        <p>{{ undo: "Restore the last game to live scoring?", finish: "End this open-ended match?", delete: "Permanently delete this match and all its games?" }[confirm]}</p>
-        <div className="apa-roster-actions"><button disabled={busy} onClick={async () => { if (await action(confirm)) setConfirm(""); }}>Confirm</button><button className="apa-secondary" disabled={busy} onClick={() => setConfirm("")}>Cancel</button></div>
-      </div>}
-    </section>
+    <MatchSettings
+      match={match}
+      names={names}
+      selfName={selfName}
+      busy={busy}
+      editing={editing === "match"}
+      confirm={confirm}
+      onSave={data => save("edit_match", data)}
+      onEdit={active => setEditing(active ? "match" : null)}
+      onConfirmChange={setConfirm}
+      onConfirm={value => action(value)}
+    />
   </>;
 }
