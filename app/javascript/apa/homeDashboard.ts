@@ -3,6 +3,13 @@ import { isInteger, timestamp } from "../types/apa.ts";
 
 type ScoredMatch = ScheduleMatch & { home: ScheduleSide; away: ScheduleSide; scores: { home: number; away: number } };
 
+function outcome(points: number, against: number) {
+  if (points > against) {
+    return "W";
+  }
+  return points < against ? "L" : "T";
+}
+
 export function dashboardResults(team: Pick<SnapshotTeam, "external_id" | "schedule">) {
   const id = team.external_id;
   const matches = (team.schedule?.matches || []).filter(
@@ -22,7 +29,7 @@ export function dashboardResults(team: Pick<SnapshotTeam, "external_id" | "sched
         points,
         against,
         opponent: (home ? match.away : match.home).name,
-        outcome: points > against ? ("W" as const) : points < against ? ("L" as const) : ("T" as const),
+        outcome: outcome(points, against),
       };
     })
     .sort((a, b) => (timestamp(b.starts_at) || 0) - (timestamp(a.starts_at) || 0));

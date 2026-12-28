@@ -3,7 +3,19 @@ import { isInteger, timestamp } from "../types/apa.ts";
 import type { ProfileDrillHandler } from "./playerProfileDrilldown.ts";
 import { profileSessionKey, profileSessionLabel } from "./playerProfileFilters";
 
-const tone = (rate: number | null) => ((rate ?? 0) > 0.5 ? "positive" : (rate ?? 0) < 0.5 ? "negative" : "neutral");
+function tone(rate: number | null) {
+  if ((rate ?? 0) > 0.5) {
+    return "positive";
+  }
+  return (rate ?? 0) < 0.5 ? "negative" : "neutral";
+}
+
+function barLabel(value: number | null, max: number) {
+  if (value === null) {
+    return "—";
+  }
+  return max === 1 ? Math.round(value * 100) + "%" : value.toFixed(2);
+}
 
 function metrics(rows: readonly ScoreObservation[]) {
   const wins = rows.filter((row) => row.won === true).length;
@@ -27,7 +39,7 @@ function Bar({ value, max, label, kind }: { value: number | null; max: number; l
           style={{ width: value === null ? "0%" : (100 * value) / max + "%" }}
         />
       </div>
-      <strong>{value === null ? "—" : max === 1 ? Math.round(value * 100) + "%" : value.toFixed(2)}</strong>
+      <strong>{barLabel(value, max)}</strong>
     </div>
   );
 }

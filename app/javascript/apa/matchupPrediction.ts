@@ -22,6 +22,20 @@ export function recencyWeight(ageDays: number, halfLifeDays = DEFAULT_HALF_LIFE_
   return 2 ** (-ageDays / halfLifeDays);
 }
 
+function observationWeight(direct: boolean, sameLevel: boolean, decay: number | null, distance: number) {
+  if (sameLevel) {
+    return direct ? 2 : 1;
+  }
+  return decay === null ? 0.25 : decay ** distance;
+}
+
+function coverageLabel(evidence: readonly WeightedObservation[]) {
+  if (evidence.length === 0) {
+    return "none";
+  }
+  return evidence.filter((item) => item.sameLevel).length < 5 ? "limited" : "developing";
+}
+
 function observations(
   player: PredictionPlayer & { skill_level: number },
   opponent: PredictionPlayer & { skill_level: number },
@@ -65,14 +79,8 @@ function observations(
       );
       const sameLevel = row.opponent_skill_level === opponent.skill_level;
       // Mutually exclusive weights: no observation is counted twice.
-      const baseWeight =
-        direct && sameLevel
-          ? 2
-          : sameLevel
-            ? 1
-            : skillDistanceDecay === null
-              ? 0.25
-              : skillDistanceDecay ** Math.abs(row.opponent_skill_level - opponent.skill_level);
+      const distance = Math.abs(row.opponent_skill_level - opponent.skill_level);
+      const baseWeight = observationWeight(direct, sameLevel, skillDistanceDecay, distance);
       const recency =
         asOf == null || halfLifeDays === null
           ? 1
@@ -217,7 +225,6 @@ export function predictMatchup(
       sameLevel,
     })),
     // Coverage labels, not calibrated statistical confidence intervals.
-    coverage:
-      evidence.length === 0 ? "none" : evidence.filter((item) => item.sameLevel).length < 5 ? "limited" : "developing",
+    coverage: coverageLabel(evidence),
   };
 }

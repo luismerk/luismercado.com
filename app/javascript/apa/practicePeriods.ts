@@ -1,7 +1,10 @@
 import type { RaceTargets } from "../types/practice.ts";
 
 export function raceFormat(match: RaceTargets) {
-  return match.player_race_to == null ? "open" : match.player_race_to === match.opponent_race_to ? "even" : "handicap";
+  if (match.player_race_to == null) {
+    return "open";
+  }
+  return match.player_race_to === match.opponent_race_to ? "even" : "handicap";
 }
 
 export function comparisonPeriods(from: string | null | undefined, to: string | null | undefined, today: string) {

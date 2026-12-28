@@ -5,12 +5,9 @@ export function gameInterval(
   game: PracticeGame,
   matchCreatedAt?: string,
 ): number | null {
-  const start =
-    game.game_number === 1
-      ? matchCreatedAt
-      : previous?.game_number === game.game_number - 1
-        ? previous.created_at
-        : undefined;
+  const consecutive = previous?.game_number === game.game_number - 1;
+  const previousEnd = consecutive ? previous?.created_at : undefined;
+  const start = game.game_number === 1 ? matchCreatedAt : previousEnd;
   if (!start || !game.created_at) {
     return null;
   }
