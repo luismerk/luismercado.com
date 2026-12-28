@@ -6,7 +6,7 @@ import {Link} from "react-router-dom";
 export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistory,onRetry,onMatch,onPartial}: {snapshot: LeagueSnapshot; coverage: OpponentCoverage; syncing: boolean; onTeams: ()=>void; onHistory: ()=>void; onRetry: ()=>void; onMatch: (match: CoverageMatch)=>void; onPartial: ()=>void}) {
   const [onlyGaps,setOnlyGaps]=useState(true);
   const data=snapshot.data_coverage;
-  if(!data)return null;
+  if(!data){return null;}
   const scores=Object.values(snapshot.history_evidence||{}).flatMap(entry=>entry.scores||[]);
   const aliases=new Set(scores.map(row=>String(row.alias_external_id)));
   const players=new Map<string, RosterPlayer>();
@@ -19,7 +19,8 @@ export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistor
     }
   }
   const missing=[...players.values()].filter(p=>!p.alias_external_id||!aliases.has(String(p.alias_external_id)));
-  return <section className="apa-card apa-team-coverage"><h2>Data coverage</h2>
+  return (
+<section className="apa-card apa-team-coverage"><h2>Data coverage</h2>
     <p className="apa-muted">Coverage of known records, not all APA history. Byes and future matches are excluded from historical score gaps; partial imports may reflect forfeits or incomplete play.</p>
     <div className="apa-team-summary">{[
       ["Opponent rosters",coverage.ready+"/"+coverage.total],
@@ -36,5 +37,6 @@ export default function DataCoverage({snapshot,coverage,syncing,onTeams,onHistor
     <details><summary>Missing team schedules ({data.missing_schedules.length})</summary><ul>{data.missing_schedules.map(t=><li key={t.id}>{t.name} · {t.session}</li>)}</ul></details>
     <details><summary>Partial score imports ({data.partial_matches})</summary>{snapshot.sync_available&&<button type="button" disabled={syncing||!data.partial_matches} onClick={onPartial}>Recover all partial imports</button>}<p className="apa-muted">Retry one match to retrieve missing positions. Existing results are preserved; a retry may return no additional valid scores. Missing positions may be legitimate forfeits.</p><div className="apa-coverage-table-wrap"><table className="apa-scout-table"><thead><tr><th>Match</th><th>Session</th><th>Imported positions</th><th>Last attempt</th>{snapshot.sync_available&&<th>Action</th>}</tr></thead><tbody>{(data.partial_details||[]).map(m=><tr key={m.id}><td>{m.home} vs {m.away}</td><td>{m.session}</td><td>{m.imported_positions}/5</td><td>{m.failure?.replaceAll("_"," ")||(m.attempted_at?new Date(m.attempted_at).toLocaleString():"Not attempted")}</td>{snapshot.sync_available&&<td><button disabled={syncing} className="apa-secondary" onClick={()=>onMatch(m)}>Recover missing positions</button></td>}</tr>)}</tbody></table></div></details>
     <details><summary>Unresolved matches ({data.pending_matches})</summary><p className="apa-muted">Showing up to 100 most recent unresolved matches.</p><div className="apa-coverage-table-wrap"><table className="apa-scout-table"><thead><tr><th>Match</th><th>Session</th><th>Date</th><th>Status</th>{snapshot.sync_available&&<th>Action</th>}</tr></thead><tbody>{data.unresolved_matches.map(m=><tr key={m.id}><td>{m.home} vs {m.away}</td><td>{m.session}</td><td>{m.starts_at?new Date(m.starts_at).toLocaleDateString():"Unknown"}</td><td>{m.failure?.replaceAll("_"," ")||(m.attempted_at?"Awaiting finalized scores / retry":"Not attempted")}</td>{snapshot.sync_available&&<td><button disabled={syncing} className="apa-secondary" onClick={()=>onMatch(m)}>Retry match</button></td>}</tr>)}</tbody></table></div></details>
-  </section>;
+  </section>
+);
 }

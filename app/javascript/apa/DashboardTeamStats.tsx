@@ -42,12 +42,12 @@ function ArchivedTeamStats() {
     const abort = new AbortController();
     fetch("/api/team-history", { credentials: "same-origin", cache: "no-store", signal: abort.signal, headers: { Accept: "application/json" } })
       .then(async (response) => {
-        if (response.status === 401) throw new Error("Your session expired. Sign in again.");
-        if (!response.ok) throw new Error("Unable to load team statistics.");
+        if (response.status === 401) {throw new Error("Your session expired. Sign in again.");}
+        if (!response.ok) {throw new Error("Unable to load team statistics.");}
         const data: {teams: LegacyHistoryTeam[]} = await response.json();
         setTeams(data.teams);
       })
-      .catch((failure) => { if (!abort.signal.aborted) setError(failure.message); });
+      .catch((failure) => { if (!abort.signal.aborted) {setError(failure.message);} });
     return () => abort.abort();
   }, []);
 
@@ -69,7 +69,8 @@ function ArchivedTeamStats() {
 function SynchronizedTeam({ team }: {team: SnapshotTeam}) {
   const summary = rosterSummary(team);
   const observation = team.player_statistics;
-  return <section className="apa-card">
+  return (
+<section className="apa-card">
     <h2>{team.name}</h2>
     <p className="apa-muted">{team.in_latest_sync ? "Current roster" : "Archived roster"} · {new Date(team.last_seen_at ?? "").toLocaleString()}</p>
     <div className="apa-metrics">
@@ -77,15 +78,18 @@ function SynchronizedTeam({ team }: {team: SnapshotTeam}) {
       <div className="apa-card"><span className="apa-muted">Average SL</span><strong>{summary.averageSkill?.toFixed(1) ?? "—"}</strong></div>
     </div>
     <p className="apa-muted">{summary.knownSkills} of {summary.rosterSize} skill levels known</p>
-    {observation ? <>
+    {observation ? (
+<>
       <div className="apa-metrics">
         <div className="apa-card"><span className="apa-muted">Player matches</span><strong>{display(summary.played)}</strong></div>
         <div className="apa-card"><span className="apa-muted">Player wins</span><strong>{display(summary.won)}</strong></div>
         <div className="apa-card"><span className="apa-muted">Player win rate</span><strong>{summary.winRate == null ? "—" : summary.winRate.toFixed(1) + "%"}</strong></div>
       </div>
       <p className="apa-muted">{summary.knownStats} of {observation.players.length} observed players have match counts · Statistics synced {new Date(observation.synced_at ?? "").toLocaleString()}. {observation.synced_at !== team.last_seen_at && "Statistics predate the latest roster observation. "}Individual matches, not team results.</p>
-    </> : <p className="apa-muted">Player match statistics are not available yet.</p>}
-  </section>;
+    </>
+) : <p className="apa-muted">Player match statistics are not available yet.</p>}
+  </section>
+);
 }
 
 export default function DashboardTeamStats() {
@@ -95,13 +99,14 @@ export default function DashboardTeamStats() {
     const abort = new AbortController();
     fetch("/api/league-snapshot", { credentials: "same-origin", cache: "no-store", signal: abort.signal, headers: { Accept: "application/json" } })
       .then(async response => {
-        if (!response.ok) throw new Error("Unable to load synchronized teams.");
+        if (!response.ok) {throw new Error("Unable to load synchronized teams.");}
         const result: LeagueSnapshot = await response.json();
-        if (!abort.signal.aborted) setSnapshot(result);
-      }).catch(failure => { if (!abort.signal.aborted) setError(failure.message); });
+        if (!abort.signal.aborted) {setSnapshot(result);}
+      }).catch(failure => { if (!abort.signal.aborted) {setError(failure.message);} });
     return () => abort.abort();
   }, []);
-  return <>
+  return (
+<>
     <section aria-label="Synchronized team summaries">
       <div className="apa-roster-heading"><h2>Your teams</h2><Link to="/stats" className="apa-link">Player statistics</Link></div>
       {error && <p className="apa-error" role="alert">{error}</p>}
@@ -110,5 +115,6 @@ export default function DashboardTeamStats() {
       {snapshot?.teams.map(team => <SynchronizedTeam key={team.external_id} team={team} />)}
     </section>
     <ArchivedTeamStats />
-  </>;
+  </>
+);
 }

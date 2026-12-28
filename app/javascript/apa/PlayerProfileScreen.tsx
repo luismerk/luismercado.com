@@ -16,10 +16,12 @@ function summary(rows: readonly ScoreObservation[]) {
 }
 
 function Breakdown({ title, groups, rows, field, onDrill }: {title: string; groups: number[]; rows: ScoreObservation[]; field: "skill_level"; onDrill: ProfileDrillHandler}) {
-  return <section className="apa-card"><h2>{title}</h2><div className="apa-player-table-wrap"><table className="apa-scout-table"><thead><tr>{["Group", "Played", "Won", "Lost", "Win %", "Points", "PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{groups.map(group => {
+  return (
+<section className="apa-card"><h2>{title}</h2><div className="apa-player-table-wrap"><table className="apa-scout-table"><thead><tr>{["Group", "Played", "Won", "Lost", "Win %", "Points", "PPM"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{groups.map(group => {
     const stats = summary(rows.filter(row => row[field] === group));
     return <tr key={group}><th scope="row">{group}</th><td><button type="button" className="apa-secondary" disabled={!stats.played} onClick={()=>onDrill("skill","Own SL "+group,group)}>{stats.played}</button></td><td>{stats.wins}</td><td>{stats.losses}</td><td>{stats.rate}</td><td>{stats.points}</td><td>{stats.ppm}</td></tr>;
-  })}</tbody></table></div></section>;
+  })}</tbody></table></div></section>
+);
 }
 
 export default function PlayerProfileScreen() {
@@ -33,21 +35,21 @@ export default function PlayerProfileScreen() {
   const [drill,setDrill]=useState<ProfileDrill | null>(null);
   const historyRef=useRef<HTMLElement | null>(null);
   const openDrill: ProfileDrillHandler = (...args)=>{const [kind,label,value]=args;
-    if(kind === 'skill' || kind === 'opponentSkill') setDrill({kind,label,value});
-    else if(kind === 'opponent') setDrill({kind,label,value});
-    else setDrill({kind,label});historyRef.current?.focus({preventScroll:true});historyRef.current?.scrollIntoView({block:'start'});}
+    if(kind === 'skill' || kind === 'opponentSkill') {setDrill({kind,label,value});}
+    else if(kind === 'opponent') {setDrill({kind,label,value});}
+    else {setDrill({kind,label});}historyRef.current?.focus({preventScroll:true});historyRef.current?.scrollIntoView({block:'start'});}
   function clearFilters(){setDrill(null);setSession("");setTeam("");setSkill("");setOpponentSkill("");}
   useEffect(() => {
     const controller = new AbortController();
     setProfile(null); setError(""); clearFilters();
     fetch("/api/players/" + encodeURIComponent(aliasId ?? ""), { signal: controller.signal, headers: { Accept: "application/json" } })
-      .then(async response => { const data: PlayerProfile = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load player."); return data; })
-      .then(data => { if (!controller.signal.aborted) setProfile(data); })
-      .catch(err => { if (!controller.signal.aborted) setError(err.message); });
+      .then(async response => { const data: PlayerProfile = await response.json(); if (!response.ok) {throw new Error(data.error || "Unable to load player.");} return data; })
+      .then(data => { if (!controller.signal.aborted) {setProfile(data);} })
+      .catch(err => { if (!controller.signal.aborted) {setError(err.message);} });
     return () => controller.abort();
   }, [aliasId]);
-  if (error) return <><Link to="/players">Back to players</Link><h1>Player profile</h1><p role="alert">{error}</p></>;
-  if (!profile) return <p role="status">Loading player profile…</p>;
+  if (error) {return <><Link to="/players">Back to players</Link><h1>Player profile</h1><p role="alert">{error}</p></>;}
+  if (!profile) {return <p role="status">Loading player profile…</p>;}
   const sessions = [...new Map([...profile.memberships, ...profile.scores].map(row => [profileSessionKey(row), profileSessionLabel(row)])).entries()];
   const rows = filterProfileScores(profile.scores,{session,team,skill,opponentSkill});
   const teamOptions=[...new Map([...profile.memberships,...profile.scores].filter(row=>row.team_external_id!=null).map(row=>[String(row.team_external_id),row])).entries()].sort((a,b)=>(a[1].team_name ?? "").localeCompare(b[1].team_name ?? ""));
@@ -58,7 +60,7 @@ export default function PlayerProfileScreen() {
   const opponents = new Map<string, {name: string | null | undefined; rows: ScoreObservation[]}>();
   rows.forEach(row => {
     const key = row.opponent_alias_external_id;
-    if (!key) return;
+    if (!key) {return;}
     const entry=opponents.get(key) ?? {name: row.opponent_name, rows: []};
     entry.rows.push(row);
     opponents.set(key,entry);
@@ -67,7 +69,8 @@ export default function PlayerProfileScreen() {
   const recent = rows.slice(0, 10);
   const streak = rows.length ? rows.findIndex(row => row.won !== rows[0].won) : 0;
   const streakLength = streak === -1 ? rows.length : streak;
-  return <div className="apa-player-profile"><Link className="apa-profile-back" to="/players">‹ Back to players</Link><header className="apa-team-title"><h1>{profile.name}</h1><div className="apa-profile-overview"><span className="apa-profile-level">{latest ? "SL " + latest.skill_level : "SL —"}</span><div><strong>{teams.join(" · ") || "No imported memberships"}</strong><p className="apa-muted">Last recorded skill level · APA alias {profile.alias_external_id}</p></div></div><p className="apa-muted">Imported results only. Missing history is not a loss.</p></header>
+  return (
+<div className="apa-player-profile"><Link className="apa-profile-back" to="/players">‹ Back to players</Link><header className="apa-team-title"><h1>{profile.name}</h1><div className="apa-profile-overview"><span className="apa-profile-level">{latest ? "SL " + latest.skill_level : "SL —"}</span><div><strong>{teams.join(" · ") || "No imported memberships"}</strong><p className="apa-muted">Last recorded skill level · APA alias {profile.alias_external_id}</p></div></div><p className="apa-muted">Imported results only. Missing history is not a loss.</p></header>
     <section className="apa-card"><h2>Performance overview</h2><p className="apa-muted">{profile.scores.length} imported individual results across {sessions.length} known sessions. Coverage is limited to imported history.</p><div className="apa-evidence-filters"><label>Session<select value={session} onChange={event => {setSession(event.target.value);setDrill(null);}}><option value="">All imported sessions</option>{sessions.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label><label>Team<select value={team} onChange={event=>{setTeam(event.target.value);setDrill(null);}}><option value="">All teams</option>{teamOptions.map(([id,row])=><option key={id} value={id}>{row.team_name} · {profileSessionLabel(row)} · #{id}</option>)}</select></label><label>Own skill level<select value={skill} onChange={event=>{setSkill(event.target.value);setDrill(null);}}><option value="">All levels</option>{[2,3,4,5,6,7].map(sl=><option key={sl} value={sl}>{sl}</option>)}</select></label><label>Opponent skill level<select value={opponentSkill} onChange={event=>{setOpponentSkill(event.target.value);setDrill(null);}}><option value="">All levels</option>{[2,3,4,5,6,7].map(sl=><option key={sl} value={sl}>{sl}</option>)}</select></label>{(session||team||skill||opponentSkill)&&<button type="button" className="apa-secondary" onClick={clearFilters}>Clear filters</button>}</div>
       <div className="apa-evidence-metrics">{([[stats.played,"Played"],[stats.wins,"Wins"],[stats.losses,"Losses"],[stats.rate,"Win rate"],[stats.points,"Points earned"],[stats.ppm,"Points per match"]] as const).map(([value,label]) => <div key={label}><button type="button" className="apa-secondary" onClick={()=>openDrill(label==="Wins"?"wins":label==="Losses"?"losses":label.startsWith("Points")?"points":"all",label)} aria-label={"View matches contributing to "+label}><strong>{value}</strong><span>{label}</span></button></div>)}</div></section>
     <section className="apa-card apa-profile-form"><h2>Recent form</h2><p className="apa-muted">Latest imported matches, newest first, within the selected filters.</p>
@@ -83,5 +86,6 @@ export default function PlayerProfileScreen() {
       return <tr key={alias}><th scope="row"><Link to={"/players/" + encodeURIComponent(alias)}>{opponent.name}</Link></th><td><button type="button" className="apa-secondary" onClick={()=>openDrill("opponent","vs "+opponent.name,alias)}>{record.played}</button></td><td>{record.wins}</td><td>{record.losses}</td><td>{record.rate}</td><td>{record.points}</td><td>{record.ppm}</td></tr>;
     })}</tbody></table></div></section>
     <section className="apa-card" ref={historyRef} tabIndex={-1}><h2>Individual match history</h2>{drill&&<div><p role="status">{drill.label} · {historyRows.length} contributing matches</p><button type="button" className="apa-secondary" onClick={()=>setDrill(null)}>Show all filtered matches</button></div>}{!historyRows.length && <p>No imported results for this selection.</p>}<div className="apa-player-table-wrap"><table className="apa-scout-table"><thead><tr>{["Date / session","Team / opponent team","Opponent","SL","Racks","Points","Result","Match"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{historyRows.map(row => <tr key={row.external_id}><td>{row.starts_at ? new Date(row.starts_at).toLocaleDateString() : "Unknown"}<br/>{profileSessionLabel(row)}</td><td>{row.team_name}<br/>vs {row.opponent_team_name}</td><td>{row.opponent_alias_external_id ? <Link to={"/players/" + encodeURIComponent(row.opponent_alias_external_id)}>{row.opponent_name}</Link> : row.opponent_name}</td><td>{row.skill_level} / {row.opponent_skill_level}</td><td>{row.racks_won} / {row.opponent_racks_won}</td><td>{row.points} / {row.opponent_points}</td><td><span className="apa-profile-result" data-tone={row.won ? "positive" : "negative"}>{row.won ? "Win" : "Loss"}</span></td><td>{row.team_external_id && row.match_external_id ? <Link to={"/matches/" + encodeURIComponent(row.team_external_id) + "/" + encodeURIComponent(row.match_external_id)}>Match details</Link> : "—"}</td></tr>)}</tbody></table></div></section>
-  </div>;
+  </div>
+);
 }

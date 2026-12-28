@@ -15,7 +15,8 @@ export function ActivityCalendar({ matches, statPlayer, filter, from, to, onSele
   const day = days.find(item => item.date === selected);
   const months = activityMonths(days).filter(month => month.matches > 0);
   const max = Math.max(1, ...days.map(item => item[metric]));
-  return <section className="apa-card">
+  return (
+<section className="apa-card">
     <h2>Practice activity</h2>
     <p className="apa-muted">{start} through {end} · up to 26 weeks · {days.filter(item => item.racks).length} active days</p>
     <label>Activity metric <select value={metric} onChange={e => setMetric(choice(e.target.value, ["racks", "matches"], metric))}><option value="racks">Racks played</option><option value="matches">Sessions with recorded racks</option></select></label>
@@ -30,5 +31,6 @@ export function ActivityCalendar({ matches, statPlayer, filter, from, to, onSele
     <h3>Monthly activity</h3>
     <p className="apa-muted">Only months with recorded activity in the visible calendar range are shown, including partial months.</p>
     {months.length === 0 ? <p className="apa-muted">No recorded activity in this date range.</p> : <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Monthly activity"><table className="apa-stat-table"><thead><tr>{["Month", "Active days", "Sessions", "Racks", "Win rate", "Racks/active day", "History"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{months.slice().reverse().map(row => <tr key={row.month}><th scope="row">{row.month}</th><td>{row.activeDays}/{row.days}</td><td>{row.matches}</td><td>{row.racks}</td><td>{number(row.winRate, "%")}</td><td>{number(row.racksPerActiveDay)}</td><td><button type="button" className="apa-secondary" onClick={() => onSelect(row.from, row.to)}>Filter</button></td></tr>)}</tbody></table></div>}
-  </section>;
+  </section>
+);
 }

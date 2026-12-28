@@ -13,7 +13,8 @@ export default function PlayerEvidencePanel({history,roster,storedPlayers}: {his
   const current=players.find(p=>p.alias===selected);
   const buckets: [string, (player: (typeof players)[number]) => boolean][] =[["0",p=>p.total===0],["1–4",p=>p.total>=1&&p.total<=4],["5–9",p=>p.total>=5&&p.total<=9],["10+",p=>p.total>=10]];
   const unidentified=(roster||[]).reduce((n,t)=>n+(t.players||[]).filter(p=>!p.alias_external_id).length,0);
-  return <section className="apa-card apa-strategy-analysis"><h2>Player evidence coverage</h2>
+  return (
+<section className="apa-card apa-strategy-analysis"><h2>Player evidence coverage</h2>
     <p className="apa-muted">Eligible normalized results, grouped by verified player alias. Roster skill levels reflect teams in the latest saved league sync, not live APA data. Historical team results remain included.</p>
     <p>{players.length} identified players · {players.filter(p=>p.total>0).length} with results · {players.reduce((n,p)=>n+p.total,0)} match appearances</p>
     <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Historical matches</th><th>Players</th></tr></thead><tbody>{buckets.map(([label,test])=><tr key={label}><td>{label}</td><td>{players.filter(test).length}</td></tr>)}</tbody></table></div>
@@ -25,5 +26,6 @@ export default function PlayerEvidencePanel({history,roster,storedPlayers}: {his
     <div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Player</th><th>Total</th><th>Roster SL / relevant results</th><th>First</th><th>Latest</th></tr></thead><tbody>{filtered.slice(page*25,page*25+25).map(p=><tr key={p.alias}><td><button type="button" className="apa-secondary" onClick={()=>setSelected(p.alias)}>{p.name||p.alias}</button></td><td>{p.total}</td><td>{p.roster.map((r,i)=><div key={i}>{r.team}: {r.skill??"Unknown"} / {r.relevant??"—"}</div>)}</td><td>{date(p.first)}</td><td>{date(p.last)}</td></tr>)}</tbody></table></div>
     <p>{filtered.length} players · Page {page+1} of {Math.max(1,Math.ceil(filtered.length/25))} <button type="button" disabled={!page} onClick={()=>setPage(p=>p-1)}>Previous</button> <button type="button" disabled={(page+1)*25>=filtered.length} onClick={()=>setPage(p=>p+1)}>Next</button></p>
     {current&&<><h3>{current.name} — skill-level evidence</h3><p className="apa-muted">Rows: player's historical skill. Columns: opponent's historical skill.</p><div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Own SL</th>{skills.map(s=><th key={s}>vs {s}</th>)}<th>Total</th></tr></thead><tbody>{skills.map(s=><tr key={s}><th>{s}</th>{skills.map(o=><td key={o}>{current.byPair[JSON.stringify([s,o])]||0}</td>)}<td>{current.bySkill[s]||0}</td></tr>)}</tbody></table></div></>}
-  </section>;
+  </section>
+);
 }

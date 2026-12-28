@@ -32,15 +32,18 @@ export function MatchForm({ match, names, selfName, busy, onSave, onCancel }: Ma
       opponent_race_to: format === "open" ? null : Number(format === "even" ? player : opponent)
     });
   }
-  return <form className="apa-roster-form apa-practice-form" onSubmit={submit}>
+  return (
+<form className="apa-roster-form apa-practice-form" onSubmit={submit}>
     <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={Boolean(locked || busy)} />
     <label>Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
     <label>Game<select value={gameType} disabled={Boolean(busy || (match && (match.games.length > 0 || !draftIsEmpty(match))))} onChange={e => { const type = choice(e.target.value, disciplineChoices, gameType); setGameType(type); setUnit(type === "nine_ball" ? "points" : "racks"); resetTargets(type, type === "nine_ball" ? "points" : "racks"); }}>
       <option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option>
     </select></label>
-    {gameType === "nine_ball" && <label>Score by<select value={unit} onChange={e => { const scoring = choice(e.target.value, unitChoices, unit); setUnit(scoring); resetTargets(gameType, scoring); }}>
+    {gameType === "nine_ball" && (
+<label>Score by<select value={unit} onChange={e => { const scoring = choice(e.target.value, unitChoices, unit); setUnit(scoring); resetTargets(gameType, scoring); }}>
       <option value="points">Points (1 per regular ball, 2 for the 9)</option><option value="racks">Racks won</option>
-    </select></label>}
+    </select></label>
+)}
     <label>Classification<select value={classification} disabled={busy} onChange={e => setClassification(choice(e.target.value, classifications, classification))}><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
     <label>Track scratches<select value={trackScratches ? "yes" : "no"} disabled={Boolean(busy || (match && !draftIsEmpty(match)))} onChange={e => setTrackScratches(e.target.value === "yes")}><option value="yes">On — both players</option><option value="no">Off</option></select></label>
     <label>Match format<select value={format} onChange={e => setFormat(choice(e.target.value, formatChoices, format))}>
@@ -48,14 +51,17 @@ export function MatchForm({ match, names, selfName, busy, onSave, onCancel }: Ma
     </select></label>
     {format !== "open" && <label>{format === "even" ? `${targetUnit} to win (both)` : `Player 1 ${targetUnit} to win`}<input type="number" min="1" max="99" required value={player} onChange={e => setPlayer(e.target.value)} /></label>}
     {format === "handicap" && <label>Player 2 {targetUnit} to win<input type="number" min="1" max="99" required value={opponent} onChange={e => setOpponent(e.target.value)} /></label>}
-    {points && format !== "open" && <div className="apa-roster-form">
-      <label>{format === "even" ? "APA skill level preset (both)" : "Player 1 APA skill level preset"}<select value={apaTargets.includes(Number(player)) ? String(apaTargets.indexOf(Number(player)) + 1) : ""} onChange={e => { if (e.target.value) setPlayer(apaTargets[Number(e.target.value) - 1]); }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>
-      {format === "handicap" && <label>Player 2 APA skill level preset<select value={apaTargets.includes(Number(opponent)) ? String(apaTargets.indexOf(Number(opponent)) + 1) : ""} onChange={e => { if (e.target.value) setOpponent(apaTargets[Number(e.target.value) - 1]); }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>}
+    {points && format !== "open" && (
+<div className="apa-roster-form">
+      <label>{format === "even" ? "APA skill level preset (both)" : "Player 1 APA skill level preset"}<select value={apaTargets.includes(Number(player)) ? String(apaTargets.indexOf(Number(player)) + 1) : ""} onChange={e => { if (e.target.value) {setPlayer(apaTargets[Number(e.target.value) - 1]);} }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>
+      {format === "handicap" && <label>Player 2 APA skill level preset<select value={apaTargets.includes(Number(opponent)) ? String(apaTargets.indexOf(Number(opponent)) + 1) : ""} onChange={e => { if (e.target.value) {setOpponent(apaTargets[Number(e.target.value) - 1]);} }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>}
       <p className="apa-muted">You can enter custom targets directly above.</p>
-    </div>}
+    </div>
+)}
     <div className="apa-roster-actions">
       <button disabled={busy || !distinct(first, second)}>{match ? "Save match" : "Start match"}</button>
       {onCancel && <button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button>}
     </div>
-  </form>;
+  </form>
+);
 }

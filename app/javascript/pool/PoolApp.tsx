@@ -35,7 +35,7 @@ function Overview() {
   useEffect(() => {
     const controller = new AbortController();
     readPracticeMatches(controller.signal, "Unable to load matches.")
-      .then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
+      .then(setData).catch(err => { if (!controller.signal.aborted) {setError(err.message);} });
     return () => controller.abort();
   }, [reload]);
   const percent = (value: number | null | undefined) => value == null ? "—" : value.toFixed(1) + "%";
@@ -43,12 +43,14 @@ function Overview() {
   const active = matches.filter(match => !match.finished);
   const stats = practiceStatistics(matches, SELF, "");
   const streak = stats.consistency.currentStreak;
-  return <>
+  return (
+<>
     <h1>Pool Tracker</h1>
     <p className="apa-muted">Your manually tracked pool performance.</p>
     {error && <section className="apa-card" role="alert">{error} <button onClick={() => { setError(""); setReload(n => n + 1); }}>Retry</button></section>}
     {!data && !error && <p role="status">Loading matches…</p>}
-    {data && <>
+    {data && (
+<>
       <section className="apa-card">
         <h2>Ready to play?</h2>
         <NavLink className="apa-link" to="/play">Start or resume a match</NavLink>
@@ -74,8 +76,10 @@ function Overview() {
         {matches.filter(match => match.finished).slice(0, 5).map(match => <p key={match.id}>{match.played_on} · {match.player_name} vs {match.opponent_name} · {match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent} · <NavLink to={"/history?match=" + match.id}>View match</NavLink></p>)}
         <NavLink className="apa-link" to="/history">View history</NavLink>
       </section>
-    </>}
-  </>;
+    </>
+)}
+  </>
+);
 }
 
 function Players() {
@@ -88,11 +92,11 @@ function Players() {
   useEffect(() => {
     const controller = new AbortController();
     readPracticeMatches(controller.signal, "Unable to load players.")
-      .then(setData).catch(err => { if (!controller.signal.aborted) setError(err.message); });
+      .then(setData).catch(err => { if (!controller.signal.aborted) {setError(err.message);} });
     return () => controller.abort();
   }, []);
-  if (error) return <><h1>Players</h1><p role="alert">{error}</p></>;
-  if (!data) return <><h1>Players</h1><p role="status">Loading players…</p></>;
+  if (error) {return <><h1>Players</h1><p role="alert">{error}</p></>;}
+  if (!data) {return <><h1>Players</h1><p role="status">Loading players…</p></>;}
   const matches = data.matches.filter(match => !classification || (match.classification || "practice") === classification);
   const names = [...new Map([SELF, ...data.matches.flatMap(participants)].map(name => [opponentKey(name), name])).values()];
   const display = (name: string) => opponentKey(name) === opponentKey(SELF) ? data.practice_display_name || SELF : name;
@@ -103,7 +107,8 @@ function Players() {
   const number = (value: number | null | undefined) => value == null ? "—" : value.toFixed(1);
   const percent = (value: number | null | undefined) => value == null ? "—" : value.toFixed(1) + "%";
   const history = matches.filter(match => participants(match).some(name => opponentKey(name) === opponentKey(selected)));
-  return <>
+  return (
+<>
     <h1>Players</h1>
     <section className="apa-card"><label>Classification <select value={classification} onChange={event => setClassification(event.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label></section>
     <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value, {opponent: ""}); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
@@ -121,7 +126,8 @@ function Players() {
       <label>Game type <select value={discipline} onChange={event => { setDiscipline(event.target.value, {opponent: ""}); }}><option value="">All games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
       {!opponents.length && <p>No completed racks against tracked opponents.</p>}
       {opponents.map(({ name, result }) => <div className="apa-practice-history" key={name}><span>{display(name)}<small>{result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</small></span><button type="button" className="apa-secondary" aria-pressed={matchup?.name === name} onClick={() => setRival(matchup?.name === name ? "" : name)}>Details</button></div>)}
-      {matchup && <div className="apa-card">
+      {matchup && (
+<div className="apa-card">
         <h2>{display(selected)} vs {display(matchup.name)}</h2>
         <div className="apa-metrics apa-practice-metrics">{[
           ["Match W–L–T", [matchup.result.matchWins, matchup.result.matchLosses, matchup.result.ties].join("–")],
@@ -141,10 +147,12 @@ function Players() {
         <BreakDetails stats={matchup.result} />
         <RollingTrends key={JSON.stringify([selected, matchup.name, discipline, classification])} rolling={matchup.result.rolling} rollingMatches={matchup.result.rollingMatches} />
         <NavLink to={"/history?" + new URLSearchParams({ player: selected, opponent: matchup.name, game: discipline, classification }).toString()}>View head-to-head history</NavLink>
-      </div>}
+      </div>
+)}
     </section>
     <section className="apa-card"><h2>Recent sessions</h2>{!history.length && <p>No sessions yet.</p>}{history.slice(0, 10).map(match => <p key={match.id}>{match.played_on} · {participants(match).map(display).join(" / ")} · {match.finished ? "Completed" : "In progress"} · <NavLink to={"/history?" + new URLSearchParams({ player: selected, match: String(match.id) }).toString()}>View match</NavLink></p>)}<NavLink to={"/history?" + new URLSearchParams({ player: selected, classification }).toString()}>View player history</NavLink></section>
-  </>;
+  </>
+);
 }
 
 function Play() {
@@ -171,7 +179,7 @@ export default function PoolApp({ logoutPath, logoutToken, admin }: PoolAppProps
   const [theme, setTheme] = useState(() => {
     try {
       const saved = localStorage.getItem("pool-color-theme");
-      if (saved === "light" || saved === "dark") return saved;
+      if (saved === "light" || saved === "dark") {return saved;}
     } catch {}
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
@@ -179,7 +187,8 @@ export default function PoolApp({ logoutPath, logoutToken, admin }: PoolAppProps
     document.documentElement.dataset.apaTheme = theme;
     try { localStorage.setItem("pool-color-theme", theme); } catch {}
   }, [theme]);
-  return <div className="apa-shell">
+  return (
+<div className="apa-shell">
     <header className="apa-header">
       <NavLink to="/" className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>Pool Tracker</span></NavLink>
       <div className="apa-header-actions">
@@ -205,5 +214,6 @@ export default function PoolApp({ logoutPath, logoutToken, admin }: PoolAppProps
         <Route path="*" element={<PendingScreen title="Page not found" />} />
       </Routes>
     </main>
-  </div>;
+  </div>
+);
 }

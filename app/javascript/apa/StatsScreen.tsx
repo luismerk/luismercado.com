@@ -24,11 +24,11 @@ export default function StatsScreen({email}: {email?: string}) {
     fetch("/api/league-snapshot", {
       credentials: "same-origin", cache: "no-store", signal: abort.signal, headers: { Accept: "application/json" }
     }).then(async response => {
-      if (response.status === 401) throw new Error("Your dashboard session expired. Sign in again.");
-      if (!response.ok) throw new Error("Unable to load player statistics.");
+      if (response.status === 401) {throw new Error("Your dashboard session expired. Sign in again.");}
+      if (!response.ok) {throw new Error("Unable to load player statistics.");}
       const result: LeagueSnapshot = await response.json();
-      if (!abort.signal.aborted) setSnapshot(result);
-    }).catch(failure => { if (!abort.signal.aborted) setError(failure.message); });
+      if (!abort.signal.aborted) {setSnapshot(result);}
+    }).catch(failure => { if (!abort.signal.aborted) {setError(failure.message);} });
     return () => abort.abort();
   }, []);
 
@@ -53,7 +53,8 @@ export default function StatsScreen({email}: {email?: string}) {
       {!snapshot && !error && <p role="status">Loading teams…</p>}
       {error && <p className="apa-error" role="alert">{error}</p>}
       {snapshot && !selected && <section className="apa-card"><p>No teams available yet.</p><Link to="/team">View teams</Link></section>}
-      {selected && <section className="apa-card apa-player-stats">
+      {selected && (
+<section className="apa-card apa-player-stats">
         <TeamSelect id="stats-team" teams={teams} selectedId={selected.external_id} onChange={setSelectedId} />
         {!selected.in_latest_sync && <p className="apa-muted">Archived team · Last updated {new Date(selected.last_seen_at ?? "").toLocaleString()}.</p>}
         <h2>Session performance</h2>
@@ -68,7 +69,8 @@ export default function StatsScreen({email}: {email?: string}) {
         <h3>Performance by skill level at time of play</h3>
         {skills.length ? <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["SL","Played","Win %","Points / match"].map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{skills.map(r=><tr key={r.level}><th scope="row">{r.level}</th><td>{r.played}</td><td>{(100*r.wins/r.played).toFixed(1)}%</td><td>{(r.points/r.played).toFixed(2)}</td></tr>)}</tbody></table></div>:<p>No imported individual results available.</p>}
         <details className="apa-analytics-official"><summary>Official APA roster statistics</summary>
-        {observation ? <>
+        {observation ? (
+<>
           <p className="apa-muted">APA team-roster statistics · Synced {new Date(observation.synced_at ?? "").toLocaleString()}. Not lifetime totals.</p>
           {observation.synced_at !== selected.last_seen_at && <p className="apa-muted">Statistics may not reflect recent roster changes.</p>}
           <div className="apa-metrics apa-stats-summary">
@@ -77,7 +79,8 @@ export default function StatsScreen({email}: {email?: string}) {
             <section className="apa-card"><span className="apa-muted">Win rate</span><strong>{played > 0 ? `${(100 * won / played).toFixed(1)}%` : "—"}</strong></section>
           </div>
           <p className="apa-muted">{known.length} of {players.length} players have known match counts. These are individual player matches, not team match results.</p>
-        </> : <p className="apa-muted">Match statistics are not available yet.</p>}
+        </>
+) : <p className="apa-muted">Match statistics are not available yet.</p>}
         <div className="apa-roster-form apa-stats-sort"><h2>Player performance</h2><label htmlFor="player-sort">Sort players</label><select id="player-sort" value={sort} onChange={event => setSort(event.target.value as PlayerSortField)}>{[["name", "Name (A–Z)"], ["skill_level", "Skill level"], ["played", "Matches played"], ["won", "Wins"], ["lost", "Losses"], ["winRate", "Win percentage"]].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
         <div className="apa-stat-table-wrap">
           <table className="apa-stat-table">
@@ -90,7 +93,8 @@ export default function StatsScreen({email}: {email?: string}) {
         </div>
         <p className="apa-muted">— means unavailable. For historical results, explore player profiles.</p>
         </details>
-      </section>}
+      </section>
+)}
       <HistoricalMatches analytics />
       <p><Link to="/history">View archived team results</Link></p>
     </>

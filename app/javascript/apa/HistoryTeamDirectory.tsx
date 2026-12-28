@@ -16,13 +16,13 @@ export default function HistoryTeamDirectory() {
   useEffect(() => {
     const abort = new AbortController();
     fetch("/api/history-teams", {signal:abort.signal,headers:{Accept:"application/json"}})
-      .then(async response => { const data: {teams: HistoryDirectoryTeam[]; error?: string} = await response.json(); if (!response.ok) throw new Error(data.error || "Unable to load teams."); return data.teams; })
-      .then(data => { if (!abort.signal.aborted) setTeams(data); })
-      .catch(err => { if (!abort.signal.aborted) setError(err.message); });
+      .then(async response => { const data: {teams: HistoryDirectoryTeam[]; error?: string} = await response.json(); if (!response.ok) {throw new Error(data.error || "Unable to load teams.");} return data.teams; })
+      .then(data => { if (!abort.signal.aborted) {setTeams(data);} })
+      .catch(err => { if (!abort.signal.aborted) {setError(err.message);} });
     return () => abort.abort();
   },[]);
-  if (error) return <p role="alert">{error}</p>;
-  if (!teams) return <p role="status">Loading imported teams…</p>;
+  if (error) {return <p role="alert">{error}</p>;}
+  if (!teams) {return <p role="status">Loading imported teams…</p>;}
   const completed = teams.filter(team => team.session_completed === true);
   const scoped = scope === "divisions" ? completed.filter(team => team.in_my_divisions === true) : completed;
   const sessions = [...new Map(scoped.map(team => [team.session_external_id,[team.session_name,team.session_year] as const])).entries()].sort((a,b) => (b[1][1]||0)-(a[1][1]||0)||Number(b[0])-Number(a[0]));

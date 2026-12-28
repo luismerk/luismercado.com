@@ -20,7 +20,8 @@ export function IndividualMatchTrends({ matches, player, opponent, selfName }: P
   const [label, suffix, valueFor] = metrics[metric];
   const rows = individualMatchTrends(matches, player, opponent).slice(-limit);
   const max = suffix === "%" ? 100 : Math.max(1, ...rows.map(row => valueFor(row.stats) ?? 0));
-  return <section className="apa-card">
+  return (
+<section className="apa-card">
     <h2>Individual match performance</h2>
     <label>Metric<select value={metric} onChange={e => setMetric(choice(e.target.value, ["gameWinRate", "matchWinRate", "innings", "defenses", "scratches", "points"], metric))}>{Object.entries(metrics).map(([key, item]) => <option key={key} value={key}>{item[0]}</option>)}</select></label>
     <label>Recent sessions<select value={limit} onChange={e => setLimit(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
@@ -28,11 +29,14 @@ export function IndividualMatchTrends({ matches, player, opponent, selfName }: P
     {!rows.length && <p>No qualifying sessions.</p>}
     {rows.map(({ match, stats: s }) => {
       const value = valueFor(s);
-      return <div className="apa-practice-trend" key={match.id}>
+      return (
+<div className="apa-practice-trend" key={match.id}>
         <span>{match.played_on} · {matchTitle(match, selfName)} · {match.finished ? "Completed" : "In progress"}</span>
         {value != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: value / max * 100 + "%" }} /></div>}
         <span>{number(value, suffix)} · {s.wins}–{s.losses} racks · {s.games} recorded{metric === "scratches" ? " · " + s.scratchGames + " tracked" : metric === "points" ? " · " + s.nineBallEfficiency.eligibleRacks + " eligible 9-ball racks" : metric === "matchWinRate" ? " · " + (s.matches ? s.matchWins ? "Win" : s.ties ? "Tie" : "Loss" : "No qualifying completed result") : ""}</span>
-      </div>;
+      </div>
+);
     })}
-  </section>;
+  </section>
+);
 }

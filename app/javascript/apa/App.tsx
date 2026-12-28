@@ -55,19 +55,21 @@ function ToolMenu({ label, paths, children }: {label: string; paths: string[]; c
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => { if (!(event.target instanceof Node) || !ref.current?.contains(event.target)) setOpen(false); };
+    if (!open) {return;}
+    const outside = (event: PointerEvent) => { if (!(event.target instanceof Node) || !ref.current?.contains(event.target)) {setOpen(false);} };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [open]);
-  return <div className="apa-header-menu" ref={ref} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+  return (
+<div className="apa-header-menu" ref={ref} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) {setOpen(false);} }}>
     <button ref={trigger} type="button" className={"apa-header-menu-trigger" + (paths.includes(pathname) ? " active" : "")} aria-expanded={open} onClick={() => setOpen(value => !value)}>
       <NavIcon path={paths[0]} /><span>{label}</span><span aria-hidden="true" className="apa-menu-chevron">⌄</span>
     </button>
     {open && <nav className="apa-header-menu-panel" aria-label={label} onClick={() => setOpen(false)}>{children}</nav>}
-  </div>;
+  </div>
+);
 }
 
 function PracticeMovedScreen() {
@@ -95,15 +97,19 @@ export default function App({ email, practiceOnly, admin, captainTools }: {email
     <div className="apa-shell apa-captain-shell" data-section={pathname.split("/")[1] || "home"}>
       <header className="apa-header">
         <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand"><span className="apa-ball" aria-hidden="true">8</span><span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span></NavLink>
-        {!practiceOnly && (captainTools || admin) && <div className="apa-header-tools">
+        {!practiceOnly && (captainTools || admin) && (
+<div className="apa-header-tools">
           <NavLink to="/lineups" className="apa-header-menu-trigger"><NavIcon path="/lineups" /><span>Lineup Planner</span></NavLink>
-          {admin && <ToolMenu label="Administration" paths={["/data-management", "/diagnostics", "/prediction-analytics"]}>
+          {admin && (
+<ToolMenu label="Administration" paths={["/data-management", "/diagnostics", "/prediction-analytics"]}>
             <NavigationLink path="/data-management" label="Data Management" />
             <NavigationLink path="/diagnostics" label="Diagnostics" />
             <NavigationLink path="/prediction-analytics" label="Prediction Analytics" />
             <a href="/admin/practice-invitations"><NavIcon path="/invite" /><span>Invite players</span></a>
-          </ToolMenu>}
-        </div>}
+          </ToolMenu>
+)}
+        </div>
+)}
         <div className="apa-header-actions">
         <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">◐</button>
         <form action="/logout" method="post">
@@ -117,10 +123,13 @@ export default function App({ email, practiceOnly, admin, captainTools }: {email
         {sections.filter(({ path }) => practiceOnly ? path === "/practice" : path !== "/practice").map(({ path, label }) => <NavigationLink key={path} path={path} label={label} />)}
       </nav>
       <main className="apa-main">
-        {practiceOnly ? <Routes>
+        {practiceOnly ? (
+<Routes>
           <Route path="/practice" element={<PracticeMovedScreen />} />
           <Route path="*" element={<Navigate to="/practice" replace />} />
-        </Routes> : <Routes>
+        </Routes>
+) : (
+<Routes>
           <Route path="/" element={<HomeDashboard captainTools={captainTools || admin} />} />
           <Route path="/team" element={<TeamScreen />} />
           <Route path="/players" element={<PlayerDirectoryScreen />} />
@@ -136,7 +145,8 @@ export default function App({ email, practiceOnly, admin, captainTools }: {email
           <Route path="/matches" element={<ScheduleScreen />} />
           <Route path="/matches/:teamId/:matchId" element={<MatchDetailScreen captainTools={captainTools || admin} />} />
           <Route path="*" element={<PendingScreen title="Page not found" />} />
-        </Routes>}
+        </Routes>
+)}
       </main>
     </div>
   );
