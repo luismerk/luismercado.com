@@ -5,6 +5,7 @@ type PoolAppProps = {logoutPath?: string; logoutToken?: string; admin?: boolean}
 import OfficialComparison from "./OfficialComparison.tsx";
 import { SELF, practiceStatistics, participants, opponentKey } from "../apa/practiceStatistics";
 import PracticeScreen, { RollingTrends, ConsistencyDetails, BreakDetails } from "../apa/PracticeScreen";
+import { useUrlSelection } from "./useUrlSelection";
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useSearchParams, useNavigate } from "react-router-dom";
 
@@ -27,7 +28,7 @@ const sections: {path: keyof typeof navIcons; label: string}[] = [
 ];
 
 function Overview() {
-  const [classification, setClassification] = useState("");
+  const [classification, setClassification] = useUrlSelection("classification");
   const [data, setData] = useState<PracticeListResponse | null>(null);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -78,12 +79,12 @@ function Overview() {
 }
 
 function Players() {
-  const [classification, setClassification] = useState("");
+  const [classification, setClassification] = useUrlSelection("classification");
   const [data, setData] = useState<PracticeListResponse | null>(null);
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState(SELF);
-  const [rival, setRival] = useState("");
-  const [discipline, setDiscipline] = useState("");
+  const [selected, setSelected] = useUrlSelection("player", SELF);
+  const [rival, setRival] = useUrlSelection("opponent");
+  const [discipline, setDiscipline] = useUrlSelection("game");
   useEffect(() => {
     const controller = new AbortController();
     readPracticeMatches(controller.signal, "Unable to load players.")
@@ -105,7 +106,7 @@ function Players() {
   return <>
     <h1>Players</h1>
     <section className="apa-card"><label>Classification <select value={classification} onChange={event => setClassification(event.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label></section>
-    <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value); setRival(""); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
+    <section className="apa-card"><label>Player <select value={selected} onChange={event => { setSelected(event.target.value); }}>{names.map(name => <option key={name} value={name}>{display(name)}</option>)}</select></label></section>
     <section className="apa-card"><h2>{display(selected)}</h2><div className="apa-metrics apa-practice-metrics">{[
       ["Match record", [stats.matchWins, stats.matchLosses, stats.ties].join("–")],
       ["Match win rate", percent(stats.matchWinRate)], ["Rack record", stats.wins + "–" + stats.losses], ["Rack win rate", percent(stats.gameWinRate)],
@@ -117,7 +118,7 @@ function Players() {
     })}
     <section className="apa-card">
       <h2>Head-to-head</h2>
-      <label>Game type <select value={discipline} onChange={event => { setDiscipline(event.target.value); setRival(""); }}><option value="">All games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
+      <label>Game type <select value={discipline} onChange={event => { setDiscipline(event.target.value); }}><option value="">All games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
       {!opponents.length && <p>No completed racks against tracked opponents.</p>}
       {opponents.map(({ name, result }) => <div className="apa-practice-history" key={name}><span>{display(name)}<small>{result.wins}–{result.losses} racks · {percent(result.gameWinRate)}</small></span><button type="button" className="apa-secondary" aria-pressed={matchup?.name === name} onClick={() => setRival(matchup?.name === name ? "" : name)}>Details</button></div>)}
       {matchup && <div className="apa-card">
@@ -154,7 +155,7 @@ function Play() {
 function History() {
   const [params, setParams] = useSearchParams();
   const filters = Object.fromEntries(["from", "to", "game", "player", "opponent", "classification", "format"].map(key => [key, params.get(key) || ""]));
-  return <PracticeScreen key={JSON.stringify(filters)} section="history" initialFilters={filters} resumeMatchId={params.get("match")} onOpenMatch={id => setParams(previous => { const next = new URLSearchParams(previous); next.set("match", String(id)); return next; })} onCloseMatch={() => setParams(previous => { const next = new URLSearchParams(previous); next.delete("match"); return next; })} />;
+  return <PracticeScreen section="history" initialFilters={filters} resumeMatchId={params.get("match")} onOpenMatch={id => setParams(previous => { const next = new URLSearchParams(previous); next.set("match", String(id)); return next; })} onCloseMatch={() => setParams(previous => { const next = new URLSearchParams(previous); next.delete("match"); return next; })} />;
 }
 
 function Analytics() {
