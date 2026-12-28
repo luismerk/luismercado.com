@@ -21,14 +21,39 @@ export function MobileScoring({ match, selfName, disabled, onWin, onEndTurn }: M
         {(["player", "opponent"] as const).map(side => {
           const name = match[`${side}_name`];
           const target = match[`${side}_race_to`];
-          const score = match.race_unit === "points" ? playerPoints(match, name) + [...match.point_order].filter(point => point === (side === "player" ? "1" : "2")).length : playerWins(match, name);
-          const total = (kind: "defensive_shots" | "scratches") => match[`${side}_${kind}`] + match.games.reduce((sum, game) => sum + (["player", "opponent"] as const).reduce((subtotal, slot) => subtotal + (game[`${slot}_name`].toLowerCase() === name.toLowerCase() ? (game[`${slot}_${kind}`] ?? 0) : 0), 0), 0);
+          const pointMarker = side === "player" ? "1" : "2";
+          const draftPoints = [...match.point_order].filter(point => point === pointMarker).length;
+          const score = match.race_unit === "points"
+            ? playerPoints(match, name) + draftPoints
+            : playerWins(match, name);
+          const total = (kind: "defensive_shots" | "scratches") => {
+            let count = match[`${side}_${kind}`];
+            for (const game of match.games) {
+              for (const slot of ["player", "opponent"] as const) {
+                if (game[`${slot}_name`].toLowerCase() === name.toLowerCase()) {
+                  count += game[`${slot}_${kind}`] ?? 0;
+                }
+              }
+            }
+            return count;
+          };
           const hill = target != null && target - score === 1;
           return (
 <div key={side} className="apa-mobile-score" data-side={side}>
-            <div className="apa-mobile-score-info"><strong>{displayName(name, selfName)}</strong><small>D:{total("defensive_shots")}{match.track_scratches && ` S:${total("scratches")}`}</small></div>
-            <div className="apa-mobile-score-value"><strong>{score}{target != null && `/${target}`}</strong>{hill && <small className="apa-mobile-hill">HILL</small>}</div>
-            <button type="button" aria-label={`Mark ${displayName(name, selfName)} winner`} disabled={disabled} onClick={() => onWin(side)}>WIN</button>
+            <div className="apa-mobile-score-info">
+              <strong>{displayName(name, selfName)}</strong>
+              <small>D:{total("defensive_shots")}{match.track_scratches && ` S:${total("scratches")}`}</small>
+            </div>
+            <div className="apa-mobile-score-value">
+              <strong>{score}{target != null && `/${target}`}</strong>
+              {hill && <small className="apa-mobile-hill">HILL</small>}
+            </div>
+            <button
+              type="button"
+              aria-label={`Mark ${displayName(name, selfName)} winner`}
+              disabled={disabled}
+              onClick={() => onWin(side)}
+            >WIN</button>
           </div>
 );
         })}
