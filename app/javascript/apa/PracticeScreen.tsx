@@ -1,10 +1,15 @@
+import { nullableSide, counters, scratchCounters, finishLabels, draftIsEmpty } from "./practiceFormHelpers";
+import { Counter } from "./Counter";
+import { GameEdit } from "./GameEdit";
+import { ChangePlayers } from "./ChangePlayers";
+import { MatchForm } from "./MatchForm";
 import { PeriodComparison } from "./PeriodComparison";
 import { IndividualMatchTrends } from "./IndividualMatchTrends";
 import { BreakDetails } from "./BreakDetails";
 import { ConsistencyDetails } from "./ConsistencyDetails";
 import { RollingTrends } from "./RollingTrends";
 import { ActivityCalendar } from "./ActivityCalendar";
-import { choice, number, displayName, matchTitle, localDate } from "./practicePresentation";
+import { choice, number, displayName, matchTitle } from "./practicePresentation";
 import { GameBallIcon } from "./GameBallIcon";
 import { FinishReasonModal } from "./FinishReasonModal";
 import { TurnElapsed } from "./TurnElapsed";
@@ -15,59 +20,40 @@ import { useUrlSelection } from "../pool/useUrlSelection";
 import { TurnTiming } from "./TurnTiming";
 import { GameElapsedCell } from "./GameElapsedCell";
 import type {
-  Classification, CounterDelta, FinishReason, GameEditPayload, GameType, LiveCounter,
-  PlayerPair, PlayerSide, PracticeActionArgs,
+  Classification, CounterDelta, FinishReason, LiveCounter,
+  PlayerSide, PracticeActionArgs,
   PracticeFilters, PracticeListResponse, PracticeMatch, PracticeMetadata, PracticePreferenceResponse,
-  PracticeSaveResponse, PracticeUpdate, RaceFormat, RaceUnit, SavedPracticeGame, SavedPracticeMatch, ScratchCounter
+  PracticeSaveResponse, PracticeUpdate, SavedPracticeGame, SavedPracticeMatch
 } from "../types/practice.ts";
 import { practiceUpdate } from "../types/practice.ts";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
 import { raceFormat } from "./practicePeriods";
 
-
 type PracticeSection = "all" | "play" | "history" | "analytics" | "settings";
 type StatsCategory = "all" | "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
-type MatchFormProps = {match?: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; onSave: (data: PracticeMetadata) => void; onCancel?: () => void};
-type PlayerFieldsProps = {first: string; second: string; setFirst: (value: string) => void; setSecond: (value: string) => void; names: string[]; selfName: string; disabled: boolean};
-type GameEditProps = {game: SavedPracticeGame; match: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; onSave: (data: GameEditPayload) => void; onCancel: () => void};
+
 type MatchDetailProps = {match: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; mutate: (match: SavedPracticeMatch, ...args: PracticeActionArgs) => Promise<boolean>; onBack: () => void};
 
 type StatsProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; selfName: string; category?: StatsCategory; onOpenMatch: (id: number) => void; busy: boolean};
 
 type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onOpenMatch?: ((id: number) => void) | null; onCloseMatch?: (() => void) | null};
 
-
 // Select controls emit strings; only accept one of their rendered choices.
 
-const sides = ["player", "opponent"] as const;
-const disciplineChoices = ["eight_ball", "nine_ball"] as const;
-const unitChoices = ["racks", "points"] as const;
-const formatChoices = ["open", "even", "handicap"] as const;
-const classifications = ["practice", "competitive"] as const;
-const nullableSide = (value: string): PlayerSide | null => sides.find(side => side === value) ?? null;
 const errorMessage = (error: unknown): string => error instanceof Error ? error.message : String(error);
-const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"] as const;
-const scratchCounters = ["player_scratches", "opponent_scratches"] as const;
-const finishLabels: Record<FinishReason, string> = { eight_made: "8-ball made properly", eight_scratch: "Scratch on the 8-ball", eight_wrong_pocket: "8-ball in wrong pocket", eight_early: "Accidentally made the 8-ball early", eight_on_break: "8-ball on the break" };
-const api = "/api/practice-matches";
 
+const api = "/api/practice-matches";
 
 const disciplineLabel = (match: Pick<PracticeMatch, "game_type">) => match.game_type === "nine_ball" ? "9-ball" : "8-ball";
 const raceLabel = (match: SavedPracticeMatch) => disciplineLabel(match) + " · " + (match.player_race_to == null ? "Open-ended" : "Race " + match.player_race_to + "–" + match.opponent_race_to) + (match.game_type === "nine_ball" ? " (" + match.race_unit + ")" : "");
 const resultScore = (match: SavedPracticeMatch) => match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent;
-const draftIsEmpty = (match: SavedPracticeMatch) => [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order && !match.turn_start && !match.game_started;
 
 const breakerLabel = (game: Pick<SavedPracticeGame, "breaker" | "player_name" | "opponent_name">, selfName: string) => game.breaker ? displayName(game.breaker === "player" ? game.player_name : game.opponent_name, selfName) : "—";
 const winnerLabel = (game: Pick<SavedPracticeGame, "player_name" | "opponent_name"> & {winner: PlayerSide | null}, match: SavedPracticeMatch, selfName: string) => displayName(playerNames(match, game)[game.winner === "player" ? 0 : 1], selfName);
 
 const titleFor = (match: SavedPracticeMatch, selfName: string) => !match.finished ? "In progress" : match.mixed_players ? "Session ended" : match.winner === "tie" ? "Tie" : winnerLabel({ ...match.games[0], winner: match.winner }, match, selfName) + " won";
-const toNames = (first: string, second: string, names: string[], selfName: string): PlayerPair => {
-  const canonical = (value: string) => [SELF, selfName].some(name => opponentKey(name) === opponentKey(value)) ? SELF : names.find(name => opponentKey(name) === opponentKey(value)) || value.trim();
-  return { player_name: canonical(first), opponent_name: canonical(second) };
-};
-const distinct = (first: string, second: string) => first.trim() && second.trim() && opponentKey(first) !== opponentKey(second);
 
 async function request<T extends object>(path = api, method = "GET", data?: PracticeMetadata | PracticeUpdate | PracticePreferenceResponse, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -84,133 +70,6 @@ async function request<T extends object>(path = api, method = "GET", data?: Prac
   if (!response.ok) throw new Error(body.error || "Unable to save or load practice data. Reload and try again.");
   return body;
 }
-
-function PlayerFields({ first, second, setFirst, setSecond, names, selfName, disabled }: PlayerFieldsProps) {
-  const listId = useId();
-  return <>
-    <label>Player 1<input required maxLength={80} list={listId} value={first} disabled={disabled} onChange={e => setFirst(e.target.value)} /></label>
-    <label>Player 2<input required maxLength={80} list={listId} value={second} disabled={disabled} onChange={e => setSecond(e.target.value)} /></label>
-    <datalist id={listId}>{names.map(name => <option key={opponentKey(name)} value={displayName(name, selfName)} />)}</datalist>
-  </>;
-}
-
-export function MatchForm({ match, names, selfName, busy, onSave, onCancel }: MatchFormProps) {
-  const [first, setFirst] = useState(displayName(match?.player_name ?? SELF, selfName));
-  const [second, setSecond] = useState(match ? displayName(match.opponent_name, selfName) : "");
-  const [gameType, setGameType] = useState<GameType>(match?.game_type || "eight_ball");
-  const [unit, setUnit] = useState<RaceUnit>(match?.race_unit || "racks");
-  const [classification, setClassification] = useState<Classification>(match?.classification || "practice");
-  const [trackScratches, setTrackScratches] = useState(match?.track_scratches ?? true);
-  const [date, setDate] = useState(match?.played_on || localDate());
-  const [format, setFormat] = useState<RaceFormat>(match?.player_race_to == null ? "open" : match.player_race_to === match.opponent_race_to ? "even" : "handicap");
-  const [player, setPlayer] = useState<number | string>(match?.player_race_to ?? 5);
-  const points = gameType === "nine_ball" && unit === "points";
-  const targetUnit = points ? "points" : "racks";
-  const apaTargets = [14, 19, 25, 31, 38, 46, 55, 65, 75];
-  const resetTargets = (type: GameType, scoring: RaceUnit) => { if (!match) { const target = type === "nine_ball" && scoring === "points" ? 25 : 5; setPlayer(target); setOpponent(target); } };
-  const [opponent, setOpponent] = useState<number | string>(match?.opponent_race_to ?? 5);
-  const locked = match && ((match.player_race_to != null && match.games.length > 0) || !draftIsEmpty(match));
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSave({
-      ...(locked ? { player_name: match.player_name, opponent_name: match.opponent_name } : toNames(first, second, names, selfName)), played_on: date, ...(gameType === "eight_ball" ? {game_type: gameType, race_unit: "racks"} : {game_type: gameType, race_unit: unit}),
-      track_scratches: trackScratches, classification,
-      player_race_to: format === "open" ? null : Number(player),
-      opponent_race_to: format === "open" ? null : Number(format === "even" ? player : opponent)
-    });
-  }
-  return <form className="apa-roster-form apa-practice-form" onSubmit={submit}>
-    <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={Boolean(locked || busy)} />
-    <label>Date<input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
-    <label>Game<select value={gameType} disabled={Boolean(busy || (match && (match.games.length > 0 || !draftIsEmpty(match))))} onChange={e => { const type = choice(e.target.value, disciplineChoices, gameType); setGameType(type); setUnit(type === "nine_ball" ? "points" : "racks"); resetTargets(type, type === "nine_ball" ? "points" : "racks"); }}>
-      <option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option>
-    </select></label>
-    {gameType === "nine_ball" && <label>Score by<select value={unit} onChange={e => { const scoring = choice(e.target.value, unitChoices, unit); setUnit(scoring); resetTargets(gameType, scoring); }}>
-      <option value="points">Points (1 per regular ball, 2 for the 9)</option><option value="racks">Racks won</option>
-    </select></label>}
-    <label>Classification<select value={classification} disabled={busy} onChange={e => setClassification(choice(e.target.value, classifications, classification))}><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
-    <label>Track scratches<select value={trackScratches ? "yes" : "no"} disabled={Boolean(busy || (match && !draftIsEmpty(match)))} onChange={e => setTrackScratches(e.target.value === "yes")}><option value="yes">On — both players</option><option value="no">Off</option></select></label>
-    <label>Match format<select value={format} onChange={e => setFormat(choice(e.target.value, formatChoices, format))}>
-      <option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option>
-    </select></label>
-    {format !== "open" && <label>{format === "even" ? `${targetUnit} to win (both)` : `Player 1 ${targetUnit} to win`}<input type="number" min="1" max="99" required value={player} onChange={e => setPlayer(e.target.value)} /></label>}
-    {format === "handicap" && <label>Player 2 {targetUnit} to win<input type="number" min="1" max="99" required value={opponent} onChange={e => setOpponent(e.target.value)} /></label>}
-    {points && format !== "open" && <div className="apa-roster-form">
-      <label>{format === "even" ? "APA skill level preset (both)" : "Player 1 APA skill level preset"}<select value={apaTargets.includes(Number(player)) ? String(apaTargets.indexOf(Number(player)) + 1) : ""} onChange={e => { if (e.target.value) setPlayer(apaTargets[Number(e.target.value) - 1]); }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>
-      {format === "handicap" && <label>Player 2 APA skill level preset<select value={apaTargets.includes(Number(opponent)) ? String(apaTargets.indexOf(Number(opponent)) + 1) : ""} onChange={e => { if (e.target.value) setOpponent(apaTargets[Number(e.target.value) - 1]); }}><option value="">Custom target</option>{apaTargets.map((target, i) => <option key={target} value={i + 1}>SL {i + 1} — {target} points</option>)}</select></label>}
-      <p className="apa-muted">You can enter custom targets directly above.</p>
-    </div>}
-    <div className="apa-roster-actions">
-      <button disabled={busy || !distinct(first, second)}>{match ? "Save match" : "Start match"}</button>
-      {onCancel && <button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button>}
-    </div>
-  </form>;
-}
-
-function ChangePlayers({ match, names, selfName, busy, onSave, onCancel }: Omit<MatchFormProps, "match" | "onSave"> & {match: SavedPracticeMatch; onSave: (data: PlayerPair) => void}) {
-  const [first, setFirst] = useState(displayName(match.player_name, selfName));
-  const [second, setSecond] = useState(displayName(match.opponent_name, selfName));
-  return <form className="apa-roster-form apa-practice-form" onSubmit={e => { e.preventDefault(); onSave(toNames(first, second, names, selfName)); }}>
-    <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={busy} />
-    <p className="apa-muted">Changes apply to the next game. Earlier games keep their players and results.</p>
-    <div className="apa-roster-actions"><button disabled={busy || !distinct(first, second)}>Save players</button><button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button></div>
-  </form>;
-}
-
-function Counter({ label, count, busy, addDisabled = false, max = 10000, compact = false, onAdjust }: {compact?: boolean; label: string; count: number; busy: boolean; addDisabled?: boolean; max?: number; onAdjust: (delta: CounterDelta) => void}) {
-  return <div className={compact ? "apa-practice-counter apa-compact-counter" : "apa-practice-counter"}>
-    <span>{label}</span><strong aria-live="polite">{count}</strong>
-    <div><button type="button" className="apa-secondary" aria-label={"Subtract " + label} disabled={busy || count === 0} onClick={() => onAdjust(-1)}>−</button>
-      <button type="button" aria-label={"Add " + label} disabled={busy || addDisabled || count >= max} onClick={() => onAdjust(1)}>+</button></div>
-  </div>;
-}
-
-function GameEdit({ game, match, names, selfName, busy, onSave, onCancel }: GameEditProps) {
-  const [values, setValues] = useState<Record<LiveCounter, string | number> & {winner: PlayerSide}>(() => ({ innings: game.innings, player_defensive_shots: game.player_defensive_shots, opponent_defensive_shots: game.opponent_defensive_shots, winner: game.winner, player_scratches: game.player_scratches ?? 0, opponent_scratches: game.opponent_scratches ?? 0 }));
-  const [scratchRecorded, setScratchRecorded] = useState(game.player_scratches != null && game.opponent_scratches != null);
-  const [finishReason, setFinishReason] = useState<FinishReason | "">(game.finish_reason || "");
-  const [breaker, setBreaker] = useState<PlayerSide | "">(game.breaker || "");
-  const minimum = (key: ScratchCounter) => finishReason === "eight_scratch" && key === (values.winner === "player" ? "opponent_scratches" : "player_scratches") ? 1 : 0;
-  const [first, setFirst] = useState(displayName(game.player_name, selfName));
-  const [second, setSecond] = useState(displayName(game.opponent_name, selfName));
-  const nine = match.game_type === "nine_ball";
-  const [order, setOrder] = useState(nine ? game.point_order.slice(0, -2) : "");
-  return <form onSubmit={e => {
-    e.preventDefault();
-    const fields = { game_id: game.id, winner: values.winner, breaker: breaker || null, innings: Number(values.innings), player_defensive_shots: Number(values.player_defensive_shots), opponent_defensive_shots: Number(values.opponent_defensive_shots), player_scratches: scratchRecorded ? Number(values.player_scratches) : null, opponent_scratches: scratchRecorded ? Number(values.opponent_scratches) : null, ...(nine ? { point_order: order } : { finish_reason: finishReason || null }) };
-    if (match.player_race_to == null) onSave({...fields, ...toNames(first, second, names, selfName)});
-    else onSave(fields);
-  }} className="apa-roster-form apa-practice-form">
-    <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={match.player_race_to != null || busy} />
-    {nine && <div className="apa-roster-form">
-      <h3>Regular ball scoring order</h3>
-      <p className="apa-muted">Record the one-point balls in order; the selected rack winner receives two additional points for the 9. Tap a recorded ball to switch its player.</p>
-      <div className="apa-roster-actions">
-        {[...order].map((digit, index) => <button key={index} type="button" className="apa-secondary" disabled={busy} onClick={() => setOrder(old => old.slice(0, index) + (digit === "1" ? "2" : "1") + old.slice(index + 1))}>{digit === "1" ? first : second}</button>)}
-      </div>
-      <div className="apa-roster-actions">
-        <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder(old => old + "1")}>+1 {first}</button>
-        <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder(old => old + "2")}>+1 {second}</button>
-        <button type="button" className="apa-secondary" disabled={busy || !order.length} onClick={() => setOrder(old => old.slice(0, -1))}>Undo last ball</button>
-      </div>
-      <p>{first}: {pointCount(order, "1") + (values.winner === "player" ? 2 : 0)} pts · {second}: {pointCount(order, "2") + (values.winner === "opponent" ? 2 : 0)} pts</p>
-    </div>}
-    <label>Breaker<select value={breaker} onChange={e => setBreaker(nullableSide(e.target.value) || "")}><option value="">Not recorded</option><option value="player">{first || "Player 1"}</option><option value="opponent">{second || "Player 2"}</option></select></label>
-    <label>Winner<select value={values.winner} onChange={e => setValues(old => ({ ...old, winner: choice(e.target.value, sides, old.winner) }))}>
-      <option value="player">{first || "Player 1"}</option><option value="opponent">{second || "Player 2"}</option>
-    </select></label>
-    {!nine && <label>Finish reason<select value={finishReason} onChange={e => setFinishReason(choice(e.target.value, ["", "eight_made", "eight_scratch", "eight_wrong_pocket", "eight_early", "eight_on_break"], finishReason))}><option value="">Other / unspecified</option>{Object.entries(finishLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
-    <label>Scratch totals<select value={scratchRecorded ? "yes" : "no"} onChange={e => setScratchRecorded(e.target.value === "yes")}><option value="yes">Recorded</option><option value="no">Not recorded</option></select></label>
-    {scratchRecorded && scratchCounters.map((key, i) => <label key={key}>{[first, second][i]} scratches<input type="number" required min={minimum(key)} max="10000" value={values[key]} onChange={e => setValues(old => ({ ...old, [key]: e.target.value }))} /></label>)}
-    {scratchRecorded && finishReason === "eight_scratch" && <p className="apa-muted">The losing player's total must include the final scratch.</p>}
-    {counters.map((key, i) => <label key={key}>{["Innings", first + " defenses", second + " defenses"][i]}<input type="number" required min="0" max="10000" value={values[key]} onChange={e => setValues(old => ({ ...old, [key]: e.target.value }))} /></label>)}
-    <div className="apa-roster-actions"><button disabled={busy || !distinct(first, second)}>Save game</button><button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button></div>
-  </form>;
-}
-
-
-
-
 
 export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: MatchDetailProps) {
   const [editing, setEditing] = useState<number | "players" | "match" | null>(null);
@@ -359,18 +218,6 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   </>;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 function Stats({ matches, statPlayer, filter, selfName, category = "all", onOpenMatch, busy }: StatsProps) {
   const show = (...categories: StatsCategory[]) => category === "all" || categories.includes(category);
   const stats = practiceStatistics(matches, statPlayer, filter);
@@ -489,8 +336,6 @@ function Stats({ matches, statPlayer, filter, selfName, category = "all", onOpen
     {show("performance") && <IndividualMatchTrends matches={matches} player={statPlayer} opponent={filter} selfName={selfName} />}
   </>;
 }
-
-
 
 export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onOpenMatch = null, onCloseMatch = null }: ScreenProps) {
   const inRouter = useInRouterContext();
@@ -644,3 +489,5 @@ export { RollingTrends } from "./RollingTrends";
 export { ConsistencyDetails } from "./ConsistencyDetails";
 
 export { BreakDetails } from "./BreakDetails";
+
+export { MatchForm } from "./MatchForm";
