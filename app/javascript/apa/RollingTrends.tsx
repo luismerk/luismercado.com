@@ -3,15 +3,30 @@ import { choice, number } from "./practicePresentation";
 import type { practiceStatistics } from "./practiceStatistics";
 type PracticeStats = ReturnType<typeof practiceStatistics>;
 type TrendMetric = "winRate" | "innings" | "defenses" | "scratches" | "pointsPerInning";
-type TrendRow = {date: string; racks: number; winRate: number | null; scratchRacks?: number; nineRacks?: number} & Partial<Record<Exclude<TrendMetric, "winRate">, number | null>>;
+type TrendRow = {
+  date: string;
+  racks: number;
+  winRate: number | null;
+  scratchRacks?: number;
+  nineRacks?: number;
+} & Partial<Record<Exclude<TrendMetric, "winRate">, number | null>>;
 
 export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "rolling" | "rollingMatches">) {
   const [matchMode, setMatchMode] = useState(false);
   const [matchSize, setMatchSize] = useState(10);
   const [size, setSize] = useState(25);
   const [metric, setMetric] = useState<TrendMetric>("winRate");
-  const labels = { winRate: "Rack win rate (%)", innings: "Innings per rack", defenses: "Defenses per rack", scratches: "Scratches per tracked rack", pointsPerInning: "9-ball points per inning" };
-  const rows: TrendRow[] = (matchMode ? rollingMatches.find(item => item.size === matchSize) : rolling.find(item => item.size === size))?.rows ?? [];
+  const labels = {
+    winRate: "Rack win rate (%)",
+    innings: "Innings per rack",
+    defenses: "Defenses per rack",
+    scratches: "Scratches per tracked rack",
+    pointsPerInning: "9-ball points per inning",
+  };
+  const selectedWindow = matchMode
+    ? rollingMatches.find(item => item.size === matchSize)
+    : rolling.find(item => item.size === size);
+  const rows: TrendRow[] = selectedWindow?.rows ?? [];
   const unit = matchMode ? "matches" : "racks";
   const activeMetric = matchMode ? "winRate" : metric;
   const values = rows.map(row => row[activeMetric]);
@@ -22,7 +37,13 @@ export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "
   return (
 <section className="apa-card">
     <h2>Rolling performance trends</h2>
-    <label>Basis <select value={matchMode ? "matches" : "racks"} onChange={e => setMatchMode(e.target.value === "matches")}><option value="racks">Racks</option><option value="matches">Completed matches</option></select></label>
+    <label>Basis <select
+      value={matchMode ? "matches" : "racks"}
+      onChange={e => setMatchMode(e.target.value === "matches")}
+    >
+      <option value="racks">Racks</option>
+      <option value="matches">Completed matches</option>
+    </select></label>
     {matchMode ? <label>Window <select value={matchSize} onChange={e => setMatchSize(Number(e.target.value))}>{[5, 10, 25].map(n => <option key={n} value={n}>{n} matches</option>)}</select></label> : (
 <>
     <label>Window <select value={size} onChange={e => setSize(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>{n} racks</option>)}</select></label>
@@ -35,7 +56,14 @@ export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "
       <path d="M12 12 V112 H308" stroke="currentColor" fill="none" opacity=".4" />
       {values.map((value, index) => value != null && (
 <g key={index}>
-        {index > 0 && values[index - 1] != null && <line x1={x(index - 1)} y1={y(values[index - 1] ?? 0)} x2={x(index)} y2={y(value)} stroke="currentColor" strokeWidth="2" />}
+        {index > 0 && values[index - 1] != null && <line
+          x1={x(index - 1)}
+          y1={y(values[index - 1] ?? 0)}
+          x2={x(index)}
+          y2={y(value)}
+          stroke="currentColor"
+          strokeWidth="2"
+        />}
         <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor"><title>{`${rows[index].date}: ${number(value)} (${rows[index].racks} ${unit})`}</title></circle>
       </g>
 ))}
