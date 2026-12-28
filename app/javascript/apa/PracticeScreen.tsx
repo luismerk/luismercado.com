@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from "react";
 import "./practiceEndTurn.css";
+import { useInRouterContext } from "react-router-dom";
 import { useUrlSelection } from "../pool/useUrlSelection";
 import { TurnTiming, gameInterval, timingLabel } from "./TurnTiming";
 import type {
@@ -656,6 +657,7 @@ export function GameBallIcon({ gameType }: {gameType: string}) {
 }
 
 export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onOpenMatch = null, onCloseMatch = null }: ScreenProps) {
+  const inRouter = useInRouterContext();
   const [categoryParam, setCategory] = useUrlSelection("category", "overview");
   const category = choice(categoryParam, ["overview", "performance", "eight", "nine", "opponents", "records", "activity", "timing"] as const, "overview");
   const [matches, setMatches] = useState<SavedPracticeMatch[] | null>(null);
@@ -777,13 +779,13 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
         <label>Classification<select value={classificationFilter} onChange={e => setClassificationFilter(e.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
         <label>Race format<select value={formatFilter} onChange={e => setFormatFilter(e.target.value)}><option value="">All formats</option><option value="open">Open-ended</option><option value="even">Even race</option><option value="handicap">Handicapped race</option></select></label>
         <label>Game<select value={effectiveDiscipline} disabled={section === "analytics" && ["eight","nine"].includes(category)} onChange={e => setDiscipline(e.target.value)}><option value="">Both games</option><option value="eight_ball">8-ball</option><option value="nine_ball">9-ball</option></select></label>
-        <label>{section === "history" ? "Player" : "Statistics for"}<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value); setFilter(""); }}>{section === "history" && <option value="">All players</option>}{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
+        <label>{section === "history" ? "Player" : "Statistics for"}<select value={statPlayer} onChange={e => { setStatPlayer(e.target.value, {opponent: ""}); if (!inRouter) setFilter(""); }}>{section === "history" && <option value="">All players</option>}{names.map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <label>Against<select value={filter} onChange={e => setFilter(e.target.value)}><option value="">All opponents</option>{names.filter(name => opponentKey(name) !== opponentKey(statPlayer)).map(name => <option key={name} value={name}>{displayName(name, selfName)}</option>)}</select></label>
         <div className="apa-history-fields"><label>From<input type="date" value={from} max={to || undefined} onChange={e => setFrom(e.target.value)} /></label><label>Through<input type="date" value={to} min={from || undefined} onChange={e => setTo(e.target.value)} /></label></div>
-        <button className="apa-secondary" onClick={() => { setFilter(""); setFrom(""); setTo(""); setStatPlayer(section === "history" ? "" : SELF); setDiscipline(""); setClassificationFilter(""); setFormatFilter(""); }}>Clear filters</button>
+        <button className="apa-secondary" onClick={() => { setStatPlayer(section === "history" ? "" : SELF, {opponent: "", from: "", to: "", game: "", classification: "", format: ""}); if (!inRouter) { setFilter(""); setFrom(""); setTo(""); setDiscipline(""); setClassificationFilter(""); setFormatFilter(""); } }}>Clear filters</button>
       </section>
       {section !== "history" && <>
-      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start); setTo(end); }} />}
+      {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start, {to: end}); if (!inRouter) setTo(end); }} />}
       {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter, format: formatFilter })}>View matching history</button></div>}
       {section === "analytics" && category === "overview" && <PeriodComparison matches={scoped} player={statPlayer} opponent={filter} from={from} to={to} />}
       {section === "analytics" && category === "timing" && <TurnTiming matches={dated} player={statPlayer} opponent={filter} />}
