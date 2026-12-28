@@ -5,7 +5,7 @@ export type MatchWinner = PlayerSide | "tie";
 export type FinishReason = "eight_made" | "eight_scratch" | "eight_wrong_pocket" | "eight_early" | "eight_on_break";
 
 export interface PlayerNames {
-  player_name?: string | null;
+  player_name: string;
   opponent_name: string;
 }
 
@@ -22,8 +22,8 @@ export interface PracticeGame {
   turn_durations?: TurnDuration[];
   id: number;
   game_number: number;
-  player_name?: string | null;
-  opponent_name?: string | null;
+  player_name: string;
+  opponent_name: string;
   winner: PlayerSide;
   breaker?: PlayerSide | null;
   point_order?: string | null;
