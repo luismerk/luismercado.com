@@ -8,7 +8,7 @@ test("break statistics normalize player perspective and exclude unknown breakers
     { game_number: 1, breaker: "player", winner: "player", point_order: "11122" },
     { game_number: 2, breaker: "opponent", winner: "opponent", point_order: "1222" },
     { game_number: 3, breaker: null, winner: "player", point_order: "11" }
-  ] .map((game, i): PracticeGame => ({ id: i + 1, innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0, ...game, winner: game.winner as PlayerSide, breaker: game.breaker as PlayerSide | null })) };
+  ] .map((game, i): PracticeGame => ({ player_name: "Me", opponent_name: "Rival", id: i + 1, innings: 2, player_defensive_shots: 0, opponent_defensive_shots: 0, ...game, winner: game.winner as PlayerSide, breaker: game.breaker as PlayerSide | null })) };
   const stats = practiceStatistics([match]);
   assert.equal(stats.breakKnown, 2);
   assert.equal(stats.breakAdvantage, 100);
