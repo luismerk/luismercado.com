@@ -134,32 +134,7 @@ function OfficialPracticeMetrics({
                 Official statistics synced:{" "}
                 {chosen.team.synced_at ? new Date(chosen.team.synced_at).toLocaleString() : "Unknown"}
               </p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Metric</th>
-                    <th>Official APA</th>
-                    <th>Practice</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th>Matches played</th>
-                    <td>{played ?? "—"}</td>
-                    <td>{stats.matches}</td>
-                  </tr>
-                  <tr>
-                    <th>Matches won</th>
-                    <td>{won ?? "—"}</td>
-                    <td>{stats.matchWins}</td>
-                  </tr>
-                  <tr>
-                    <th>Match win rate</th>
-                    <td>{percent(won, played)}</td>
-                    <td>{percent(stats.matchWins, stats.matches)}</td>
-                  </tr>
-                </tbody>
-              </table>
+              <PracticeComparisonTable played={played} stats={stats} won={won} percent={percent} />
               <p className="apa-muted">
                 Official innings and defensive shots are not available in the synchronized dataset. No values are
                 estimated.
@@ -174,3 +149,44 @@ function OfficialPracticeMetrics({
 
 type OfficialTeam = OfficialComparisonResponse["teams"][number];
 type OfficialPlayer = { team: OfficialTeam; entry: OfficialTeam["players"][number]; key: string };
+
+function PracticeComparisonTable({
+  played,
+  stats,
+  won,
+  percent,
+}: {
+  played: number | null | undefined;
+  stats: ReturnType<typeof comparisonStats>;
+  won: number | null | undefined;
+  percent: (wins: number | null | undefined, total: number | null | undefined) => string;
+}) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Official APA</th>
+          <th>Practice</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Matches played</th>
+          <td>{played ?? "—"}</td>
+          <td>{stats.matches}</td>
+        </tr>
+        <tr>
+          <th>Matches won</th>
+          <td>{won ?? "—"}</td>
+          <td>{stats.matchWins}</td>
+        </tr>
+        <tr>
+          <th>Match win rate</th>
+          <td>{percent(won, played)}</td>
+          <td>{percent(stats.matchWins, stats.matches)}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}

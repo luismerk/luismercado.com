@@ -1,4 +1,3 @@
-import type { Optimization } from "../types/apaAnalytics.ts";
 import type { EvaluatedModel, PeriodMetrics } from "../types/apaAnalytics.ts";
 import type { SnapshotTeam, EvidenceMap } from "../types/apa.ts";
 import type { ModelConfiguration } from "./matchupBacktest.ts";
@@ -60,12 +59,10 @@ export default function FreshHoldout({
       return;
     }
     try {
-      const r = evaluateSnapshot(
-        teams,
-        normalizedHistory ?? {},
-        [{ name: "current", halfLifeDays: 365 }, frozen.model],
-        frozen.cutoff + 1,
-      );
+      const r = evaluateSnapshot(teams, normalizedHistory ?? {}, {
+        configurations: [{ name: "current", halfLifeDays: 365 }, frozen.model],
+        frozenCutoff: frozen.cutoff + 1,
+      });
       const current = r?.models.find((m) => m.model.name === "current")?.test;
       const selected = r?.models.find((m) => m.model.name === "frozen candidate")?.test;
       setResult(
@@ -100,7 +97,7 @@ function HoldoutResults({
   fmt,
 }: {
   frozen: { cutoff: number; model: ModelConfiguration } | null;
-  candidate: NonNullable<Optimization["ranked"][number]>;
+  candidate: EvaluatedModel | undefined;
   freeze: () => void;
   evaluate: () => void;
   error: string;
@@ -123,7 +120,8 @@ function HoldoutResults({
         <>
           <p>
             Frozen {new Date(frozen.cutoff).toLocaleString()} · Prior {frozen.model.priorWeight} · Half-life{" "}
-            {frozen.model.halfLifeDays ?? "Unlimited"} · Distance {frozen.model.skillDistanceDecay ?? "Flat"} · Opponent{" "}
+            {frozen.model.halfLifeDays ?? "Unlimited"} · Distance {frozen.model.skillDistanceDecay ?? "Flat"}
+            {" · Opponent "}
             {frozen.model.opponentWeight}
           </p>
           <button type="button" className="apa-secondary" onClick={evaluate}>
@@ -141,7 +139,9 @@ function HoldoutResults({
           </p>
           <p>
             {result.interval
-              ? `Paired improvement: ${fmt(result.interval.difference)} · 95% interval: ${fmt(result.interval.lower)} to ${fmt(result.interval.upper)} · ${result.interval.clusters} team matches`
+              ? `Paired improvement: ${fmt(result.interval.difference)} · 95% interval: ` +
+                `${fmt(result.interval.lower)} to ${fmt(result.interval.upper)} · ` +
+                `${result.interval.clusters} team matches`
               : "Insufficient team matches for a confidence interval."}
           </p>
           <p className="apa-muted">

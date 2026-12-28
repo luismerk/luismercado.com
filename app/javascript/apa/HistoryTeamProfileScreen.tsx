@@ -83,47 +83,13 @@ export default function HistoryTeamProfileScreen() {
           : ""}{" "}
         · APA team {profile.external_id}
       </p>
-      <section className="apa-card">
-        <h2>Session performance</h2>
-        <p className="apa-muted">
-          Recorded team scores include official bonus points. Unscored fixtures are excluded from performance metrics.
-        </p>
-        <div className="apa-dashboard-metrics">
-          {[
-            ["Points scored", stats.played ? stats.points : "—"],
-            ["Points conceded", stats.played ? stats.against : "—"],
-            ["Points / match", stats.played ? (stats.points / stats.played).toFixed(1) : "—"],
-            ["Win rate", stats.played ? ((100 * stats.wins) / stats.played).toFixed(1) + "%" : "—"],
-            ["Record (W–L–T)", stats.wins + "–" + stats.losses + "–" + stats.ties],
-            ["Matches scored", stats.played + " / " + profile.matches.length],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <span>{label}</span>
-              <strong>{value}</strong>
-            </div>
-          ))}
-        </div>
-        <h3>Scoring by match</h3>
-        {results.length ? (
-          <>
-            <p className="apa-muted">
-              Team score on the left, opponent on the right. Both bars use the same point scale.
-            </p>
-            <HistoricalScoreChart results={results} teamId={teamId} maxScore={maxScore} />
-          </>
-        ) : (
-          <p>No recorded scores available.</p>
-        )}
-        <h3>Home and away</h3>
-        <HistoricalOpponents results={results} />
-        <details className="apa-analytics-official">
-          <summary>Result coverage</summary>
-          <p>
-            {profile.matches.filter((row) => row.individual_scores_imported).length} fixtures with imported individual
-            results · {profile.schedule_imported ? "Schedule imported" : "Partial schedule"}. Results may be incomplete.
-          </p>
-        </details>
-      </section>
+      <HistoricalSessionPerformance
+        stats={stats}
+        profile={profile}
+        results={results}
+        teamId={teamId}
+        maxScore={maxScore}
+      />
       <HistoricalRoster profile={profile} />
       <HistoricalPlayerArchive opponents={opponents} />
       <HistoricalTeamMatches profile={profile} teamId={teamId} />
@@ -346,6 +312,64 @@ function HistoricalTeamMatches({ profile, teamId }: { profile: HistoricalTeamPro
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+function HistoricalSessionPerformance({
+  stats,
+  profile,
+  results,
+  teamId,
+  maxScore,
+}: {
+  stats: { played: number; wins: number; losses: number; ties: number; points: number; against: number };
+  profile: HistoricalTeamProfile;
+  results: (HistoricalMatch & { points: number; opponent_points: number })[];
+  teamId: string | undefined;
+  maxScore: number;
+}) {
+  return (
+    <section className="apa-card">
+      <h2>Session performance</h2>
+      <p className="apa-muted">
+        Recorded team scores include official bonus points. Unscored fixtures are excluded from performance metrics.
+      </p>
+      <div className="apa-dashboard-metrics">
+        {[
+          ["Points scored", stats.played ? stats.points : "—"],
+          ["Points conceded", stats.played ? stats.against : "—"],
+          ["Points / match", stats.played ? (stats.points / stats.played).toFixed(1) : "—"],
+          ["Win rate", stats.played ? ((100 * stats.wins) / stats.played).toFixed(1) + "%" : "—"],
+          ["Record (W–L–T)", stats.wins + "–" + stats.losses + "–" + stats.ties],
+          ["Matches scored", stats.played + " / " + profile.matches.length],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
+      </div>
+      <h3>Scoring by match</h3>
+      {results.length ? (
+        <>
+          <p className="apa-muted">
+            Team score on the left, opponent on the right. Both bars use the same point scale.
+          </p>
+          <HistoricalScoreChart results={results} teamId={teamId} maxScore={maxScore} />
+        </>
+      ) : (
+        <p>No recorded scores available.</p>
+      )}
+      <h3>Home and away</h3>
+      <HistoricalOpponents results={results} />
+      <details className="apa-analytics-official">
+        <summary>Result coverage</summary>
+        <p>
+          {profile.matches.filter((row) => row.individual_scores_imported).length} fixtures with imported individual
+          results · {profile.schedule_imported ? "Schedule imported" : "Partial schedule"}. Results may be incomplete.
+        </p>
+      </details>
     </section>
   );
 }

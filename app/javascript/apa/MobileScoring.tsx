@@ -71,7 +71,7 @@ export function MobileScoring({ match, selfName, disabled, onWin, onEndTurn }: M
           <div className="apa-mobile-end-turn" data-shooter={shooter}>
             <button type="button" disabled={disabled} onClick={() => onEndTurn(shooter)}>
               <span>
-                {`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`}{" "}
+                End {displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn{" "}
                 <small
                   className="apa-mobile-inning"
                   aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}

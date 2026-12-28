@@ -17,17 +17,9 @@ export function pairedBootstrap(
   if (reference.length !== candidate.length || !Number.isInteger(replicates) || replicates < 100) {
     return null;
   }
-  const groups = new Map<PairedLoss["cluster"], { sum: number; count: number }>();
-  for (let i = 0; i < reference.length; i++) {
-    const a = reference[i];
-    const b = candidate[i];
-    if (a.id !== b.id || a.cluster !== b.cluster || !Number.isFinite(a.loss) || !Number.isFinite(b.loss)) {
-      return null;
-    }
-    const g = groups.get(a.cluster) || { sum: 0, count: 0 };
-    g.sum += a.loss - b.loss;
-    g.count++;
-    groups.set(a.cluster, g);
+  const groups = clusterLosses(reference, candidate);
+  if (!groups) {
+    return null;
   }
   const clusters = [...groups.values()];
   if (clusters.length < 2) {
@@ -57,4 +49,20 @@ export function pairedBootstrap(
     clusters: clusters.length,
     count: reference.length,
   };
+}
+
+function clusterLosses(reference: readonly PairedLoss[], candidate: readonly PairedLoss[]) {
+  const groups = new Map<PairedLoss["cluster"], { sum: number; count: number }>();
+  for (let i = 0; i < reference.length; i++) {
+    const a = reference[i];
+    const b = candidate[i];
+    if (a.id !== b.id || a.cluster !== b.cluster || !Number.isFinite(a.loss) || !Number.isFinite(b.loss)) {
+      return null;
+    }
+    const g = groups.get(a.cluster) || { sum: 0, count: 0 };
+    g.sum += a.loss - b.loss;
+    g.count++;
+    groups.set(a.cluster, g);
+  }
+  return groups;
 }

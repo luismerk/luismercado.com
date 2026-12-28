@@ -9,9 +9,11 @@ import { backtestMatchups } from "./matchupBacktest.ts";
 export function evaluateSnapshot(
   teams: readonly SnapshotTeam[],
   normalizedHistory: EvidenceMap,
-  configurations?: ModelConfiguration[],
-  frozenCutoff?: number | null,
-  evaluationIds?: ReadonlySet<string>,
+  {
+    configurations,
+    frozenCutoff,
+    evaluationIds,
+  }: { configurations?: ModelConfiguration[]; frozenCutoff?: number | null; evaluationIds?: ReadonlySet<string> } = {},
 ) {
   const evidence = crossSessionEvidence(teams, [], normalizedHistory);
   // Group normalized perspectives by verified alias across all memberships.

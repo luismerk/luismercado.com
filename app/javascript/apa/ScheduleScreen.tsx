@@ -245,17 +245,7 @@ export function NextMatch() {
             <TeamSelect id="home-team" teams={snapshot?.teams ?? []} selectedId={team.external_id} onChange={choose} />
           )}
         </div>
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : !snapshot ? (
-          <p role="status">Loading schedule…</p>
-        ) : next && team ? (
-          <>
-            <MatchDetails match={next} team={team} />
-          </>
-        ) : (
-          <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>
-        )}
+        <NextMatchStatus error={error} snapshot={snapshot} next={next} team={team} />
         <Link to="/matches">View match schedule</Link>
       </section>
       <section className="apa-card apa-home-recent">
@@ -284,4 +274,27 @@ export function NextMatch() {
       </section>
     </div>
   );
+}
+
+function NextMatchStatus({
+  error,
+  snapshot,
+  next,
+  team,
+}: {
+  error: string;
+  snapshot: LeagueSnapshot | null;
+  next: ScheduleMatch | undefined;
+  team: SnapshotTeam | undefined;
+}) {
+  if (error) {
+    return <p role="alert">{error}</p>;
+  }
+  if (!snapshot) {
+    return <p role="status">Loading schedule…</p>;
+  }
+  if (next && team) {
+    return <MatchDetails match={next} team={team} />;
+  }
+  return <p>{team?.schedule ? "No upcoming matches." : "Schedule unavailable."}</p>;
 }

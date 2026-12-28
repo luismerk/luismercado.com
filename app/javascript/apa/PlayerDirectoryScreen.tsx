@@ -203,75 +203,21 @@ function PlayerDirectoryFilters({
           Clear filters
         </button>
       </div>
-      <div className="apa-evidence-filters">
-        <label>
-          Player scope
-          <select
-            value={scope}
-            onChange={(event) => {
-              setScope(event.target.value);
-              setTeam("");
-              setSession("");
-            }}
-          >
-            <option value="own">My teams</option>
-            <option value="all">All imported players</option>
-          </select>
-        </label>
-        <label>
-          Search name
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Player name"
-          />
-        </label>
-        <label>
-          Session
-          <select
-            value={session}
-            onChange={(event) => {
-              setSession(event.target.value);
-              setTeam("");
-            }}
-          >
-            <option value="">All sessions</option>
-            {sessions.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Team
-          <select value={team} onChange={(event) => setTeam(event.target.value)}>
-            <option value="">{scope === "own" ? "All my teams" : "All teams"}</option>
-            {teams
-              .filter(
-                ([id]) =>
-                  !session ||
-                  memberships.some((row) => row.team_external_id === id && row.session_external_id === session),
-              )
-              .map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          Last recorded match SL
-          <select value={skill} onChange={(event) => setSkill(event.target.value)}>
-            <option value="">All skill levels</option>
-            {[2, 3, 4, 5, 6, 7].map((sl) => (
-              <option key={sl}>{sl}</option>
-            ))}
-            <option value="unknown">Unknown</option>
-          </select>
-        </label>
-      </div>
+      <DirectoryFilterControls
+        scope={scope}
+        setScope={setScope}
+        setTeam={setTeam}
+        setSession={setSession}
+        query={query}
+        setQuery={setQuery}
+        session={session}
+        sessions={sessions}
+        team={team}
+        teams={teams}
+        memberships={memberships}
+        skill={skill}
+        setSkill={setSkill}
+      />
     </section>
   );
 }
@@ -312,51 +258,13 @@ function PlayerDirectoryResults({
         {rows.length} of {scopedPlayers.length} players · {rows.filter((row) => row.played > 0).length} with imported
         results
       </p>
-      <div className="apa-player-table-wrap">
-        <table className="apa-scout-table">
-          <thead>
-            <tr>
-              {[
-                ["Player", "name"],
-                ["Last SL", null],
-                ["Played", "played"],
-                ["Won", null],
-                ["Win %", "win"],
-                ["PPM", "ppm"],
-              ].map(([label, key]) => (
-                <th key={label} scope="col" aria-sort={key && sort === key ? sortDirection : undefined}>
-                  {key ? (
-                    <button type="button" className="apa-directory-sort" onClick={() => changeSort(key)}>
-                      {label}
-                      {sort === key ? sortArrow : " ↕"}
-                    </button>
-                  ) : (
-                    label
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((player) => (
-              <tr key={player.alias_external_id}>
-                <th scope="row">
-                  <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link>
-                </th>
-                <td>
-                  <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"}>
-                    {player.skill_level ?? "—"}
-                  </span>
-                </td>
-                <td>{player.played}</td>
-                <td>{player.played ? player.wins : "—"}</td>
-                <td>{player.played ? Math.round((1000 * player.wins) / player.played) / 10 + "%" : "—"}</td>
-                <td>{player.played ? (player.points / player.played).toFixed(2) : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DirectoryResultsTable
+        sort={sort}
+        sortDirection={sortDirection}
+        changeSort={changeSort}
+        sortArrow={sortArrow}
+        visible={visible}
+      />
       {rows.length > pageSize && (
         <div className="apa-directory-pagination">
           <button type="button" disabled={activePage === 1} onClick={() => setPage(activePage - 1)}>
@@ -378,5 +286,169 @@ function PlayerDirectoryResults({
         </p>
       )}
     </section>
+  );
+}
+
+function DirectoryFilterControls({
+  scope,
+  setScope,
+  setTeam,
+  setSession,
+  query,
+  setQuery,
+  session,
+  sessions,
+  team,
+  teams,
+  memberships,
+  skill,
+  setSkill,
+}: {
+  scope: string;
+  setScope: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setTeam: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setSession: import("react").Dispatch<import("react").SetStateAction<string>>;
+  query: string;
+  setQuery: import("react").Dispatch<import("react").SetStateAction<string>>;
+  session: string;
+  sessions: [string, string][];
+  team: string;
+  teams: [string, string][];
+  memberships: import("../types/apaAnalytics.ts").PlayerMembership[];
+  skill: string;
+  setSkill: import("react").Dispatch<import("react").SetStateAction<string>>;
+}) {
+  return (
+    <div className="apa-evidence-filters">
+      <label>
+        Player scope
+        <select
+          value={scope}
+          onChange={(event) => {
+            setScope(event.target.value);
+            setTeam("");
+            setSession("");
+          }}
+        >
+          <option value="own">My teams</option>
+          <option value="all">All imported players</option>
+        </select>
+      </label>
+      <label>
+        Search name
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Player name"
+        />
+      </label>
+      <label>
+        Session
+        <select
+          value={session}
+          onChange={(event) => {
+            setSession(event.target.value);
+            setTeam("");
+          }}
+        >
+          <option value="">All sessions</option>
+          {sessions.map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Team
+        <select value={team} onChange={(event) => setTeam(event.target.value)}>
+          <option value="">{scope === "own" ? "All my teams" : "All teams"}</option>
+          {teams
+            .filter(
+              ([id]) =>
+                !session ||
+                memberships.some((row) => row.team_external_id === id && row.session_external_id === session),
+            )
+            .map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+        </select>
+      </label>
+      <label>
+        Last recorded match SL
+        <select value={skill} onChange={(event) => setSkill(event.target.value)}>
+          <option value="">All skill levels</option>
+          {[2, 3, 4, 5, 6, 7].map((sl) => (
+            <option key={sl}>{sl}</option>
+          ))}
+          <option value="unknown">Unknown</option>
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function DirectoryResultsTable({
+  sort,
+  sortDirection,
+  changeSort,
+  sortArrow,
+  visible,
+}: {
+  sort: string;
+  sortDirection: "ascending" | "descending";
+  changeSort: (key: string) => void;
+  sortArrow: " ↑" | " ↓";
+  visible: DirectoryPlayer[];
+}) {
+  return (
+    <div className="apa-player-table-wrap">
+      <table className="apa-scout-table">
+        <thead>
+          <tr>
+            {[
+              ["Player", "name"],
+              ["Last SL", null],
+              ["Played", "played"],
+              ["Won", null],
+              ["Win %", "win"],
+              ["PPM", "ppm"],
+            ].map(([label, key]) => (
+              <th key={label} scope="col" aria-sort={key && sort === key ? sortDirection : undefined}>
+                {key ? (
+                  <button type="button" className="apa-directory-sort" onClick={() => changeSort(key)}>
+                    {label}
+                    {sort === key ? sortArrow : " ↕"}
+                  </button>
+                ) : (
+                  label
+                )}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((player) => (
+            <tr key={player.alias_external_id}>
+              <th scope="row">
+                <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link>
+              </th>
+              <td>
+                <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"}>
+                  {player.skill_level ?? "—"}
+                </span>
+              </td>
+              <td>{player.played}</td>
+              <td>{player.played ? player.wins : "—"}</td>
+              <td>{player.played ? Math.round((1000 * player.wins) / player.played) / 10 + "%" : "—"}</td>
+              <td>{player.played ? (player.points / player.played).toFixed(2) : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

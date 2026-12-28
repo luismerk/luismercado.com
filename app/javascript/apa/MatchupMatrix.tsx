@@ -67,13 +67,13 @@ export default function MatchupMatrix({
           </button>
         </div>
       </div>
-      {!opponents.length ? (
+      {!opponents.length && (
         <p>
           No synchronized opponent players with known skill levels. <Link to="/team">Synchronize teams</Link>.
         </p>
-      ) : !players.length ? (
-        <p>No available players with known skill levels.</p>
-      ) : (
+      )}
+      {opponents.length > 0 && !players.length && <p>No available players with known skill levels.</p>}
+      {opponents.length > 0 && players.length > 0 && (
         <>
           <ProjectionTable opponents={opponents} matrix={matrix} metric={metric} setSelected={setSelected} />
           <div className="apa-evidence-legend">

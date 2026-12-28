@@ -110,7 +110,8 @@ export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "
         Last {rows.length} rolling observations, oldest to newest.{" "}
         {matchMode
           ? "Early windows use available completed matches. Ties count as non-wins; rotating sessions are excluded."
-          : "Early windows use available racks. Missing scratches are excluded, and points per inning uses only 9-ball racks with positive innings."}
+          : "Early windows use available racks. Missing scratches are excluded, " +
+            "and points per inning uses only 9-ball racks with positive innings."}
       </p>
     </section>
   );

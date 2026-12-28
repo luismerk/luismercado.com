@@ -22,7 +22,7 @@ export default function BacktestPanel({
   function optimize() {
     try {
       setOptimized(
-        optimizeModels((configurations) => evaluateSnapshot(teams, normalizedHistory ?? {}, configurations)),
+        optimizeModels((configurations) => evaluateSnapshot(teams, normalizedHistory ?? {}, { configurations })),
       );
       setOptimizationError("");
     } catch (e) {
@@ -88,7 +88,7 @@ export default function BacktestPanel({
             {optimized.current &&
               optimized.current.validation.scoreLogLoss != null &&
               optimized.current.validation.scoreLogLoss > 0 &&
-              ` · Improvement: ${(100 * (1 - optimized.ranked[0].validation.scoreLogLoss / optimized.current.validation.scoreLogLoss)).toFixed(2)}%`}
+              improvementLabel(optimized.ranked[0].validation.scoreLogLoss, optimized.current.validation.scoreLogLoss)}
           </p>
           <OptimizationRanking optimized={optimized} number={number} />
           <UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]} />
@@ -233,4 +233,8 @@ function BacktestPeriodResults({
       </div>
     </div>
   );
+}
+
+function improvementLabel(best: number, current: number) {
+  return ` · Improvement: ${(100 * (1 - best / current)).toFixed(2)}%`;
 }

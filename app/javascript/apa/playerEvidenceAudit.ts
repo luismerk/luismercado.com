@@ -32,6 +32,33 @@ export function auditPlayerEvidence(
       ensure(p.alias_external_id, p.name);
     }
   }
+  collectObservations(history, ensure);
+  for (const team of roster) {
+    for (const row of team.players || []) {
+      if (!row.alias_external_id) {
+        continue;
+      }
+      const p = ensure(row.alias_external_id, row.name);
+      const skill = row.skill_level;
+      p.roster.push({
+        team: team.name,
+        skill,
+        relevant: isInteger(skill) && skill >= 2 && skill <= 7 ? p.bySkill[skill] || 0 : null,
+      });
+    }
+  }
+  return [...players.values()].sort(
+    (a, b) =>
+      a.total - b.total ||
+      String(a.name).localeCompare(String(b.name)) ||
+      String(a.alias).localeCompare(String(b.alias)),
+  );
+}
+
+function collectObservations(
+  history: EvidenceMap | null | undefined,
+  ensure: (alias: string, name?: string | null) => AuditPlayer,
+) {
   const seen = new Set();
   for (const entry of Object.values(history || {})) {
     for (const row of entry.scores || []) {
@@ -55,24 +82,4 @@ export function auditPlayerEvidence(
       }
     }
   }
-  for (const team of roster) {
-    for (const row of team.players || []) {
-      if (!row.alias_external_id) {
-        continue;
-      }
-      const p = ensure(row.alias_external_id, row.name);
-      const skill = row.skill_level;
-      p.roster.push({
-        team: team.name,
-        skill,
-        relevant: isInteger(skill) && skill >= 2 && skill <= 7 ? p.bySkill[skill] || 0 : null,
-      });
-    }
-  }
-  return [...players.values()].sort(
-    (a, b) =>
-      a.total - b.total ||
-      String(a.name).localeCompare(String(b.name)) ||
-      String(a.alias).localeCompare(String(b.alias)),
-  );
 }

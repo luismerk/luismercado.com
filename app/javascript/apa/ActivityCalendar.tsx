@@ -17,7 +17,7 @@ export function ActivityCalendar({ matches, statPlayer, filter, from, to, onSele
   beginning.setUTCDate(beginning.getUTCDate() - 181);
   const earliest = beginning.toISOString().slice(0, 10);
   const start = from && from > earliest ? from : earliest;
-  const days = activityDays(matches, statPlayer, filter, start, end);
+  const days = activityDays(matches, statPlayer, filter, { start, end });
   const [metric, setMetric] = useState<"racks" | "matches">("racks");
   const [selected, setSelected] = useState("");
   const day = days.find((item) => item.date === selected);

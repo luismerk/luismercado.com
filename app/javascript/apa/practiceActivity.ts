@@ -23,8 +23,7 @@ export function activityDays(
   matches: readonly PracticeMatch[],
   player: string,
   opponent: string,
-  start: string,
-  end: string,
+  { start, end }: { start: string; end: string },
 ) {
   const counts = new Map<string, ActivityCount>();
   for (const match of matches) {

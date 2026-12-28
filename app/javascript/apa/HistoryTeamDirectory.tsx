@@ -73,61 +73,25 @@ export default function HistoryTeamDirectory() {
   const active = Math.min(page, pages);
   const visible = rows.slice((active - 1) * 25, active * 25);
   return (
-    <section className="apa-card apa-player-directory">
-      <div className="apa-directory-heading">
-        <h2>Completed session history</h2>
-        <button
-          type="button"
-          onClick={() => {
-            setQuery("");
-            setSession("");
-            setPage(1);
-          }}
-        >
-          Clear filters
-        </button>
-      </div>
-      <p className="apa-muted">
-        Explore completed sessions. Current and upcoming fixtures are available on the Matches page.
-      </p>
-      <TeamDirectoryFilters
-        scope={scope}
-        setScope={setScope}
-        setSession={setSession}
-        query={query}
-        setQuery={setQuery}
-        session={session}
-        sessions={sessions}
-      />
-      <p className="apa-muted">
-        {rows.length} of {scoped.length} teams
-      </p>
-      <TeamDirectoryTable
-        sort={sort}
-        sortDirection={sortDirection}
-        changeSort={changeSort}
-        sortArrow={sortArrow}
-        visible={visible}
-      />
-      {!rows.length && (
-        <p>
-          No completed sessions match these filters. Select All imported teams to browse outside verified divisions.
-        </p>
-      )}
-      {rows.length > 25 && (
-        <div className="apa-directory-pagination">
-          <button type="button" disabled={active === 1} onClick={() => setPage(active - 1)}>
-            Previous
-          </button>
-          <span>
-            {(active - 1) * 25 + 1}–{Math.min(active * 25, rows.length)} of {rows.length}
-          </span>
-          <button type="button" disabled={active === pages} onClick={() => setPage(active + 1)}>
-            Next
-          </button>
-        </div>
-      )}
-    </section>
+    <HistoryDirectoryContent
+      setQuery={setQuery}
+      setSession={setSession}
+      setPage={setPage}
+      scope={scope}
+      setScope={setScope}
+      query={query}
+      session={session}
+      sessions={sessions}
+      rows={rows}
+      scoped={scoped}
+      sort={sort}
+      sortDirection={sortDirection}
+      changeSort={changeSort}
+      sortArrow={sortArrow}
+      visible={visible}
+      active={active}
+      pages={pages}
+    />
   );
 }
 
@@ -236,5 +200,101 @@ function TeamDirectoryTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function HistoryDirectoryContent({
+  setQuery,
+  setSession,
+  setPage,
+  scope,
+  setScope,
+  query,
+  session,
+  sessions,
+  rows,
+  scoped,
+  sort,
+  sortDirection,
+  changeSort,
+  sortArrow,
+  visible,
+  active,
+  pages,
+}: {
+  setQuery: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setSession: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setPage: import("react").Dispatch<import("react").SetStateAction<number>>;
+  scope: string;
+  setScope: import("react").Dispatch<import("react").SetStateAction<string>>;
+  query: string;
+  session: string;
+  sessions: [string, readonly [string, number]][];
+  rows: HistoryDirectoryTeam[];
+  scoped: HistoryDirectoryTeam[];
+  sort: { key: string; direction: string };
+  sortDirection: "ascending" | "descending";
+  changeSort: (key: string) => void;
+  sortArrow: "↑" | "↓";
+  visible: HistoryDirectoryTeam[];
+  active: number;
+  pages: number;
+}) {
+  return (
+    <section className="apa-card apa-player-directory">
+      <div className="apa-directory-heading">
+        <h2>Completed session history</h2>
+        <button
+          type="button"
+          onClick={() => {
+            setQuery("");
+            setSession("");
+            setPage(1);
+          }}
+        >
+          Clear filters
+        </button>
+      </div>
+      <p className="apa-muted">
+        Explore completed sessions. Current and upcoming fixtures are available on the Matches page.
+      </p>
+      <TeamDirectoryFilters
+        scope={scope}
+        setScope={setScope}
+        setSession={setSession}
+        query={query}
+        setQuery={setQuery}
+        session={session}
+        sessions={sessions}
+      />
+      <p className="apa-muted">
+        {rows.length} of {scoped.length} teams
+      </p>
+      <TeamDirectoryTable
+        sort={sort}
+        sortDirection={sortDirection}
+        changeSort={changeSort}
+        sortArrow={sortArrow}
+        visible={visible}
+      />
+      {!rows.length && (
+        <p>
+          No completed sessions match these filters. Select All imported teams to browse outside verified divisions.
+        </p>
+      )}
+      {rows.length > 25 && (
+        <div className="apa-directory-pagination">
+          <button type="button" disabled={active === 1} onClick={() => setPage(active - 1)}>
+            Previous
+          </button>
+          <span>
+            {(active - 1) * 25 + 1}–{Math.min(active * 25, rows.length)} of {rows.length}
+          </span>
+          <button type="button" disabled={active === pages} onClick={() => setPage(active + 1)}>
+            Next
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

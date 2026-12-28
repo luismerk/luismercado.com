@@ -117,73 +117,104 @@ export function createTemporaryCredential(initialMode: CredentialMode = "configu
       }
       return credential.request(options);
     },
-    async request({ teamId, csrf, signal, fetcher = globalThis.fetch, testing = false }) {
-      if (snapshot.mode !== "temporary" && !(testing && token)) {
-        throw new Error("Enter an APA authorization token first.");
-      }
-      const currentGeneration = generation;
-      const response = await fetcher(
-        teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster",
-        {
-          method: "POST",
-          credentials: "same-origin",
-          cache: "no-store",
-          signal,
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "X-CSRF-Token": csrf || "",
-          },
-          body: JSON.stringify({
-            confirmed: true,
-            ...(token ? { temporary_token: token } : {}),
-            ...(teamId === undefined ? {} : { roster: { team_id: teamId } }),
-          }),
+    request: (options) =>
+      requestCredential(options, {
+        getSnapshot: () => snapshot,
+        getToken: () => token,
+        getGeneration: () => generation,
+        invalidate,
+        accept: (result) => {
+          reloadSafe = result.remembered === true;
+          if (reloadSafe) {
+            token = "";
+          }
+          replacementPrompt = null;
+          publish("temporary", result.teams);
         },
-      );
-      if (signal?.aborted) {
-        throw new Error("Request cancelled.");
-      }
-      if (response.status === 401) {
-        if (generation === currentGeneration) {
-          invalidate(false);
-        }
-        throw new Error("Your dashboard session expired. Sign in again.");
-      }
-      const result: CredentialResult = (await response.json().catch(() => ({}))) ?? {};
-      if (!response.ok) {
-        if (
-          !signal?.aborted &&
-          generation === currentGeneration &&
-          response.status === 422 &&
-          ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(
-            result.code ?? "",
-          )
-        ) {
-          // A failed initial test stays in the form; a rejected existing
-          // connection asks for replacement. An open prompt remains open.
-          invalidate(!testing || replacementPrompt !== null);
-        }
-        throw new Error(
-          result.error ||
-            (response.status === 429
-              ? "Wait before refreshing APA data."
-              : "Unable to retrieve APA data. Try again later."),
-        );
-      }
-      if (signal?.aborted || generation !== currentGeneration) {
-        throw new Error("Request cancelled.");
-      }
-      if (teamId === undefined && Array.isArray(result.teams)) {
-        reloadSafe = result.remembered === true;
-        if (reloadSafe) {
-          token = "";
-        }
-        replacementPrompt = null;
-        publish("temporary", result.teams);
-      }
-      return result;
-    },
+        hasPrompt: () => replacementPrompt !== null,
+      }),
   };
   return credential;
+}
+
+interface RequestContext {
+  getSnapshot: () => CredentialSnapshot;
+  getToken: () => string;
+  getGeneration: () => number;
+  invalidate: (prompt: boolean) => void;
+  accept: (result: CredentialResult & { teams: NamedTeam[] }) => void;
+  hasPrompt: () => boolean;
+}
+async function requestCredential(
+  { teamId, csrf, signal, fetcher = globalThis.fetch, testing = false }: CredentialOptions,
+  context: RequestContext,
+) {
+  if (context.getSnapshot().mode !== "temporary" && !(testing && context.getToken())) {
+    throw new Error("Enter an APA authorization token first.");
+  }
+  const currentGeneration = context.getGeneration();
+  const token = context.getToken();
+  const response = await fetcher(
+    teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster",
+    {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-CSRF-Token": csrf || "",
+      },
+      body: JSON.stringify({
+        confirmed: true,
+        ...(token ? { temporary_token: token } : {}),
+        ...(teamId === undefined ? {} : { roster: { team_id: teamId } }),
+      }),
+    },
+  );
+  if (signal?.aborted) {
+    throw new Error("Request cancelled.");
+  }
+  if (response.status === 401) {
+    if (context.getGeneration() === currentGeneration) {
+      context.invalidate(false);
+    }
+    throw new Error("Your dashboard session expired. Sign in again.");
+  }
+  const result: CredentialResult = (await response.json().catch(() => ({}))) ?? {};
+  if (!response.ok) {
+    rejectCredential(response, result, { signal, testing, currentGeneration }, context);
+  }
+  if (signal?.aborted || context.getGeneration() !== currentGeneration) {
+    throw new Error("Request cancelled.");
+  }
+  if (teamId === undefined && Array.isArray(result.teams)) {
+    context.accept({ ...result, teams: result.teams });
+  }
+  return result;
+}
+
+function rejectCredential(
+  response: Response,
+  result: CredentialResult,
+  { signal, testing, currentGeneration }: { signal?: AbortSignal; testing: boolean; currentGeneration: number },
+  context: RequestContext,
+): never {
+  if (
+    !signal?.aborted &&
+    context.getGeneration() === currentGeneration &&
+    response.status === 422 &&
+    ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(
+      result.code ?? "",
+    )
+  ) {
+    // A failed initial test stays in the form; a rejected existing
+    // connection asks for replacement. An open prompt remains open.
+    context.invalidate(!testing || context.hasPrompt());
+  }
+  throw new Error(
+    result.error ||
+      (response.status === 429 ? "Wait before refreshing APA data." : "Unable to retrieve APA data. Try again later."),
+  );
 }

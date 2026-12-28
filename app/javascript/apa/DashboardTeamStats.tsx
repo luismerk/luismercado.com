@@ -150,7 +150,8 @@ function SynchronizedTeam({ team }: { team: SnapshotTeam }) {
             </div>
           </div>
           <p className="apa-muted">
-            {summary.knownStats} of {observation.players.length} observed players have match counts · Statistics synced{" "}
+            {summary.knownStats} of {observation.players.length} observed players have match counts
+            {" · Statistics synced "}
             {new Date(observation.synced_at ?? "").toLocaleString()}.{" "}
             {observation.synced_at !== team.last_seen_at && "Statistics predate the latest roster observation. "}
             Individual matches, not team results.

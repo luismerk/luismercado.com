@@ -13,12 +13,12 @@ export default function DatasetBacktestPanel({ broad, focused }: { broad?: Evide
   const [error, setError] = useState("");
   function run() {
     try {
-      const f = evaluateSnapshot([], focused ?? {}, configurations);
+      const f = evaluateSnapshot([], focused ?? {}, { configurations });
       if (!f) {
         throw new Error("Not enough focused historical dates.");
       }
       const ids = new Set([...f.models[0].validation.losses, ...f.models[0].test.losses].map((row) => row.id));
-      const b = evaluateSnapshot([], broad ?? {}, configurations, f.splitAt, ids);
+      const b = evaluateSnapshot([], broad ?? {}, { configurations, frozenCutoff: f.splitAt, evaluationIds: ids });
       if (
         !b ||
         (["validation", "test"] as const).some((period) => {

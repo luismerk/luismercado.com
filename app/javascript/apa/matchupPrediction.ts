@@ -40,10 +40,12 @@ function observations(
   player: PredictionPlayer & { skill_level: number },
   opponent: PredictionPlayer & { skill_level: number },
   rows: readonly ScoreObservation[],
-  asOf: number | null,
-  halfLifeDays: number | null,
-  skillDistanceDecay: number | null,
-  evidenceMultipliers: ReadonlyMap<string, number> | null,
+  {
+    asOf,
+    halfLifeDays,
+    skillDistanceDecay,
+    evidenceMultipliers,
+  }: Required<Pick<PredictionOptions, "asOf" | "halfLifeDays" | "skillDistanceDecay" | "evidenceMultipliers">>,
 ) {
   const seen = new Set();
   return (rows || [])
@@ -168,29 +170,14 @@ export function predictMatchup(
   if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) {
     return null;
   }
-  if (asOf != null && !Number.isFinite(asOf)) {
-    return null;
-  }
-  if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) {
-    return null;
-  }
-  if (!Number.isFinite(priorWeight) || priorWeight <= 0) {
-    return null;
-  }
-  if (
-    skillDistanceDecay !== null &&
-    (!Number.isFinite(skillDistanceDecay) || skillDistanceDecay <= 0 || skillDistanceDecay > 1)
-  ) {
+  if (!validOptions({ asOf, halfLifeDays, priorWeight, skillDistanceDecay })) {
     return null;
   }
   const evidence = observations(
     { ...player, skill_level: player.skill_level },
     { ...opponent, skill_level: opponent.skill_level },
     rows,
-    asOf,
-    halfLifeDays,
-    skillDistanceDecay,
-    evidenceMultipliers,
+    { asOf, halfLifeDays, skillDistanceDecay, evidenceMultipliers },
   );
   const weight = evidence.reduce((sum, item) => sum + item.weight, 0);
   const wins = evidence.reduce((sum, item) => sum + item.weight * Number(item.row.won), 0);
@@ -227,4 +214,28 @@ export function predictMatchup(
     // Coverage labels, not calibrated statistical confidence intervals.
     coverage: coverageLabel(evidence),
   };
+}
+
+function validOptions({
+  asOf,
+  halfLifeDays,
+  priorWeight,
+  skillDistanceDecay,
+}: Required<Pick<PredictionOptions, "asOf" | "halfLifeDays" | "priorWeight" | "skillDistanceDecay">>) {
+  if (asOf != null && !Number.isFinite(asOf)) {
+    return false;
+  }
+  if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) {
+    return false;
+  }
+  if (!Number.isFinite(priorWeight) || priorWeight <= 0) {
+    return false;
+  }
+  if (
+    skillDistanceDecay !== null &&
+    (!Number.isFinite(skillDistanceDecay) || skillDistanceDecay <= 0 || skillDistanceDecay > 1)
+  ) {
+    return false;
+  }
+  return true;
 }

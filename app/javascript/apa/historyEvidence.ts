@@ -6,6 +6,36 @@ export function crossSessionEvidence<T extends RosterPlayer>(
   players: readonly T[],
   normalizedHistory: EvidenceMap = {},
 ) {
+  const { aliases, ambiguous, matches } = collectEvidence(teams, normalizedHistory);
+  const scores = [...matches.values()].flatMap((entry) => entry.scores || []);
+  const entries = players
+    .filter((player): player is T & { external_id: ExternalId } => Boolean(player.external_id))
+    .map((player) => {
+      const alias = player.alias_external_id || aliases.get(player.external_id);
+      const seen = new Set();
+      const observations = scores.filter((score) => {
+        const id = score.player_external_id;
+        const same =
+          id === player.external_id ||
+          (alias &&
+            !ambiguous.has(id) &&
+            !ambiguous.has(player.external_id) &&
+            (score.alias_external_id || aliases.get(id)) === alias);
+        if (!same || seen.has(score.external_id)) {
+          return false;
+        }
+        seen.add(score.external_id);
+        return true;
+      });
+      return { player, history: observations.length ? { scores: observations, status: "complete" } : undefined };
+    });
+  return { entries, matchEntries: [...matches.values()] };
+}
+
+function collectEvidence(
+  teams: readonly Pick<SnapshotTeam, "players" | "opponent_rosters" | "match_score_history">[],
+  normalizedHistory: EvidenceMap,
+) {
   const aliases = new Map<ExternalId | null | undefined, ExternalId>();
   const ambiguous = new Set<ExternalId | null | undefined>();
   function recordAlias(id: ExternalId, alias: ExternalId) {
@@ -41,27 +71,5 @@ export function crossSessionEvidence<T extends RosterPlayer>(
     const retained = (previous?.scores || []).filter((score) => !positions.has(score.match_position));
     matches.set(id, { ...previous, ...entry, scores: [...retained, ...normalized] });
   }
-  const scores = [...matches.values()].flatMap((entry) => entry.scores || []);
-  const entries = players
-    .filter((player): player is T & { external_id: ExternalId } => Boolean(player.external_id))
-    .map((player) => {
-      const alias = player.alias_external_id || aliases.get(player.external_id);
-      const seen = new Set();
-      const observations = scores.filter((score) => {
-        const id = score.player_external_id;
-        const same =
-          id === player.external_id ||
-          (alias &&
-            !ambiguous.has(id) &&
-            !ambiguous.has(player.external_id) &&
-            (score.alias_external_id || aliases.get(id)) === alias);
-        if (!same || seen.has(score.external_id)) {
-          return false;
-        }
-        seen.add(score.external_id);
-        return true;
-      });
-      return { player, history: observations.length ? { scores: observations, status: "complete" } : undefined };
-    });
-  return { entries, matchEntries: [...matches.values()] };
+  return { aliases, ambiguous, matches };
 }

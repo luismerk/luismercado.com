@@ -85,7 +85,10 @@ function CalibrationPlot({
           fill="#3b82f6"
           stroke="currentColor"
         >
-          <title>{`${b.count} matches: predicted ${(100 * b.predicted).toFixed(1)}%, observed ${(100 * b.observed).toFixed(1)}%`}</title>
+          <title>
+            {`${b.count} matches: predicted ${(100 * b.predicted).toFixed(1)}%, ` +
+              `observed ${(100 * b.observed).toFixed(1)}%`}
+          </title>
         </circle>
       ))}
       <text x="195" y="264" textAnchor="middle" fill="currentColor" fontSize="11">

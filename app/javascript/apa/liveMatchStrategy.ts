@@ -1,6 +1,11 @@
 import type { PlanningPlayer, PlayerId } from "../types/apa.ts";
 import type { PredictionMatrix } from "./lineupProjection.ts";
 
+interface LineupConstraints<T> {
+  unavailable: readonly PlayerId[];
+  required: readonly PlayerId[];
+  completed: readonly T[];
+}
 interface Pair {
   playerId: PlayerId;
   opponentId: PlayerId;
@@ -24,9 +29,7 @@ import { filterLineups } from "./lineupCombinations.ts";
 
 export function liveOptions<T extends PlanningPlayer>(
   players: readonly T[],
-  unavailable: readonly PlayerId[],
-  required: readonly PlayerId[],
-  completed: readonly Pick<Pair, "playerId">[],
+  { unavailable, required, completed }: LineupConstraints<Pick<Pair, "playerId">>,
   opponentId: PlayerId,
   predictions: PredictionMatrix,
 ) {
@@ -57,11 +60,8 @@ export function liveOptions<T extends PlanningPlayer>(
 export function liveOutlook(
   players: readonly PlanningPlayer[],
   opponents: readonly PlanningPlayer[],
-  unavailable: readonly PlayerId[],
-  required: readonly PlayerId[],
-  completed: readonly CompletedPair[],
+  { unavailable, required, completed, fixed = null }: LineupConstraints<CompletedPair> & { fixed?: Pair | null },
   predictions: PredictionMatrix,
-  fixed: Pair | null = null,
 ): LiveOutlook | null {
   const played = completed.map((r) => r.playerId);
   const faced = completed.map((r) => r.opponentId);
@@ -84,7 +84,12 @@ export function liveOutlook(
     for (const other of opposing) {
       const ids = lineup.player_ids.filter((id) => !played.includes(id) && id !== fixed?.playerId);
       const rest = other.player_ids.filter((id) => !faced.includes(id) && id !== fixed?.opponentId);
-      function visit(i: number, remaining: PlayerId[], pairs: Pair[], a: number, b: number) {
+      function visit(
+        i: number,
+        remaining: PlayerId[],
+        pairs: Pair[],
+        { own: a, away: b }: Pick<Margin, "own" | "away">,
+      ) {
         if (i === ids.length) {
           const distribution = convolveScores(
             pairs.map(
@@ -121,19 +126,15 @@ export function liveOutlook(
             i + 1,
             remaining.filter((_, k) => j !== k),
             [...pairs, { playerId, opponentId }],
-            a + matchupSummary(p).own,
-            b + matchupSummary(p).away,
+            { own: a + matchupSummary(p).own, away: b + matchupSummary(p).away },
           );
         });
       }
       const p = fixed ? predictions.get(fixed.playerId)?.get(fixed.opponentId) : null;
-      visit(
-        0,
-        rest,
-        fixed ? [fixed] : [],
-        own + (fixed ? matchupSummary(p).own : 0),
-        away + (fixed ? matchupSummary(p).away : 0),
-      );
+      visit(0, rest, fixed ? [fixed] : [], {
+        own: own + (fixed ? matchupSummary(p).own : 0),
+        away: away + (fixed ? matchupSummary(p).away : 0),
+      });
     }
   }
   return count
@@ -154,9 +155,7 @@ export function liveOutlook(
 export function firstPutUpOptions<T extends PlanningPlayer & { name: string }, O extends PlanningPlayer>(
   players: readonly T[],
   opponents: readonly O[],
-  unavailable: readonly PlayerId[],
-  required: readonly PlayerId[],
-  completed: readonly CompletedPair[],
+  { unavailable, required, completed }: LineupConstraints<CompletedPair>,
   predictions: PredictionMatrix,
 ) {
   const played = completed.map((r) => r.playerId);
