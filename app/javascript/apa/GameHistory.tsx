@@ -21,55 +21,29 @@ export function GameHistory({ match, names, selfName, busy, editing, onEdit, onS
   return (
     <section className="apa-card">
       <h2>Game history</h2>
-      {!match.games.length ? <p className="apa-muted">No completed games.</p> : (
-<div className="apa-stat-table-wrap" tabIndex={0} aria-label="Practice game history">
+      {!match.games.length ? <p className="apa-muted">No completed games.</p> : <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Practice game history">
         <table className="apa-stat-table">
           <thead>
           <tr>{["Game", "Players", "Breaker", "Winner", ...(nine ? ["Points P1–P2"] : ["Finish"]), "Innings", "Elapsed", "P1 def.", "P2 def.", ...(showScratches ? ["P1 scr.", "P2 scr."] : []), "Edit"].map(label => <th scope="col" key={label}>{label}</th>)}</tr>
           </thead>
           <tbody>
-          {match.games.map(game => (
-<tr key={game.id}>
+          {match.games.map(game => <tr key={game.id}>
           <th scope="row">{game.game_number}</th>
-          <td>
-{displayName(game.player_name, selfName)}
-{' '}
-vs 
-{' '}
-{displayName(game.opponent_name, selfName)}
-</td>
+          <td>{displayName(game.player_name, selfName)} vs {displayName(game.opponent_name, selfName)}</td>
           <td>{breakerLabel(game, selfName)}</td>
-          <td>
-{winnerLabel(game, match, selfName)}
-{game.finish_reason === "eight_scratch" && <span aria-label=" (opponent scratched on the 8)" title="Opponent scratched on the 8"> *</span>}
-{game.finish_reason === "eight_on_break" && <span aria-label=" (8 on the break)" title="8 on the break"> ★</span>}
-</td>
-{nine ? (
-<td>
-{pointCount(game.point_order, "1")}
-–
-{pointCount(game.point_order, "2")}
-</td>
-) : <td>{game.finish_reason ? finishLabels[game.finish_reason] || "—" : "—"}</td>}
-<td>{game.innings}</td>
+          <td>{winnerLabel(game, match, selfName)}{game.finish_reason === "eight_scratch" && <span aria-label=" (opponent scratched on the 8)" title="Opponent scratched on the 8"> *</span>}{game.finish_reason === "eight_on_break" && <span aria-label=" (8 on the break)" title="8 on the break"> ★</span>}</td>{nine ? <td>{pointCount(game.point_order, "1")}–{pointCount(game.point_order, "2")}</td> : <td>{game.finish_reason ? finishLabels[game.finish_reason] || "—" : "—"}</td>}<td>{game.innings}</td>
           <GameElapsedCell game={game} match={match} />
           <td>{game.player_defensive_shots}</td>
-          <td>{game.opponent_defensive_shots}</td>
-{showScratches && (
-<>
+          <td>{game.opponent_defensive_shots}</td>{showScratches && <>
           <td>{game.player_scratches ?? "—"}</td>
           <td>{game.opponent_scratches ?? "—"}</td>
-          </>
-)}
-<td>
+          </>}<td>
           <button className="apa-secondary" aria-label={"Edit game " + game.game_number} disabled={busy} onClick={() => onEdit(game.id)}>Edit</button>
           </td>
-          </tr>
-))}
+          </tr>)}
         </tbody>
           </table>
-          </div>
-)}
+          </div>}
       {!nine && !!match.games.length && <p className="apa-muted">* Opponent scratched on the 8-ball · ★ 8-ball on the break</p>}
       {!!match.games.length && <p className="apa-muted">Elapsed: recorded playing time when all turns are available; ≈ indicates an estimated interval from match creation or previous game completion, including downtime. — indicates unavailable timing.</p>}
       {showMissingScratchLegend && <p className="apa-muted">— indicates scratch totals were not recorded for that game.</p>}

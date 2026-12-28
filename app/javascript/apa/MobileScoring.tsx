@@ -16,56 +16,27 @@ export function MobileScoring({ match, selfName, disabled, onWin, onEndTurn }: M
   const showEndTurn = !match.finished && match.game_started && !!shooter;
   return (
     <>
-    {!match.finished && match.game_started && (
-<div className="apa-mobile-winner">
+    {!match.finished && match.game_started && <div className="apa-mobile-winner">
         {(["player", "opponent"] as const).map(side => {
           const name = match[`${side}_name`];
           const target = match[`${side}_race_to`];
           const score = match.race_unit === "points" ? playerPoints(match, name) + [...match.point_order].filter(point => point === (side === "player" ? "1" : "2")).length : playerWins(match, name);
           const total = (kind: "defensive_shots" | "scratches") => match[`${side}_${kind}`] + match.games.reduce((sum, game) => sum + (["player", "opponent"] as const).reduce((subtotal, slot) => subtotal + (game[`${slot}_name`].toLowerCase() === name.toLowerCase() ? (game[`${slot}_${kind}`] ?? 0) : 0), 0), 0);
           const hill = target != null && target - score === 1;
-          return (
-<div key={side} className="apa-mobile-score" data-side={side}>
-            <div className="apa-mobile-score-info">
-<strong>{displayName(name, selfName)}</strong>
-<small>
-D:
-{total("defensive_shots")}
-{match.track_scratches && ` S:${total("scratches")}`}
-</small>
-</div>
-            <div className="apa-mobile-score-value">
-<strong>
-{score}
-{target != null && `/${target}`}
-</strong>
-{hill && <small className="apa-mobile-hill">HILL</small>}
-</div>
+          return <div key={side} className="apa-mobile-score" data-side={side}>
+            <div className="apa-mobile-score-info"><strong>{displayName(name, selfName)}</strong><small>D:{total("defensive_shots")}{match.track_scratches && ` S:${total("scratches")}`}</small></div>
+            <div className="apa-mobile-score-value"><strong>{score}{target != null && `/${target}`}</strong>{hill && <small className="apa-mobile-hill">HILL</small>}</div>
             <button type="button" aria-label={`Mark ${displayName(name, selfName)} winner`} disabled={disabled} onClick={() => onWin(side)}>WIN</button>
-          </div>
-);
+          </div>;
         })}
-      </div>
-)}
-      {showEndTurn && shooter && (
-<>
+      </div>}
+      {showEndTurn && shooter && <>
       <div className="apa-mobile-end-turn" data-shooter={shooter}>
         <button type="button" disabled={disabled} onClick={() => onEndTurn(shooter)}>
-          <span>
-{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`} 
-{' '}
-<small className="apa-mobile-inning" aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}>
-{match.half_inning ? "BOT" : "TOP"} 
-{' '}
-{match.innings + 1}
-</small> 
-{' '}
-<TurnElapsed startedAt={match.current_turn_started_at} />
-</span>
+          <span>{`End ${displayName(shooter === "player" ? match.player_name : match.opponent_name, selfName)}'s turn`} <small className="apa-mobile-inning" aria-label={`${match.half_inning ? "Bottom" : "Top"} of inning ${match.innings + 1}`}>{match.half_inning ? "BOT" : "TOP"} {match.innings + 1}</small> <TurnElapsed startedAt={match.current_turn_started_at} /></span>
         </button>
       </div>
-    </>
-)}
+    </>}
     </>
   );
 }

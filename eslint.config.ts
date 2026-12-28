@@ -64,7 +64,8 @@ export default defineConfig([
       'react/jsx-max-props-per-line': ['warn', { maximum: 1, when: 'multiline' }],
       'react/jsx-first-prop-new-line': ['warn', 'multiline'],
       'react/jsx-closing-bracket-location': ['warn', 'line-aligned'],
-      'react/jsx-one-expression-per-line': ['warn', { allow: 'single-child' }],
+      // JSX text whitespace is significant; avoid unsafe automatic fixes.
+      'react/jsx-one-expression-per-line': 'off',
       'react/jsx-wrap-multilines': ['warn', { declaration: 'parens-new-line', assignment: 'parens-new-line', return: 'parens-new-line', arrow: 'parens-new-line', condition: 'parens-new-line', logical: 'parens-new-line', prop: 'parens-new-line' }],
     },
   },

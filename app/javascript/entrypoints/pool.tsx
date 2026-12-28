@@ -14,7 +14,7 @@ function applyTheme(theme: Theme) {
 let theme: Theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 try {
   const saved = localStorage.getItem("pool-color-theme");
-  if (saved === "dark" || saved === "light") {theme = saved;}
+  if (saved === "dark" || saved === "light") theme = saved;
 } catch {}
 applyTheme(theme);
 document.querySelectorAll("[data-pool-theme-toggle]").forEach(button => {
@@ -28,9 +28,9 @@ document.querySelectorAll("[data-pool-theme-toggle]").forEach(button => {
 const invitationToken = document.querySelector<HTMLInputElement>("#apa-invitation-token");
 if (invitationToken && window.location.hash) {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
-  if (token) {invitationToken.value = token;}
+  if (token) invitationToken.value = token;
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 
 const element = document.getElementById("pool-root");
-if (element) {createRoot(element).render(<BrowserRouter><PoolApp admin={element.dataset.admin === "true"} logoutPath={element.dataset.logoutPath} logoutToken={element.dataset.logoutToken} /></BrowserRouter>);}
+if (element) createRoot(element).render(<BrowserRouter><PoolApp admin={element.dataset.admin === "true"} logoutPath={element.dataset.logoutPath} logoutToken={element.dataset.logoutToken} /></BrowserRouter>);
