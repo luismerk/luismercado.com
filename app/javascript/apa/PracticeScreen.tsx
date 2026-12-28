@@ -25,7 +25,7 @@ type MatchDetailProps = {match: SavedPracticeMatch; names: string[]; selfName: s
 type ActivityProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; from: string; to: string; onSelect: (from: string, to: string) => void};
 type StatsProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; selfName: string; category?: StatsCategory; onOpenMatch: (id: number) => void; busy: boolean};
 type PeriodProps = {matches: PracticeMatch[]; player: string; opponent: string; from: string; to: string};
-type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onCloseMatch?: (() => void) | null};
+type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onOpenMatch?: ((id: number) => void) | null; onCloseMatch?: (() => void) | null};
 type TrendMetric = "winRate" | "innings" | "defenses" | "scratches" | "pointsPerInning";
 type TrendRow = {date: string; racks: number; winRate: number | null; scratchRacks?: number; nineRacks?: number} & Partial<Record<Exclude<TrendMetric, "winRate">, number | null>>;
 
@@ -653,7 +653,7 @@ export function GameBallIcon({ gameType }: {gameType: string}) {
   </svg>;
 }
 
-export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onCloseMatch = null }: ScreenProps) {
+export default function PracticeScreen({ section = "all", resumeMatchId = null, initialFilters = {}, onViewHistory = null, onOpenMatch = null, onCloseMatch = null }: ScreenProps) {
   const [category, setCategory] = useState<StatsCategory>("overview");
   const [matches, setMatches] = useState<SavedPracticeMatch[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -671,22 +671,27 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   const [to, setTo] = useState(initialFilters.to || "");
   const [reload, setReload] = useState(0);
   const pending = useRef(false);
-  const resumePending = useRef(resumeMatchId);
+
   useEffect(() => {
     const abort = new AbortController();
     request<PracticeListResponse>(api, "GET", undefined, abort.signal).then(result => {
       setMatches(result.matches);
-      if (resumePending.current !== null) {
-        const match = result.matches.find(item => String(item.id) === resumePending.current && (section === "history" || !item.finished));
-        if (match) setSelected(match.id);
-        else setError(section === "history" ? "This match is no longer available." : "This unfinished match is no longer available.");
-        resumePending.current = null;
-      }
       setSelfName(result.practice_display_name || SELF);
       setNameSetting(result.practice_display_name || SELF);
     }).catch(err => { if (!abort.signal.aborted) setError(errorMessage(err)); });
     return () => abort.abort();
   }, [reload]);
+
+  useEffect(() => {
+    if (!onOpenMatch || matches === null) return;
+    if (resumeMatchId === null) {
+      setSelected(null);
+      return;
+    }
+    const match = matches.find(item => String(item.id) === resumeMatchId);
+    setSelected(match?.id ?? null);
+    if (!match) setError("This match is no longer available.");
+  }, [resumeMatchId, matches, onOpenMatch]);
 
   async function save(path: string, method: "POST" | "PATCH", data: PracticeMetadata | PracticeUpdate) {
     if (pending.current) return false;
@@ -699,6 +704,8 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
         return (result.match ? [...others, result.match] : others).sort((a, b) => b.played_on.localeCompare(a.played_on) || b.id - a.id);
       });
       setSelected(result.match?.id ?? null);
+      if (result.match && String(result.match.id) !== resumeMatchId) onOpenMatch?.(result.match.id);
+      else if (!result.match) onCloseMatch?.();
       return true;
     } catch (err) { setError(errorMessage(err)); return false; }
     finally { pending.current = false; setBusy(false); }
@@ -723,6 +730,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
   function openSavedMatch(id: number) {
     closeMatchSetup();
     setSelected(id);
+    onOpenMatch?.(id);
   }
   const names = [...new Map([SELF, ...(matches || []).flatMap(participants)].map(name => [opponentKey(name), name])).values()].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
   const effectiveDiscipline = section === "analytics" && category === "eight" ? "eight_ball" : section === "analytics" && category === "nine" ? "nine_ball" : discipline;
