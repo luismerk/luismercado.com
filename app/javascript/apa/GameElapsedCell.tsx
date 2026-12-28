@@ -18,10 +18,10 @@ export function GameElapsedCell({ game, match }: GameElapsedCellProps) {
   );
   const elapsed = complete
     ? turns.reduce((sum, turn) => sum + turn.seconds, 0)
-    : gameInterval(previous, game);
+    : gameInterval(previous, game, match.created_at);
   const description = complete
     ? "Sum of recorded turns"
-    : "Estimated interval between game completions; includes downtime";
+    : "Estimated interval from match creation or previous game completion; includes downtime";
   const label = (!complete && elapsed !== null ? "≈ " : "") + timingLabel(elapsed);
 
   return (
