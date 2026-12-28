@@ -19,7 +19,7 @@ export function lastLiveTeam(storage?: Pick<Storage, 'getItem'> | null) {
 export function rememberLiveTeam(id: ExternalId | null | undefined, storage?: Pick<Storage, 'setItem' | 'removeItem'> | null) {
   try {
     storage ??= globalThis.sessionStorage;
-    if (id) storage?.setItem(key, id);
-    else storage?.removeItem(key);
+    if (id) {storage?.setItem(key, id);}
+    else {storage?.removeItem(key);}
   } catch { /* Team selection still works without storage. */ }
 }

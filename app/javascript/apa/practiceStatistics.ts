@@ -21,8 +21,8 @@ export function participants(match: PracticeMatch) {
 
 export function gameOpponent(match: PracticeMatch, game: PracticeGame, player: string) {
   const [first, second] = playerNames(match, game);
-  if (same(first, player)) return second;
-  if (same(second, player)) return first;
+  if (same(first, player)) {return second;}
+  if (same(second, player)) {return first;}
   return null;
 }
 
@@ -30,7 +30,7 @@ export const pointCount = (order: string | null | undefined, digit: string) => [
 
 export function playerPoints(match: PracticeMatch, name: string) {
   return match.games.reduce((sum, game) => {
-    if (!gameOpponent(match, game, name)) return sum;
+    if (!gameOpponent(match, game, name)) {return sum;}
     return sum + pointCount(game.point_order, same(playerNames(match, game)[0], name) ? "1" : "2");
   }, 0);
 }
@@ -49,7 +49,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   const ordered = [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id);
   const games: TrackedRack[] = ordered.flatMap(match => match.games.flatMap(game => {
     const rival = gameOpponent(match, game, player);
-    if (!rival || (opponent && !same(rival, opponent))) return [];
+    if (!rival || (opponent && !same(rival, opponent))) {return [];}
     const first = same(playerNames(match, game)[0], player);
     return [{
       ...game, lag_winner_name: match.lag_winner_name, match_id: match.id, played_on: match.played_on, game_type: match.game_type,
@@ -75,7 +75,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   const losses = games.filter(game => game.winner === "opponent");
   // A rotating open session has game results, not an individual match result.
   const completed = ordered.filter(match => {
-    if (!match.finished || !match.games.length || match.mixed_players) return false;
+    if (!match.finished || !match.games.length || match.mixed_players) {return false;}
     const [first, second] = playerNames(match, match.games[0]);
     const rival = gameOpponent(match, match.games[0], player);
     return rival && (!opponent || same(rival, opponent)) &&
@@ -85,7 +85,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
       });
   });
   const matchResults = completed.map(match => {
-    if (match.winner === "tie") return "tie";
+    if (match.winner === "tie") {return "tie";}
     const first = same(playerNames(match, match.games[0])[0], player);
     return (match.winner === "player") === first ? "player" : "opponent";
   });
@@ -101,7 +101,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   const matchLosses = matchResults.filter(winner => winner === "opponent").length;
   const sum = (rows: readonly TrackedRack[], field: NumericField) => rows.reduce((total, row) => total + Number(row[field]), 0);
   const adjusted = (field: "player_defensive_shots" | "opponent_defensive_shots") => games.reduce((total, game) => total + Math.max(0, game.innings - game[field]), 0);
-  let streak = 0, longest = 0;
+  let streak = 0; let longest = 0;
   games.forEach(game => {
     streak = game.winner === "player" ? streak + 1 : 0;
     longest = Math.max(longest, streak);
@@ -125,7 +125,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
     }).slice(-50)
   }));
   const recentResults = games.slice(-40).map(game => game.winner === "player" ? "W" : "L");
-  let currentStreak = 0, longestLossStreak = 0, lossStreak = 0;
+  let currentStreak = 0; let longestLossStreak = 0; let lossStreak = 0;
   for (const game of games) {
     currentStreak = game.winner === "player" ? Math.max(0, currentStreak) + 1 : Math.min(0, currentStreak) - 1;
     lossStreak = game.winner === "opponent" ? lossStreak + 1 : 0;
@@ -133,13 +133,13 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   }
   const progression = { early: { racks: 0, wins: 0 }, late: { racks: 0, wins: 0 }, sessions: 0 };
   for (const match of ordered) {
-    if (!match.finished) continue;
+    if (!match.finished) {continue;}
     const eligible = match.games.filter(game => {
       const rival = gameOpponent(match, game, player);
       return rival && (!opponent || same(rival, opponent));
     });
     const half = Math.floor(eligible.length / 2);
-    if (!half) continue;
+    if (!half) {continue;}
     progression.sessions++;
     for (const [key, rows] of [["early", eligible.slice(0, half)], ["late", eligible.slice(-half)]] as const) {
       progression[key].racks += rows.length;
@@ -150,7 +150,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   for (let index = 1; index < games.length; index++) {
     const row = transitions[games[index - 1].winner === "player" ? "afterWin" : "afterLoss"];
     row.racks++;
-    if (games[index].winner === "player") row.wins++;
+    if (games[index].winner === "player") {row.wins++;}
   }
   const recentForm = [5, 10, 20].map(size => {
     const rows = games.slice(-size);
@@ -159,7 +159,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   });
   const consistency = { recentResults, currentStreak, longestLossStreak, progression, transitions, recentForm };
   const daily = new Map<string, number>();
-  let scratchStreak = 0, longestScratchFree = 0, matchStreak = 0, longestMatchStreak = 0;
+  let scratchStreak = 0; let longestScratchFree = 0; let matchStreak = 0; let longestMatchStreak = 0;
   for (const game of games) {
     daily.set(game.played_on, (daily.get(game.played_on) || 0) + 1);
     scratchStreak = game.player_scratches === 0 ? scratchStreak + 1 : 0;
@@ -190,15 +190,15 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
     let best: Milestone | null = null;
     for (const row of rows) {
       count = qualifies(row) ? count + 1 : 0;
-      if (count && (!best || count > best.value)) best = { value: count, date: row.played_on, matchId: row.match_id };
+      if (count && (!best || count > best.value)) {best = { value: count, date: row.played_on, matchId: row.match_id };}
     }
     return best;
   };
   const dailyRecords = new Map<string, TrackedRack & {count: number}>();
-  for (const game of games) dailyRecords.set(game.played_on, { ...game, count: daily.get(game.played_on) ?? 0 });
+  for (const game of games) {dailyRecords.set(game.played_on, { ...game, count: daily.get(game.played_on) ?? 0 });}
   const eligibleByMatch = new Map<number, TrackedRack[]>();
   for (const row of nineBall) {
-    if (row.innings <= 0) continue;
+    if (row.innings <= 0) {continue;}
     const eligible = eligibleByMatch.get(row.match_id) || [];
     eligible.push(row);
     eligibleByMatch.set(row.match_id, eligible);
@@ -238,7 +238,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
   const firstBreakWins = firstBreaks.filter(game => game.breaker === "player").length;
   const efficiencyFor = (nineBall: readonly TrackedRack[]) => {
       const eligible = nineBall.filter(game => game.innings > 0);
-      const points = sum(nineBall, "points_for"), against = sum(nineBall, "points_against");
+      const points = sum(nineBall, "points_for"); const against = sum(nineBall, "points_against");
       return { differential: points - against, differentialPerRack: average(points - against, nineBall.length), pointShare: average(points * 100, points + against), opponentPointsPerRack: average(against, nineBall.length), pointsPerInning: average(sum(eligible, "points_for"), sum(eligible, "innings")), opponentPointsPerInning: average(sum(eligible, "points_against"), sum(eligible, "innings")), eligibleRacks: eligible.length };
   };
   return {

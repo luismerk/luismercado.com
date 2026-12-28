@@ -15,7 +15,7 @@ export function activityDays(matches: readonly PracticeMatch[], player: string, 
     });
     const racks = qualifying.length;
     const wins = qualifying.filter(game => opponentKey(playerNames(match, game)[game.winner === "player" ? 0 : 1]) === opponentKey(player)).length;
-    if (!racks) continue;
+    if (!racks) {continue;}
     const day = counts.get(match.played_on) || { racks: 0, matches: 0, wins: 0 };
     counts.set(match.played_on, { racks: day.racks + racks, matches: day.matches + 1, wins: day.wins + wins });
   }

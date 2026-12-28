@@ -14,6 +14,6 @@ export async function request<T extends object>(path = api, method = "GET", data
   });
   // Rails response contracts are typed here; JSON is not schema-validated.
   const body: T & {error?: string} = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || "Unable to save or load practice data. Reload and try again.");
+  if (!response.ok) {throw new Error(body.error || "Unable to save or load practice data. Reload and try again.");}
   return body;
 }

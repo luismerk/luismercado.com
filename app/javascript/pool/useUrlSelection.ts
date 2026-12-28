@@ -5,12 +5,12 @@ export function useUrlSelection(key: string, fallback = "", initial = fallback):
   const location = useContext(UNSAFE_LocationContext)?.location;
   const navigation = useContext(UNSAFE_NavigationContext)?.navigator;
   const [local, setLocal] = useState(initial);
-  if (!location || !navigation) return [local, setLocal];
+  if (!location || !navigation) {return [local, setLocal];}
   return [new URLSearchParams(location.search).get(key) ?? fallback, (value, related = {}) => {
     const next = new URLSearchParams(location.search);
     for (const [name, selection] of Object.entries({ ...related, [key]: value })) {
-      if (selection === (name === key ? fallback : "")) next.delete(name);
-      else next.set(name, selection);
+      if (selection === (name === key ? fallback : "")) {next.delete(name);}
+      else {next.set(name, selection);}
     }
     navigation.push({ pathname: location.pathname, search: next.toString(), hash: location.hash });
   }];

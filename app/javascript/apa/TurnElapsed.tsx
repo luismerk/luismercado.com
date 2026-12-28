@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 export function TurnElapsed({ startedAt }: { startedAt?: string | null }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (!startedAt) return;
+    if (!startedAt) {return;}
     setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);

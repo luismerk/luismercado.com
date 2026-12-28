@@ -11,7 +11,7 @@ const root = document.documentElement;
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 let preference: string | null | undefined;
 try { preference = localStorage.getItem(themeKey); } catch {}
-if (preference === "light" || preference === "dark") root.dataset.apaTheme = preference;
+if (preference === "light" || preference === "dark") {root.dataset.apaTheme = preference;}
 function currentTheme() {
   return root.dataset.apaTheme || (systemTheme.matches ? "dark" : "light");
 }
@@ -25,7 +25,7 @@ function syncThemeButtons() {
   });
 }
 document.addEventListener("click", event => {
-  if (!(event.target instanceof Element) || !event.target.closest("[data-apa-theme-toggle]")) return;
+  if (!(event.target instanceof Element) || !event.target.closest("[data-apa-theme-toggle]")) {return;}
   const next = currentTheme() === "dark" ? "light" : "dark";
   root.dataset.apaTheme = next;
   try { localStorage.setItem(themeKey, next); } catch {}
@@ -35,14 +35,14 @@ systemTheme.addEventListener("change", syncThemeButtons);
 new MutationObserver(records => {
   if (records.some(record => [...record.addedNodes].some(node =>
     node instanceof Element && (node.matches("[data-apa-theme-toggle]") || node.querySelector("[data-apa-theme-toggle]"))
-  ))) syncThemeButtons();
+  ))) {syncThemeButtons();}
 }).observe(document.body, { childList: true, subtree: true });
 syncThemeButtons();
 
 const invitationToken = document.querySelector<HTMLInputElement>("#apa-invitation-token");
 if (invitationToken && window.location.hash) {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
-  if (token) invitationToken.value = token;
+  if (token) {invitationToken.value = token;}
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 

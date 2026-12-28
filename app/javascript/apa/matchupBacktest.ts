@@ -18,9 +18,9 @@ const key = (row: ScoreObservation) => row.match_external_id && row.match_positi
   ? JSON.stringify([row.match_external_id,row.match_position]) : row.external_id;
 function metrics() { const losses: PairedLoss[]=[]; return {losses,count:0,brier:0,logLoss:0,scoreLogLoss:0,pointsMAE:0,exactScoreAccuracy:0,bins:Array.from({length:10},()=>({count:0,predicted:0,observed:0}))}; }
 function record(m: ReturnType<typeof metrics>,d: ScoreDistribution,row: LegalScore) {
-  const p=d.winProbability,y=Number(row.won);
+  const p=d.winProbability; const y=Number(row.won);
   const actual=d.outcomes.find(o=>o.points===row.points&&o.opponentPoints===row.opponent_points);
-  if (!actual) throw new Error('Missing legal score outcome.');
+  if (!actual) {throw new Error('Missing legal score outcome.');}
   const max=Math.max(...d.outcomes.map(o=>o.probability));
   const modes=d.outcomes.filter(o=>Math.abs(o.probability-max)<1e-12);
   m.count++;m.brier+=(p-y)**2;m.logLoss-=Math.log(Math.max(1e-15,y?p:1-p));
@@ -39,36 +39,36 @@ function finish(m: ReturnType<typeof metrics>) {
 // Input: verified player-perspective histories, grouped by stable player identity.
 // Evaluate one perspective per official match position across all groups.
 export function backtestMatchups(histories: readonly PlayerHistory[],{splitAt,evaluationIds,configurations=[{name:"current",halfLifeDays:365},{name:"no decay",halfLifeDays:null},{name:"90 days",halfLifeDays:90},{name:"180 days",halfLifeDays:180},{name:"730 days",halfLifeDays:730},{name:"two-sided",halfLifeDays:365,twoSided:true}, ...[2,4,16,32].flatMap(priorWeight=>[{name:`prior ${priorWeight}`,halfLifeDays:365,priorWeight},{name:`two-sided prior ${priorWeight}`,halfLifeDays:365,priorWeight,twoSided:true}]), ...[0.25,0.5,0.75].flatMap(skillDistanceDecay=>[{name:`distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay},{name:`two-sided distance ${skillDistanceDecay}`,halfLifeDays:365,skillDistanceDecay,twoSided:true}]), ...[0,0.25,0.5,2].map(opponentWeight=>({name:`opponent weight ${opponentWeight}`,halfLifeDays:365,twoSided:true,opponentWeight}))]}: BacktestOptions={}) {
-  if(typeof splitAt !== 'number' || !Number.isFinite(splitAt)) throw new Error("A chronological validation/test cutoff is required.");
-  if(configurations.some(c=>c.halfLifeDays!==null&&(!Number.isFinite(c.halfLifeDays)||(c.halfLifeDays ?? 0)<=0))) throw new Error("Invalid half-life.");
-  if(configurations.some(c=>c.priorWeight!==undefined&&(!Number.isFinite(c.priorWeight)||c.priorWeight<=0))) throw new Error("Invalid prior weight.");
-  if(configurations.some(c=>c.skillDistanceDecay!=null&&(!Number.isFinite(c.skillDistanceDecay)||c.skillDistanceDecay<=0||c.skillDistanceDecay>1))) throw new Error("Invalid skill distance decay.");
-  if(configurations.some(c=>c.opponentWeight!=null&&(!Number.isFinite(c.opponentWeight)||c.opponentWeight<0))) throw new Error("Invalid opponent weight.");
+  if(typeof splitAt !== 'number' || !Number.isFinite(splitAt)) {throw new Error("A chronological validation/test cutoff is required.");}
+  if(configurations.some(c=>c.halfLifeDays!==null&&(!Number.isFinite(c.halfLifeDays)||(c.halfLifeDays ?? 0)<=0))) {throw new Error("Invalid half-life.");}
+  if(configurations.some(c=>c.priorWeight!==undefined&&(!Number.isFinite(c.priorWeight)||c.priorWeight<=0))) {throw new Error("Invalid prior weight.");}
+  if(configurations.some(c=>c.skillDistanceDecay!=null&&(!Number.isFinite(c.skillDistanceDecay)||c.skillDistanceDecay<=0||c.skillDistanceDecay>1))) {throw new Error("Invalid skill distance decay.");}
+  if(configurations.some(c=>c.opponentWeight!=null&&(!Number.isFinite(c.opponentWeight)||c.opponentWeight<0))) {throw new Error("Invalid opponent weight.");}
   const models: ModelConfiguration[]=[{name:"neutral",baseline:true},...configurations];
   const results=models.map(model=>({model,validation:metrics(),test:metrics()}));
   const byAlias=new Map<string | null | undefined, Map<string, ScoreObservation>>();
-  for(const {rows} of histories) for(const row of rows) if(row.alias_external_id) {
+  for(const {rows} of histories) {for(const row of rows) {if(row.alias_external_id) {
     const entries = byAlias.get(row.alias_external_id) ?? new Map<string, ScoreObservation>();
     entries.set(key(row),row);
     byAlias.set(row.alias_external_id,entries);
-  }
+  }}}
   const seen=new Set();
   const exclusions={missingPosition:0,invalidDate:0,invalidScore:0,invalidSkill:0,duplicate:0};
   for(const {rows} of histories) {
     for(const row of rows) {
-      const time=timestamp(row.starts_at),id=key(row);
+      const time=timestamp(row.starts_at); const id=key(row);
       if(!row.match_external_id||row.match_position==null){exclusions.missingPosition++;continue;}
       if(!Number.isFinite(time)){exclusions.invalidDate++;continue;}
       if(!legal(row)){exclusions.invalidScore++;continue;}
       if(!skill(row.skill_level)||!skill(row.opponent_skill_level)){exclusions.invalidSkill++;continue;}
       if(seen.has(id)){exclusions.duplicate++;continue;}
       seen.add(id);
-      if(evaluationIds && !evaluationIds.has(id)) continue;
-      const player={skill_level:row.skill_level,alias_external_id:row.alias_external_id},opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
+      if(evaluationIds && !evaluationIds.has(id)) {continue;}
+      const player={skill_level:row.skill_level,alias_external_id:row.alias_external_id}; const opponent={skill_level:row.opponent_skill_level,alias_external_id:row.opponent_alias_external_id};
       for(const result of results) {
         const options={asOf:time,halfLifeDays:result.model.baseline?null:result.model.halfLifeDays,priorWeight:result.model.priorWeight,skillDistanceDecay:result.model.skillDistanceDecay,opponentWeight:result.model.opponentWeight};
         const prediction=(result.model.twoSided?predictTwoSided(player,opponent,rows,[...(byAlias.get(opponent.alias_external_id)?.values() || [])],options):predictMatchup(player,opponent,result.model.baseline?[]:rows,options));
-        if(!prediction) throw new Error('Unable to predict a validated matchup.');
+        if(!prediction) {throw new Error('Unable to predict a validated matchup.');}
         const d=prediction.scoreDistribution;
         record(time<splitAt?result.validation:result.test,d,row);
       }

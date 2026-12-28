@@ -4,7 +4,7 @@ import { isInteger } from "../types/apa.ts";
 export interface TeamResult { points: number; against: number; outcome: "W" | "L" | "T" }
 
 export function summarizeResults(rows: readonly TeamResult[]) {
-  const played=rows.length, points=rows.reduce((s,r)=>s+r.points,0), against=rows.reduce((s,r)=>s+r.against,0);
+  const played=rows.length; const points=rows.reduce((s,r)=>s+r.points,0); const against=rows.reduce((s,r)=>s+r.against,0);
   return {played,points,against,wins:rows.filter(r=>r.outcome==="W").length,losses:rows.filter(r=>r.outcome==="L").length,ties:rows.filter(r=>r.outcome==="T").length,average:played?points/played:null};
 }
 export function skillBreakdown(evidence: EvidenceMap | null | undefined,teamId: ExternalId) {

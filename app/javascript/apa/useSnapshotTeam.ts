@@ -9,7 +9,7 @@ export function useSnapshotTeam<T extends IdentifiedTeam & {in_latest_sync?: boo
     try { return sessionStorage.getItem(key) || ""; } catch { return ""; }
   });
   function choose(next: string) {
-    if (!teams.some(team => team.external_id === next)) return;
+    if (!teams.some(team => team.external_id === next)) {return;}
     setId(next);
     try { sessionStorage.setItem(key, next); } catch { /* storage unavailable */ }
   }

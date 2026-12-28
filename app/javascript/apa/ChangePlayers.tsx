@@ -8,9 +8,14 @@ import { PlayerFields } from "./PlayerFields";
 export function ChangePlayers({ match, names, selfName, busy, onSave, onCancel }: Omit<MatchFormProps, "match" | "onSave"> & {match: SavedPracticeMatch; onSave: (data: PlayerPair) => void}) {
   const [first, setFirst] = useState(displayName(match.player_name, selfName));
   const [second, setSecond] = useState(displayName(match.opponent_name, selfName));
-  return <form className="apa-roster-form apa-practice-form" onSubmit={e => { e.preventDefault(); onSave(toNames(first, second, names, selfName)); }}>
+  return (
+<form className="apa-roster-form apa-practice-form" onSubmit={e => { e.preventDefault(); onSave(toNames(first, second, names, selfName)); }}>
     <PlayerFields first={first} second={second} setFirst={setFirst} setSecond={setSecond} names={names} selfName={selfName} disabled={busy} />
     <p className="apa-muted">Changes apply to the next game. Earlier games keep their players and results.</p>
-    <div className="apa-roster-actions"><button disabled={busy || !distinct(first, second)}>Save players</button><button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button></div>
-  </form>;
+    <div className="apa-roster-actions">
+<button disabled={busy || !distinct(first, second)}>Save players</button>
+<button type="button" className="apa-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
+</div>
+  </form>
+);
 }

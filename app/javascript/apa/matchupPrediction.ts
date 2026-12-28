@@ -19,11 +19,11 @@ function observations(player: PredictionPlayer & {skill_level: number}, opponent
   const seen = new Set();
   return (rows || []).filter((row): row is ScoreObservation & {skill_level: number; opponent_skill_level: number} => {
     if (!row.external_id || !validSkill(row.skill_level) || !validSkill(row.opponent_skill_level) ||
-      row.skill_level !== player.skill_level || typeof row.won !== "boolean") return false;
-    if (asOf != null && (!row.starts_at || !Number.isFinite(timestamp(row.starts_at)) || timestamp(row.starts_at) >= asOf)) return false;
+      row.skill_level !== player.skill_level || typeof row.won !== "boolean") {return false;}
+    if (asOf != null && (!row.starts_at || !Number.isFinite(timestamp(row.starts_at)) || timestamp(row.starts_at) >= asOf)) {return false;}
     const key = row.match_external_id && row.match_position != null
       ? JSON.stringify([row.match_external_id,row.match_position]) : row.external_id;
-    if (seen.has(key)) return false;
+    if (seen.has(key)) {return false;}
     seen.add(key);
     return true;
   }).map(row => {
@@ -44,14 +44,14 @@ function observations(player: PredictionPlayer & {skill_level: number}, opponent
 const SCORE_PAIRS = [[3,0],[2,0],[2,1],[1,2],[0,2],[0,3]];
 function scoreDistribution(evidence: readonly WeightedObservation[], priorWeight: number): ScoreDistribution {
   const counts = SCORE_PAIRS.map(() => priorWeight / SCORE_PAIRS.length);
-  let sampleSize = 0, sameLevelSampleSize = 0, directSampleSize = 0, evidenceWeight = 0, squaredWeight = 0;
+  let sampleSize = 0; let sameLevelSampleSize = 0; let directSampleSize = 0; let evidenceWeight = 0; let squaredWeight = 0;
   for (const {row,weight,sameLevel,direct} of evidence) {
     const index = SCORE_PAIRS.findIndex(([a,b]) => a === row.points && b === row.opponent_points && (a>b) === row.won);
-    if (index < 0) continue;
+    if (index < 0) {continue;}
     counts[index] += weight;
     sampleSize++;
-    if (sameLevel) sameLevelSampleSize++;
-    if (direct) directSampleSize++;
+    if (sameLevel) {sameLevelSampleSize++;}
+    if (direct) {directSampleSize++;}
     evidenceWeight += weight;
     squaredWeight += weight ** 2;
   }
@@ -64,11 +64,11 @@ function scoreDistribution(evidence: readonly WeightedObservation[], priorWeight
 }
 
 export function predictMatchup(player: PredictionPlayer | null | undefined, opponent: PredictionPlayer | null | undefined, rows: readonly ScoreObservation[] = [], { asOf = null, halfLifeDays = DEFAULT_HALF_LIFE_DAYS, priorWeight = PRIOR_WEIGHT, skillDistanceDecay = null, evidenceMultipliers = null }: PredictionOptions = {}) {
-  if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) return null;
-  if (asOf != null && !Number.isFinite(asOf)) return null;
-  if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) return null;
-  if (!Number.isFinite(priorWeight) || priorWeight <= 0) return null;
-  if (skillDistanceDecay !== null && (!Number.isFinite(skillDistanceDecay) || skillDistanceDecay <= 0 || skillDistanceDecay > 1)) return null;
+  if (!validSkill(player?.skill_level) || !validSkill(opponent?.skill_level)) {return null;}
+  if (asOf != null && !Number.isFinite(asOf)) {return null;}
+  if (halfLifeDays !== null && (!Number.isFinite(halfLifeDays) || halfLifeDays <= 0)) {return null;}
+  if (!Number.isFinite(priorWeight) || priorWeight <= 0) {return null;}
+  if (skillDistanceDecay !== null && (!Number.isFinite(skillDistanceDecay) || skillDistanceDecay <= 0 || skillDistanceDecay > 1)) {return null;}
   const evidence = observations({...player, skill_level: player.skill_level}, {...opponent, skill_level: opponent.skill_level}, rows, asOf, halfLifeDays, skillDistanceDecay, evidenceMultipliers);
   const weight = evidence.reduce((sum,item) => sum + item.weight,0);
   const wins = evidence.reduce((sum,item) => sum + item.weight * Number(item.row.won),0);

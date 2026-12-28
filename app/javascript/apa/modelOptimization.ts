@@ -17,10 +17,10 @@ export function optimizeModels<T extends EvaluationEntry>(evaluate: (configurati
   const key=(c: OptimizationParameters)=>JSON.stringify([c.priorWeight,c.halfLifeDays,c.skillDistanceDecay,c.opponentWeight]);
   function run(configs: OptimizationParameters[]){
     const unique=[...new Map(configs.map(c=>[key(c),c])).values()].filter(c=>!cache.has(key(c)));
-    if(!unique.length)return;
+    if(!unique.length){return;}
     const result=evaluate(unique.map(c=>({...c,twoSided:true,name:key(c)})));
-    if(!result)return;
-    for(const entry of result.models)if(hasValidationScore(entry)&&entry.model.twoSided)cache.set(entry.model.name,entry);
+    if(!result){return;}
+    for(const entry of result.models){if(hasValidationScore(entry)&&entry.model.twoSided){cache.set(entry.model.name,entry);}}
   }
   const rank=()=>[...cache.values()].sort((a,b)=>a.validation.scoreLogLoss-b.validation.scoreLogLoss||a.model.name.localeCompare(b.model.name));
   let current=defaults;
@@ -28,7 +28,7 @@ export function optimizeModels<T extends EvaluationEntry>(evaluate: (configurati
     const values=axes[axis];
     run(values.map(value=>({...current,[axis]:value})));
     const best=rank()[0];
-    if(!best)return null;
+    if(!best){return null;}
     current={priorWeight:best.model.priorWeight,halfLifeDays:best.model.halfLifeDays,skillDistanceDecay:best.model.skillDistanceDecay,opponentWeight:best.model.opponentWeight};
   }
   const baseline=evaluate([{name:"current",halfLifeDays:365}]);

@@ -20,7 +20,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const winnerName = finishWinner === "player" ? match.player_name : match.opponent_name;
   const loserName = finishWinner === "player" ? match.opponent_name : match.player_name;
   const finishGame = async (reason: FinishReason | null) => {
-    if (finishWinner && await action("win", { winner: finishWinner, finish_reason: reason })) setFinishWinner(null);
+    if (finishWinner && await action("win", { winner: finishWinner, finish_reason: reason })) {setFinishWinner(null);}
   };
   const draftEmpty = draftIsEmpty(match);
   const scoringBusy = busy || !match.game_started;
@@ -28,13 +28,14 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const action = async (...args: PracticeActionArgs) => {
     const type = args[0];
     const success = args.length === 1 ? await mutate(match, args[0], {}) : await mutate(match, ...args);
-    if (success && !["count", "point"].includes(type)) setFinishWinner(null);
+    if (success && !["count", "point"].includes(type)) {setFinishWinner(null);}
     return success;
   };
   const adjust = (counter: LiveCounter) => (delta: CounterDelta) => action("count", { counter, delta });
   const adjustPoint = (side: PlayerSide) => (delta: CounterDelta) => action("point", { side, delta });
-  const save = async (...args: PracticeActionArgs) => { if (await action(...args)) setEditing(null); };
-  return <>
+  const save = async (...args: PracticeActionArgs) => { if (await action(...args)) {setEditing(null);} };
+  return (
+<>
     <MobileScoring
       match={match}
       selfName={selfName}
@@ -50,54 +51,161 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
     />
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
     <section className="apa-card">
-      <h2>{displayName(match.player_name, selfName)} vs {displayName(match.opponent_name, selfName)}</h2>
-      <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
+      <h2>
+{displayName(match.player_name, selfName)}
+{' '}
+vs 
+{' '}
+{displayName(match.opponent_name, selfName)}
+</h2>
+      <p className="apa-muted">
+{match.played_on}
+{' '}
+· 
+{' '}
+{raceLabel(match)}
+{' '}
+· 
+{' '}
+{titleFor(match, selfName)}
+</p>
       <div className="apa-practice-scoreboard">
-        {([[match.player_name, "player", match.player_race_to], [match.opponent_name, "opponent", match.opponent_race_to]] as const).map(([name, side, target]) =>
-          <div key={side}><span>{displayName(name, selfName)}</span><strong>{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}<small> {match.race_unit === "points" ? "pts" : "racks"}</small></strong>
-            {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
-            {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
+        {([[match.player_name, "player", match.player_race_to], [match.opponent_name, "opponent", match.opponent_race_to]] as const).map(([name, side, target]) => (
+          <div key={side}>
+<span>{displayName(name, selfName)}</span>
+<strong>
+{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}
+{target != null && (
+<small>
+{' '}
+/
+{target}
+</small>
+)}
+<small> 
+{' '}
+{match.race_unit === "points" ? "pts" : "racks"}
+</small>
+</strong>
+            {nine && (
+<span className="apa-muted">
+{playerWins(match, name)}
+{' '}
+rack wins · 
+{' '}
+{playerPoints(match, name)}
+{' '}
+saved pts
+</span>
+)}
+            {!match.finished && (
+<button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>
+{displayName(name, selfName)} 
+{' '}
+{nine ? "9-ball +2" : "won game"}
+</button>
+)}
+</div>
+        ))}
       </div>
-      {!match.finished && <>
-        {!nine && finishWinner && <FinishReasonModal busy={busy} onCancel={() => setFinishWinner(null)}>
-          <h3>How did {displayName(winnerName, selfName)} win?</h3>
+      {!match.finished && (
+<>
+        {!nine && finishWinner && (
+<FinishReasonModal busy={busy} onCancel={() => setFinishWinner(null)}>
+          <h3>
+How did
+{displayName(winnerName, selfName)}
+{' '}
+win?
+</h3>
           <div className="apa-roster-actions">
-            <button disabled={busy} onClick={() => finishGame("eight_made")}>{displayName(winnerName, selfName)} made the 8-ball</button>
-            <button disabled={busy} onClick={() => finishGame("eight_scratch")}>{displayName(loserName, selfName)} scratched on the 8-ball *</button>
-            <button disabled={busy} onClick={() => finishGame("eight_wrong_pocket")}>{displayName(loserName, selfName)} made the 8 in the wrong pocket</button>
-            <button disabled={busy} onClick={() => finishGame("eight_early")}>{displayName(loserName, selfName)} accidentally made the 8-ball early</button>
-            <button disabled={busy} onClick={() => finishGame("eight_on_break")}>{displayName(winnerName, selfName)} made the 8 on the break ★</button>
+            <button disabled={busy} onClick={() => finishGame("eight_made")}>
+{displayName(winnerName, selfName)}
+{' '}
+made the 8-ball
+</button>
+            <button disabled={busy} onClick={() => finishGame("eight_scratch")}>
+{displayName(loserName, selfName)}
+{' '}
+scratched on the 8-ball *
+</button>
+            <button disabled={busy} onClick={() => finishGame("eight_wrong_pocket")}>
+{displayName(loserName, selfName)}
+{' '}
+made the 8 in the wrong pocket
+</button>
+            <button disabled={busy} onClick={() => finishGame("eight_early")}>
+{displayName(loserName, selfName)}
+{' '}
+accidentally made the 8-ball early
+</button>
+            <button disabled={busy} onClick={() => finishGame("eight_on_break")}>
+{displayName(winnerName, selfName)}
+{' '}
+made the 8 on the break ★
+</button>
             <button disabled={busy} onClick={() => finishGame(null)}>Other / unspecified</button>
             <button disabled={busy} className="apa-secondary" onClick={() => setFinishWinner(null)}>Cancel</button>
           </div>
           {match.track_scratches && <p className="apa-muted">A scratch on the 8 adds one scratch to the losing player automatically. Do not count that final scratch separately.</p>}
-        </FinishReasonModal>}
-        <h2>Game {match.games.length + 1}</h2>
-        {match.can_choose_breaker && !match.games.length && <div className="apa-roster-form"><label>Actual lag winner (optional)<select value={match.lag_winner_name === match.player_name ? "player" : match.lag_winner_name === match.opponent_name ? "opponent" : ""} disabled={busy} onChange={e => action("record_lag", { side: nullableSide(e.target.value) })}><option value="">Unknown / no lag</option><option value="player">{displayName(match.player_name, selfName)}</option><option value="opponent">{displayName(match.opponent_name, selfName)}</option></select></label></div>}
-        {match.can_choose_breaker ? <div className="apa-roster-form">
-          <label>{match.games.length ? "Choose next breaker" : "Choose first breaker"}<select value={match.breaker || ""} disabled={busy} onChange={e => action("choose_breaker", { breaker: nullableSide(e.target.value) })}>
+        </FinishReasonModal>
+)}
+        <h2>
+Game
+{match.games.length + 1}
+</h2>
+        {match.can_choose_breaker && !match.games.length && (
+<div className="apa-roster-form">
+<label>
+Actual lag winner (optional)
+<select value={match.lag_winner_name === match.player_name ? "player" : match.lag_winner_name === match.opponent_name ? "opponent" : ""} disabled={busy} onChange={e => action("record_lag", { side: nullableSide(e.target.value) })}>
+<option value="">Unknown / no lag</option>
+<option value="player">{displayName(match.player_name, selfName)}</option>
+<option value="opponent">{displayName(match.opponent_name, selfName)}</option>
+</select>
+</label>
+</div>
+)}
+        {match.can_choose_breaker ? (
+<div className="apa-roster-form">
+          <label>
+{match.games.length ? "Choose next breaker" : "Choose first breaker"}
+<select value={match.breaker || ""} disabled={busy} onChange={e => action("choose_breaker", { breaker: nullableSide(e.target.value) })}>
             <option value="">Not selected</option>
             <option value="player">{displayName(match.player_name, selfName)}</option>
             <option value="opponent">{displayName(match.opponent_name, selfName)}</option>
-          </select></label>
-          {match.breaker && <p><strong>{breakerLabel(match, selfName)} breaks first.</strong></p>}
-        </div> : <p><strong>{match.breaker ? breakerLabel(match, selfName) + " breaks first." : "Breaker not recorded."}</strong></p>}
+          </select>
+</label>
+          {match.breaker && (
+<p>
+<strong>
+{breakerLabel(match, selfName)}
+{' '}
+breaks first.
+</strong>
+</p>
+)}
+        </div>
+) : <p><strong>{match.breaker ? breakerLabel(match, selfName) + " breaks first." : "Breaker not recorded."}</strong></p>}
         {!match.game_started ? <button disabled={busy || !match.breaker} onClick={() => action("start_game")}>Start game</button> : <p role="status"><strong>Game in progress</strong></p>}
         {match.game_started && [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order && !match.turn_start && <button className="apa-secondary" disabled={busy} onClick={() => action("cancel_game")}>Cancel game start</button>}
-        {nine && <>
+        {nine && (
+<>
           <div className="apa-practice-scoreboard">
             {([[match.player_name, "player", "1"], [match.opponent_name, "opponent", "2"]] as const).map(([name, side, digit]) =>
               <Counter key={side} label={displayName(name, selfName) + " regular balls"} count={pointCount(match.point_order, digit)} busy={scoringBusy} max={8 - pointCount(match.point_order, digit === "1" ? "2" : "1")} onAdjust={adjustPoint(side)} />)}
           </div>
           <p className="apa-muted">Each regular ball is 1 point. Record the 9-ball above for 2 points and to finish the rack. Points races finish after the rack; the first player to reach their target wins.</p>
-        </>}
+        </>
+)}
         <div className="apa-practice-scoreboard">
-          {([[match.player_name, "player"], [match.opponent_name, "opponent"]] as const).map(([name, side]) =>
+          {([[match.player_name, "player"], [match.opponent_name, "opponent"]] as const).map(([name, side]) => (
             <div key={side} style={{ outline: match.current_shooter === side ? "2px solid currentColor" : undefined }}>
               <strong style={{ fontSize: "1rem" }}>{displayName(name, selfName)}</strong>
               <span>{match.current_shooter === side ? "At the table" : match.current_shooter ? "Waiting" : "Not started"}</span>
               <button disabled={scoringBusy || (!!match.current_shooter && match.current_shooter !== side)} onClick={() => action("end_turn", { side })}>Done shooting</button>
-            </div>)}
+            </div>
+          ))}
         </div>
         <p aria-live="polite">{!match.game_started ? "Waiting to start" : match.half_inning ? "Half inning completed" : "Full inning boundary"}</p>
         <button className="apa-secondary" disabled={scoringBusy || !match.turn_start || (!match.half_inning && !match.innings)} onClick={() => action("undo_turn")}>Undo last shooting turn</button>
@@ -106,16 +214,21 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
           <Counter compact label={displayName(match.player_name, selfName) + " defenses"} count={match.player_defensive_shots} busy={scoringBusy} addDisabled={match.current_shooter !== "player"} onAdjust={adjust("player_defensive_shots")} />
           <Counter compact label={displayName(match.opponent_name, selfName) + " defenses"} count={match.opponent_defensive_shots} busy={scoringBusy} addDisabled={match.current_shooter !== "opponent"} onAdjust={adjust("opponent_defensive_shots")} />
         </div>
-        {match.track_scratches && <div className="apa-practice-scoreboard apa-compact-counter-grid">
+        {match.track_scratches && (
+<div className="apa-practice-scoreboard apa-compact-counter-grid">
           <Counter compact label={displayName(match.player_name, selfName) + " scratches"} count={match.player_scratches} busy={scoringBusy} addDisabled={match.current_shooter !== "player"} onAdjust={adjust("player_scratches")} />
           <Counter compact label={displayName(match.opponent_name, selfName) + " scratches"} count={match.opponent_scratches} busy={scoringBusy} addDisabled={match.current_shooter !== "opponent"} onAdjust={adjust("opponent_scratches")} />
-        </div>}
+        </div>
+)}
         <p className="apa-muted">Innings increase automatically after both players finish shooting. Use the inning counter for manual corrections. Every change is saved.</p>
-      </>}
-      {!match.finished && match.player_race_to == null && <>
+      </>
+)}
+      {!match.finished && match.player_race_to == null && (
+<>
         {editing === "players" ? <ChangePlayers match={match} names={names} selfName={selfName} busy={busy || !draftEmpty} onSave={data => save("change_players", data)} onCancel={() => setEditing(null)} /> :
           <button className="apa-secondary" disabled={busy || !draftEmpty} onClick={() => setEditing("players")}>Change players</button>}
-      </>}
+      </>
+)}
       <div className="apa-roster-actions">
         {!!match.games.length && <button className="apa-secondary" disabled={busy || !draftEmpty} onClick={() => setConfirm("undo")}>Undo last game</button>}
         {!match.finished && match.player_race_to == null && <button disabled={busy || !draftEmpty || !match.games.length} onClick={() => setConfirm("finish")}>End match</button>}
@@ -144,5 +257,6 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
       onConfirmChange={setConfirm}
       onConfirm={value => action(value)}
     />
-  </>;
+  </>
+);
 }

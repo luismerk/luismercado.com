@@ -10,7 +10,14 @@ export default function TeamSelect({ id, teams, selectedId, onChange, label = "T
       <select id={id} value={selectedId} onChange={event => onChange(event.target.value)}>
         {groups.filter(group => group.teams.length).map(group => (
           <optgroup key={group.label} label={group.label}>
-            {group.teams.map(team => <option key={team.external_id} value={team.external_id}>{team.name} · #{team.external_id}</option>)}
+            {group.teams.map(team => (
+<option key={team.external_id} value={team.external_id}>
+{team.name}
+{' '}
+· #
+{team.external_id}
+</option>
+))}
           </optgroup>
         ))}
       </select>

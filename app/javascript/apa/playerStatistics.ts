@@ -23,12 +23,12 @@ export function selectSnapshotTeam<T extends IdentifiedTeam & {in_latest_sync?: 
 export function sortPlayers<T extends Pick<RosterPlayer, 'name' | 'skill_level'> & PlayerMatchCounts>(players: readonly T[], field: PlayerSortField) {
   const value = (player: T) => field === "name" || field === "skill_level" ? player[field] : playerMatchMetrics(player)[field];
   return [...players].sort((a, b) => {
-    const x = value(a), y = value(b);
-    if (x == null && y != null) return 1;
-    if (y == null && x != null) return -1;
+    const x = value(a); const y = value(b);
+    if (x == null && y != null) {return 1;}
+    if (y == null && x != null) {return -1;}
     if (x != null && y != null) {
       const order = field === "name" ? String(x).localeCompare(String(y)) : Number(y) - Number(x);
-      if (order) return order;
+      if (order) {return order;}
     }
     return a.name.localeCompare(b.name);
   });

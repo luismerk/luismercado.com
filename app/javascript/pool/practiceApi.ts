@@ -4,7 +4,7 @@ import type { OfficialComparisonResponse, PracticeListResponse } from "../types/
 // here, not in React state; this is static typing, not schema validation.
 async function read<T>(url: string, signal: AbortSignal, failure: string): Promise<T> {
   const response = await fetch(url, { headers: { Accept: "application/json" }, signal });
-  if (!response.ok) throw new Error(failure);
+  if (!response.ok) {throw new Error(failure);}
   return response.json();
 }
 

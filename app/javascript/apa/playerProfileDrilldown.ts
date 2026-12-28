@@ -9,7 +9,7 @@ export type ProfileDrill = (DrilldownSelection | {kind: "all"}) & {label: string
 export type ProfileDrillHandler = (...args: [kind: "wins" | "losses" | "points" | "all", label: string] | [kind: "skill" | "opponentSkill", label: string, value: number] | [kind: "opponent", label: string, value: string]) => void;
 
 export function drilldownRows<T extends ScoreObservation>(rows: T[],selection: DrilldownSelection | {kind: "all"} | null | undefined) {
-  if(!selection)return rows;
+  if(!selection){return rows;}
   switch(selection.kind){
     case "wins":return rows.filter(row=>row.won===true);
     case "losses":return rows.filter(row=>row.won!==true);
