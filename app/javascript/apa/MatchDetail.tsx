@@ -22,7 +22,7 @@ import { participants } from "./practiceStatistics";
 import { matchTitle } from "./practicePresentation";
 import { GameSetup } from "./GameSetup";
 import { useState } from "react";
-import { raceLabel, titleFor } from "./practicePresentation";
+import { matchSummary } from "./practicePresentation";
 
 type MatchDetailProps = {
   match: SavedPracticeMatch;
@@ -186,9 +186,7 @@ function MatchScoring({
           ? matchTitle(match, selfName)
           : `${displayName(match.player_name, selfName)} vs ${displayName(match.opponent_name, selfName)}`}
       </h2>
-      <p className="apa-muted">
-        {match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}
-      </p>
+      <p className="apa-muted">{matchSummary(match, selfName)}</p>
       {match.finished ? (
         <SessionScoreboard match={match} selfName={selfName} />
       ) : (

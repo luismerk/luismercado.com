@@ -64,3 +64,8 @@ export const titleFor = (match: SavedPracticeMatch, selfName: string) => {
   }
   return winnerLabel({ ...match.games[0], winner: match.winner }, match, selfName) + " won";
 };
+
+export const matchSummary = (match: SavedPracticeMatch, selfName: string) => {
+  const classification = match.classification === "competitive" ? "Competitive" : "Practice";
+  return `${match.played_on} · ${raceLabel(match)} · ${classification} · ${titleFor(match, selfName)}`;
+};
