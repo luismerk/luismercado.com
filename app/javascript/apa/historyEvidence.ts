@@ -8,31 +8,27 @@ export function crossSessionEvidence<T extends RosterPlayer>(
 ) {
   const aliases = new Map<ExternalId | null | undefined, ExternalId>();
   const ambiguous = new Set<ExternalId | null | undefined>();
+  function recordAlias(id: ExternalId, alias: ExternalId) {
+    const old = aliases.get(id);
+    if (old && old !== alias) {
+      ambiguous.add(id);
+    }
+    aliases.set(id, alias);
+  }
   for (const team of teams) {
     for (const player of [
       ...(team.players || []),
       ...Object.values(team.opponent_rosters || {}).flatMap((roster) => roster.players || []),
     ]) {
-      if (!player.external_id || !player.alias_external_id) {
-        continue;
+      if (player.external_id && player.alias_external_id) {
+        recordAlias(player.external_id, player.alias_external_id);
       }
-      const old = aliases.get(player.external_id);
-      if (old && old !== player.alias_external_id) {
-        ambiguous.add(player.external_id);
-      }
-      aliases.set(player.external_id, player.alias_external_id);
     }
   }
   const matches = new Map<ExternalId, MatchEvidence>();
   for (const team of teams) {
     for (const [id, entry] of Object.entries(team.match_score_history || {})) {
-      for (const [playerId, aliasId] of Object.entries(entry.player_aliases || {})) {
-        const old = aliases.get(playerId);
-        if (old && old !== aliasId) {
-          ambiguous.add(playerId);
-        }
-        aliases.set(playerId, aliasId);
-      }
+      Object.entries(entry.player_aliases || {}).forEach(([playerId, aliasId]) => recordAlias(playerId, aliasId));
       if (!matches.has(id) || Array.isArray(entry.scores)) {
         matches.set(id, entry);
       }

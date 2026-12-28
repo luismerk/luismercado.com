@@ -1,3 +1,4 @@
+import { matchOutcome } from "./homeDashboard";
 import type { HistoricalTeamProfile, HistoricalMatch, HistoryDirectoryTeam } from "../types/apaAnalytics.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
 import { useEffect, useState } from "react";
@@ -82,13 +83,11 @@ export default function HistoricalMatches({ analytics = false }: { analytics?: b
     );
   const scored = (r: HistoricalMatch): r is HistoricalMatch & { points: number; opponent_points: number } =>
     isInteger(r.points) && isInteger(r.opponent_points);
-  const results = (profile?.matches || [])
-    .filter(scored)
-    .map((r) => ({
-      ...r,
-      against: r.opponent_points,
-      outcome: r.points > r.opponent_points ? "W" : r.points < r.opponent_points ? "L" : "T",
-    }));
+  const results = (profile?.matches || []).filter(scored).map((r) => ({
+    ...r,
+    against: r.opponent_points,
+    outcome: matchOutcome(r.points, r.opponent_points),
+  }));
   const totals = summarizeResults(results);
   const rows = (profile?.matches || []).filter(
     (r) =>
@@ -97,44 +96,17 @@ export default function HistoricalMatches({ analytics = false }: { analytics?: b
   return (
     <section className="apa-card">
       <h2>Previous sessions</h2>
-      <div className="apa-evidence-filters">
-        <label>
-          Team
-          <select
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setId("");
-            }}
-          >
-            <option value="">Choose team</option>
-            {[...new Set(teams.map((t) => t.name))].sort().map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Session
-          <select value={id} onChange={(e) => setId(e.target.value)}>
-            <option value="">Choose session</option>
-            {sessions.map((t) => (
-              <option key={t.external_id} value={t.external_id}>
-                {t.session_name} · #{t.external_id}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!analytics && (
-          <label>
-            Matches
-            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="all">All</option>
-              <option value="completed">Scored</option>
-              <option value="upcoming">Upcoming</option>
-            </select>
-          </label>
-        )}
-      </div>
+      <HistoricalSessionFilters
+        name={name}
+        setName={setName}
+        setId={setId}
+        teams={teams}
+        id={id}
+        sessions={sessions}
+        analytics={analytics}
+        filter={filter}
+        setFilter={setFilter}
+      />
       {(error || profileError) && <p role="alert">{error || profileError}</p>}
       {id && !profile && !profileError && <p role="status">Loading session…</p>}
       {profile && (
@@ -156,63 +128,146 @@ export default function HistoricalMatches({ analytics = false }: { analytics?: b
             ))}
           </div>
           {analytics ? (
-            <div className="apa-stat-table-wrap">
-              <table className="apa-stat-table">
-                <thead>
-                  <tr>
-                    {["Player", "Played", "Wins", "Points", "PPM"].map((l) => (
-                      <th key={l}>{l}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...profile.players]
-                    .sort((a, b) => b.points - a.points)
-                    .map((p) => (
-                      <tr key={p.alias_external_id}>
-                        <th scope="row">
-                          <Link to={"/players/" + encodeURIComponent(p.alias_external_id)}>{p.name}</Link>
-                        </th>
-                        <td>{p.played}</td>
-                        <td>{p.played ? p.wins : "—"}</td>
-                        <td>{p.played ? p.points : "—"}</td>
-                        <td>{p.played ? (p.points / p.played).toFixed(2) : "—"}</td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
+            <HistoricalTeamResults profile={profile} />
           ) : (
-            <div className="apa-stat-table-wrap">
-              <table className="apa-stat-table">
-                <thead>
-                  <tr>
-                    {["Week", "Date", "Opponent", "Score"].map((l) => (
-                      <th key={l}>{l}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.external_id}>
-                      <td>{r.week ?? "—"}</td>
-                      <td>{r.starts_at ? new Date(r.starts_at).toLocaleDateString() : "—"}</td>
-                      <th scope="row">
-                        <Link to={"/matches/" + encodeURIComponent(id) + "/" + encodeURIComponent(r.external_id)}>
-                          {r.opponent_name}
-                        </Link>
-                      </th>
-                      <td>{scored(r) ? r.points + "–" + r.opponent_points : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!rows.length && <p>No matching fixtures.</p>}
-            </div>
+            <HistoricalMatchTable rows={rows} id={id} scored={scored} />
           )}
           <p className="apa-muted">Recorded results only; incomplete imports are not counted as losses.</p>
         </>
       )}
     </section>
+  );
+}
+
+function HistoricalSessionFilters({
+  name,
+  setName,
+  setId,
+  teams,
+  id,
+  sessions,
+  analytics,
+  filter,
+  setFilter,
+}: {
+  name: string;
+  setName: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setId: import("react").Dispatch<import("react").SetStateAction<string>>;
+  teams: HistoryDirectoryTeam[];
+  id: string;
+  sessions: HistoryDirectoryTeam[];
+  analytics: boolean;
+  filter: string;
+  setFilter: import("react").Dispatch<import("react").SetStateAction<string>>;
+}) {
+  return (
+    <div className="apa-evidence-filters">
+      <label>
+        Team
+        <select
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setId("");
+          }}
+        >
+          <option value="">Choose team</option>
+          {[...new Set(teams.map((t) => t.name))].sort().map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Session
+        <select value={id} onChange={(e) => setId(e.target.value)}>
+          <option value="">Choose session</option>
+          {sessions.map((t) => (
+            <option key={t.external_id} value={t.external_id}>
+              {t.session_name} · #{t.external_id}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!analytics && (
+        <label>
+          Matches
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">All</option>
+            <option value="completed">Scored</option>
+            <option value="upcoming">Upcoming</option>
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
+
+function HistoricalTeamResults({ profile }: { profile: HistoricalTeamProfile }) {
+  return (
+    <div className="apa-stat-table-wrap">
+      <table className="apa-stat-table">
+        <thead>
+          <tr>
+            {["Player", "Played", "Wins", "Points", "PPM"].map((l) => (
+              <th key={l}>{l}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {[...profile.players]
+            .sort((a, b) => b.points - a.points)
+            .map((p) => (
+              <tr key={p.alias_external_id}>
+                <th scope="row">
+                  <Link to={"/players/" + encodeURIComponent(p.alias_external_id)}>{p.name}</Link>
+                </th>
+                <td>{p.played}</td>
+                <td>{p.played ? p.wins : "—"}</td>
+                <td>{p.played ? p.points : "—"}</td>
+                <td>{p.played ? (p.points / p.played).toFixed(2) : "—"}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function HistoricalMatchTable({
+  rows,
+  id,
+  scored,
+}: {
+  rows: HistoricalMatch[];
+  id: string;
+  scored: (r: HistoricalMatch) => r is HistoricalMatch & { points: number; opponent_points: number };
+}) {
+  return (
+    <div className="apa-stat-table-wrap">
+      <table className="apa-stat-table">
+        <thead>
+          <tr>
+            {["Week", "Date", "Opponent", "Score"].map((l) => (
+              <th key={l}>{l}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.external_id}>
+              <td>{r.week ?? "—"}</td>
+              <td>{r.starts_at ? new Date(r.starts_at).toLocaleDateString() : "—"}</td>
+              <th scope="row">
+                <Link to={"/matches/" + encodeURIComponent(id) + "/" + encodeURIComponent(r.external_id)}>
+                  {r.opponent_name}
+                </Link>
+              </th>
+              <td>{scored(r) ? r.points + "–" + r.opponent_points : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!rows.length && <p>No matching fixtures.</p>}
+    </div>
   );
 }

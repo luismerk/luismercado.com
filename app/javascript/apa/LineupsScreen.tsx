@@ -22,6 +22,18 @@ import { crossSessionEvidence } from "./historyEvidence";
 import { predictMatchup } from "./matchupPrediction";
 import { filterLineups, lineupCombinations, knownSkill, planningPlayer, skillLabel } from "./lineupCombinations";
 
+function lineupOutlook(favored: number, margin: number) {
+  if (favored) {
+    return "Favorable lineups available";
+  }
+  return margin < -1e-9 ? "Underdog matchup" : "No lineup favored on average";
+}
+function lineupTone(margin: number) {
+  if (margin > 1e-9) {
+    return "positive";
+  }
+  return margin < -1e-9 ? "negative" : "even";
+}
 async function readJson<T extends { error?: string }>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     credentials: "same-origin",
@@ -351,11 +363,7 @@ export function TeamLineups({
           <section className="apa-card apa-strategy-recommendation">
             <h2>Team outlook</h2>
             <h3 data-tone={favored ? "positive" : "negative"}>
-              {favored
-                ? "Favorable lineups available"
-                : bestAverage.projection.margin < -1e-9
-                  ? "Underdog matchup"
-                  : "No lineup favored on average"}
+              {lineupOutlook(favored, bestAverage.projection.margin)}
             </h3>
             <div className="apa-strategy-metrics">
               <div>
@@ -721,15 +729,7 @@ export function TeamLineups({
                                   <br />
                                   <small>Win {(lineup.projection.winProbability * 100).toFixed(1)}%</small>
                                 </td>
-                                <td
-                                  data-tone={
-                                    lineup.projection.margin > 1e-9
-                                      ? "positive"
-                                      : lineup.projection.margin < -1e-9
-                                        ? "negative"
-                                        : "even"
-                                  }
-                                >
+                                <td data-tone={lineupTone(lineup.projection.margin)}>
                                   {signed(lineup.projection.margin)}
                                 </td>
                                 <td>

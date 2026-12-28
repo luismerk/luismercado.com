@@ -1,6 +1,6 @@
 import type { EvidenceMap, SnapshotTeam, RosterPlayer } from "../types/apa.ts";
 import { useMemo, useState } from "react";
-import { auditPlayerEvidence } from "./playerEvidenceAudit";
+import { auditPlayerEvidence, type AuditPlayer } from "./playerEvidenceAudit";
 const skills = [2, 3, 4, 5, 6, 7];
 const date = (n: number | null) => (n === null ? "—" : new Date(n).toLocaleDateString());
 export default function PlayerEvidencePanel({
@@ -104,40 +104,7 @@ export default function PlayerEvidencePanel({
           }}
         />
       </label>
-      <div className="apa-projection-scroll">
-        <table className="apa-ranking-table">
-          <thead>
-            <tr>
-              <th>Player</th>
-              <th>Total</th>
-              <th>Roster SL / relevant results</th>
-              <th>First</th>
-              <th>Latest</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.slice(page * 25, page * 25 + 25).map((p) => (
-              <tr key={p.alias}>
-                <td>
-                  <button type="button" className="apa-secondary" onClick={() => setSelected(p.alias)}>
-                    {p.name || p.alias}
-                  </button>
-                </td>
-                <td>{p.total}</td>
-                <td>
-                  {p.roster.map((r, i) => (
-                    <div key={i}>
-                      {r.team}: {r.skill ?? "Unknown"} / {r.relevant ?? "—"}
-                    </div>
-                  ))}
-                </td>
-                <td>{date(p.first)}</td>
-                <td>{date(p.last)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <PlayerCoverageTable filtered={filtered} page={page} setSelected={setSelected} />
       <p>
         {filtered.length} players · Page {page + 1} of {Math.max(1, Math.ceil(filtered.length / 25))}{" "}
         <button type="button" disabled={!page} onClick={() => setPage((p) => p - 1)}>
@@ -151,32 +118,85 @@ export default function PlayerEvidencePanel({
         <>
           <h3>{current.name} — skill-level evidence</h3>
           <p className="apa-muted">Rows: player's historical skill. Columns: opponent's historical skill.</p>
-          <div className="apa-projection-scroll">
-            <table className="apa-ranking-table">
-              <thead>
-                <tr>
-                  <th>Own SL</th>
-                  {skills.map((s) => (
-                    <th key={s}>vs {s}</th>
-                  ))}
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {skills.map((s) => (
-                  <tr key={s}>
-                    <th>{s}</th>
-                    {skills.map((o) => (
-                      <td key={o}>{current.byPair[JSON.stringify([s, o])] || 0}</td>
-                    ))}
-                    <td>{current.bySkill[s] || 0}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PlayerEvidenceGroups current={current} />
         </>
       )}
     </section>
+  );
+}
+
+function PlayerCoverageTable({
+  filtered,
+  page,
+  setSelected,
+}: {
+  filtered: AuditPlayer[];
+  page: number;
+  setSelected: import("react").Dispatch<import("react").SetStateAction<string>>;
+}) {
+  return (
+    <div className="apa-projection-scroll">
+      <table className="apa-ranking-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Total</th>
+            <th>Roster SL / relevant results</th>
+            <th>First</th>
+            <th>Latest</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.slice(page * 25, page * 25 + 25).map((p) => (
+            <tr key={p.alias}>
+              <td>
+                <button type="button" className="apa-secondary" onClick={() => setSelected(p.alias)}>
+                  {p.name || p.alias}
+                </button>
+              </td>
+              <td>{p.total}</td>
+              <td>
+                {p.roster.map((r, i) => (
+                  <div key={i}>
+                    {r.team}: {r.skill ?? "Unknown"} / {r.relevant ?? "—"}
+                  </div>
+                ))}
+              </td>
+              <td>{date(p.first)}</td>
+              <td>{date(p.last)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PlayerEvidenceGroups({ current }: { current: AuditPlayer }) {
+  return (
+    <div className="apa-projection-scroll">
+      <table className="apa-ranking-table">
+        <thead>
+          <tr>
+            <th>Own SL</th>
+            {skills.map((s) => (
+              <th key={s}>vs {s}</th>
+            ))}
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {skills.map((s) => (
+            <tr key={s}>
+              <th>{s}</th>
+              {skills.map((o) => (
+                <td key={o}>{current.byPair[JSON.stringify([s, o])] || 0}</td>
+              ))}
+              <td>{current.bySkill[s] || 0}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { Optimization } from "../types/apaAnalytics.ts";
 import type { EvaluatedModel, PeriodMetrics } from "../types/apaAnalytics.ts";
 import type { SnapshotTeam, EvidenceMap } from "../types/apa.ts";
 import type { ModelConfiguration } from "./matchupBacktest.ts";
@@ -76,6 +77,36 @@ export default function FreshHoldout({
     }
   }
   const fmt = (n: number | null) => (n == null ? "—" : n.toFixed(4));
+  return (
+    <HoldoutResults
+      frozen={frozen}
+      candidate={candidate}
+      freeze={freeze}
+      evaluate={evaluate}
+      error={error}
+      result={result}
+      fmt={fmt}
+    />
+  );
+}
+
+function HoldoutResults({
+  frozen,
+  candidate,
+  freeze,
+  evaluate,
+  error,
+  result,
+  fmt,
+}: {
+  frozen: { cutoff: number; model: ModelConfiguration } | null;
+  candidate: NonNullable<Optimization["ranked"][number]>;
+  freeze: () => void;
+  evaluate: () => void;
+  error: string;
+  result: { current: PeriodMetrics; selected: PeriodMetrics; interval: ReturnType<typeof pairedBootstrap> } | null;
+  fmt: (n: number | null) => string;
+}) {
   return (
     <section>
       <h3>Prospective model evaluation</h3>

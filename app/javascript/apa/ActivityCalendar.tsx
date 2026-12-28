@@ -36,47 +36,7 @@ export function ActivityCalendar({ matches, statPlayer, filter, from, to, onSele
           <option value="matches">Sessions with recorded racks</option>
         </select>
       </label>
-      <div style={{ overflowX: "auto", padding: "8px 0" }}>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateRows: "repeat(7, 18px)",
-            gridAutoFlow: "column",
-            gridAutoColumns: "18px",
-            gap: "3px",
-            width: "max-content",
-          }}
-        >
-          {Array.from({ length: days[0]?.weekday || 0 }, (_, i) => (
-            <span key={"blank-" + i} />
-          ))}
-          {days.map((item) => {
-            const label = item.date + ": " + item[metric] + " " + metric;
-            const intensity = 25 + (75 * item[metric]) / max;
-            const background = item[metric]
-              ? "color-mix(in srgb, #16834b " + intensity + "%, transparent)"
-              : "transparent";
-            return (
-              <button
-                type="button"
-                key={item.date}
-                title={label}
-                aria-label={label}
-                aria-pressed={selected === item.date}
-                onClick={() => setSelected(item.date)}
-                style={{
-                  padding: 0,
-                  minWidth: 0,
-                  minHeight: 0,
-                  borderRadius: 3,
-                  border: selected === item.date ? "2px solid currentColor" : "1px solid currentColor",
-                  background,
-                }}
-              />
-            );
-          })}
-        </div>
-      </div>
+      <ActivityHeatmap days={days} metric={metric} max={max} selected={selected} setSelected={setSelected} />
       <p className="apa-muted">
         Sunday to Saturday, top to bottom. Darker cells indicate more activity. Select a day for details.
       </p>
@@ -97,44 +57,123 @@ export function ActivityCalendar({ matches, statPlayer, filter, from, to, onSele
       {months.length === 0 ? (
         <p className="apa-muted">No recorded activity in this date range.</p>
       ) : (
-        <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Monthly activity">
-          <table className="apa-stat-table">
-            <thead>
-              <tr>
-                {["Month", "Active days", "Sessions", "Racks", "Win rate", "Racks/active day", "History"].map(
-                  (label) => (
-                    <th key={label} scope="col">
-                      {label}
-                    </th>
-                  ),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {months
-                .slice()
-                .reverse()
-                .map((row) => (
-                  <tr key={row.month}>
-                    <th scope="row">{row.month}</th>
-                    <td>
-                      {row.activeDays}/{row.days}
-                    </td>
-                    <td>{row.matches}</td>
-                    <td>{row.racks}</td>
-                    <td>{number(row.winRate, "%")}</td>
-                    <td>{number(row.racksPerActiveDay)}</td>
-                    <td>
-                      <button type="button" className="apa-secondary" onClick={() => onSelect(row.from, row.to)}>
-                        Filter
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <MonthlyActivityTable months={months} onSelect={onSelect} />
       )}
     </section>
+  );
+}
+
+function ActivityHeatmap({
+  days,
+  metric,
+  max,
+  selected,
+  setSelected,
+}: {
+  days: { racks: number; matches: number; wins: number; date: string; weekday: number }[];
+  metric: "racks" | "matches";
+  max: number;
+  selected: string;
+  setSelected: import("react").Dispatch<import("react").SetStateAction<string>>;
+}) {
+  return (
+    <div style={{ overflowX: "auto", padding: "8px 0" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateRows: "repeat(7, 18px)",
+          gridAutoFlow: "column",
+          gridAutoColumns: "18px",
+          gap: "3px",
+          width: "max-content",
+        }}
+      >
+        {Array.from({ length: days[0]?.weekday || 0 }, (_, i) => (
+          <span key={"blank-" + i} />
+        ))}
+        {days.map((item) => {
+          const label = item.date + ": " + item[metric] + " " + metric;
+          const intensity = 25 + (75 * item[metric]) / max;
+          const background = item[metric]
+            ? "color-mix(in srgb, #16834b " + intensity + "%, transparent)"
+            : "transparent";
+          return (
+            <button
+              type="button"
+              key={item.date}
+              title={label}
+              aria-label={label}
+              aria-pressed={selected === item.date}
+              onClick={() => setSelected(item.date)}
+              style={{
+                padding: 0,
+                minWidth: 0,
+                minHeight: 0,
+                borderRadius: 3,
+                border: selected === item.date ? "2px solid currentColor" : "1px solid currentColor",
+                background,
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MonthlyActivityTable({
+  months,
+  onSelect,
+}: {
+  months: {
+    winRate: number | null;
+    racksPerActiveDay: number | null;
+    month: string;
+    from: string;
+    to: string;
+    days: number;
+    activeDays: number;
+    racks: number;
+    matches: number;
+    wins: number;
+  }[];
+  onSelect: (from: string, to: string) => void;
+}) {
+  return (
+    <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Monthly activity">
+      <table className="apa-stat-table">
+        <thead>
+          <tr>
+            {["Month", "Active days", "Sessions", "Racks", "Win rate", "Racks/active day", "History"].map((label) => (
+              <th key={label} scope="col">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {months
+            .slice()
+            .reverse()
+            .map((row) => (
+              <tr key={row.month}>
+                <th scope="row">{row.month}</th>
+                <td>
+                  {row.activeDays}/{row.days}
+                </td>
+                <td>{row.matches}</td>
+                <td>{row.racks}</td>
+                <td>{number(row.winRate, "%")}</td>
+                <td>{number(row.racksPerActiveDay)}</td>
+                <td>
+                  <button type="button" className="apa-secondary" onClick={() => onSelect(row.from, row.to)}>
+                    Filter
+                  </button>
+                </td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

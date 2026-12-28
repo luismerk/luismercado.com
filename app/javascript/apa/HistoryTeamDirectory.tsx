@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { sortHistoryTeams } from "./historyTeamSort";
 
+function nextDirection(previous: { key: string; direction: string }, key: string) {
+  if (previous.key === key) {
+    return previous.direction === "asc" ? "desc" : "asc";
+  }
+  return key === "team" ? "asc" : "desc";
+}
 export default function HistoryTeamDirectory() {
   const [teams, setTeams] = useState<HistoryDirectoryTeam[] | null>(null);
   const [error, setError] = useState("");
@@ -13,9 +19,10 @@ export default function HistoryTeamDirectory() {
   const changeSort = (key: string) =>
     setSort((previous) => ({
       key,
-      direction:
-        previous.key === key ? (previous.direction === "asc" ? "desc" : "asc") : key === "team" ? "asc" : "desc",
+      direction: nextDirection(previous, key),
     }));
+  const sortDirection = sort.direction === "asc" ? "ascending" : "descending";
+  const sortArrow = sort.direction === "asc" ? "↑" : "↓";
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [query, session, scope, sort]);
   useEffect(() => {
@@ -83,83 +90,25 @@ export default function HistoryTeamDirectory() {
       <p className="apa-muted">
         Explore completed sessions. Current and upcoming fixtures are available on the Matches page.
       </p>
-      <div className="apa-evidence-filters">
-        <label>
-          Team scope
-          <select
-            value={scope}
-            onChange={(event) => {
-              setScope(event.target.value);
-              setSession("");
-            }}
-          >
-            <option value="divisions">My divisions</option>
-            <option value="all">All imported teams</option>
-          </select>
-        </label>
-        <label>
-          Team name
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
-        </label>
-        <label>
-          Session
-          <select value={session} onChange={(event) => setSession(event.target.value)}>
-            <option value="">All completed sessions</option>
-            {sessions.map(([id, [name, year]]) => (
-              <option key={id} value={id}>
-                {name}
-                {year && !String(name).includes(String(year)) ? " · " + year : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <TeamDirectoryFilters
+        scope={scope}
+        setScope={setScope}
+        setSession={setSession}
+        query={query}
+        setQuery={setQuery}
+        session={session}
+        sessions={sessions}
+      />
       <p className="apa-muted">
         {rows.length} of {scoped.length} teams
       </p>
-      <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Imported teams">
-        <table className="apa-scout-table">
-          <thead>
-            <tr>
-              {[
-                ["team", "Team"],
-                ["session", "Session"],
-              ].map(([key, label]) => (
-                <th
-                  key={key}
-                  scope="col"
-                  aria-sort={sort.key === key ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
-                >
-                  <button type="button" className="apa-directory-sort" onClick={() => changeSort(key)}>
-                    {label} {sort.key === key ? (sort.direction === "asc" ? "↑" : "↓") : "↕"}
-                  </button>
-                </th>
-              ))}
-              <th>Results</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((team) => (
-              <tr key={team.external_id}>
-                <th scope="row">
-                  <Link to={"/history/teams/" + encodeURIComponent(team.external_id)}>{team.name}</Link>
-                </th>
-                <td>
-                  {team.session_name}
-                  {team.session_year && !String(team.session_name).includes(String(team.session_year))
-                    ? " · " + team.session_year
-                    : ""}
-                </td>
-                <td>
-                  <Link to={"/history/teams/" + encodeURIComponent(team.external_id)}>
-                    {team.schedule_imported ? "View matches" : "View available history"}
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TeamDirectoryTable
+        sort={sort}
+        sortDirection={sortDirection}
+        changeSort={changeSort}
+        sortArrow={sortArrow}
+        visible={visible}
+      />
       {!rows.length && (
         <p>
           No completed sessions match these filters. Select All imported teams to browse outside verified divisions.
@@ -179,5 +128,113 @@ export default function HistoryTeamDirectory() {
         </div>
       )}
     </section>
+  );
+}
+
+function TeamDirectoryFilters({
+  scope,
+  setScope,
+  setSession,
+  query,
+  setQuery,
+  session,
+  sessions,
+}: {
+  scope: string;
+  setScope: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setSession: import("react").Dispatch<import("react").SetStateAction<string>>;
+  query: string;
+  setQuery: import("react").Dispatch<import("react").SetStateAction<string>>;
+  session: string;
+  sessions: [string, readonly [string, number]][];
+}) {
+  return (
+    <div className="apa-evidence-filters">
+      <label>
+        Team scope
+        <select
+          value={scope}
+          onChange={(event) => {
+            setScope(event.target.value);
+            setSession("");
+          }}
+        >
+          <option value="divisions">My divisions</option>
+          <option value="all">All imported teams</option>
+        </select>
+      </label>
+      <label>
+        Team name
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <label>
+        Session
+        <select value={session} onChange={(event) => setSession(event.target.value)}>
+          <option value="">All completed sessions</option>
+          {sessions.map(([id, [name, year]]) => (
+            <option key={id} value={id}>
+              {name}
+              {year && !String(name).includes(String(year)) ? " · " + year : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
+function TeamDirectoryTable({
+  sort,
+  sortDirection,
+  changeSort,
+  sortArrow,
+  visible,
+}: {
+  sort: { key: string; direction: string };
+  sortDirection: "ascending" | "descending";
+  changeSort: (key: string) => void;
+  sortArrow: "↑" | "↓";
+  visible: HistoryDirectoryTeam[];
+}) {
+  return (
+    <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Imported teams">
+      <table className="apa-scout-table">
+        <thead>
+          <tr>
+            {[
+              ["team", "Team"],
+              ["session", "Session"],
+            ].map(([key, label]) => (
+              <th key={key} scope="col" aria-sort={sort.key === key ? sortDirection : "none"}>
+                <button type="button" className="apa-directory-sort" onClick={() => changeSort(key)}>
+                  {label} {sort.key === key ? sortArrow : "↕"}
+                </button>
+              </th>
+            ))}
+            <th>Results</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((team) => (
+            <tr key={team.external_id}>
+              <th scope="row">
+                <Link to={"/history/teams/" + encodeURIComponent(team.external_id)}>{team.name}</Link>
+              </th>
+              <td>
+                {team.session_name}
+                {team.session_year && !String(team.session_name).includes(String(team.session_year))
+                  ? " · " + team.session_year
+                  : ""}
+              </td>
+              <td>
+                <Link to={"/history/teams/" + encodeURIComponent(team.external_id)}>
+                  {team.schedule_imported ? "View matches" : "View available history"}
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

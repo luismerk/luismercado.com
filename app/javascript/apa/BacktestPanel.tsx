@@ -90,34 +90,7 @@ export default function BacktestPanel({
               optimized.current.validation.scoreLogLoss > 0 &&
               ` · Improvement: ${(100 * (1 - optimized.ranked[0].validation.scoreLogLoss / optimized.current.validation.scoreLogLoss)).toFixed(2)}%`}
           </p>
-          <div className="apa-projection-scroll">
-            <table className="apa-ranking-table">
-              <thead>
-                <tr>
-                  <th>Rank</th>
-                  <th>Prior</th>
-                  <th>Half-life</th>
-                  <th>Distance</th>
-                  <th>Opponent</th>
-                  <th>Validation score loss</th>
-                  <th>Test score loss</th>
-                </tr>
-              </thead>
-              <tbody>
-                {optimized.ranked.map(({ model, validation, test }, i) => (
-                  <tr key={model.name}>
-                    <td>{i + 1}</td>
-                    <td>{model.priorWeight}</td>
-                    <td>{model.halfLifeDays ?? "Unlimited"}</td>
-                    <td>{model.skillDistanceDecay ?? "Flat"}</td>
-                    <td>{model.opponentWeight}</td>
-                    <td>{number(validation.scoreLogLoss)}</td>
-                    <td>{number(test.scoreLogLoss)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <OptimizationRanking optimized={optimized} number={number} />
           <UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]} />
           <CalibrationChart models={[optimized.current, ...optimized.ranked].filter((m) => m != null)} />
         </>
@@ -160,37 +133,7 @@ export default function BacktestPanel({
             </dl>
           </details>
           {(["validation", "test"] as const).map((period) => (
-            <div key={period}>
-              <h3>
-                {period === "validation" ? "Validation" : "Held-out test"} · {result.models[0][period].count} matches
-              </h3>
-              <div className="apa-projection-scroll">
-                <table className="apa-ranking-table">
-                  <thead>
-                    <tr>
-                      <th>Model</th>
-                      <th>Brier</th>
-                      <th>Log loss</th>
-                      <th>Score log loss</th>
-                      <th>Points MAE</th>
-                      <th>Exact score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.models.map(({ model, [period]: m }) => (
-                      <tr key={model.name}>
-                        <td>{model.name}</td>
-                        <td>{number(m.brier)}</td>
-                        <td>{number(m.logLoss)}</td>
-                        <td>{number(m.scoreLogLoss)}</td>
-                        <td>{number(m.pointsMAE)}</td>
-                        <td>{m.exactScoreAccuracy == null ? "—" : (100 * m.exactScoreAccuracy).toFixed(1) + "%"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <BacktestPeriodResults key={period} period={period} result={result} number={number} />
           ))}
           <CalibrationChart models={result.models} />
           <p className="apa-muted">
@@ -206,5 +149,88 @@ export default function BacktestPanel({
         normalizedHistory={normalizedHistory}
       />
     </section>
+  );
+}
+
+function OptimizationRanking({
+  optimized,
+  number,
+}: {
+  optimized: Optimization;
+  number: (n: number | null | undefined) => string;
+}) {
+  return (
+    <div className="apa-projection-scroll">
+      <table className="apa-ranking-table">
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Prior</th>
+            <th>Half-life</th>
+            <th>Distance</th>
+            <th>Opponent</th>
+            <th>Validation score loss</th>
+            <th>Test score loss</th>
+          </tr>
+        </thead>
+        <tbody>
+          {optimized.ranked.map(({ model, validation, test }, i) => (
+            <tr key={model.name}>
+              <td>{i + 1}</td>
+              <td>{model.priorWeight}</td>
+              <td>{model.halfLifeDays ?? "Unlimited"}</td>
+              <td>{model.skillDistanceDecay ?? "Flat"}</td>
+              <td>{model.opponentWeight}</td>
+              <td>{number(validation.scoreLogLoss)}</td>
+              <td>{number(test.scoreLogLoss)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BacktestPeriodResults({
+  period,
+  result,
+  number,
+}: {
+  period: "validation" | "test";
+  result: Evaluation;
+  number: (n: number | null | undefined) => string;
+}) {
+  return (
+    <div>
+      <h3>
+        {period === "validation" ? "Validation" : "Held-out test"} · {result.models[0][period].count} matches
+      </h3>
+      <div className="apa-projection-scroll">
+        <table className="apa-ranking-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Brier</th>
+              <th>Log loss</th>
+              <th>Score log loss</th>
+              <th>Points MAE</th>
+              <th>Exact score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.models.map(({ model, [period]: m }) => (
+              <tr key={model.name}>
+                <td>{model.name}</td>
+                <td>{number(m.brier)}</td>
+                <td>{number(m.logLoss)}</td>
+                <td>{number(m.scoreLogLoss)}</td>
+                <td>{number(m.pointsMAE)}</td>
+                <td>{m.exactScoreAccuracy == null ? "—" : (100 * m.exactScoreAccuracy).toFixed(1) + "%"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

@@ -36,10 +36,11 @@ export function convolveScores(distributions: readonly (readonly ScoreOutcome[])
   for (const outcomes of distributions) {
     const next = new Float64Array(256);
     for (let i = 0; i < 256; i++) {
-      if (current[i]) {
-        for (const o of outcomes) {
-          next[i + 16 * o.points + o.opponentPoints] += current[i] * o.probability;
-        }
+      if (!current[i]) {
+        continue;
+      }
+      for (const o of outcomes) {
+        next[i + 16 * o.points + o.opponentPoints] += current[i] * o.probability;
       }
     }
     current = next;
@@ -222,8 +223,14 @@ export function matchupSummary(prediction: ProjectionPrediction | null | undefin
     away,
     margin: own - away,
     winProbability,
-    tone: Math.abs(winProbability - 0.5) < 0.005 ? "even" : winProbability > 0.5 ? "positive" : "negative",
+    tone: projectionTone(winProbability, 0.5, 0.005),
   };
+}
+export function projectionTone(value: number, baseline: number, tolerance: number) {
+  if (Math.abs(value - baseline) < tolerance) {
+    return "even";
+  }
+  return value > baseline ? "positive" : "negative";
 }
 export function formatMatchupScore(prediction: ProjectionPrediction | null | undefined) {
   const { modes, own, away } = matchupSummary(prediction);

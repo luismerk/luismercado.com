@@ -52,6 +52,51 @@ export default function OfficialComparison() {
   const won = chosen?.entry.matches_won;
   const percent = comparisonPercent;
   return (
+    <OfficialPracticeMetrics
+      rows={rows}
+      official={official}
+      setOfficial={setOfficial}
+      player={player}
+      setPlayer={setPlayer}
+      names={names}
+      practice={practice}
+      chosen={chosen}
+      played={played}
+      stats={stats}
+      won={won}
+      percent={percent}
+    />
+  );
+}
+
+function OfficialPracticeMetrics({
+  rows,
+  official,
+  setOfficial,
+  player,
+  setPlayer,
+  names,
+  practice,
+  chosen,
+  played,
+  stats,
+  won,
+  percent,
+}: {
+  rows: OfficialPlayer[];
+  official: string;
+  setOfficial: (value: string, related?: Record<string, string>) => void;
+  player: string;
+  setPlayer: (value: string, related?: Record<string, string>) => void;
+  names: string[];
+  practice: PracticeListResponse;
+  chosen: OfficialPlayer | undefined;
+  played: number | null | undefined;
+  stats: ReturnType<typeof comparisonStats>;
+  won: number | null | undefined;
+  percent: (wins: number | null | undefined, total: number | null | undefined) => string;
+}) {
+  return (
     <section className="apa-card">
       <h2>Official APA vs. practice</h2>
       <p className="apa-muted">
@@ -126,3 +171,6 @@ export default function OfficialComparison() {
     </section>
   );
 }
+
+type OfficialTeam = OfficialComparisonResponse["teams"][number];
+type OfficialPlayer = { team: OfficialTeam; entry: OfficialTeam["players"][number]; key: string };

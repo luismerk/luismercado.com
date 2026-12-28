@@ -75,55 +75,7 @@ export function Stats({ matches, statPlayer, filter, selfName, category = "all",
   return (
     <>
       {show("overview", "eight", "nine") && (
-        <section className="apa-card">
-          <h2>{displayName(statPlayer, selfName)} practice statistics</h2>
-          <div className="apa-metrics apa-practice-metrics">
-            {metrics.map(([label, value]) => (
-              <div key={label} className="apa-card">
-                <strong>{value}</strong>
-                <span>{label}</span>
-              </div>
-            ))}
-          </div>
-          {!!stats.games && (
-            <p className="apa-muted">
-              Scratch totals recorded in {stats.scratchGames} of {stats.games} games.
-            </p>
-          )}
-          {!!stats.finishKnown && (
-            <>
-              <h3>8-ball finish results</h3>
-              <div className="apa-stat-table-wrap">
-                <table className="apa-stat-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Finish</th>
-                      <th scope="col">Wins</th>
-                      <th scope="col">Losses</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {stats.finishBreakdown.map((row) => (
-                      <tr key={row.reason}>
-                        <th scope="row">{finishLabels[row.reason]}</th>
-                        <td>{row.wins}</td>
-                        <td>{row.losses}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="apa-muted">
-                Finish reasons recorded in {stats.finishKnown} of {stats.eightBallGames} 8-ball games.
-              </p>
-            </>
-          )}
-          <p className="apa-muted">
-            Completed games for the selected player only. Match win rate excludes rotating sessions and includes ties as
-            non-wins. Adjusted innings subtract that player's defenses from each game's innings, with a zero minimum.
-            These are practice metrics, not APA skill ratings.
-          </p>
-        </section>
+        <PracticeOverview statPlayer={statPlayer} selfName={selfName} metrics={metrics} stats={stats} />
       )}
       {show("nine") && !!stats.nineBallGames && <NineBallEfficiency stats={stats} />}
       {show("records") && !!stats.games && <PracticeRecords stats={stats} busy={busy} onOpenMatch={onOpenMatch} />}
@@ -148,5 +100,69 @@ export function Stats({ matches, statPlayer, filter, selfName, category = "all",
         <IndividualMatchTrends matches={matches} player={statPlayer} opponent={filter} selfName={selfName} />
       )}
     </>
+  );
+}
+
+function PracticeOverview({
+  statPlayer,
+  selfName,
+  metrics,
+  stats,
+}: {
+  statPlayer: string;
+  selfName: string;
+  metrics: [string, string | number][];
+  stats: ReturnType<typeof practiceStatistics>;
+}) {
+  return (
+    <section className="apa-card">
+      <h2>{displayName(statPlayer, selfName)} practice statistics</h2>
+      <div className="apa-metrics apa-practice-metrics">
+        {metrics.map(([label, value]) => (
+          <div key={label} className="apa-card">
+            <strong>{value}</strong>
+            <span>{label}</span>
+          </div>
+        ))}
+      </div>
+      {!!stats.games && (
+        <p className="apa-muted">
+          Scratch totals recorded in {stats.scratchGames} of {stats.games} games.
+        </p>
+      )}
+      {!!stats.finishKnown && (
+        <>
+          <h3>8-ball finish results</h3>
+          <div className="apa-stat-table-wrap">
+            <table className="apa-stat-table">
+              <thead>
+                <tr>
+                  <th scope="col">Finish</th>
+                  <th scope="col">Wins</th>
+                  <th scope="col">Losses</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.finishBreakdown.map((row) => (
+                  <tr key={row.reason}>
+                    <th scope="row">{finishLabels[row.reason]}</th>
+                    <td>{row.wins}</td>
+                    <td>{row.losses}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="apa-muted">
+            Finish reasons recorded in {stats.finishKnown} of {stats.eightBallGames} 8-ball games.
+          </p>
+        </>
+      )}
+      <p className="apa-muted">
+        Completed games for the selected player only. Match win rate excludes rotating sessions and includes ties as
+        non-wins. Adjusted innings subtract that player's defenses from each game's innings, with a zero minimum. These
+        are practice metrics, not APA skill ratings.
+      </p>
+    </section>
   );
 }

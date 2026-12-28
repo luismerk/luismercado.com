@@ -174,45 +174,7 @@ export default function App({
   const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
   return (
     <div className="apa-shell apa-captain-shell" data-section={pathname.split("/")[1] || "home"}>
-      <header className="apa-header">
-        <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand">
-          <span className="apa-ball" aria-hidden="true">
-            8
-          </span>
-          <span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span>
-        </NavLink>
-        {!practiceOnly && (captainTools || admin) && (
-          <div className="apa-header-tools">
-            <NavLink to="/lineups" className="apa-header-menu-trigger">
-              <NavIcon path="/lineups" />
-              <span>Lineup Planner</span>
-            </NavLink>
-            {admin && (
-              <ToolMenu label="Administration" paths={["/data-management", "/diagnostics", "/prediction-analytics"]}>
-                <NavigationLink path="/data-management" label="Data Management" />
-                <NavigationLink path="/diagnostics" label="Diagnostics" />
-                <NavigationLink path="/prediction-analytics" label="Prediction Analytics" />
-                <a href="/admin/practice-invitations">
-                  <NavIcon path="/invite" />
-                  <span>Invite players</span>
-                </a>
-              </ToolMenu>
-            )}
-          </div>
-        )}
-        <div className="apa-header-actions">
-          <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">
-            ◐
-          </button>
-          <form action="/logout" method="post">
-            <input type="hidden" name="_method" value="delete" />
-            <input type="hidden" name="authenticity_token" value={csrf || ""} />
-            <button className="apa-signout" type="submit" title={`Signed in as ${email}`}>
-              Sign out
-            </button>
-          </form>
-        </div>
-      </header>
+      <CaptainHeader practiceOnly={practiceOnly} captainTools={captainTools} admin={admin} csrf={csrf} email={email} />
       <nav
         className={"apa-nav apa-member-nav" + (practiceOnly ? " apa-nav-practice-only" : "")}
         aria-label={practiceOnly ? "Practice navigation" : "Team navigation"}
@@ -223,44 +185,116 @@ export default function App({
             <NavigationLink key={path} path={path} label={label} />
           ))}
       </nav>
-      <main className="apa-main">
-        {practiceOnly ? (
-          <Routes>
-            <Route path="/practice" element={<PracticeMovedScreen />} />
-            <Route path="*" element={<Navigate to="/practice" replace />} />
-          </Routes>
-        ) : (
-          <Routes>
-            <Route path="/" element={<HomeDashboard captainTools={captainTools || admin} />} />
-            <Route path="/team" element={<TeamScreen />} />
-            <Route path="/players" element={<PlayerDirectoryScreen />} />
-            <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
-            <Route path="/stats" element={<StatsScreen email={email} />} />
-            <Route path="/history" element={<TeamHistoryScreen />} />
-            <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
-            <Route path="/practice" element={<PracticeMovedScreen />} />
-            <Route path="/lineups" element={captainTools || admin ? <LineupsScreen /> : <Navigate to="/" replace />} />
-            <Route
-              path="/prediction-analytics"
-              element={admin ? <PredictionAnalyticsScreen /> : <Navigate to="/" replace />}
-            />
-            <Route
-              path="/data-management"
-              element={admin ? <DataManagementScreen key="management" /> : <Navigate to="/" replace />}
-            />
-            <Route
-              path="/diagnostics"
-              element={admin ? <DataManagementScreen key="diagnostics" diagnostics /> : <Navigate to="/" replace />}
-            />
-            <Route path="/matches" element={<ScheduleScreen />} />
-            <Route
-              path="/matches/:teamId/:matchId"
-              element={<MatchDetailScreen captainTools={captainTools || admin} />}
-            />
-            <Route path="*" element={<PendingScreen title="Page not found" />} />
-          </Routes>
-        )}
-      </main>
+      <CaptainMain practiceOnly={practiceOnly} captainTools={captainTools} admin={admin} email={email} />
     </div>
+  );
+}
+
+function CaptainHeader({
+  practiceOnly,
+  captainTools,
+  admin,
+  csrf,
+  email,
+}: {
+  practiceOnly: boolean | undefined;
+  captainTools: boolean | undefined;
+  admin: boolean | undefined;
+  csrf: string | undefined;
+  email: string | undefined;
+}) {
+  return (
+    <header className="apa-header">
+      <NavLink to={practiceOnly ? "/practice" : "/"} className="apa-brand">
+        <span className="apa-ball" aria-hidden="true">
+          8
+        </span>
+        <span>{practiceOnly ? "Practice Tracker" : "Captain's Room"}</span>
+      </NavLink>
+      {!practiceOnly && (captainTools || admin) && (
+        <div className="apa-header-tools">
+          <NavLink to="/lineups" className="apa-header-menu-trigger">
+            <NavIcon path="/lineups" />
+            <span>Lineup Planner</span>
+          </NavLink>
+          {admin && (
+            <ToolMenu label="Administration" paths={["/data-management", "/diagnostics", "/prediction-analytics"]}>
+              <NavigationLink path="/data-management" label="Data Management" />
+              <NavigationLink path="/diagnostics" label="Diagnostics" />
+              <NavigationLink path="/prediction-analytics" label="Prediction Analytics" />
+              <a href="/admin/practice-invitations">
+                <NavIcon path="/invite" />
+                <span>Invite players</span>
+              </a>
+            </ToolMenu>
+          )}
+        </div>
+      )}
+      <div className="apa-header-actions">
+        <button type="button" className="apa-theme-toggle" data-apa-theme-toggle aria-label="Switch color theme">
+          ◐
+        </button>
+        <form action="/logout" method="post">
+          <input type="hidden" name="_method" value="delete" />
+          <input type="hidden" name="authenticity_token" value={csrf || ""} />
+          <button className="apa-signout" type="submit" title={`Signed in as ${email}`}>
+            Sign out
+          </button>
+        </form>
+      </div>
+    </header>
+  );
+}
+
+function CaptainMain({
+  practiceOnly,
+  captainTools,
+  admin,
+  email,
+}: {
+  practiceOnly: boolean | undefined;
+  captainTools: boolean | undefined;
+  admin: boolean | undefined;
+  email: string | undefined;
+}) {
+  return (
+    <main className="apa-main">
+      {practiceOnly ? (
+        <Routes>
+          <Route path="/practice" element={<PracticeMovedScreen />} />
+          <Route path="*" element={<Navigate to="/practice" replace />} />
+        </Routes>
+      ) : (
+        <Routes>
+          <Route path="/" element={<HomeDashboard captainTools={captainTools || admin} />} />
+          <Route path="/team" element={<TeamScreen />} />
+          <Route path="/players" element={<PlayerDirectoryScreen />} />
+          <Route path="/players/:aliasId" element={<PlayerProfileScreen />} />
+          <Route path="/stats" element={<StatsScreen email={email} />} />
+          <Route path="/history" element={<TeamHistoryScreen />} />
+          <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
+          <Route path="/practice" element={<PracticeMovedScreen />} />
+          <Route path="/lineups" element={captainTools || admin ? <LineupsScreen /> : <Navigate to="/" replace />} />
+          <Route
+            path="/prediction-analytics"
+            element={admin ? <PredictionAnalyticsScreen /> : <Navigate to="/" replace />}
+          />
+          <Route
+            path="/data-management"
+            element={admin ? <DataManagementScreen key="management" /> : <Navigate to="/" replace />}
+          />
+          <Route
+            path="/diagnostics"
+            element={admin ? <DataManagementScreen key="diagnostics" diagnostics /> : <Navigate to="/" replace />}
+          />
+          <Route path="/matches" element={<ScheduleScreen />} />
+          <Route
+            path="/matches/:teamId/:matchId"
+            element={<MatchDetailScreen captainTools={captainTools || admin} />}
+          />
+          <Route path="*" element={<PendingScreen title="Page not found" />} />
+        </Routes>
+      )}
+    </main>
   );
 }

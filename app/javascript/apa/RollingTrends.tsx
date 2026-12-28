@@ -92,42 +92,17 @@ export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "
         {!matchMode && metric === "pointsPerInning" && " · " + (last?.nineRacks || 0) + " eligible 9-ball racks"}
       </p>
       {values.some((value) => value != null) ? (
-        <svg
-          viewBox="0 0 320 132"
-          width="100%"
-          role="img"
-          aria-label={
-            (matchMode ? "Match win rate" : labels[metric]) + " over the last " + rows.length + " qualifying " + unit
-          }
-        >
-          <path d="M12 12 V112 H308" stroke="currentColor" fill="none" opacity=".4" />
-          {values.map(
-            (value, index) =>
-              value != null && (
-                <g key={index}>
-                  {index > 0 && values[index - 1] != null && (
-                    <line
-                      x1={x(index - 1)}
-                      y1={y(values[index - 1] ?? 0)}
-                      x2={x(index)}
-                      y2={y(value)}
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                  )}
-                  <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor">
-                    <title>{`${rows[index].date}: ${number(value)} (${rows[index].racks} ${unit})`}</title>
-                  </circle>
-                </g>
-              ),
-          )}
-          <text x="15" y="10" fontSize="9" fill="currentColor">
-            {number(max)}
-          </text>
-          <text x="15" y="125" fontSize="9" fill="currentColor">
-            0
-          </text>
-        </svg>
+        <RollingTrendPlot
+          matchMode={matchMode}
+          labels={labels}
+          metric={metric}
+          rows={rows}
+          unit={unit}
+          values={values}
+          x={x}
+          y={y}
+          max={max}
+        />
       ) : (
         <p className="apa-muted">No recorded data for this metric.</p>
       )}
@@ -138,5 +113,66 @@ export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "
           : "Early windows use available racks. Missing scratches are excluded, and points per inning uses only 9-ball racks with positive innings."}
       </p>
     </section>
+  );
+}
+
+function RollingTrendPlot({
+  matchMode,
+  labels,
+  metric,
+  rows,
+  unit,
+  values,
+  x,
+  y,
+  max,
+}: {
+  matchMode: boolean;
+  labels: { winRate: string; innings: string; defenses: string; scratches: string; pointsPerInning: string };
+  metric: TrendMetric;
+  rows: TrendRow[];
+  unit: "matches" | "racks";
+  values: (number | null | undefined)[];
+  x: (index: number) => number;
+  y: (value: number) => number;
+  max: number;
+}) {
+  return (
+    <svg
+      viewBox="0 0 320 132"
+      width="100%"
+      role="img"
+      aria-label={
+        (matchMode ? "Match win rate" : labels[metric]) + " over the last " + rows.length + " qualifying " + unit
+      }
+    >
+      <path d="M12 12 V112 H308" stroke="currentColor" fill="none" opacity=".4" />
+      {values.map(
+        (value, index) =>
+          value != null && (
+            <g key={index}>
+              {index > 0 && values[index - 1] != null && (
+                <line
+                  x1={x(index - 1)}
+                  y1={y(values[index - 1] ?? 0)}
+                  x2={x(index)}
+                  y2={y(value)}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+              )}
+              <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor">
+                <title>{`${rows[index].date}: ${number(value)} (${rows[index].racks} ${unit})`}</title>
+              </circle>
+            </g>
+          ),
+      )}
+      <text x="15" y="10" fontSize="9" fill="currentColor">
+        {number(max)}
+      </text>
+      <text x="15" y="125" fontSize="9" fill="currentColor">
+        0
+      </text>
+    </svg>
   );
 }

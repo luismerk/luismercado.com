@@ -1,7 +1,7 @@
 import type { SnapshotTeam, ScheduleMatch, EvidenceMap, RosterPlayer, LineupPlayer, PlayerId } from "../types/apa.ts";
 import { timestamp } from "../types/apa.ts";
 import { predictionEvidence } from "./predictionEvidence";
-import { formatMatchupScore, matchupSummary } from "./lineupProjection";
+import { formatMatchupScore, matchupSummary, projectionTone } from "./lineupProjection";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { crossSessionEvidence } from "./historyEvidence";
@@ -75,71 +75,7 @@ export default function MatchupMatrix({
         <p>No available players with known skill levels.</p>
       ) : (
         <>
-          <div className="apa-projection-scroll">
-            <table className="apa-projection-matrix">
-              <thead>
-                <tr>
-                  <th scope="col">Our team</th>
-                  {opponents.map((other, index) => (
-                    <th scope="col" key={other.external_id || index}>
-                      {playerLabel(other)}
-                      <br />
-                      <small className="apa-projection-sl">{skillLabel(other)}</small>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {matrix.map(({ player, cells }) => (
-                  <tr key={player.id}>
-                    <th scope="row">
-                      {playerLabel(player)}
-                      <br />
-                      <small className="apa-projection-sl">{skillLabel(player)}</small>
-                    </th>
-                    {cells.map(({ other, prediction: p }, index) => {
-                      const value = metric === "points" ? matchupSummary(p).own : matchupSummary(p).winProbability;
-                      const baseline = metric === "points" ? 4 / 3 : 0.5;
-                      const count = p?.scoreDistribution?.sampleSize ?? 0;
-                      const tone = !count
-                        ? "unknown"
-                        : Math.abs(value - baseline) < 0.005
-                          ? "even"
-                          : value > baseline
-                            ? "positive"
-                            : "negative";
-                      return (
-                        <td key={other.external_id || index}>
-                          <button
-                            type="button"
-                            className="apa-projection-cell"
-                            data-tone={tone}
-                            data-empty={!count}
-                            disabled={!other.external_id}
-                            aria-label={
-                              player.name +
-                              " versus " +
-                              other.name +
-                              ": " +
-                              (count ? (metric === "points" ? formatMatchupScore(p) : percent(value)) : "No evidence") +
-                              ", " +
-                              count +
-                              " matches"
-                            }
-                            onClick={() => setSelected({ playerId: player.id, opponentId: other.external_id })}
-                          >
-                            <strong>
-                              {count ? (metric === "points" ? formatMatchupScore(p) : percent(value)) : "—"}
-                            </strong>
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ProjectionTable opponents={opponents} matrix={matrix} metric={metric} setSelected={setSelected} />
           <div className="apa-evidence-legend">
             <span data-tone="positive">Above neutral</span>
             <span data-tone="even">Neutral</span>
@@ -153,82 +89,175 @@ export default function MatchupMatrix({
             Missing data is not a loss.
           </details>
           {auditRow && audit?.prediction && (
-            <section className="apa-card">
-              <div className="apa-roster-heading">
-                <h3>
-                  {auditRow.player.name} vs {audit.other.name}
-                </h3>
-                <button type="button" className="apa-secondary" onClick={() => setSelected(null)}>
-                  Close details
-                </button>
-              </div>
-              <p>Joint-score projection: {predictionEvidence(audit.prediction)}</p>
-              <p>
-                All eligible observations: {audit.prediction.sampleSize} observations · effective N{" "}
-                {audit.prediction.effectiveSampleSize.toFixed(1)} · {audit.prediction.sameLevelMatches} same opponent SL
-                · {audit.prediction.headToHeadMatches} direct same-SL · {audit.prediction.coverage} coverage
-              </p>
-              <p>
-                Expected points:{" "}
-                {audit.prediction.pointsSampleSize ? points(matchupSummary(audit.prediction).own) : "No evidence"} · Win
-                probability:{" "}
-                {audit.prediction.sampleSize ? percent(matchupSummary(audit.prediction).winProbability) : "No evidence"}{" "}
-                · Expected conceded:{" "}
-                {audit.prediction.opponentPointsSampleSize
-                  ? points(matchupSummary(audit.prediction).away)
-                  : "No evidence"}
-              </p>
-              <div style={{ overflowX: "auto" }}>
-                <table className="apa-scout-table">
-                  <thead>
-                    <tr>
-                      {["Date", "Opponent", "SL", "Result", "Points", "Base weight", "Recency", "Weight", "Source"].map(
-                        (label) => (
-                          <th key={label}>{label}</th>
-                        ),
-                      )}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {audit.prediction.contributingMatches.map((row) => (
-                      <tr key={row.external_id}>
-                        <td>{new Date(timestamp(row.starts_at)).toLocaleDateString()}</td>
-                        <td>{row.opponent_name || row.opponent_external_id || "Unknown"}</td>
-                        <td>
-                          {row.skill_level} / {row.opponent_skill_level}
-                        </td>
-                        <td>{row.won ? "Win" : "Loss"}</td>
-                        <td>
-                          {row.points ?? "—"} / {row.opponent_points ?? "—"}
-                        </td>
-                        <td>{row.baseWeight}</td>
-                        <td>{(row.recency * 100).toFixed(1)}%</td>
-                        <td>{row.weight.toFixed(3)}</td>
-                        <td>
-                          {row.match_external_id ? (
-                            <a
-                              href={
-                                "https://league.poolplayers.com/Philadelphia/match/" +
-                                encodeURIComponent(row.match_external_id)
-                              }
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              APA #{row.match_external_id}
-                            </a>
-                          ) : (
-                            "Unavailable"
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+            <MatchupEvidence auditRow={auditRow} audit={audit} setSelected={setSelected} />
           )}
         </>
       )}
+    </section>
+  );
+}
+
+type MatchupCell = { other: RosterPlayer & { skill_level: number }; prediction: ReturnType<typeof predictMatchup> };
+type MatchupRow = { player: LineupPlayer; cells: MatchupCell[] };
+function ProjectionTable({
+  opponents,
+  matrix,
+  metric,
+  setSelected,
+}: {
+  opponents: MatchupCell["other"][];
+  matrix: MatchupRow[];
+  metric: string;
+  setSelected: import("react").Dispatch<
+    import("react").SetStateAction<{ playerId: PlayerId; opponentId: string | null | undefined } | null>
+  >;
+}) {
+  return (
+    <div className="apa-projection-scroll">
+      <table className="apa-projection-matrix">
+        <thead>
+          <tr>
+            <th scope="col">Our team</th>
+            {opponents.map((other, index) => (
+              <th scope="col" key={other.external_id || index}>
+                {playerLabel(other)}
+                <br />
+                <small className="apa-projection-sl">{skillLabel(other)}</small>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {matrix.map(({ player, cells }) => (
+            <tr key={player.id}>
+              <th scope="row">
+                {playerLabel(player)}
+                <br />
+                <small className="apa-projection-sl">{skillLabel(player)}</small>
+              </th>
+              {cells.map(({ other, prediction: p }, index) => {
+                const value = metric === "points" ? matchupSummary(p).own : matchupSummary(p).winProbability;
+                const baseline = metric === "points" ? 4 / 3 : 0.5;
+                const count = p?.scoreDistribution?.sampleSize ?? 0;
+                const tone = count ? projectionTone(value, baseline, 0.005) : "unknown";
+                const label = metric === "points" ? formatMatchupScore(p) : percent(value);
+                return (
+                  <td key={other.external_id || index}>
+                    <button
+                      type="button"
+                      className="apa-projection-cell"
+                      data-tone={tone}
+                      data-empty={!count}
+                      disabled={!other.external_id}
+                      aria-label={
+                        player.name +
+                        " versus " +
+                        other.name +
+                        ": " +
+                        (count ? label : "No evidence") +
+                        ", " +
+                        count +
+                        " matches"
+                      }
+                      onClick={() => setSelected({ playerId: player.id, opponentId: other.external_id })}
+                    >
+                      <strong>{count ? label : "—"}</strong>
+                    </button>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MatchupEvidence({
+  auditRow,
+  audit,
+  setSelected,
+}: {
+  auditRow: MatchupRow;
+  audit: MatchupCell;
+  setSelected: import("react").Dispatch<
+    import("react").SetStateAction<{ playerId: PlayerId; opponentId: string | null | undefined } | null>
+  >;
+}) {
+  if (!audit.prediction) {
+    return null;
+  }
+  return (
+    <section className="apa-card">
+      <div className="apa-roster-heading">
+        <h3>
+          {auditRow.player.name} vs {audit.other.name}
+        </h3>
+        <button type="button" className="apa-secondary" onClick={() => setSelected(null)}>
+          Close details
+        </button>
+      </div>
+      <p>Joint-score projection: {predictionEvidence(audit.prediction)}</p>
+      <p>
+        All eligible observations: {audit.prediction.sampleSize} observations · effective N{" "}
+        {audit.prediction.effectiveSampleSize.toFixed(1)} · {audit.prediction.sameLevelMatches} same opponent SL ·{" "}
+        {audit.prediction.headToHeadMatches} direct same-SL · {audit.prediction.coverage} coverage
+      </p>
+      <p>
+        Expected points:{" "}
+        {audit.prediction.pointsSampleSize ? points(matchupSummary(audit.prediction).own) : "No evidence"} · Win
+        probability:{" "}
+        {audit.prediction.sampleSize ? percent(matchupSummary(audit.prediction).winProbability) : "No evidence"} ·
+        Expected conceded:{" "}
+        {audit.prediction.opponentPointsSampleSize ? points(matchupSummary(audit.prediction).away) : "No evidence"}
+      </p>
+      <div style={{ overflowX: "auto" }}>
+        <table className="apa-scout-table">
+          <thead>
+            <tr>
+              {["Date", "Opponent", "SL", "Result", "Points", "Base weight", "Recency", "Weight", "Source"].map(
+                (label) => (
+                  <th key={label}>{label}</th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {audit.prediction.contributingMatches.map((row) => (
+              <tr key={row.external_id}>
+                <td>{new Date(timestamp(row.starts_at)).toLocaleDateString()}</td>
+                <td>{row.opponent_name || row.opponent_external_id || "Unknown"}</td>
+                <td>
+                  {row.skill_level} / {row.opponent_skill_level}
+                </td>
+                <td>{row.won ? "Win" : "Loss"}</td>
+                <td>
+                  {row.points ?? "—"} / {row.opponent_points ?? "—"}
+                </td>
+                <td>{row.baseWeight}</td>
+                <td>{(row.recency * 100).toFixed(1)}%</td>
+                <td>{row.weight.toFixed(3)}</td>
+                <td>
+                  {row.match_external_id ? (
+                    <a
+                      href={
+                        "https://league.poolplayers.com/Philadelphia/match/" + encodeURIComponent(row.match_external_id)
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      APA #{row.match_external_id}
+                    </a>
+                  ) : (
+                    "Unavailable"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

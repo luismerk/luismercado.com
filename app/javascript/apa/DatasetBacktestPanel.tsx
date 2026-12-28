@@ -57,36 +57,7 @@ export default function DatasetBacktestPanel({ broad, focused }: { broad?: Evide
                 {period === "validation" ? "Validation" : "Held-out test"} · {result.f.models[0][period].count} shared
                 matches
               </h3>
-              <div className="apa-projection-scroll">
-                <table className="apa-ranking-table">
-                  <thead>
-                    <tr>
-                      <th>Model</th>
-                      <th>Broad score loss</th>
-                      <th>Focused score loss</th>
-                      <th>Broad − focused</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.f.models.map((m, i) => (
-                      <tr key={m.model.name}>
-                        <td>{m.model.name}</td>
-                        <td>{fmt(result.b.models[i][period].scoreLogLoss)}</td>
-                        <td>{fmt(m[period].scoreLogLoss)}</td>
-                        <td>
-                          {m[period].count
-                            ? Number(
-                                (
-                                  (result.b.models[i][period].scoreLogLoss ?? 0) - (m[period].scoreLogLoss ?? 0)
-                                ).toFixed(4),
-                              ).toFixed(4)
-                            : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DatasetComparisonTable result={result} fmt={fmt} period={period} />
             </div>
           ))}
           <UncertaintyPanel
@@ -108,5 +79,46 @@ export default function DatasetBacktestPanel({ broad, focused }: { broad?: Evide
         </>
       )}
     </section>
+  );
+}
+
+function DatasetComparisonTable({
+  result,
+  fmt,
+  period,
+}: {
+  result: { b: Evaluation; f: Evaluation };
+  fmt: (n: number | null) => string;
+  period: "validation" | "test";
+}) {
+  return (
+    <div className="apa-projection-scroll">
+      <table className="apa-ranking-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Broad score loss</th>
+            <th>Focused score loss</th>
+            <th>Broad − focused</th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.f.models.map((m, i) => (
+            <tr key={m.model.name}>
+              <td>{m.model.name}</td>
+              <td>{fmt(result.b.models[i][period].scoreLogLoss)}</td>
+              <td>{fmt(m[period].scoreLogLoss)}</td>
+              <td>
+                {m[period].count
+                  ? Number(
+                      ((result.b.models[i][period].scoreLogLoss ?? 0) - (m[period].scoreLogLoss ?? 0)).toFixed(4),
+                    ).toFixed(4)
+                  : "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

@@ -1,8 +1,9 @@
-import type { ScheduleMatch } from "../types/apa.ts";
+import type { HistoricalMatch, HistoricalTeamProfile } from "../types/apaAnalytics.ts";
+import type { ScheduleMatch, SnapshotTeam } from "../types/apa.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
 import { Link, useParams } from "react-router-dom";
 import { useScheduleSnapshot } from "./ScheduleScreen";
-import { dashboardResults } from "./homeDashboard";
+import { dashboardResults, matchOutcome } from "./homeDashboard";
 import { useHistoricalProfile } from "./HistoricalMatches";
 import { matchScoreRows } from "./matchDetails";
 
@@ -28,29 +29,8 @@ export default function MatchDetailScreen({ captainTools }: { captainTools?: boo
   const liveMatch = liveTeam?.schedule?.matches?.find((row) => row.external_id === matchId);
   const { profile, error: historyError } = useHistoricalProfile(snapshot && !liveMatch ? teamId : null);
   const historical = profile?.matches?.find((row) => row.external_id === matchId);
-  const team = liveMatch
-    ? liveTeam
-    : profile
-      ? { name: profile.name, external_id: teamId ?? profile.external_id, in_latest_sync: false }
-      : null;
-  const own = team ? { name: team.name, external_id: team.external_id } : null;
-  const rival = historical ? { name: historical.opponent_name, external_id: historical.opponent_external_id } : null;
-  const known = isInteger(historical?.points) && isInteger(historical?.opponent_points);
-  const match: ScheduleMatch | null =
-    liveMatch ||
-    (historical
-      ? {
-          ...historical,
-          home: historical.home ? own : rival,
-          away: historical.home ? rival : own,
-          status: known ? "COMPLETED" : null,
-          scored: known,
-          scores: {
-            home: historical.home ? historical.points : historical.opponent_points,
-            away: historical.home ? historical.opponent_points : historical.points,
-          },
-        }
-      : null);
+  const team = matchTeam(liveMatch, liveTeam, profile, teamId);
+  const match = liveMatch || historicalSchedule(historical, team);
   if (error) {
     return <p role="alert">{error}</p>;
   }
@@ -74,18 +54,7 @@ export default function MatchDetailScreen({ captainTools }: { captainTools?: boo
   const result =
     liveMatch && liveTeam
       ? dashboardResults(liveTeam).find((row) => row.external_id === matchId)
-      : isInteger(historical?.points) && isInteger(historical?.opponent_points)
-        ? {
-            points: historical.points,
-            against: historical.opponent_points,
-            outcome:
-              historical.points > historical.opponent_points
-                ? ("W" as const)
-                : historical.points < historical.opponent_points
-                  ? ("L" as const)
-                  : ("T" as const),
-          }
-        : null;
+      : historicalResult(historical);
   const completed = match.status === "COMPLETED" || match.scored === true;
   const upcoming = timestamp(match.starts_at) >= Date.now() && !completed;
   const rows = liveMatch
@@ -95,88 +64,22 @@ export default function MatchDetailScreen({ captainTools }: { captainTools?: boo
   return (
     <div className="apa-match-detail">
       <Link to="/matches">‹ Back to matches</Link>
-      <section className="apa-card apa-home-hero">
-        <span className="apa-home-eyebrow">
-          {match.week != null ? "Week " + match.week + " · " : ""}
-          {completed ? "Completed match" : upcoming ? "Upcoming match" : "Match details"}
-        </span>
-        <h1>
-          {team.name} vs {opponent?.name || "Unknown opponent"}
-        </h1>
-        {result && (
-          <div className="apa-match-detail-score">
-            <strong>
-              {result.points} – {result.against}
-            </strong>
-            <span data-outcome={result.outcome}>{{ W: "Win", L: "Loss", T: "Tie" }[result.outcome]}</span>
-          </div>
-        )}
-        <p>
-          {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · {home ? "Home" : "Away"}
-          {match.venue ? " · " + match.venue : ""}
-        </p>
-        {bye && <p>Bye week — no opponent lineup.</p>}
-        {captainTools && upcoming && !bye && team.in_latest_sync !== false && (
-          <div className="apa-dashboard-actions">
-            <Link to={"/lineups?team=" + encodeURIComponent(teamId) + "&match=" + encodeURIComponent(matchId)}>
-              Plan lineup
-            </Link>
-          </div>
-        )}
-      </section>
+      <MatchDetailHeader
+        match={match}
+        completed={completed}
+        upcoming={upcoming}
+        team={team}
+        opponent={opponent}
+        result={result}
+        home={home}
+        bye={bye}
+        captainTools={captainTools}
+        teamId={teamId}
+        matchId={matchId}
+      />
       {!bye &&
         (completed || rows.length > 0 ? (
-          <section className="apa-card">
-            <h2>Individual match results</h2>
-            {rows.length ? (
-              <>
-                <div className="apa-stat-table-wrap">
-                  <table className="apa-scout-table">
-                    <thead>
-                      <tr>
-                        {["Match", "Our player", "Opponent", "Racks", "Points", "Result"].map((label) => (
-                          <th key={label} scope="col">
-                            {label}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => (
-                        <tr key={row.match_position}>
-                          <td>{row.match_position}</td>
-                          <th scope="row">
-                            <Player name={row.player_name} alias={row.alias_external_id} skill={row.skill_level} />
-                          </th>
-                          <td>
-                            <Player
-                              name={row.opponent_name}
-                              alias={row.opponent_alias_external_id}
-                              skill={row.opponent_skill_level}
-                            />
-                          </td>
-                          <td>
-                            {row.racks_won ?? "—"}–{row.opponent_racks_won ?? "—"}
-                          </td>
-                          <td>
-                            {row.points ?? "—"}–{row.opponent_points ?? "—"}
-                          </td>
-                          <td data-outcome={row.won === true ? "W" : row.won === false ? "L" : ""}>
-                            {row.won === true ? "Win" : row.won === false ? "Loss" : "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="apa-muted">
-                  {rows.length} of 5 individual positions available. Team totals may include bonus points.
-                </p>
-              </>
-            ) : (
-              <p>Individual scores are not available yet.</p>
-            )}
-          </section>
+          <IndividualMatchResults rows={rows} />
         ) : (
           <section className="apa-card">
             <h2>Opponent roster</h2>
@@ -196,4 +99,182 @@ export default function MatchDetailScreen({ captainTools }: { captainTools?: boo
         ))}
     </div>
   );
+}
+
+function MatchDetailHeader({
+  match,
+  completed,
+  upcoming,
+  team,
+  opponent,
+  result,
+  home,
+  bye,
+  captainTools,
+  teamId,
+  matchId,
+}: {
+  match: ScheduleMatch;
+  completed: boolean;
+  upcoming: boolean;
+  team: import("../types/apa.ts").SnapshotTeam | { name: string; external_id: string; in_latest_sync: boolean };
+  opponent: import("../types/apa.ts").Nullable<import("../types/apa.ts").ScheduleSide> | undefined;
+  result: { points: number; against: number; outcome: "W" | "L" | "T" } | null | undefined;
+  home: boolean;
+  bye: boolean;
+  captainTools: boolean | undefined;
+  teamId: string;
+  matchId: string;
+}) {
+  return (
+    <section className="apa-card apa-home-hero">
+      <span className="apa-home-eyebrow">
+        {match.week != null ? "Week " + match.week + " · " : ""}
+        {matchStatus(completed, upcoming)}
+      </span>
+      <h1>
+        {team.name} vs {opponent?.name || "Unknown opponent"}
+      </h1>
+      {result && (
+        <div className="apa-match-detail-score">
+          <strong>
+            {result.points} – {result.against}
+          </strong>
+          <span data-outcome={result.outcome}>{{ W: "Win", L: "Loss", T: "Tie" }[result.outcome]}</span>
+        </div>
+      )}
+      <p>
+        {match.starts_at ? new Date(match.starts_at).toLocaleString() : "Date unavailable"} · {home ? "Home" : "Away"}
+        {match.venue ? " · " + match.venue : ""}
+      </p>
+      {bye && <p>Bye week — no opponent lineup.</p>}
+      {captainTools && upcoming && !bye && team.in_latest_sync !== false && (
+        <div className="apa-dashboard-actions">
+          <Link to={"/lineups?team=" + encodeURIComponent(teamId) + "&match=" + encodeURIComponent(matchId)}>
+            Plan lineup
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function IndividualMatchResults({
+  rows,
+}: {
+  rows: (Omit<import("../types/apa.ts").ScoreObservation, "external_id"> & { match_position: number })[];
+}) {
+  return (
+    <section className="apa-card">
+      <h2>Individual match results</h2>
+      {rows.length ? (
+        <>
+          <div className="apa-stat-table-wrap">
+            <table className="apa-scout-table">
+              <thead>
+                <tr>
+                  {["Match", "Our player", "Opponent", "Racks", "Points", "Result"].map((label) => (
+                    <th key={label} scope="col">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.match_position}>
+                    <td>{row.match_position}</td>
+                    <th scope="row">
+                      <Player name={row.player_name} alias={row.alias_external_id} skill={row.skill_level} />
+                    </th>
+                    <td>
+                      <Player
+                        name={row.opponent_name}
+                        alias={row.opponent_alias_external_id}
+                        skill={row.opponent_skill_level}
+                      />
+                    </td>
+                    <td>
+                      {row.racks_won ?? "—"}–{row.opponent_racks_won ?? "—"}
+                    </td>
+                    <td>
+                      {row.points ?? "—"}–{row.opponent_points ?? "—"}
+                    </td>
+                    <td data-outcome={individualOutcome(row.won)}>
+                      {{ W: "Win", L: "Loss", "": "—" }[individualOutcome(row.won)]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="apa-muted">
+            {rows.length} of 5 individual positions available. Team totals may include bonus points.
+          </p>
+        </>
+      ) : (
+        <p>Individual scores are not available yet.</p>
+      )}
+    </section>
+  );
+}
+
+function individualOutcome(won: boolean | null | undefined) {
+  if (won === true) {
+    return "W";
+  }
+  return won === false ? "L" : "";
+}
+
+function matchStatus(completed: boolean, upcoming: boolean) {
+  if (completed) {
+    return "Completed match";
+  }
+  return upcoming ? "Upcoming match" : "Match details";
+}
+
+function matchTeam(
+  liveMatch: ScheduleMatch | undefined,
+  liveTeam: SnapshotTeam | undefined,
+  profile: HistoricalTeamProfile | null | undefined,
+  teamId: string | undefined,
+) {
+  if (liveMatch) {
+    return liveTeam;
+  }
+  return profile ? { name: profile.name, external_id: teamId ?? profile.external_id, in_latest_sync: false } : null;
+}
+
+function historicalSchedule(
+  historical: HistoricalMatch | undefined,
+  team: { name: string; external_id: string } | null | undefined,
+): ScheduleMatch | null {
+  if (!historical) {
+    return null;
+  }
+  const own = team ? { name: team.name, external_id: team.external_id } : null;
+  const rival = { name: historical.opponent_name, external_id: historical.opponent_external_id };
+  const known = isInteger(historical.points) && isInteger(historical.opponent_points);
+  return {
+    ...historical,
+    home: historical.home ? own : rival,
+    away: historical.home ? rival : own,
+    status: known ? "COMPLETED" : null,
+    scored: known,
+    scores: {
+      home: historical.home ? historical.points : historical.opponent_points,
+      away: historical.home ? historical.opponent_points : historical.points,
+    },
+  };
+}
+
+function historicalResult(historical: HistoricalMatch | undefined) {
+  if (!isInteger(historical?.points) || !isInteger(historical?.opponent_points)) {
+    return null;
+  }
+  return {
+    points: historical.points,
+    against: historical.opponent_points,
+    outcome: matchOutcome(historical.points, historical.opponent_points),
+  };
 }

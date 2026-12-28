@@ -76,48 +76,7 @@ export function GameEdit({ game, match, names, selfName, busy, onSave, onCancel 
         disabled={match.player_race_to != null || busy}
       />
       {nine && (
-        <div className="apa-roster-form">
-          <h3>Regular ball scoring order</h3>
-          <p className="apa-muted">
-            Record the one-point balls in order; the selected rack winner receives two additional points for the 9. Tap
-            a recorded ball to switch its player.
-          </p>
-          <div className="apa-roster-actions">
-            {[...order].map((digit, index) => (
-              <button
-                key={index}
-                type="button"
-                className="apa-secondary"
-                disabled={busy}
-                onClick={() =>
-                  setOrder((old) => old.slice(0, index) + (digit === "1" ? "2" : "1") + old.slice(index + 1))
-                }
-              >
-                {digit === "1" ? first : second}
-              </button>
-            ))}
-          </div>
-          <div className="apa-roster-actions">
-            <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder((old) => old + "1")}>
-              +1 {first}
-            </button>
-            <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder((old) => old + "2")}>
-              +1 {second}
-            </button>
-            <button
-              type="button"
-              className="apa-secondary"
-              disabled={busy || !order.length}
-              onClick={() => setOrder((old) => old.slice(0, -1))}
-            >
-              Undo last ball
-            </button>
-          </div>
-          <p>
-            {first}: {pointCount(order, "1") + (values.winner === "player" ? 2 : 0)} pts · {second}:{" "}
-            {pointCount(order, "2") + (values.winner === "opponent" ? 2 : 0)} pts
-          </p>
-        </div>
+        <RegularBallOrder order={order} busy={busy} setOrder={setOrder} first={first} second={second} values={values} />
       )}
       <label>
         Breaker
@@ -137,30 +96,7 @@ export function GameEdit({ game, match, names, selfName, busy, onSave, onCancel 
           <option value="opponent">{second || "Player 2"}</option>
         </select>
       </label>
-      {!nine && (
-        <label>
-          Finish reason
-          <select
-            value={finishReason}
-            onChange={(e) =>
-              setFinishReason(
-                choice(
-                  e.target.value,
-                  ["", "eight_made", "eight_scratch", "eight_wrong_pocket", "eight_early", "eight_on_break"],
-                  finishReason,
-                ),
-              )
-            }
-          >
-            <option value="">Other / unspecified</option>
-            {Object.entries(finishLabels).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      {!nine && <FinishReasonField finishReason={finishReason} setFinishReason={setFinishReason} />}
       <label>
         Scratch totals
         <select value={scratchRecorded ? "yes" : "no"} onChange={(e) => setScratchRecorded(e.target.value === "yes")}>
@@ -205,5 +141,97 @@ export function GameEdit({ game, match, names, selfName, busy, onSave, onCancel 
         </button>
       </div>
     </form>
+  );
+}
+
+function RegularBallOrder({
+  order,
+  busy,
+  setOrder,
+  first,
+  second,
+  values,
+}: {
+  order: string;
+  busy: boolean;
+  setOrder: import("react").Dispatch<import("react").SetStateAction<string>>;
+  first: string;
+  second: string;
+  values: Record<LiveCounter, string | number> & { winner: PlayerSide };
+}) {
+  return (
+    <div className="apa-roster-form">
+      <h3>Regular ball scoring order</h3>
+      <p className="apa-muted">
+        Record the one-point balls in order; the selected rack winner receives two additional points for the 9. Tap a
+        recorded ball to switch its player.
+      </p>
+      <div className="apa-roster-actions">
+        {[...order].map((digit, index) => (
+          <button
+            key={index}
+            type="button"
+            className="apa-secondary"
+            disabled={busy}
+            onClick={() => setOrder((old) => old.slice(0, index) + (digit === "1" ? "2" : "1") + old.slice(index + 1))}
+          >
+            {digit === "1" ? first : second}
+          </button>
+        ))}
+      </div>
+      <div className="apa-roster-actions">
+        <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder((old) => old + "1")}>
+          +1 {first}
+        </button>
+        <button type="button" disabled={busy || order.length >= 8} onClick={() => setOrder((old) => old + "2")}>
+          +1 {second}
+        </button>
+        <button
+          type="button"
+          className="apa-secondary"
+          disabled={busy || !order.length}
+          onClick={() => setOrder((old) => old.slice(0, -1))}
+        >
+          Undo last ball
+        </button>
+      </div>
+      <p>
+        {first}: {pointCount(order, "1") + (values.winner === "player" ? 2 : 0)} pts · {second}:{" "}
+        {pointCount(order, "2") + (values.winner === "opponent" ? 2 : 0)} pts
+      </p>
+    </div>
+  );
+}
+
+function FinishReasonField({
+  finishReason,
+  setFinishReason,
+}: {
+  finishReason: "" | FinishReason;
+  setFinishReason: import("react").Dispatch<import("react").SetStateAction<"" | FinishReason>>;
+}) {
+  return (
+    <label>
+      Finish reason
+      <select
+        value={finishReason}
+        onChange={(e) =>
+          setFinishReason(
+            choice(
+              e.target.value,
+              ["", "eight_made", "eight_scratch", "eight_wrong_pocket", "eight_early", "eight_on_break"],
+              finishReason,
+            ),
+          )
+        }
+      >
+        <option value="">Other / unspecified</option>
+        {Object.entries(finishLabels).map(([key, label]) => (
+          <option key={key} value={key}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

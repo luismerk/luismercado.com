@@ -100,39 +100,7 @@ export default function DataCoverage({
         </ul>
         <p className="apa-muted">No imported results does not establish that a player has played before.</p>
       </details>
-      <details>
-        <summary>Session score coverage</summary>
-        <label>
-          <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only sessions
-          with score gaps
-        </label>
-        <div className="apa-coverage-table-wrap">
-          <table className="apa-scout-table">
-            <thead>
-              <tr>
-                <th>Session</th>
-                <th>Imported / eligible</th>
-                <th>Missing</th>
-                <th>Failed</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.sessions
-                .filter((s) => !onlyGaps || s.imported < s.eligible)
-                .map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.name}</td>
-                    <td>
-                      {s.imported}/{s.eligible}
-                    </td>
-                    <td>{s.eligible - s.imported}</td>
-                    <td>{s.failed}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <MissingOpponentRosters onlyGaps={onlyGaps} setOnlyGaps={setOnlyGaps} data={data} />
       <details>
         <summary>Missing team schedules ({data.missing_schedules.length})</summary>
         <ul>
@@ -143,92 +111,172 @@ export default function DataCoverage({
           ))}
         </ul>
       </details>
-      <details>
-        <summary>Partial score imports ({data.partial_matches})</summary>
-        {snapshot.sync_available && (
-          <button type="button" disabled={syncing || !data.partial_matches} onClick={onPartial}>
-            Recover all partial imports
-          </button>
-        )}
-        <p className="apa-muted">
-          Retry one match to retrieve missing positions. Existing results are preserved; a retry may return no
-          additional valid scores. Missing positions may be legitimate forfeits.
-        </p>
-        <div className="apa-coverage-table-wrap">
-          <table className="apa-scout-table">
-            <thead>
-              <tr>
-                <th>Match</th>
-                <th>Session</th>
-                <th>Imported positions</th>
-                <th>Last attempt</th>
-                {snapshot.sync_available && <th>Action</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {(data.partial_details || []).map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    {m.home} vs {m.away}
-                  </td>
-                  <td>{m.session}</td>
-                  <td>{m.imported_positions}/5</td>
-                  <td>
-                    {m.failure?.replaceAll("_", " ") ||
-                      (m.attempted_at ? new Date(m.attempted_at).toLocaleString() : "Not attempted")}
-                  </td>
-                  {snapshot.sync_available && (
-                    <td>
-                      <button disabled={syncing} className="apa-secondary" onClick={() => onMatch(m)}>
-                        Recover missing positions
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-      <details>
-        <summary>Unresolved matches ({data.pending_matches})</summary>
-        <p className="apa-muted">Showing up to 100 most recent unresolved matches.</p>
-        <div className="apa-coverage-table-wrap">
-          <table className="apa-scout-table">
-            <thead>
-              <tr>
-                <th>Match</th>
-                <th>Session</th>
-                <th>Date</th>
-                <th>Status</th>
-                {snapshot.sync_available && <th>Action</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {data.unresolved_matches.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    {m.home} vs {m.away}
-                  </td>
-                  <td>{m.session}</td>
-                  <td>{m.starts_at ? new Date(m.starts_at).toLocaleDateString() : "Unknown"}</td>
-                  <td>
-                    {m.failure?.replaceAll("_", " ") ||
-                      (m.attempted_at ? "Awaiting finalized scores / retry" : "Not attempted")}
-                  </td>
-                  {snapshot.sync_available && (
-                    <td>
-                      <button disabled={syncing} className="apa-secondary" onClick={() => onMatch(m)}>
-                        Retry match
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <PartialMatchCoverage data={data} snapshot={snapshot} syncing={syncing} onPartial={onPartial} onMatch={onMatch} />
+      <UnresolvedMatchCoverage data={data} snapshot={snapshot} syncing={syncing} onMatch={onMatch} />
     </section>
+  );
+}
+
+function MissingOpponentRosters({
+  onlyGaps,
+  setOnlyGaps,
+  data,
+}: {
+  onlyGaps: boolean;
+  setOnlyGaps: import("react").Dispatch<import("react").SetStateAction<boolean>>;
+  data: import("../types/apaSync.ts").DataCoverageResult;
+}) {
+  return (
+    <details>
+      <summary>Session score coverage</summary>
+      <label>
+        <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only sessions with
+        score gaps
+      </label>
+      <div className="apa-coverage-table-wrap">
+        <table className="apa-scout-table">
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Imported / eligible</th>
+              <th>Missing</th>
+              <th>Failed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.sessions
+              .filter((s) => !onlyGaps || s.imported < s.eligible)
+              .map((s) => (
+                <tr key={s.id}>
+                  <td>{s.name}</td>
+                  <td>
+                    {s.imported}/{s.eligible}
+                  </td>
+                  <td>{s.eligible - s.imported}</td>
+                  <td>{s.failed}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+function PartialMatchCoverage({
+  data,
+  snapshot,
+  syncing,
+  onPartial,
+  onMatch,
+}: {
+  data: import("../types/apaSync.ts").DataCoverageResult;
+  snapshot: LeagueSnapshot;
+  syncing: boolean;
+  onPartial: () => void;
+  onMatch: (match: CoverageMatch) => void;
+}) {
+  return (
+    <details>
+      <summary>Partial score imports ({data.partial_matches})</summary>
+      {snapshot.sync_available && (
+        <button type="button" disabled={syncing || !data.partial_matches} onClick={onPartial}>
+          Recover all partial imports
+        </button>
+      )}
+      <p className="apa-muted">
+        Retry one match to retrieve missing positions. Existing results are preserved; a retry may return no additional
+        valid scores. Missing positions may be legitimate forfeits.
+      </p>
+      <div className="apa-coverage-table-wrap">
+        <table className="apa-scout-table">
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Session</th>
+              <th>Imported positions</th>
+              <th>Last attempt</th>
+              {snapshot.sync_available && <th>Action</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {(data.partial_details || []).map((m) => (
+              <tr key={m.id}>
+                <td>
+                  {m.home} vs {m.away}
+                </td>
+                <td>{m.session}</td>
+                <td>{m.imported_positions}/5</td>
+                <td>
+                  {m.failure?.replaceAll("_", " ") ||
+                    (m.attempted_at ? new Date(m.attempted_at).toLocaleString() : "Not attempted")}
+                </td>
+                {snapshot.sync_available && (
+                  <td>
+                    <button disabled={syncing} className="apa-secondary" onClick={() => onMatch(m)}>
+                      Recover missing positions
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+function UnresolvedMatchCoverage({
+  data,
+  snapshot,
+  syncing,
+  onMatch,
+}: {
+  data: import("../types/apaSync.ts").DataCoverageResult;
+  snapshot: LeagueSnapshot;
+  syncing: boolean;
+  onMatch: (match: CoverageMatch) => void;
+}) {
+  return (
+    <details>
+      <summary>Unresolved matches ({data.pending_matches})</summary>
+      <p className="apa-muted">Showing up to 100 most recent unresolved matches.</p>
+      <div className="apa-coverage-table-wrap">
+        <table className="apa-scout-table">
+          <thead>
+            <tr>
+              <th>Match</th>
+              <th>Session</th>
+              <th>Date</th>
+              <th>Status</th>
+              {snapshot.sync_available && <th>Action</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {data.unresolved_matches.map((m) => (
+              <tr key={m.id}>
+                <td>
+                  {m.home} vs {m.away}
+                </td>
+                <td>{m.session}</td>
+                <td>{m.starts_at ? new Date(m.starts_at).toLocaleDateString() : "Unknown"}</td>
+                <td>
+                  {m.failure?.replaceAll("_", " ") ||
+                    (m.attempted_at ? "Awaiting finalized scores / retry" : "Not attempted")}
+                </td>
+                {snapshot.sync_available && (
+                  <td>
+                    <button disabled={syncing} className="apa-secondary" onClick={() => onMatch(m)}>
+                      Retry match
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
   );
 }

@@ -1,4 +1,4 @@
-import type { SnapshotTeam, EvidenceMap, RosterPlayer, ScoreObservation } from "../types/apa.ts";
+import type { SnapshotTeam, EvidenceMap, ScoreObservation } from "../types/apa.ts";
 import type { ModelConfiguration } from "./matchupBacktest.ts";
 import { timestamp } from "../types/apa.ts";
 
@@ -13,22 +13,7 @@ export function evaluateSnapshot(
   frozenCutoff?: number | null,
   evaluationIds?: ReadonlySet<string>,
 ) {
-  const players = new Map<string, Pick<RosterPlayer, "external_id">>();
-  for (const team of teams) {
-    for (const player of team.players || []) {
-      if (player.external_id) {
-        players.set(player.external_id, player);
-      }
-    }
-  }
   const evidence = crossSessionEvidence(teams, [], normalizedHistory);
-  for (const entry of evidence.matchEntries) {
-    for (const row of entry.scores || []) {
-      if (row.player_external_id && !players.has(row.player_external_id)) {
-        players.set(row.player_external_id, { external_id: row.player_external_id });
-      }
-    }
-  }
   // Group normalized perspectives by verified alias across all memberships.
   const grouped = new Map<string, Map<string, ScoreObservation>>();
   for (const entry of evidence.matchEntries) {

@@ -193,12 +193,9 @@ export default function PracticeScreen({
   const names = [
     ...new Map([SELF, ...(matches || []).flatMap(participants)].map((name) => [opponentKey(name), name])).values(),
   ].sort((a, b) => displayName(a, selfName).localeCompare(displayName(b, selfName)));
-  const effectiveDiscipline =
-    section === "analytics" && category === "eight"
-      ? "eight_ball"
-      : section === "analytics" && category === "nine"
-        ? "nine_ball"
-        : discipline;
+  const disciplines: Partial<Record<typeof category, string>> = { eight: "eight_ball", nine: "nine_ball" };
+  const categoryDiscipline = disciplines[category];
+  const effectiveDiscipline = section === "analytics" ? (categoryDiscipline ?? discipline) : discipline;
   const scoped = (matches || []).filter(
     (match) =>
       (!formatFilter || raceFormat(match) === formatFilter) &&
@@ -283,38 +280,17 @@ export default function PracticeScreen({
           {(section === "all" || section === "play") && (
             <>
               {section === "play" || startingMatch ? (
-                <section className="apa-card apa-new-practice-match">
-                  <h2>New practice match</h2>
-                  <form className="apa-roster-form apa-practice-form" onSubmit={saveName}>
-                    <label>
-                      My default player name
-                      <input
-                        maxLength={80}
-                        required
-                        value={nameSetting}
-                        onChange={(e) => setNameSetting(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      className="apa-secondary"
-                      disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}
-                    >
-                      Save default name
-                    </button>
-                  </form>
-                  <MatchForm
-                    key={selfName}
-                    names={names}
-                    selfName={selfName}
-                    busy={busy}
-                    onCancel={section === "play" ? undefined : closeMatchSetup}
-                    onSave={async (data) => {
-                      if (await save(api, "POST", data)) {
-                        closeMatchSetup();
-                      }
-                    }}
-                  />
-                </section>
+                <NewPracticeMatch
+                  saveName={saveName}
+                  nameSetting={nameSetting}
+                  setNameSetting={setNameSetting}
+                  busy={busy}
+                  selfName={selfName}
+                  names={names}
+                  section={section}
+                  closeMatchSetup={closeMatchSetup}
+                  save={save}
+                />
               ) : (
                 <div className="apa-roster-actions">
                   <button type="button" disabled={busy} onClick={() => setStartingMatch(true)}>
@@ -349,129 +325,28 @@ export default function PracticeScreen({
           )}
           {section !== "play" && section !== "settings" && (
             <>
-              {section === "analytics" && (
-                <nav className="apa-nav" aria-label="Analytics categories">
-                  {(
-                    [
-                      ["overview", "Overview"],
-                      ["performance", "Performance"],
-                      ["eight", "8-ball"],
-                      ["nine", "9-ball"],
-                      ["opponents", "Opponents"],
-                      ["records", "Records"],
-                      ["activity", "Activity"],
-                      ["timing", "Turn Timing"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      className="apa-secondary"
-                      aria-pressed={category === key}
-                      onClick={() => setCategory(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </nav>
-              )}
-              <section className="apa-card apa-roster-form apa-practice-filters">
-                <h2>Filter history and statistics</h2>
-                <label>
-                  Classification
-                  <select value={classificationFilter} onChange={(e) => setClassificationFilter(e.target.value)}>
-                    <option value="">All matches</option>
-                    <option value="practice">Practice</option>
-                    <option value="competitive">Competitive</option>
-                  </select>
-                </label>
-                <label>
-                  Race format
-                  <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)}>
-                    <option value="">All formats</option>
-                    <option value="open">Open-ended</option>
-                    <option value="even">Even race</option>
-                    <option value="handicap">Handicapped race</option>
-                  </select>
-                </label>
-                <label>
-                  Game
-                  <select
-                    value={effectiveDiscipline}
-                    disabled={section === "analytics" && ["eight", "nine"].includes(category)}
-                    onChange={(e) => setDiscipline(e.target.value)}
-                  >
-                    <option value="">Both games</option>
-                    <option value="eight_ball">8-ball</option>
-                    <option value="nine_ball">9-ball</option>
-                  </select>
-                </label>
-                <label>
-                  {section === "history" ? "Player" : "Statistics for"}
-                  <select
-                    value={statPlayer}
-                    onChange={(e) => {
-                      setStatPlayer(e.target.value, { opponent: "" });
-                      if (!inRouter) {
-                        setFilter("");
-                      }
-                    }}
-                  >
-                    {section === "history" && <option value="">All players</option>}
-                    {names.map((name) => (
-                      <option key={name} value={name}>
-                        {displayName(name, selfName)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Against
-                  <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-                    <option value="">All opponents</option>
-                    {names
-                      .filter((name) => opponentKey(name) !== opponentKey(statPlayer))
-                      .map((name) => (
-                        <option key={name} value={name}>
-                          {displayName(name, selfName)}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <div className="apa-history-fields">
-                  <label>
-                    From
-                    <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
-                  </label>
-                  <label>
-                    Through
-                    <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
-                  </label>
-                </div>
-                <button
-                  className="apa-secondary"
-                  onClick={() => {
-                    setStatPlayer(section === "history" ? "" : SELF, {
-                      opponent: "",
-                      from: "",
-                      to: "",
-                      game: "",
-                      classification: "",
-                      format: "",
-                    });
-                    if (!inRouter) {
-                      setFilter("");
-                      setFrom("");
-                      setTo("");
-                      setDiscipline("");
-                      setClassificationFilter("");
-                      setFormatFilter("");
-                    }
-                  }}
-                >
-                  Clear filters
-                </button>
-              </section>
+              {section === "analytics" && <AnalyticsNavigation category={category} setCategory={setCategory} />}
+              <PracticeHistoryFilters
+                classificationFilter={classificationFilter}
+                setClassificationFilter={setClassificationFilter}
+                formatFilter={formatFilter}
+                setFormatFilter={setFormatFilter}
+                effectiveDiscipline={effectiveDiscipline}
+                section={section}
+                category={category}
+                setDiscipline={setDiscipline}
+                statPlayer={statPlayer}
+                setStatPlayer={setStatPlayer}
+                inRouter={inRouter}
+                setFilter={setFilter}
+                names={names}
+                selfName={selfName}
+                filter={filter}
+                from={from}
+                to={to}
+                setFrom={setFrom}
+                setTo={setTo}
+              />
               {section !== "history" && (
                 <>
                   {(section !== "analytics" || category === "activity") && (
@@ -529,36 +404,14 @@ export default function PracticeScreen({
                 </>
               )}
               {section !== "analytics" && (
-                <section className="apa-card">
-                  <h2>Match history</h2>
-                  {!(
-                    section === "history" && statPlayer
-                      ? filtered.filter((match) => historyMatchesPlayer(match, statPlayer))
-                      : filtered
-                  ).length && <p className="apa-muted">No matching practice records yet.</p>}
-                  {(section === "history" && statPlayer
-                    ? filtered.filter((match) => historyMatchesPlayer(match, statPlayer))
-                    : filtered
-                  ).map((match) => (
-                    <div className="apa-practice-history" key={match.id}>
-                      <span className="apa-history-match-label">
-                        <GameBallIcon gameType={match.game_type} />
-                        <span>
-                          {matchTitle(match, selfName)} ·{" "}
-                          {match.mixed_players || participants(match).length > 2
-                            ? match.games.length + " games"
-                            : resultScore(match)}
-                          <small>
-                            {match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}
-                          </small>
-                        </span>
-                      </span>
-                      <button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>
-                        View
-                      </button>
-                    </div>
-                  ))}
-                </section>
+                <PracticeMatchHistory
+                  section={section}
+                  statPlayer={statPlayer}
+                  filtered={filtered}
+                  selfName={selfName}
+                  busy={busy}
+                  openSavedMatch={openSavedMatch}
+                />
               )}
             </>
           )}
@@ -582,3 +435,278 @@ export { BreakDetails } from "./BreakDetails";
 export { MatchForm } from "./MatchForm";
 
 export { MatchDetail } from "./MatchDetail";
+
+function NewPracticeMatch({
+  saveName,
+  nameSetting,
+  setNameSetting,
+  busy,
+  selfName,
+  names,
+  section,
+  closeMatchSetup,
+  save,
+}: {
+  saveName: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  nameSetting: string;
+  setNameSetting: import("react").Dispatch<import("react").SetStateAction<string>>;
+  busy: boolean;
+  selfName: string;
+  names: string[];
+  section: "all" | "play";
+  closeMatchSetup: () => void;
+  save: (path: string, method: "POST" | "PATCH", data: PracticeMetadata | PracticeUpdate) => Promise<boolean>;
+}) {
+  return (
+    <section className="apa-card apa-new-practice-match">
+      <h2>New practice match</h2>
+      <form className="apa-roster-form apa-practice-form" onSubmit={saveName}>
+        <label>
+          My default player name
+          <input maxLength={80} required value={nameSetting} onChange={(e) => setNameSetting(e.target.value)} />
+        </label>
+        <button className="apa-secondary" disabled={busy || !nameSetting.trim() || nameSetting.trim() === selfName}>
+          Save default name
+        </button>
+      </form>
+      <MatchForm
+        key={selfName}
+        names={names}
+        selfName={selfName}
+        busy={busy}
+        onCancel={section === "play" ? undefined : closeMatchSetup}
+        onSave={async (data) => {
+          if (await save(api, "POST", data)) {
+            closeMatchSetup();
+          }
+        }}
+      />
+    </section>
+  );
+}
+
+function AnalyticsNavigation({
+  category,
+  setCategory,
+}: {
+  category: "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
+  setCategory: (value: string, related?: Record<string, string>) => void;
+}) {
+  return (
+    <nav className="apa-nav" aria-label="Analytics categories">
+      {(
+        [
+          ["overview", "Overview"],
+          ["performance", "Performance"],
+          ["eight", "8-ball"],
+          ["nine", "9-ball"],
+          ["opponents", "Opponents"],
+          ["records", "Records"],
+          ["activity", "Activity"],
+          ["timing", "Turn Timing"],
+        ] as const
+      ).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          className="apa-secondary"
+          aria-pressed={category === key}
+          onClick={() => setCategory(key)}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function PracticeHistoryFilters({
+  classificationFilter,
+  setClassificationFilter,
+  formatFilter,
+  setFormatFilter,
+  effectiveDiscipline,
+  section,
+  category,
+  setDiscipline,
+  statPlayer,
+  setStatPlayer,
+  inRouter,
+  setFilter,
+  names,
+  selfName,
+  filter,
+  from,
+  to,
+  setFrom,
+  setTo,
+}: {
+  classificationFilter: string;
+  setClassificationFilter: (value: string, related?: Record<string, string>) => void;
+  formatFilter: string;
+  setFormatFilter: (value: string, related?: Record<string, string>) => void;
+  effectiveDiscipline: string;
+  section: "all" | "history" | "analytics";
+  category: "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
+  setDiscipline: (value: string, related?: Record<string, string>) => void;
+  statPlayer: string;
+  setStatPlayer: (value: string, related?: Record<string, string>) => void;
+  inRouter: boolean;
+  setFilter: (value: string, related?: Record<string, string>) => void;
+  names: string[];
+  selfName: string;
+  filter: string;
+  from: string;
+  to: string;
+  setFrom: (value: string, related?: Record<string, string>) => void;
+  setTo: (value: string, related?: Record<string, string>) => void;
+}) {
+  return (
+    <section className="apa-card apa-roster-form apa-practice-filters">
+      <h2>Filter history and statistics</h2>
+      <label>
+        Classification
+        <select value={classificationFilter} onChange={(e) => setClassificationFilter(e.target.value)}>
+          <option value="">All matches</option>
+          <option value="practice">Practice</option>
+          <option value="competitive">Competitive</option>
+        </select>
+      </label>
+      <label>
+        Race format
+        <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value)}>
+          <option value="">All formats</option>
+          <option value="open">Open-ended</option>
+          <option value="even">Even race</option>
+          <option value="handicap">Handicapped race</option>
+        </select>
+      </label>
+      <label>
+        Game
+        <select
+          value={effectiveDiscipline}
+          disabled={section === "analytics" && ["eight", "nine"].includes(category)}
+          onChange={(e) => setDiscipline(e.target.value)}
+        >
+          <option value="">Both games</option>
+          <option value="eight_ball">8-ball</option>
+          <option value="nine_ball">9-ball</option>
+        </select>
+      </label>
+      <label>
+        {section === "history" ? "Player" : "Statistics for"}
+        <select
+          value={statPlayer}
+          onChange={(e) => {
+            setStatPlayer(e.target.value, { opponent: "" });
+            if (!inRouter) {
+              setFilter("");
+            }
+          }}
+        >
+          {section === "history" && <option value="">All players</option>}
+          {names.map((name) => (
+            <option key={name} value={name}>
+              {displayName(name, selfName)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Against
+        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="">All opponents</option>
+          {names
+            .filter((name) => opponentKey(name) !== opponentKey(statPlayer))
+            .map((name) => (
+              <option key={name} value={name}>
+                {displayName(name, selfName)}
+              </option>
+            ))}
+        </select>
+      </label>
+      <div className="apa-history-fields">
+        <label>
+          From
+          <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label>
+          Through
+          <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        </label>
+      </div>
+      <button
+        className="apa-secondary"
+        onClick={() => {
+          setStatPlayer(section === "history" ? "" : SELF, {
+            opponent: "",
+            from: "",
+            to: "",
+            game: "",
+            classification: "",
+            format: "",
+          });
+          if (!inRouter) {
+            setFilter("");
+            setFrom("");
+            setTo("");
+            setDiscipline("");
+            setClassificationFilter("");
+            setFormatFilter("");
+          }
+        }}
+      >
+        Clear filters
+      </button>
+    </section>
+  );
+}
+
+function PracticeMatchHistory({
+  section,
+  statPlayer,
+  filtered,
+  selfName,
+  busy,
+  openSavedMatch,
+}: {
+  section: "all" | "history";
+  statPlayer: string;
+  filtered: SavedPracticeMatch[];
+  selfName: string;
+  busy: boolean;
+  openSavedMatch: (id: number) => void;
+}) {
+  return (
+    <section className="apa-card">
+      <h2>Match history</h2>
+      {!(
+        section === "history" && statPlayer
+          ? filtered.filter((match) => historyMatchesPlayer(match, statPlayer))
+          : filtered
+      ).length && <p className="apa-muted">No matching practice records yet.</p>}
+      {(section === "history" && statPlayer
+        ? filtered.filter((match) => historyMatchesPlayer(match, statPlayer))
+        : filtered
+      ).map((match) => (
+        <div className="apa-practice-history" key={match.id}>
+          <span className="apa-history-match-label">
+            <GameBallIcon gameType={match.game_type} />
+            <span>
+              {matchTitle(match, selfName)} ·{" "}
+              {match.mixed_players || participants(match).length > 2
+                ? match.games.length + " games"
+                : resultScore(match)}
+              <small>
+                {match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}
+              </small>
+            </span>
+          </span>
+          <button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>
+            View
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}

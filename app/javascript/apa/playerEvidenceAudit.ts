@@ -1,7 +1,7 @@
 import type { EvidenceMap, SnapshotTeam, RosterPlayer } from "../types/apa.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
 
-interface AuditPlayer {
+export interface AuditPlayer {
   alias: string;
   name?: string | null;
   total: number;

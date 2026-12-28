@@ -78,6 +78,12 @@ export function scratchHistoryVisibility(match: PracticeMatch) {
   return { showScratches: Boolean(showScratches), showMissingScratchLegend: Boolean(showMissingScratchLegend) };
 }
 
+function relativeBreaker(breaker: PracticeGame["breaker"], first: boolean): PlayerSide | null {
+  if (breaker !== "player" && breaker !== "opponent") {
+    return null;
+  }
+  return (breaker === "player") === first ? "player" : "opponent";
+}
 export function practiceStatistics(matches: readonly PracticeMatch[], player = SELF, opponent = "") {
   const ordered = [...matches].sort((a, b) => a.played_on.localeCompare(b.played_on) || a.id - b.id);
   const games: TrackedRack[] = ordered.flatMap((match) =>
@@ -94,12 +100,7 @@ export function practiceStatistics(matches: readonly PracticeMatch[], player = S
           match_id: match.id,
           played_on: match.played_on,
           game_type: match.game_type,
-          breaker:
-            game.breaker === "player" || game.breaker === "opponent"
-              ? (game.breaker === "player") === first
-                ? "player"
-                : "opponent"
-              : null,
+          breaker: relativeBreaker(game.breaker, first),
           points_for: pointCount(game.point_order, first ? "1" : "2"),
           points_against: pointCount(game.point_order, first ? "2" : "1"),
           winner: (game.winner === "player") === first ? "player" : "opponent",

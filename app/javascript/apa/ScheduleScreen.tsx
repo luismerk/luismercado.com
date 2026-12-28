@@ -1,3 +1,4 @@
+import { matchOutcome } from "./homeDashboard";
 import type { LeagueSnapshot, ScheduleMatch, SnapshotTeam } from "../types/apa.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
 import { useEffect, useState } from "react";
@@ -68,7 +69,7 @@ function finalResult(match: ScheduleMatch, team: SnapshotTeam) {
   }
   const ours = match.home.external_id === team.external_id ? home : away;
   const theirs = match.home.external_id === team.external_id ? away : home;
-  return { ours, theirs, outcome: ours > theirs ? ("W" as const) : ours < theirs ? ("L" as const) : ("T" as const) };
+  return { ours, theirs, outcome: matchOutcome(ours, theirs) };
 }
 
 function MatchResult({ result }: { result: NonNullable<ReturnType<typeof finalResult>> }) {
@@ -90,13 +91,7 @@ function MatchResult({ result }: { result: NonNullable<ReturnType<typeof finalRe
         strokeLinejoin="round"
       >
         <circle cx="12" cy="12" r="9" />
-        {result.outcome === "W" ? (
-          <path d="m8 12 3 3 5-6" />
-        ) : result.outcome === "L" ? (
-          <path d="m9 9 6 6m0-6-6 6" />
-        ) : (
-          <path d="M8 10h8M8 14h8" />
-        )}
+        <path d={{ W: "m8 12 3 3 5-6", L: "m9 9 6 6m0-6-6 6", T: "M8 10h8M8 14h8" }[result.outcome]} />
       </svg>
       <span aria-label={`${label}, ${result.ours} to ${result.theirs}`}>
         {result.ours}–{result.theirs}
