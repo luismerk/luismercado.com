@@ -129,9 +129,22 @@ test.each(["racks", "points"] as const)("summarizes every rotating session parti
     ]
   });
   const summary = within(screen.getByLabelText("Session scores"));
-  const unit = raceUnit === "points" ? "pts" : "racks";
-  expect(summary.getByText("Merk").parentElement).toHaveTextContent(raceUnit === "points" ? "7 " + unit : "2 " + unit);
-  expect(summary.getByText("Alex").parentElement).toHaveTextContent(raceUnit === "points" ? "3 " + unit : "1 " + unit);
-  expect(summary.getByText("Sam").parentElement).toHaveTextContent("0 " + unit);
+  const merk = summary.getByText("Merk").parentElement;
+  const alex = summary.getByText("Alex").parentElement;
+  const sam = summary.getByText("Sam").parentElement;
+  expect(merk).toHaveTextContent("2 racks won");
+  expect(merk).toHaveTextContent("3 racks played");
+  expect(merk).toHaveTextContent("67% win rate");
+  expect(alex).toHaveTextContent("1 rack won");
+  expect(alex).toHaveTextContent("2 racks played");
+  expect(alex).toHaveTextContent("50% win rate");
+  expect(sam).toHaveTextContent("0 racks won");
+  expect(sam).toHaveTextContent("1 rack played");
+  expect(sam).toHaveTextContent("0% win rate");
+  if (raceUnit === "points") {
+    expect(merk).toHaveTextContent("7 saved pts");
+    expect(alex).toHaveTextContent("3 saved pts");
+    expect(sam).toHaveTextContent("0 saved pts");
+  }
   expect(screen.queryByRole("button", { name: "Alex won game" })).not.toBeInTheDocument();
 });
