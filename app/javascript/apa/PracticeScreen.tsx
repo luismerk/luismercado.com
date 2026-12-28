@@ -1,5 +1,6 @@
 import type { FormEvent, ReactNode } from "react";
 import "./practiceEndTurn.css";
+import { TurnTiming } from "./TurnTiming";
 import type {
   Classification, CounterDelta, FinishReason, GameEditPayload, GameType, LiveCounter,
   PlayerPair, PlayerSide, PracticeActionArgs,
@@ -16,7 +17,7 @@ import { activityDays, activityMonths } from "./practiceActivity";
 
 type PracticeStats = ReturnType<typeof practiceStatistics>;
 type PracticeSection = "all" | "play" | "history" | "analytics" | "settings";
-type StatsCategory = "all" | "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity";
+type StatsCategory = "all" | "overview" | "performance" | "eight" | "nine" | "opponents" | "records" | "activity" | "timing";
 type MatchFormProps = {match?: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; onSave: (data: PracticeMetadata) => void; onCancel?: () => void};
 type PlayerFieldsProps = {first: string; second: string; setFirst: (value: string) => void; setSecond: (value: string) => void; names: string[]; selfName: string; disabled: boolean};
 type GameEditProps = {game: SavedPracticeGame; match: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; onSave: (data: GameEditPayload) => void; onCancel: () => void};
@@ -752,7 +753,7 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
       </section>}
       </>}
       {section !== "play" && section !== "settings" && <>
-      {section === "analytics" && <nav className="apa-nav" aria-label="Analytics categories">{([["overview","Overview"],["performance","Performance"],["eight","8-ball"],["nine","9-ball"],["opponents","Opponents"],["records","Records"],["activity","Activity"]] as const).map(([key,label]) => <button key={key} type="button" className="apa-secondary" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>)}</nav>}
+      {section === "analytics" && <nav className="apa-nav" aria-label="Analytics categories">{([["overview","Overview"],["performance","Performance"],["eight","8-ball"],["nine","9-ball"],["opponents","Opponents"],["records","Records"],["activity","Activity"],["timing","Turn Timing"]] as const).map(([key,label]) => <button key={key} type="button" className="apa-secondary" aria-pressed={category === key} onClick={() => setCategory(key)}>{label}</button>)}</nav>}
       <section className="apa-card apa-roster-form apa-practice-filters">
         <h2>Filter history and statistics</h2>
         <label>Classification<select value={classificationFilter} onChange={e => setClassificationFilter(e.target.value)}><option value="">All matches</option><option value="practice">Practice</option><option value="competitive">Competitive</option></select></label>
@@ -767,7 +768,8 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
       {(section !== "analytics" || category === "activity") && <ActivityCalendar matches={dated} statPlayer={statPlayer} filter={filter} from={from} to={to} onSelect={(start, end) => { setFrom(start); setTo(end); }} />}
       {section === "analytics" && category === "activity" && onViewHistory && <div className="apa-roster-actions"><button className="apa-secondary" onClick={() => onViewHistory({ from, to, game: effectiveDiscipline, player: statPlayer, opponent: filter, classification: classificationFilter, format: formatFilter })}>View matching history</button></div>}
       {section === "analytics" && category === "overview" && <PeriodComparison matches={scoped} player={statPlayer} opponent={filter} from={from} to={to} />}
-      {(section !== "analytics" || category !== "activity") && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} onOpenMatch={openSavedMatch} busy={busy} category={section === "analytics" ? category : "all"} />}
+      {section === "analytics" && category === "timing" && <TurnTiming matches={dated} player={statPlayer} opponent={filter} />}
+      {(section !== "analytics" || (category !== "activity" && category !== "timing")) && <Stats matches={dated} statPlayer={statPlayer} filter={filter} selfName={selfName} onOpenMatch={openSavedMatch} busy={busy} category={section === "analytics" ? category : "all"} />}
       </>}
       {section !== "analytics" && <section className="apa-card"><h2>Match history</h2>
         {!(section === "history" && statPlayer ? filtered.filter(match => historyMatchesPlayer(match, statPlayer)) : filtered).length && <p className="apa-muted">No matching practice records yet.</p>}
