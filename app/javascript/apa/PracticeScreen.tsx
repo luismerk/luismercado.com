@@ -283,14 +283,29 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
     </>}
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
     <section className="apa-card">
-      <h2>{displayName(match.player_name, selfName)} vs {displayName(match.opponent_name, selfName)}</h2>
+      <h2>{match.finished && match.player_race_to == null && participants(match).length > 2 ? matchTitle(match, selfName) : `${displayName(match.player_name, selfName)} vs ${displayName(match.opponent_name, selfName)}`}</h2>
       <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
+      {match.finished && match.player_race_to == null && participants(match).length > 2 ? (
+        <div className="apa-practice-scoreboard" aria-label="Session scores">
+          {participants(match).map(name => (
+            <div key={opponentKey(name)}>
+              <span>{displayName(name, selfName)}</span>
+              <strong>
+                {match.race_unit === "points" ? playerPoints(match, name) : playerWins(match, name)}
+                <small> {match.race_unit === "points" ? "pts" : "racks"}</small>
+              </strong>
+              {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
+            </div>
+          ))}
+        </div>
+      ) : (
       <div className="apa-practice-scoreboard">
         {([[match.player_name, "player", match.player_race_to], [match.opponent_name, "opponent", match.opponent_race_to]] as const).map(([name, side, target]) =>
           <div key={side}><span>{displayName(name, selfName)}</span><strong>{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}<small> {match.race_unit === "points" ? "pts" : "racks"}</small></strong>
             {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
             {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>)}
       </div>
+      )}
       {!match.finished && <>
         {!nine && finishWinner && <FinishReasonModal busy={busy} onCancel={() => setFinishWinner(null)}>
           <h3>How did {displayName(winnerName, selfName)} win?</h3>
