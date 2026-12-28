@@ -7,15 +7,10 @@ interface GameElapsedCellProps {
 }
 
 export function GameElapsedCell({ game, match }: GameElapsedCellProps) {
-  const turns = (game.turn_durations || []).filter(
-    turn => Number.isFinite(turn.seconds) && turn.seconds >= 0,
-  );
+  const turns = (game.turn_durations || []).filter((turn) => Number.isFinite(turn.seconds) && turn.seconds >= 0);
   const expectedTurns = game.innings * 2 + (game.half_inning ? 1 : 0) + 1;
-  const complete = turns.length === expectedTurns
-    && turns.every((turn, index) => turn.index === index);
-  const previous = match.games.find(
-    item => item.game_number === game.game_number - 1,
-  );
+  const complete = turns.length === expectedTurns && turns.every((turn, index) => turn.index === index);
+  const previous = match.games.find((item) => item.game_number === game.game_number - 1);
   const elapsed = complete
     ? turns.reduce((sum, turn) => sum + turn.seconds, 0)
     : gameInterval(previous, game, match.created_at);

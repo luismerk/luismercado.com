@@ -33,7 +33,7 @@ export function FinishReasonModal({ children, onCancel, busy }: FinishReasonModa
       className="apa-card apa-finish-dialog"
       aria-label="Select finish reason"
       aria-describedby={headingId}
-      onCancel={event => {
+      onCancel={(event) => {
         event.preventDefault();
         if (!busy) {
           onCancel();

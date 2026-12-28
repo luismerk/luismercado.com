@@ -16,24 +16,32 @@ export function PlayerFields({ first, second, setFirst, setSecond, names, selfNa
   const listId = useId();
   return (
     <>
-      <label>Player 1<input
-        required
-        maxLength={80}
-        list={listId}
-        value={first}
-        disabled={disabled}
-        onChange={e => setFirst(e.target.value)}
-      /></label>
-      <label>Player 2<input
-        required
-        maxLength={80}
-        list={listId}
-        value={second}
-        disabled={disabled}
-        onChange={e => setSecond(e.target.value)}
-      /></label>
+      <label>
+        Player 1
+        <input
+          required
+          maxLength={80}
+          list={listId}
+          value={first}
+          disabled={disabled}
+          onChange={(e) => setFirst(e.target.value)}
+        />
+      </label>
+      <label>
+        Player 2
+        <input
+          required
+          maxLength={80}
+          list={listId}
+          value={second}
+          disabled={disabled}
+          onChange={(e) => setSecond(e.target.value)}
+        />
+      </label>
       <datalist id={listId}>
-        {names.map(name => <option key={opponentKey(name)} value={displayName(name, selfName)} />)}
+        {names.map((name) => (
+          <option key={opponentKey(name)} value={displayName(name, selfName)} />
+        ))}
       </datalist>
     </>
   );

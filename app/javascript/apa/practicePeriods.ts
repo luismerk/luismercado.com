@@ -12,7 +12,9 @@ export function comparisonPeriods(from: string | null | undefined, to: string | 
     return value.toISOString().slice(0, 10);
   };
   const start = from || shift(end, -29);
-  if (start > end) {return null;}
+  if (start > end) {
+    return null;
+  }
   const length = Math.round((Date.parse(end) - Date.parse(start)) / 86400000) + 1;
   return { current: { from: start, to: end }, previous: { from: shift(start, -length), to: shift(start, -1) } };
 }

@@ -6,18 +6,205 @@ import CalibrationChart from "./CalibrationChart";
 import { optimizeModels } from "./modelOptimization";
 import { useState } from "react";
 import { evaluateSnapshot } from "./backtestEvidence";
-export default function BacktestPanel({teams,normalizedHistory,coverage,dataset="broad"}: {teams: readonly SnapshotTeam[]; normalizedHistory?: EvidenceMap; coverage?: DatasetCoverage; dataset?: string}) {
-  const [optimized,setOptimized]=useState<Optimization | null>(null);
-  const [optimizationError,setOptimizationError]=useState("");
-  function optimize(){try {setOptimized(optimizeModels(configurations=>evaluateSnapshot(teams,normalizedHistory ?? {},configurations)));setOptimizationError("");}catch(e){setOptimized(null);setOptimizationError((e instanceof Error ? e.message : String(e)));}}
-  const [result,setResult]=useState<Evaluation | null>(null);
-  const [ran,setRan]=useState(false);
-  const [error,setError]=useState("");
-  function run(){
-    try {setResult(evaluateSnapshot(teams,normalizedHistory ?? {}));setError("");}
-    catch(e){setError((e instanceof Error ? e.message : String(e)));}
+export default function BacktestPanel({
+  teams,
+  normalizedHistory,
+  coverage,
+  dataset = "broad",
+}: {
+  teams: readonly SnapshotTeam[];
+  normalizedHistory?: EvidenceMap;
+  coverage?: DatasetCoverage;
+  dataset?: string;
+}) {
+  const [optimized, setOptimized] = useState<Optimization | null>(null);
+  const [optimizationError, setOptimizationError] = useState("");
+  function optimize() {
+    try {
+      setOptimized(
+        optimizeModels((configurations) => evaluateSnapshot(teams, normalizedHistory ?? {}, configurations)),
+      );
+      setOptimizationError("");
+    } catch (e) {
+      setOptimized(null);
+      setOptimizationError(e instanceof Error ? e.message : String(e));
+    }
+  }
+  const [result, setResult] = useState<Evaluation | null>(null);
+  const [ran, setRan] = useState(false);
+  const [error, setError] = useState("");
+  function run() {
+    try {
+      setResult(evaluateSnapshot(teams, normalizedHistory ?? {}));
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
     setRan(true);
   }
-  const number=(n: number | null | undefined)=>n==null?"—":n.toFixed(3);
-  return <section className="apa-card apa-strategy-analysis"><h2>Historical prediction validation</h2>{coverage && <><p>Normalized database matches: {coverage.stored || 0} · Eligible: {coverage.eligible || 0} · Excluded: {coverage.excluded || 0}</p><details><summary>Dataset exclusions</summary>{Object.entries(coverage).filter(([key])=>!["stored","eligible","excluded"].includes(key)).map(([key,count])=><p key={key}>{key.replaceAll("_"," ")}: {count}</p>)}</details></>}<p className="apa-muted">Evaluate imported player histories using only earlier matches. The last approximately 20% of distinct match dates form the test period. No production settings change.</p><button type="button" className="apa-secondary" onClick={run}>Run historical backtest</button> <button type="button" className="apa-secondary" onClick={optimize}>Optimize model</button>{optimizationError&&<p role="alert">{optimizationError}</p>}{optimized&&<><h3>Validation-ranked configurations</h3><p>{optimized.evaluated} candidates evaluated · bounded coordinate search. Existing test period is exploratory, not fresh confirmation.</p><p>Current score log loss: {number(optimized.current?.validation.scoreLogLoss)} · Best: {number(optimized.ranked[0].validation.scoreLogLoss)}{optimized.current && optimized.current.validation.scoreLogLoss != null && optimized.current.validation.scoreLogLoss>0&&` · Improvement: ${(100*(1-optimized.ranked[0].validation.scoreLogLoss/optimized.current.validation.scoreLogLoss)).toFixed(2)}%`}</p><div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Rank</th><th>Prior</th><th>Half-life</th><th>Distance</th><th>Opponent</th><th>Validation score loss</th><th>Test score loss</th></tr></thead><tbody>{optimized.ranked.map(({model,validation,test},i)=><tr key={model.name}><td>{i+1}</td><td>{model.priorWeight}</td><td>{model.halfLifeDays??"Unlimited"}</td><td>{model.skillDistanceDecay??"Flat"}</td><td>{model.opponentWeight}</td><td>{number(validation.scoreLogLoss)}</td><td>{number(test.scoreLogLoss)}</td></tr>)}</tbody></table></div><UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]}/><CalibrationChart models={[optimized.current,...optimized.ranked] .filter(m=>m != null)}/></>}{error&&<p role="alert">{error}</p>}{ran&&!result&&!error&&<p>Not enough dated historical evidence.</p>}{result&&<>{coverage && <p>Evaluated unique matches: {result.models[0].validation.count+result.models[0].test.count} · Eligible but not evaluated: {(coverage.eligible||0)-result.models[0].validation.count-result.models[0].test.count}. Duplicate player perspectives are not missing matches.</p>}<p>Test cutoff: {new Date(result.splitAt).toLocaleDateString()} · {result.skipped} observations skipped · {result.playerHistories} player histories.</p><details><summary>Excluded observations</summary><dl>{Object.entries(result.exclusions).map(([reason,count])=><div key={reason}><dt>{({missingPosition:"Missing official position",invalidDate:"Invalid date",invalidScore:"Invalid score",invalidSkill:"Invalid skill",duplicate:"Duplicate position"})[reason as keyof Evaluation["exclusions"]]}</dt><dd>{count}</dd></div>)}</dl></details>{(["validation","test"] as const).map(period=><div key={period}><h3>{period==="validation"?"Validation":"Held-out test"} · {result.models[0][period].count} matches</h3><div className="apa-projection-scroll"><table className="apa-ranking-table"><thead><tr><th>Model</th><th>Brier</th><th>Log loss</th><th>Score log loss</th><th>Points MAE</th><th>Exact score</th></tr></thead><tbody>{result.models.map(({model,[period]:m})=><tr key={model.name}><td>{model.name}</td><td>{number(m.brier)}</td><td>{number(m.logLoss)}</td><td>{number(m.scoreLogLoss)}</td><td>{number(m.pointsMAE)}</td><td>{m.exactScoreAccuracy==null?"—":(100*m.exactScoreAccuracy).toFixed(1)+"%"}</td></tr>)}</tbody></table></div></div>)}<CalibrationChart models={result.models}/><p className="apa-muted">Lower errors are better. Choose candidate settings using validation only; test results are for confirmation. Imported coverage may be incomplete.</p></>}<FreshHoldout dataset={dataset} candidate={optimized?.ranked[0]} teams={teams} normalizedHistory={normalizedHistory}/></section>;
+  const number = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(3));
+  return (
+    <section className="apa-card apa-strategy-analysis">
+      <h2>Historical prediction validation</h2>
+      {coverage && (
+        <>
+          <p>
+            Normalized database matches: {coverage.stored || 0} · Eligible: {coverage.eligible || 0} · Excluded:{" "}
+            {coverage.excluded || 0}
+          </p>
+          <details>
+            <summary>Dataset exclusions</summary>
+            {Object.entries(coverage)
+              .filter(([key]) => !["stored", "eligible", "excluded"].includes(key))
+              .map(([key, count]) => (
+                <p key={key}>
+                  {key.replaceAll("_", " ")}: {count}
+                </p>
+              ))}
+          </details>
+        </>
+      )}
+      <p className="apa-muted">
+        Evaluate imported player histories using only earlier matches. The last approximately 20% of distinct match
+        dates form the test period. No production settings change.
+      </p>
+      <button type="button" className="apa-secondary" onClick={run}>
+        Run historical backtest
+      </button>{" "}
+      <button type="button" className="apa-secondary" onClick={optimize}>
+        Optimize model
+      </button>
+      {optimizationError && <p role="alert">{optimizationError}</p>}
+      {optimized && (
+        <>
+          <h3>Validation-ranked configurations</h3>
+          <p>
+            {optimized.evaluated} candidates evaluated · bounded coordinate search. Existing test period is exploratory,
+            not fresh confirmation.
+          </p>
+          <p>
+            Current score log loss: {number(optimized.current?.validation.scoreLogLoss)} · Best:{" "}
+            {number(optimized.ranked[0].validation.scoreLogLoss)}
+            {optimized.current &&
+              optimized.current.validation.scoreLogLoss != null &&
+              optimized.current.validation.scoreLogLoss > 0 &&
+              ` · Improvement: ${(100 * (1 - optimized.ranked[0].validation.scoreLogLoss / optimized.current.validation.scoreLogLoss)).toFixed(2)}%`}
+          </p>
+          <div className="apa-projection-scroll">
+            <table className="apa-ranking-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Prior</th>
+                  <th>Half-life</th>
+                  <th>Distance</th>
+                  <th>Opponent</th>
+                  <th>Validation score loss</th>
+                  <th>Test score loss</th>
+                </tr>
+              </thead>
+              <tbody>
+                {optimized.ranked.map(({ model, validation, test }, i) => (
+                  <tr key={model.name}>
+                    <td>{i + 1}</td>
+                    <td>{model.priorWeight}</td>
+                    <td>{model.halfLifeDays ?? "Unlimited"}</td>
+                    <td>{model.skillDistanceDecay ?? "Flat"}</td>
+                    <td>{model.opponentWeight}</td>
+                    <td>{number(validation.scoreLogLoss)}</td>
+                    <td>{number(test.scoreLogLoss)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]} />
+          <CalibrationChart models={[optimized.current, ...optimized.ranked].filter((m) => m != null)} />
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {ran && !result && !error && <p>Not enough dated historical evidence.</p>}
+      {result && (
+        <>
+          {coverage && (
+            <p>
+              Evaluated unique matches: {result.models[0].validation.count + result.models[0].test.count} · Eligible but
+              not evaluated:{" "}
+              {(coverage.eligible || 0) - result.models[0].validation.count - result.models[0].test.count}. Duplicate
+              player perspectives are not missing matches.
+            </p>
+          )}
+          <p>
+            Test cutoff: {new Date(result.splitAt).toLocaleDateString()} · {result.skipped} observations skipped ·{" "}
+            {result.playerHistories} player histories.
+          </p>
+          <details>
+            <summary>Excluded observations</summary>
+            <dl>
+              {Object.entries(result.exclusions).map(([reason, count]) => (
+                <div key={reason}>
+                  <dt>
+                    {
+                      {
+                        missingPosition: "Missing official position",
+                        invalidDate: "Invalid date",
+                        invalidScore: "Invalid score",
+                        invalidSkill: "Invalid skill",
+                        duplicate: "Duplicate position",
+                      }[reason as keyof Evaluation["exclusions"]]
+                    }
+                  </dt>
+                  <dd>{count}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+          {(["validation", "test"] as const).map((period) => (
+            <div key={period}>
+              <h3>
+                {period === "validation" ? "Validation" : "Held-out test"} · {result.models[0][period].count} matches
+              </h3>
+              <div className="apa-projection-scroll">
+                <table className="apa-ranking-table">
+                  <thead>
+                    <tr>
+                      <th>Model</th>
+                      <th>Brier</th>
+                      <th>Log loss</th>
+                      <th>Score log loss</th>
+                      <th>Points MAE</th>
+                      <th>Exact score</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.models.map(({ model, [period]: m }) => (
+                      <tr key={model.name}>
+                        <td>{model.name}</td>
+                        <td>{number(m.brier)}</td>
+                        <td>{number(m.logLoss)}</td>
+                        <td>{number(m.scoreLogLoss)}</td>
+                        <td>{number(m.pointsMAE)}</td>
+                        <td>{m.exactScoreAccuracy == null ? "—" : (100 * m.exactScoreAccuracy).toFixed(1) + "%"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+          <CalibrationChart models={result.models} />
+          <p className="apa-muted">
+            Lower errors are better. Choose candidate settings using validation only; test results are for confirmation.
+            Imported coverage may be incomplete.
+          </p>
+        </>
+      )}
+      <FreshHoldout
+        dataset={dataset}
+        candidate={optimized?.ranked[0]}
+        teams={teams}
+        normalizedHistory={normalizedHistory}
+      />
+    </section>
+  );
 }

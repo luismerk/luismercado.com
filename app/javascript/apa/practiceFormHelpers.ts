@@ -11,7 +11,7 @@ export const formatChoices = ["open", "even", "handicap"] as const;
 
 export const classifications = ["practice", "competitive"] as const;
 
-export const nullableSide = (value: string): PlayerSide | null => sides.find(side => side === value) ?? null;
+export const nullableSide = (value: string): PlayerSide | null => sides.find((side) => side === value) ?? null;
 
 export const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots"] as const;
 
@@ -26,20 +26,21 @@ export const finishLabels: Record<FinishReason, string> = {
 };
 
 export const draftIsEmpty = (match: SavedPracticeMatch) =>
-  [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0)
-  && !match.point_order
-  && !match.turn_start
-  && !match.game_started;
+  [...counters, ...scratchCounters].every((key) => (match[key] ?? 0) === 0) &&
+  !match.point_order &&
+  !match.turn_start &&
+  !match.game_started;
 
-export const distinct = (first: string, second: string) => first.trim() && second.trim() && opponentKey(first) !== opponentKey(second);
+export const distinct = (first: string, second: string) =>
+  first.trim() && second.trim() && opponentKey(first) !== opponentKey(second);
 
 export const toNames = (first: string, second: string, names: string[], selfName: string): PlayerPair => {
   const canonical = (value: string) => {
     const key = opponentKey(value);
-    if ([SELF, selfName].some(name => opponentKey(name) === key)) {
+    if ([SELF, selfName].some((name) => opponentKey(name) === key)) {
       return SELF;
     }
-    return names.find(name => opponentKey(name) === key) || value.trim();
+    return names.find((name) => opponentKey(name) === key) || value.trim();
   };
   return { player_name: canonical(first), opponent_name: canonical(second) };
 };

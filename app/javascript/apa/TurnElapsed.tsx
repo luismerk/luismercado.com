@@ -18,5 +18,9 @@ export function TurnElapsed({ startedAt }: { startedAt?: string | null }) {
   const secondsLabel = String(seconds % 60).padStart(2, "0");
   const elapsed = Number.isFinite(seconds) ? `${minutesLabel}:${secondsLabel}` : "--:--";
 
-  return <small className="apa-mobile-turn-elapsed" aria-label={`Turn elapsed time ${elapsed}`}>{elapsed}</small>;
+  return (
+    <small className="apa-mobile-turn-elapsed" aria-label={`Turn elapsed time ${elapsed}`}>
+      {elapsed}
+    </small>
+  );
 }

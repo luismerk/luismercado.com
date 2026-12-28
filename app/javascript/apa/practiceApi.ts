@@ -19,10 +19,10 @@ export async function request<T extends object>(
     credentials: "same-origin",
     cache: "no-store",
     signal,
-    body: data ? JSON.stringify(data) : undefined
+    body: data ? JSON.stringify(data) : undefined,
   });
   // Rails response contracts are typed here; JSON is not schema-validated.
-  const body: T & {error?: string} = await response.json().catch(() => ({}));
+  const body: T & { error?: string } = await response.json().catch(() => ({}));
   if (!response.ok) {
     throw new Error(body.error || "Unable to save or load practice data. Reload and try again.");
   }

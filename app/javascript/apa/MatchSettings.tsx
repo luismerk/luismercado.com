@@ -23,8 +23,16 @@ interface MatchSettingsProps {
 }
 
 export function MatchSettings({
-  match, names, selfName, busy, editing, confirm,
-  onSave, onEdit, onConfirmChange, onConfirm,
+  match,
+  names,
+  selfName,
+  busy,
+  editing,
+  confirm,
+  onSave,
+  onEdit,
+  onConfirmChange,
+  onConfirm,
 }: MatchSettingsProps) {
   return (
     <section className="apa-card">
@@ -35,35 +43,43 @@ export function MatchSettings({
           names={names}
           selfName={selfName}
           busy={busy}
-          onSave={data => onSave(data)}
+          onSave={(data) => onSave(data)}
           onCancel={() => onEdit(false)}
         />
       ) : (
         <div className="apa-roster-actions">
-          <button className="apa-secondary" disabled={busy} onClick={() => onEdit(true)}>Edit match</button>
+          <button className="apa-secondary" disabled={busy} onClick={() => onEdit(true)}>
+            Edit match
+          </button>
           <button
             className="apa-secondary apa-practice-danger"
             disabled={busy}
             onClick={() => onConfirmChange("delete")}
-          >Delete match</button>
+          >
+            Delete match
+          </button>
         </div>
       )}
       {confirm && (
-<div role="alert" className="apa-practice-confirm">
-        <p>{confirmationMessages[confirm]}</p>
-        <div className="apa-roster-actions">
-          <button
-            disabled={busy}
-            onClick={async () => {
-              if (await onConfirm(confirm)) {
-                onConfirmChange("");
-              }
-            }}
-          >Confirm</button>
-          <button className="apa-secondary" disabled={busy} onClick={() => onConfirmChange("")}>Cancel</button>
+        <div role="alert" className="apa-practice-confirm">
+          <p>{confirmationMessages[confirm]}</p>
+          <div className="apa-roster-actions">
+            <button
+              disabled={busy}
+              onClick={async () => {
+                if (await onConfirm(confirm)) {
+                  onConfirmChange("");
+                }
+              }}
+            >
+              Confirm
+            </button>
+            <button className="apa-secondary" disabled={busy} onClick={() => onConfirmChange("")}>
+              Cancel
+            </button>
+          </div>
         </div>
-      </div>
-)}
+      )}
     </section>
   );
 }

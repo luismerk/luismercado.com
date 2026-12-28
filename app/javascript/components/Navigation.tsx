@@ -20,7 +20,7 @@ export default function Navigation() {
   }, []);
 
   const closeMenu = () => setOpen(false);
-  
+
   return (
     <header className={`site-header ${scrolled ? "scrolled" : ""}`}>
       <nav className="nav-container">

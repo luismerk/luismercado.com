@@ -1,4 +1,11 @@
-import type { CounterDelta, FinishReason, LiveCounter, PlayerSide, PracticeActionArgs, SavedPracticeMatch } from "../types/practice";
+import type {
+  CounterDelta,
+  FinishReason,
+  LiveCounter,
+  PlayerSide,
+  PracticeActionArgs,
+  SavedPracticeMatch,
+} from "../types/practice";
 import { draftIsEmpty } from "./practiceFormHelpers";
 import { NineBallCounters } from "./NineBallCounters";
 import { ShootingControls } from "./ShootingControls";
@@ -33,7 +40,7 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const winnerName = finishWinner === "player" ? match.player_name : match.opponent_name;
   const loserName = finishWinner === "player" ? match.opponent_name : match.player_name;
   const finishGame = async (reason: FinishReason | null) => {
-    if (finishWinner && await action("win", { winner: finishWinner, finish_reason: reason })) {
+    if (finishWinner && (await action("win", { winner: finishWinner, finish_reason: reason }))) {
       setFinishWinner(null);
     }
   };
@@ -44,7 +51,9 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const action = async (...args: PracticeActionArgs) => {
     const type = args[0];
     const success = args.length === 1 ? await mutate(match, args[0], {}) : await mutate(match, ...args);
-    if (success && !["count", "point"].includes(type)) {setFinishWinner(null);}
+    if (success && !["count", "point"].includes(type)) {
+      setFinishWinner(null);
+    }
     return success;
   };
   const adjust = (counter: LiveCounter) => (delta: CounterDelta) => action("count", { counter, delta });
@@ -62,75 +71,113 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
     }
   };
   return (
-<>
-    <MobileScoring
-      match={match}
-      selfName={selfName}
-      disabled={scoringBusy || !!finishWinner || !!editing || !!confirm}
-      onWin={markWinner}
-      onEndTurn={side => { void action("end_turn", { side }); }}
-    />
-    <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
-    <section className="apa-card">
-      <h2>{rotatingSession ? matchTitle(match, selfName) : `${displayName(match.player_name, selfName)} vs ${displayName(match.opponent_name, selfName)}`}</h2>
-      <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
-      {rotatingSession ? (
-        <SessionScoreboard match={match} selfName={selfName} />
-      ) : <MatchScoreboard match={match} selfName={selfName} disabled={scoringBusy} onWin={markWinner} />}
-      {!match.finished && (
-<>
-        {!nine && finishWinner && (
-          <RackFinishDialog
-            winnerName={displayName(winnerName, selfName)}
-            loserName={displayName(loserName, selfName)}
-            busy={busy}
-            trackScratches={match.track_scratches}
-            onFinish={finishGame}
-            onCancel={() => setFinishWinner(null)}
-          />
+    <>
+      <MobileScoring
+        match={match}
+        selfName={selfName}
+        disabled={scoringBusy || !!finishWinner || !!editing || !!confirm}
+        onWin={markWinner}
+        onEndTurn={(side) => {
+          void action("end_turn", { side });
+        }}
+      />
+      <button className="apa-secondary" onClick={onBack} disabled={busy}>
+        ← Practice overview
+      </button>
+      <section className="apa-card">
+        <h2>
+          {rotatingSession
+            ? matchTitle(match, selfName)
+            : `${displayName(match.player_name, selfName)} vs ${displayName(match.opponent_name, selfName)}`}
+        </h2>
+        <p className="apa-muted">
+          {match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}
+        </p>
+        {rotatingSession ? (
+          <SessionScoreboard match={match} selfName={selfName} />
+        ) : (
+          <MatchScoreboard match={match} selfName={selfName} disabled={scoringBusy} onWin={markWinner} />
         )}
-        <GameSetup match={match} selfName={selfName} busy={busy} action={action} />
-        {nine && (
-          <NineBallCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjustPoint={adjustPoint} />
+        {!match.finished && (
+          <>
+            {!nine && finishWinner && (
+              <RackFinishDialog
+                winnerName={displayName(winnerName, selfName)}
+                loserName={displayName(loserName, selfName)}
+                busy={busy}
+                trackScratches={match.track_scratches}
+                onFinish={finishGame}
+                onCancel={() => setFinishWinner(null)}
+              />
+            )}
+            <GameSetup match={match} selfName={selfName} busy={busy} action={action} />
+            {nine && (
+              <NineBallCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjustPoint={adjustPoint} />
+            )}
+            <ShootingControls match={match} selfName={selfName} scoringBusy={scoringBusy} action={action} />
+            <RackCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjust={adjust} />
+          </>
         )}
-        <ShootingControls match={match} selfName={selfName} scoringBusy={scoringBusy} action={action} />
-        <RackCounters match={match} selfName={selfName} scoringBusy={scoringBusy} adjust={adjust} />
-      </>
-)}
-      {!match.finished && match.player_race_to == null && (
-<>
-        {editing === "players" ? <ChangePlayers match={match} names={names} selfName={selfName} busy={busy || !draftEmpty} onSave={data => save("change_players", data)} onCancel={() => setEditing(null)} /> :
-          <button className="apa-secondary" disabled={busy || !draftEmpty} onClick={() => setEditing("players")}>Change players</button>}
-      </>
-)}
-      <div className="apa-roster-actions">
-        {!!match.games.length && <button className="apa-secondary" disabled={busy || !draftEmpty} onClick={() => setConfirm("undo")}>Undo last game</button>}
-        {!match.finished && match.player_race_to == null && <button disabled={busy || !draftEmpty || !match.games.length} onClick={() => setConfirm("finish")}>End match</button>}
-        {match.manually_finished && <button disabled={busy} onClick={() => action("reopen")}>Reopen match</button>}
-      </div>
-      {!draftEmpty && <p className="apa-muted">Finish or cancel the current game before undoing or ending a match.</p>}
-    </section>
-    <GameHistory
-      match={match}
-      names={names}
-      selfName={selfName}
-      busy={busy}
-      editing={editing}
-      onEdit={setEditing}
-      onSave={data => save("edit_game", data)}
-    />
-    <MatchSettings
-      match={match}
-      names={names}
-      selfName={selfName}
-      busy={busy}
-      editing={editing === "match"}
-      confirm={confirm}
-      onSave={data => save("edit_match", data)}
-      onEdit={active => setEditing(active ? "match" : null)}
-      onConfirmChange={setConfirm}
-      onConfirm={value => action(value)}
-    />
-  </>
-);
+        {!match.finished && match.player_race_to == null && (
+          <>
+            {editing === "players" ? (
+              <ChangePlayers
+                match={match}
+                names={names}
+                selfName={selfName}
+                busy={busy || !draftEmpty}
+                onSave={(data) => save("change_players", data)}
+                onCancel={() => setEditing(null)}
+              />
+            ) : (
+              <button className="apa-secondary" disabled={busy || !draftEmpty} onClick={() => setEditing("players")}>
+                Change players
+              </button>
+            )}
+          </>
+        )}
+        <div className="apa-roster-actions">
+          {!!match.games.length && (
+            <button className="apa-secondary" disabled={busy || !draftEmpty} onClick={() => setConfirm("undo")}>
+              Undo last game
+            </button>
+          )}
+          {!match.finished && match.player_race_to == null && (
+            <button disabled={busy || !draftEmpty || !match.games.length} onClick={() => setConfirm("finish")}>
+              End match
+            </button>
+          )}
+          {match.manually_finished && (
+            <button disabled={busy} onClick={() => action("reopen")}>
+              Reopen match
+            </button>
+          )}
+        </div>
+        {!draftEmpty && (
+          <p className="apa-muted">Finish or cancel the current game before undoing or ending a match.</p>
+        )}
+      </section>
+      <GameHistory
+        match={match}
+        names={names}
+        selfName={selfName}
+        busy={busy}
+        editing={editing}
+        onEdit={setEditing}
+        onSave={(data) => save("edit_game", data)}
+      />
+      <MatchSettings
+        match={match}
+        names={names}
+        selfName={selfName}
+        busy={busy}
+        editing={editing === "match"}
+        confirm={confirm}
+        onSave={(data) => save("edit_match", data)}
+        onEdit={(active) => setEditing(active ? "match" : null)}
+        onConfirmChange={setConfirm}
+        onConfirm={(value) => action(value)}
+      />
+    </>
+  );
 }

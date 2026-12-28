@@ -1,15 +1,36 @@
 import type { NamedTeam, RosterPlayer } from "../types/apa.ts";
 type CredentialMode = "configured" | "temporary" | "replacement_required";
-interface CredentialSnapshot {mode: CredentialMode; teams: NamedTeam[] | null}
-interface CredentialOptions {teamId?: string; csrf?: string; signal?: AbortSignal; fetcher?: typeof fetch; testing?: boolean}
-interface CredentialResult {teams?: NamedTeam[]; remembered?: boolean; code?: string; error?: string; roster?: {players: RosterPlayer[]}; saved?: boolean}
+interface CredentialSnapshot {
+  mode: CredentialMode;
+  teams: NamedTeam[] | null;
+}
+interface CredentialOptions {
+  teamId?: string;
+  csrf?: string;
+  signal?: AbortSignal;
+  fetcher?: typeof fetch;
+  testing?: boolean;
+}
+interface CredentialResult {
+  teams?: NamedTeam[];
+  remembered?: boolean;
+  code?: string;
+  error?: string;
+  roster?: { players: RosterPlayer[] };
+  saved?: boolean;
+}
 interface TemporaryCredential {
-  has: ()=>boolean; getSnapshot: ()=>CredentialSnapshot; isRemembered: ()=>boolean; replacementPrompt: ()=>number | null;
-  subscribe: (listener: ()=>void)=>(()=>boolean); set: (value: string)=>void; clear: ()=>void;
-  test: (options: CredentialOptions & {value: string})=>Promise<CredentialResult>;
-  disconnect: (options: Pick<CredentialOptions,"csrf"|"fetcher">)=>Promise<void>;
-  restoreTeams: (options: CredentialOptions)=>Promise<CredentialResult> | null;
-  request: (options: CredentialOptions)=>Promise<CredentialResult>;
+  has: () => boolean;
+  getSnapshot: () => CredentialSnapshot;
+  isRemembered: () => boolean;
+  replacementPrompt: () => number | null;
+  subscribe: (listener: () => void) => () => boolean;
+  set: (value: string) => void;
+  clear: () => void;
+  test: (options: CredentialOptions & { value: string }) => Promise<CredentialResult>;
+  disconnect: (options: Pick<CredentialOptions, "csrf" | "fetcher">) => Promise<void>;
+  restoreTeams: (options: CredentialOptions) => Promise<CredentialResult> | null;
+  request: (options: CredentialOptions) => Promise<CredentialResult>;
 }
 
 // The dashboard supplies only cookie-backed authorization status, never the token.
@@ -21,12 +42,15 @@ export function createTemporaryCredential(initialMode: CredentialMode = "configu
   let promptSequence = initialMode === "replacement_required" ? 1 : 0;
   let replacementPrompt = promptSequence || null;
   let generation = 0;
-  const listeners = new Set<()=>void>();
-  let snapshot: CredentialSnapshot = { mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured", teams: null };
+  const listeners = new Set<() => void>();
+  let snapshot: CredentialSnapshot = {
+    mode: ["temporary", "replacement_required"].includes(initialMode) ? initialMode : "configured",
+    teams: null,
+  };
 
   function publish(mode: CredentialMode, teams: NamedTeam[] | null = null) {
     snapshot = { mode, teams };
-    listeners.forEach(listener => listener());
+    listeners.forEach((listener) => listener());
   }
 
   function clear() {
@@ -40,8 +64,11 @@ export function createTemporaryCredential(initialMode: CredentialMode = "configu
   function invalidate(prompt = true) {
     token = "";
     reloadSafe = false;
-    if (prompt) {replacementPrompt ??= ++promptSequence;}
-    else {replacementPrompt = null;}
+    if (prompt) {
+      replacementPrompt ??= ++promptSequence;
+    } else {
+      replacementPrompt = null;
+    }
     generation += 1;
     publish("replacement_required");
   }
@@ -73,60 +100,90 @@ export function createTemporaryCredential(initialMode: CredentialMode = "configu
     },
     async disconnect({ csrf, fetcher = globalThis.fetch }) {
       const response = await fetcher("/api/temporary-connection/disconnect", {
-        method: "POST", credentials: "same-origin", cache: "no-store",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrf || "" },
-        body: JSON.stringify({})
-      });
-      if (!response.ok) {throw new Error("Unable to disconnect. Try again.");}
-      clear();
-    },
-    restoreTeams(options) {
-      if (snapshot.mode !== "temporary" || snapshot.teams !== null) {return null;}
-      return credential.request(options);
-    },
-    async request({ teamId, csrf, signal, fetcher = globalThis.fetch, testing = false }) {
-      if (snapshot.mode !== "temporary" && !(testing && token)) {throw new Error("Enter an APA authorization token first.");}
-      const currentGeneration = generation;
-      const response = await fetcher(teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster", {
         method: "POST",
         credentials: "same-origin",
         cache: "no-store",
-        signal,
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "X-CSRF-Token": csrf || ""
-        },
-        body: JSON.stringify({
-          confirmed: true,
-          ...(token ? { temporary_token: token } : {}),
-          ...(teamId === undefined ? {} : { roster: { team_id: teamId } })
-        })
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": csrf || "" },
+        body: JSON.stringify({}),
       });
-      if (signal?.aborted) {throw new Error("Request cancelled.");}
+      if (!response.ok) {
+        throw new Error("Unable to disconnect. Try again.");
+      }
+      clear();
+    },
+    restoreTeams(options) {
+      if (snapshot.mode !== "temporary" || snapshot.teams !== null) {
+        return null;
+      }
+      return credential.request(options);
+    },
+    async request({ teamId, csrf, signal, fetcher = globalThis.fetch, testing = false }) {
+      if (snapshot.mode !== "temporary" && !(testing && token)) {
+        throw new Error("Enter an APA authorization token first.");
+      }
+      const currentGeneration = generation;
+      const response = await fetcher(
+        teamId === undefined ? "/api/temporary-connection" : "/api/temporary-connection/roster",
+        {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          signal,
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-CSRF-Token": csrf || "",
+          },
+          body: JSON.stringify({
+            confirmed: true,
+            ...(token ? { temporary_token: token } : {}),
+            ...(teamId === undefined ? {} : { roster: { team_id: teamId } }),
+          }),
+        },
+      );
+      if (signal?.aborted) {
+        throw new Error("Request cancelled.");
+      }
       if (response.status === 401) {
-        if (generation === currentGeneration) {invalidate(false);}
+        if (generation === currentGeneration) {
+          invalidate(false);
+        }
         throw new Error("Your dashboard session expired. Sign in again.");
       }
       const result: CredentialResult = (await response.json().catch(() => ({}))) ?? {};
       if (!response.ok) {
-        if (!signal?.aborted && generation === currentGeneration && response.status === 422 &&
-            ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(result.code ?? "")) {
+        if (
+          !signal?.aborted &&
+          generation === currentGeneration &&
+          response.status === 422 &&
+          ["credential_expired", "credential_rejected", "credential_invalid", "credential_missing"].includes(
+            result.code ?? "",
+          )
+        ) {
           // A failed initial test stays in the form; a rejected existing
           // connection asks for replacement. An open prompt remains open.
           invalidate(!testing || replacementPrompt !== null);
         }
-        throw new Error(result.error || (response.status === 429 ? "Wait before refreshing APA data." : "Unable to retrieve APA data. Try again later."));
+        throw new Error(
+          result.error ||
+            (response.status === 429
+              ? "Wait before refreshing APA data."
+              : "Unable to retrieve APA data. Try again later."),
+        );
       }
-      if (signal?.aborted || generation !== currentGeneration) {throw new Error("Request cancelled.");}
+      if (signal?.aborted || generation !== currentGeneration) {
+        throw new Error("Request cancelled.");
+      }
       if (teamId === undefined && Array.isArray(result.teams)) {
         reloadSafe = result.remembered === true;
-        if (reloadSafe) {token = "";}
+        if (reloadSafe) {
+          token = "";
+        }
         replacementPrompt = null;
         publish("temporary", result.teams);
       }
       return result;
-    }
+    },
   };
   return credential;
 }

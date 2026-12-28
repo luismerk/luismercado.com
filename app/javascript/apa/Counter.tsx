@@ -11,7 +11,13 @@ type CounterProps = {
 };
 
 export function Counter({
-  label, count, busy, addDisabled = false, max = 10000, compact = false, onAdjust,
+  label,
+  count,
+  busy,
+  addDisabled = false,
+  max = 10000,
+  compact = false,
+  onAdjust,
 }: CounterProps) {
   return (
     <div className={compact ? "apa-practice-counter apa-compact-counter" : "apa-practice-counter"}>
@@ -24,13 +30,17 @@ export function Counter({
           aria-label={"Subtract " + label}
           disabled={busy || count === 0}
           onClick={() => onAdjust(-1)}
-        >−</button>
+        >
+          −
+        </button>
         <button
           type="button"
           aria-label={"Add " + label}
           disabled={busy || addDisabled || count >= max}
           onClick={() => onAdjust(1)}
-        >+</button>
+        >
+          +
+        </button>
       </div>
     </div>
   );
