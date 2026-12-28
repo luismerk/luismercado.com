@@ -1,5 +1,5 @@
 import type { PracticeMatch, PracticeGame, PlayerSide } from "../types/practice";
-import { opponentKey, gameOpponent, SELF } from "./practiceStatistics";
+import { opponentKey, gameOpponent } from "./practiceStatistics";
 
 export function gameInterval(previous: PracticeGame | undefined, game: PracticeGame): number | null {
   if (!previous?.created_at || !game.created_at || previous.game_number + 1 !== game.game_number) return null;
@@ -39,7 +39,7 @@ export function TurnTiming({matches, player, opponent}: {matches: PracticeMatch[
         const turns = game.innings * 2 + (game.half_inning ? 1 : 0) + 1;
         if (turns > 0) estimates.push(interval / turns);
       }
-      const side: PlayerSide = opponentKey(game.player_name || match.player_name || SELF) === opponentKey(player) ? "player" : "opponent";
+      const side: PlayerSide = opponentKey(game.player_name) === opponentKey(player) ? "player" : "opponent";
       const valid = (game.turn_durations || []).filter(turn => Number.isFinite(turn.seconds) && turn.seconds >= 0);
       const own = valid.filter(turn => turn.side === side).map(turn => turn.seconds);
       measured.push(...own);
