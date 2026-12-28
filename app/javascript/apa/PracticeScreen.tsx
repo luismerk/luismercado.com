@@ -1,3 +1,10 @@
+import { PeriodComparison } from "./PeriodComparison";
+import { IndividualMatchTrends } from "./IndividualMatchTrends";
+import { BreakDetails } from "./BreakDetails";
+import { ConsistencyDetails } from "./ConsistencyDetails";
+import { RollingTrends } from "./RollingTrends";
+import { ActivityCalendar } from "./ActivityCalendar";
+import { choice, number, displayName, matchTitle, localDate } from "./practicePresentation";
 import { GameBallIcon } from "./GameBallIcon";
 import { FinishReasonModal } from "./FinishReasonModal";
 import { TurnElapsed } from "./TurnElapsed";
@@ -15,10 +22,9 @@ import type {
 } from "../types/practice.ts";
 import { practiceUpdate } from "../types/practice.ts";
 import { useEffect, useId, useRef, useState } from "react";
-import { individualMatchTrends, historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
+import { historyMatchesPlayer, SELF, opponentKey, practiceStatistics, participants, playerNames, gameOpponent, playerWins, playerPoints, pointCount, scratchHistoryVisibility } from "./practiceStatistics";
 
-import { raceFormat, comparisonPeriods } from "./practicePeriods";
-import { activityDays, activityMonths } from "./practiceActivity";
+import { raceFormat } from "./practicePeriods";
 
 
 type PracticeStats = ReturnType<typeof practiceStatistics>;
@@ -28,15 +34,15 @@ type MatchFormProps = {match?: SavedPracticeMatch; names: string[]; selfName: st
 type PlayerFieldsProps = {first: string; second: string; setFirst: (value: string) => void; setSecond: (value: string) => void; names: string[]; selfName: string; disabled: boolean};
 type GameEditProps = {game: SavedPracticeGame; match: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; onSave: (data: GameEditPayload) => void; onCancel: () => void};
 type MatchDetailProps = {match: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; mutate: (match: SavedPracticeMatch, ...args: PracticeActionArgs) => Promise<boolean>; onBack: () => void};
-type ActivityProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; from: string; to: string; onSelect: (from: string, to: string) => void};
+
 type StatsProps = {matches: PracticeMatch[]; statPlayer: string; filter: string; selfName: string; category?: StatsCategory; onOpenMatch: (id: number) => void; busy: boolean};
-type PeriodProps = {matches: PracticeMatch[]; player: string; opponent: string; from: string; to: string};
+
 type ScreenProps = {section?: PracticeSection; resumeMatchId?: string | null; initialFilters?: PracticeFilters; onViewHistory?: ((filters: Record<string, string>) => void) | null; onOpenMatch?: ((id: number) => void) | null; onCloseMatch?: (() => void) | null};
 type TrendMetric = "winRate" | "innings" | "defenses" | "scratches" | "pointsPerInning";
-type TrendRow = {date: string; racks: number; winRate: number | null; scratchRacks?: number; nineRacks?: number} & Partial<Record<Exclude<TrendMetric, "winRate">, number | null>>;
+
 
 // Select controls emit strings; only accept one of their rendered choices.
-const choice = <const T extends string,>(value: string, choices: readonly T[], fallback: T): T => choices.find(item => item === value) ?? fallback;
+
 const sides = ["player", "opponent"] as const;
 const disciplineChoices = ["eight_ball", "nine_ball"] as const;
 const unitChoices = ["racks", "points"] as const;
@@ -48,19 +54,16 @@ const counters = ["innings", "player_defensive_shots", "opponent_defensive_shots
 const scratchCounters = ["player_scratches", "opponent_scratches"] as const;
 const finishLabels: Record<FinishReason, string> = { eight_made: "8-ball made properly", eight_scratch: "Scratch on the 8-ball", eight_wrong_pocket: "8-ball in wrong pocket", eight_early: "Accidentally made the 8-ball early", eight_on_break: "8-ball on the break" };
 const api = "/api/practice-matches";
-const number = (value: number | null | undefined, suffix = "") => value == null ? "—" : value.toFixed(1) + suffix;
-const localDate = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
+
+
 const disciplineLabel = (match: Pick<PracticeMatch, "game_type">) => match.game_type === "nine_ball" ? "9-ball" : "8-ball";
 const raceLabel = (match: SavedPracticeMatch) => disciplineLabel(match) + " · " + (match.player_race_to == null ? "Open-ended" : "Race " + match.player_race_to + "–" + match.opponent_race_to) + (match.game_type === "nine_ball" ? " (" + match.race_unit + ")" : "");
 const resultScore = (match: SavedPracticeMatch) => match.race_unit === "points" ? match.points.player + "–" + match.points.opponent + " pts" : match.scores.player + "–" + match.scores.opponent;
 const draftIsEmpty = (match: SavedPracticeMatch) => [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order && !match.turn_start && !match.game_started;
-const displayName = (name: string, selfName: string) => opponentKey(name) === opponentKey(SELF) ? selfName : name;
+
 const breakerLabel = (game: Pick<SavedPracticeGame, "breaker" | "player_name" | "opponent_name">, selfName: string) => game.breaker ? displayName(game.breaker === "player" ? game.player_name : game.opponent_name, selfName) : "—";
 const winnerLabel = (game: Pick<SavedPracticeGame, "player_name" | "opponent_name"> & {winner: PlayerSide | null}, match: SavedPracticeMatch, selfName: string) => displayName(playerNames(match, game)[game.winner === "player" ? 0 : 1], selfName);
-const matchTitle = (match: PracticeMatch, selfName: string) => participants(match).map(name => displayName(name, selfName)).join(" · ");
+
 const titleFor = (match: SavedPracticeMatch, selfName: string) => !match.finished ? "In progress" : match.mixed_players ? "Session ended" : match.winner === "tie" ? "Tie" : winnerLabel({ ...match.games[0], winner: match.winner }, match, selfName) + " won";
 const toNames = (first: string, second: string, names: string[], selfName: string): PlayerPair => {
   const canonical = (value: string) => [SELF, selfName].some(name => opponentKey(name) === opponentKey(value)) ? SELF : names.find(name => opponentKey(name) === opponentKey(value)) || value.trim();
@@ -358,151 +361,17 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   </>;
 }
 
-function ActivityCalendar({ matches, statPlayer, filter, from, to, onSelect }: ActivityProps) {
-  const end = to || localDate();
-  const beginning = new Date(end + "T00:00:00Z");
-  beginning.setUTCDate(beginning.getUTCDate() - 181);
-  const start = from && from > beginning.toISOString().slice(0, 10) ? from : beginning.toISOString().slice(0, 10);
-  const days = activityDays(matches, statPlayer, filter, start, end);
-  const [metric, setMetric] = useState<"racks" | "matches">("racks");
-  const [selected, setSelected] = useState("");
-  const day = days.find(item => item.date === selected);
-  const months = activityMonths(days).filter(month => month.matches > 0);
-  const max = Math.max(1, ...days.map(item => item[metric]));
-  return <section className="apa-card">
-    <h2>Practice activity</h2>
-    <p className="apa-muted">{start} through {end} · up to 26 weeks · {days.filter(item => item.racks).length} active days</p>
-    <label>Activity metric <select value={metric} onChange={e => setMetric(choice(e.target.value, ["racks", "matches"], metric))}><option value="racks">Racks played</option><option value="matches">Sessions with recorded racks</option></select></label>
-    <div style={{ overflowX: "auto", padding: "8px 0" }}>
-      <div style={{ display: "grid", gridTemplateRows: "repeat(7, 18px)", gridAutoFlow: "column", gridAutoColumns: "18px", gap: "3px", width: "max-content" }}>
-        {Array.from({ length: days[0]?.weekday || 0 }, (_, i) => <span key={"blank-" + i} />)}
-        {days.map(item => <button type="button" key={item.date} title={item.date + ": " + item[metric] + " " + metric} aria-label={item.date + ": " + item[metric] + " " + metric} aria-pressed={selected === item.date} onClick={() => setSelected(item.date)} style={{ padding: 0, minWidth: 0, minHeight: 0, borderRadius: 3, border: selected === item.date ? "2px solid currentColor" : "1px solid currentColor", background: item[metric] ? "color-mix(in srgb, #16834b " + (25 + 75 * item[metric] / max) + "%, transparent)" : "transparent" }} />)}
-      </div>
-    </div>
-    <p className="apa-muted">Sunday to Saturday, top to bottom. Darker cells indicate more activity. Select a day for details.</p>
-    {day && <div><p>{day.date}: {day.racks} racks · {day.matches} sessions · {day.wins} wins</p><button type="button" className="apa-secondary" onClick={() => onSelect(day.date, day.date)}>Filter history to this day</button></div>}
-    <h3>Monthly activity</h3>
-    <p className="apa-muted">Only months with recorded activity in the visible calendar range are shown, including partial months.</p>
-    {months.length === 0 ? <p className="apa-muted">No recorded activity in this date range.</p> : <div className="apa-stat-table-wrap" tabIndex={0} aria-label="Monthly activity"><table className="apa-stat-table"><thead><tr>{["Month", "Active days", "Sessions", "Racks", "Win rate", "Racks/active day", "History"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{months.slice().reverse().map(row => <tr key={row.month}><th scope="row">{row.month}</th><td>{row.activeDays}/{row.days}</td><td>{row.matches}</td><td>{row.racks}</td><td>{number(row.winRate, "%")}</td><td>{number(row.racksPerActiveDay)}</td><td><button type="button" className="apa-secondary" onClick={() => onSelect(row.from, row.to)}>Filter</button></td></tr>)}</tbody></table></div>}
-  </section>;
-}
 
-export function RollingTrends({ rolling, rollingMatches }: Pick<PracticeStats, "rolling" | "rollingMatches">) {
-  const [matchMode, setMatchMode] = useState(false);
-  const [matchSize, setMatchSize] = useState(10);
-  const [size, setSize] = useState(25);
-  const [metric, setMetric] = useState<TrendMetric>("winRate");
-  const labels = { winRate: "Rack win rate (%)", innings: "Innings per rack", defenses: "Defenses per rack", scratches: "Scratches per tracked rack", pointsPerInning: "9-ball points per inning" };
-  const rows: TrendRow[] = (matchMode ? rollingMatches.find(item => item.size === matchSize) : rolling.find(item => item.size === size))?.rows ?? [];
-  const unit = matchMode ? "matches" : "racks";
-  const activeMetric = matchMode ? "winRate" : metric;
-  const values = rows.map(row => row[activeMetric]);
-  const max = activeMetric === "winRate" ? 100 : Math.max(1, ...values.filter(value => value != null));
-  const x = (index: number) => 12 + index * 296 / Math.max(1, rows.length - 1);
-  const y = (value: number) => 112 - value * 100 / max;
-  const last = rows.at(-1);
-  return <section className="apa-card">
-    <h2>Rolling performance trends</h2>
-    <label>Basis <select value={matchMode ? "matches" : "racks"} onChange={e => setMatchMode(e.target.value === "matches")}><option value="racks">Racks</option><option value="matches">Completed matches</option></select></label>
-    {matchMode ? <label>Window <select value={matchSize} onChange={e => setMatchSize(Number(e.target.value))}>{[5, 10, 25].map(n => <option key={n} value={n}>{n} matches</option>)}</select></label> : <>
-    <label>Window <select value={size} onChange={e => setSize(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>{n} racks</option>)}</select></label>
-    <label>Metric <select value={metric} onChange={e => setMetric(choice(e.target.value, ["winRate", "innings", "defenses", "scratches", "pointsPerInning"], metric))}>{Object.entries(labels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-    </>}
-    <p><strong>{number(last?.[activeMetric], activeMetric === "winRate" ? "%" : "")}</strong> · {last?.racks || 0} {unit} in latest window{!matchMode && metric === "scratches" && " · " + (last?.scratchRacks || 0) + " tracked"}{!matchMode && metric === "pointsPerInning" && " · " + (last?.nineRacks || 0) + " eligible 9-ball racks"}</p>
-    {values.some(value => value != null) ? <svg viewBox="0 0 320 132" width="100%" role="img" aria-label={(matchMode ? "Match win rate" : labels[metric]) + " over the last " + rows.length + " qualifying " + unit}>
-      <path d="M12 12 V112 H308" stroke="currentColor" fill="none" opacity=".4" />
-      {values.map((value, index) => value != null && <g key={index}>
-        {index > 0 && values[index - 1] != null && <line x1={x(index - 1)} y1={y(values[index - 1] ?? 0)} x2={x(index)} y2={y(value)} stroke="currentColor" strokeWidth="2" />}
-        <circle cx={x(index)} cy={y(value)} r="2" fill="currentColor"><title>{`${rows[index].date}: ${number(value)} (${rows[index].racks} ${unit})`}</title></circle>
-      </g>)}
-      <text x="15" y="10" fontSize="9" fill="currentColor">{number(max)}</text><text x="15" y="125" fontSize="9" fill="currentColor">0</text>
-    </svg> : <p className="apa-muted">No recorded data for this metric.</p>}
-    <p className="apa-muted">Last {rows.length} rolling observations, oldest to newest. {matchMode ? "Early windows use available completed matches. Ties count as non-wins; rotating sessions are excluded." : "Early windows use available racks. Missing scratches are excluded, and points per inning uses only 9-ball racks with positive innings."}</p>
-  </section>;
-}
 
-export function ConsistencyDetails({ consistency }: Pick<PracticeStats, "consistency">) {
-  return <>
-    <h3>Recent form</h3>
-    <div className="apa-metrics apa-practice-metrics">{consistency.recentForm.map(row => <div className="apa-card" key={row.size}><strong>{number(row.winRate, "%")}</strong><span>Last {row.racks} of {row.size} racks · {row.wins} wins</span></div>)}</div>
-    <h3>Momentum and recovery</h3>
-    {(["afterWin", "afterLoss"] as const).map(key => {
-      const row = consistency.transitions[key];
-      const rate = row.racks ? row.wins * 100 / row.racks : null;
-      return <div key={key}><p>{key === "afterWin" ? "Win after a win" : "Win after a loss"}: {row.wins}/{row.racks} · {number(rate, "%")}</p>{rate != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: rate + "%" }} /></div>}</div>;
-    })}
-    <p className="apa-muted">Consecutive qualifying racks in chronological order, including across sessions. These are observed rates, not predictions.</p>
-  </>;
-}
 
-export function BreakDetails({ stats }: {stats: PracticeStats}) {
-  return <section className="apa-card">
-    <h2>Break advantage</h2>
-    <p className="apa-muted">Breaker recorded in {stats.breakKnown} of {stats.games} racks. Unknown breakers are excluded.</p>
-    {stats.breakResults.map(row => <div key={row.label}>
-      <p>{row.label}: {row.wins}/{row.games} wins · {number(row.winRate, "%")}</p>
-      {row.games > 0 && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: row.winRate + "%" }} /></div>}
-      <p className="apa-muted">Average innings: {number(row.averageInnings)}{row.nineGames > 0 && " · 9-ball: " + number(row.pointsPerRack) + " points/rack (" + row.nineGames + " racks)"}</p>
-    </div>)}
-    <p>Break advantage: {number(stats.breakAdvantage, " percentage points")}</p>
-    {stats.breakByDiscipline.filter(group => group.rows.some(row => row.games)).map(group => <div key={group.gameType}>
-      <h3>{group.gameType === "eight_ball" ? "8-ball" : "9-ball"}</h3>
-      {group.rows.map(row => <p key={row.label}>{row.label}: {row.wins}/{row.games} · {number(row.winRate, "%")}</p>)}
-      <p>Difference: {number(group.rows[0].winRate !== null && group.rows[1].winRate !== null ? group.rows[0].winRate - group.rows[1].winRate : null, " percentage points")}</p>
-    </div>)}
-    <p>Actual lag wins: {stats.lagWins}/{stats.lagKnown} · {number(stats.lagRate, "%")}</p>
-    <p>First break: {stats.firstBreakWins}/{stats.firstBreakKnown} · {number(stats.firstBreakRate, "%")}</p>
-    <p className="apa-muted">First-break selection and actual lag outcomes are recorded separately. Winner breaks can affect these observed rates; differences are descriptive, not causal.</p>
-  </section>;
-}
 
-function IndividualMatchTrends({ matches, player, opponent, selfName }: Pick<PeriodProps, "matches" | "player" | "opponent"> & {selfName: string}) {
-  const [metric, setMetric] = useState<"gameWinRate" | "matchWinRate" | "innings" | "defenses" | "scratches" | "points">("gameWinRate");
-  const [limit, setLimit] = useState(25);
-  const metrics: Record<typeof metric, [string, string, (stats: PracticeStats) => number | null]> = {
-    gameWinRate: ["Rack win rate", "%", s => s.gameWinRate],
-    matchWinRate: ["Completed match result", "%", s => s.matchWinRate],
-    innings: ["Innings per rack", "", s => s.averageInnings],
-    defenses: ["Defenses per rack", "", s => s.playerDefenseRate],
-    scratches: ["Scratches per tracked rack", "", s => s.playerScratchRate],
-    points: ["9-ball points per inning", "", s => s.nineBallEfficiency.pointsPerInning]
-  };
-  const [label, suffix, valueFor] = metrics[metric];
-  const rows = individualMatchTrends(matches, player, opponent).slice(-limit);
-  const max = suffix === "%" ? 100 : Math.max(1, ...rows.map(row => valueFor(row.stats) ?? 0));
-  return <section className="apa-card">
-    <h2>Individual match performance</h2>
-    <label>Metric<select value={metric} onChange={e => setMetric(choice(e.target.value, ["gameWinRate", "matchWinRate", "innings", "defenses", "scratches", "points"], metric))}>{Object.entries(metrics).map(([key, item]) => <option key={key} value={key}>{item[0]}</option>)}</select></label>
-    <label>Recent sessions<select value={limit} onChange={e => setLimit(Number(e.target.value))}>{[10, 25, 50].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-    <p className="apa-muted">Last {rows.length} qualifying sessions, oldest to newest. {label} uses a shared 0–{number(max, suffix)} scale. In-progress and rotating sessions can contribute rack metrics but not completed match results.</p>
-    {!rows.length && <p>No qualifying sessions.</p>}
-    {rows.map(({ match, stats: s }) => {
-      const value = valueFor(s);
-      return <div className="apa-practice-trend" key={match.id}>
-        <span>{match.played_on} · {matchTitle(match, selfName)} · {match.finished ? "Completed" : "In progress"}</span>
-        {value != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: value / max * 100 + "%" }} /></div>}
-        <span>{number(value, suffix)} · {s.wins}–{s.losses} racks · {s.games} recorded{metric === "scratches" ? " · " + s.scratchGames + " tracked" : metric === "points" ? " · " + s.nineBallEfficiency.eligibleRacks + " eligible 9-ball racks" : metric === "matchWinRate" ? " · " + (s.matches ? s.matchWins ? "Win" : s.ties ? "Tie" : "Loss" : "No qualifying completed result") : ""}</span>
-      </div>;
-    })}
-  </section>;
-}
 
-function PeriodComparison({ matches, player, opponent, from, to }: PeriodProps) {
-  const periods = comparisonPeriods(from, to, localDate());
-  if (!periods) return null;
-  const statsFor = (period: {from: string; to: string}) => practiceStatistics(matches.filter(match => match.played_on >= period.from && match.played_on <= period.to), player, opponent);
-  const current = statsFor(periods.current), previous = statsFor(periods.previous);
-  const metrics = [["Rack win rate", "gameWinRate", "%"], ["Match win rate", "matchWinRate", "%"], ["Innings per rack", "averageInnings", ""], ["Scratches per tracked rack", "playerScratchRate", ""]] as const;
-  return <section className="apa-card"><h2>Period comparison</h2>
-    <p className="apa-muted">{periods.current.from} – {periods.current.to} vs {periods.previous.from} – {periods.previous.to}. Without a start date, compares 30 days.</p>
-    <p>{current.games} vs {previous.games} racks · {current.matches} vs {previous.matches} completed matches · {current.scratchGames} vs {previous.scratchGames} scratch-tracked racks</p>
-    <div className="apa-stat-table-wrap"><table className="apa-stat-table"><thead><tr>{["Metric", "Current", "Previous", "Change"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{metrics.map(([label, key, suffix]) => {
-      const a = current[key], b = previous[key];
-      const delta = a == null || b == null ? null : a - b;
-      return <tr key={key}><th scope="row">{label}</th><td>{number(a, suffix)}</td><td>{number(b, suffix)}</td><td>{delta !== null && delta > 0 ? "+" : ""}{number(delta, suffix ? " pp" : "")}</td></tr>;
-    })}</tbody></table></div>
-  </section>;
-}
+
+
+
+
+
+
 
 function Stats({ matches, statPlayer, filter, selfName, category = "all", onOpenMatch, busy }: StatsProps) {
   const show = (...categories: StatsCategory[]) => category === "all" || categories.includes(category);
@@ -771,3 +640,9 @@ export default function PracticeScreen({ section = "all", resumeMatchId = null, 
 }
 
 export { GameBallIcon } from "./GameBallIcon";
+
+export { RollingTrends } from "./RollingTrends";
+
+export { ConsistencyDetails } from "./ConsistencyDetails";
+
+export { BreakDetails } from "./BreakDetails";
