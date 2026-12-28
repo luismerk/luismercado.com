@@ -83,11 +83,13 @@ module Apa
           self.class.invalid!("Choose a valid shooter.") unless data.keys == ["side"] && %w[player opponent].include?(data["side"])
           self.class.invalid!("It is the other player's turn.") if @match.current_shooter && @match.current_shooter != data["side"]
           @match.breaker_override = @match.current_breaker if @match.draft_empty?
+          record_turn!(data["side"], "end_turn")
           advance_turn!(data["side"])
         when "undo_turn"
           require_started!
           empty_payload!(data)
           self.class.invalid!("No shooting turn to undo.") unless @match.turn_start
+          @match.turn_durations = @match.turn_durations.reject { |turn| turn["index"] == @match.innings * 2 + (@match.half_inning? ? 1 : 0) - 1 }
           if @match.half_inning?
             @match.half_inning = false
             @match.turn_start = nil if @match.innings.zero?
@@ -108,7 +110,10 @@ module Apa
             self.class.invalid!("It is the other player’s turn.") unless @match.current_shooter == side
           end
           @match[counter] += data["delta"]
-          advance_turn!(side) if ends_turn
+          if ends_turn
+            record_turn!(side, SCRATCHES.include?(counter) ? "scratch" : "defense")
+            advance_turn!(side)
+          end
         when "point"
           require_started!
           self.class.invalid!("Ball points are available only in 9-ball.") unless @match.nine_ball?
@@ -134,7 +139,9 @@ module Apa
           end
           order = @match.nine_ball? ? @match.point_order + (data["winner"] == "player" ? "11" : "22") : ""
           breaker = @match.current_breaker
-          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason, "breaker" => breaker, "turn_start" => @match.turn_start, "half_inning" => @match.half_inning))
+          record_turn!(@match.current_shooter, reason || "rack_end")
+          @match.practice_games.create!(@match.attributes.slice(*COUNTERS, *NAMES).merge(scratches).merge("winner" => data["winner"], "game_number" => @match.practice_games.size + 1, "point_order" => order, "finish_reason" => reason, "breaker" => breaker, "turn_start" => @match.turn_start, "half_inning" => @match.half_inning, "turn_durations" => @match.turn_durations))
+          @match.turn_durations = []
           @match.breaker_override = nil
           @match.turn_start = nil
           @match.half_inning = false
@@ -162,6 +169,7 @@ module Apa
           self.class.invalid!("No game to undo.") unless game
           @match.assign_attributes(game.attributes.slice(*COUNTERS, *NAMES))
           @match.breaker_override = game.breaker
+          @match.turn_durations = game.turn_durations.reject { |turn| turn["index"] == game.innings * 2 + (game.half_inning? ? 1 : 0) }
           @match.turn_start = game.turn_start
           @match.half_inning = game.half_inning
           @match.game_started = true
@@ -205,6 +213,7 @@ module Apa
           if @match.draft_empty? && game.id == @match.practice_games.last.id && @match.breaker_override == @match.automatic_breaker
             @match.breaker_override = nil
           end
+          attributes["turn_durations"] = [] if attributes.any? { |key, value| game[key] != value }
           game.update!(attributes)
         when "edit_match"
           metadata = self.class.metadata(data, default_player: @match.player_name, default_type: @match.game_type, default_unit: @match.race_unit, default_scratches: @match.track_scratches?, default_classification: @match.classification)
@@ -250,6 +259,16 @@ module Apa
     end
 
     private
+
+    def record_turn!(side, reason)
+      return unless side && @match.current_turn_started_at
+      elapsed = Time.current - @match.current_turn_started_at
+      return if elapsed.negative?
+      @match.turn_durations = @match.turn_durations + [{
+        "side" => side, "seconds" => elapsed.round(3), "reason" => reason,
+        "index" => @match.innings * 2 + (@match.half_inning? ? 1 : 0)
+      }]
+    end
 
     def advance_turn!(side)
       @match.turn_start ||= @match.current_breaker || side

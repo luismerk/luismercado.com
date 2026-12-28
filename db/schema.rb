@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_193000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_235500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -202,6 +202,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_193000) do
   end
 
   create_table "apa_practice_games", force: :cascade do |t|
+    t.jsonb "turn_durations", default: [], null: false
     t.bigint "practice_match_id", null: false
     t.integer "game_number", null: false
     t.string "winner", null: false
@@ -232,6 +233,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_193000) do
   end
 
   create_table "apa_practice_matches", force: :cascade do |t|
+    t.jsonb "turn_durations", default: [], null: false
     t.bigint "user_id", null: false
     t.string "opponent_name", limit: 80, null: false
     t.date "played_on", null: false
