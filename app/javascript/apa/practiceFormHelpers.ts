@@ -17,13 +17,29 @@ export const counters = ["innings", "player_defensive_shots", "opponent_defensiv
 
 export const scratchCounters = ["player_scratches", "opponent_scratches"] as const;
 
-export const finishLabels: Record<FinishReason, string> = { eight_made: "8-ball made properly", eight_scratch: "Scratch on the 8-ball", eight_wrong_pocket: "8-ball in wrong pocket", eight_early: "Accidentally made the 8-ball early", eight_on_break: "8-ball on the break" };
+export const finishLabels: Record<FinishReason, string> = {
+  eight_made: "8-ball made properly",
+  eight_scratch: "Scratch on the 8-ball",
+  eight_wrong_pocket: "8-ball in wrong pocket",
+  eight_early: "Accidentally made the 8-ball early",
+  eight_on_break: "8-ball on the break",
+};
 
-export const draftIsEmpty = (match: SavedPracticeMatch) => [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0) && !match.point_order && !match.turn_start && !match.game_started;
+export const draftIsEmpty = (match: SavedPracticeMatch) =>
+  [...counters, ...scratchCounters].every(key => (match[key] ?? 0) === 0)
+  && !match.point_order
+  && !match.turn_start
+  && !match.game_started;
 
 export const distinct = (first: string, second: string) => first.trim() && second.trim() && opponentKey(first) !== opponentKey(second);
 
 export const toNames = (first: string, second: string, names: string[], selfName: string): PlayerPair => {
-  const canonical = (value: string) => [SELF, selfName].some(name => opponentKey(name) === opponentKey(value)) ? SELF : names.find(name => opponentKey(name) === opponentKey(value)) || value.trim();
+  const canonical = (value: string) => {
+    const key = opponentKey(value);
+    if ([SELF, selfName].some(name => opponentKey(name) === key)) {
+      return SELF;
+    }
+    return names.find(name => opponentKey(name) === key) || value.trim();
+  };
   return { player_name: canonical(first), opponent_name: canonical(second) };
 };
