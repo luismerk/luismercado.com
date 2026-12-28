@@ -287,16 +287,21 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
       <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
       {match.finished && match.player_race_to == null && participants(match).length > 2 ? (
         <div className="apa-practice-scoreboard" aria-label="Session scores">
-          {participants(match).map(name => (
-            <div key={opponentKey(name)}>
-              <span>{displayName(name, selfName)}</span>
-              <strong>
-                {match.race_unit === "points" ? playerPoints(match, name) : playerWins(match, name)}
-                <small> {match.race_unit === "points" ? "pts" : "racks"}</small>
-              </strong>
-              {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
-            </div>
-          ))}
+          {participants(match).map(name => {
+            const played = match.games.filter(game => gameOpponent(match, game, name) !== null).length;
+            const wins = playerWins(match, name);
+            const rate = played ? Math.round(wins * 100 / played) : null;
+            return (
+              <div key={opponentKey(name)}>
+                <span>{displayName(name, selfName)}</span>
+                <strong>{wins}<small> {wins === 1 ? "rack won" : "racks won"}</small></strong>
+                <span>{played} {played === 1 ? "rack played" : "racks played"}</span>
+                <span>{rate == null ? "—" : rate + "%"} win rate</span>
+                {rate != null && <div className="apa-practice-bar" aria-hidden="true"><div style={{ width: rate + "%" }} /></div>}
+                {nine && <span className="apa-muted">{playerPoints(match, name)} saved pts</span>}
+              </div>
+            );
+          })}
         </div>
       ) : (
       <div className="apa-practice-scoreboard">
