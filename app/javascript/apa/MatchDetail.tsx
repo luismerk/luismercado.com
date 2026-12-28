@@ -7,11 +7,19 @@ import { MatchSettings } from "./MatchSettings";
 import { displayName } from "./practicePresentation";
 import { FinishReasonModal } from "./FinishReasonModal";
 import { MobileScoring } from "./MobileScoring";
+import { MatchScoreboard } from "./MatchScoreboard";
 import { useState } from "react";
-import { playerWins, playerPoints, pointCount } from "./practiceStatistics";
+import { pointCount } from "./practiceStatistics";
 import { raceLabel, breakerLabel, titleFor } from "./practicePresentation";
 
-type MatchDetailProps = {match: SavedPracticeMatch; names: string[]; selfName: string; busy: boolean; mutate: (match: SavedPracticeMatch, ...args: PracticeActionArgs) => Promise<boolean>; onBack: () => void};
+type MatchDetailProps = {
+  match: SavedPracticeMatch;
+  names: string[];
+  selfName: string;
+  busy: boolean;
+  mutate: (match: SavedPracticeMatch, ...args: PracticeActionArgs) => Promise<boolean>;
+  onBack: () => void;
+};
 
 export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: MatchDetailProps) {
   const [editing, setEditing] = useState<number | "players" | "match" | null>(null);
@@ -20,7 +28,9 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   const winnerName = finishWinner === "player" ? match.player_name : match.opponent_name;
   const loserName = finishWinner === "player" ? match.opponent_name : match.player_name;
   const finishGame = async (reason: FinishReason | null) => {
-    if (finishWinner && await action("win", { winner: finishWinner, finish_reason: reason })) {setFinishWinner(null);}
+    if (finishWinner && await action("win", { winner: finishWinner, finish_reason: reason })) {
+      setFinishWinner(null);
+    }
   };
   const draftEmpty = draftIsEmpty(match);
   const scoringBusy = busy || !match.game_started;
@@ -33,33 +43,32 @@ export function MatchDetail({ match, names, selfName, busy, mutate, onBack }: Ma
   };
   const adjust = (counter: LiveCounter) => (delta: CounterDelta) => action("count", { counter, delta });
   const adjustPoint = (side: PlayerSide) => (delta: CounterDelta) => action("point", { side, delta });
-  const save = async (...args: PracticeActionArgs) => { if (await action(...args)) {setEditing(null);} };
+  const save = async (...args: PracticeActionArgs) => {
+    if (await action(...args)) {
+      setEditing(null);
+    }
+  };
+  const markWinner = (side: PlayerSide) => {
+    if (nine) {
+      void action("win", { winner: side });
+    } else {
+      setFinishWinner(side);
+    }
+  };
   return (
 <>
     <MobileScoring
       match={match}
       selfName={selfName}
       disabled={scoringBusy || !!finishWinner || !!editing || !!confirm}
-      onWin={side => {
-        if (nine) {
-          void action("win", { winner: side });
-        } else {
-          setFinishWinner(side);
-        }
-      }}
+      onWin={markWinner}
       onEndTurn={side => { void action("end_turn", { side }); }}
     />
     <button className="apa-secondary" onClick={onBack} disabled={busy}>← Practice overview</button>
     <section className="apa-card">
       <h2>{displayName(match.player_name, selfName)} vs {displayName(match.opponent_name, selfName)}</h2>
       <p className="apa-muted">{match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}</p>
-      <div className="apa-practice-scoreboard">
-        {([[match.player_name, "player", match.player_race_to], [match.opponent_name, "opponent", match.opponent_race_to]] as const).map(([name, side, target]) => (
-          <div key={side}><span>{displayName(name, selfName)}</span><strong>{match.race_unit === "points" ? playerPoints(match, name) + pointCount(match.point_order, side === "player" ? "1" : "2") : target == null ? playerWins(match, name) : match.scores[side]}{target != null && <small> / {target}</small>}<small> {match.race_unit === "points" ? "pts" : "racks"}</small></strong>
-            {nine && <span className="apa-muted">{playerWins(match, name)} rack wins · {playerPoints(match, name)} saved pts</span>}
-            {!match.finished && <button disabled={scoringBusy} onClick={() => nine ? action("win", { winner: side }) : setFinishWinner(side)}>{displayName(name, selfName)} {nine ? "9-ball +2" : "won game"}</button>}</div>
-        ))}
-      </div>
+      <MatchScoreboard match={match} selfName={selfName} disabled={scoringBusy} onWin={markWinner} />
       {!match.finished && (
 <>
         {!nine && finishWinner && (
