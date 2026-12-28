@@ -1,4 +1,5 @@
 import type { PracticeMatch, PracticeGame, PlayerSide } from "../types/practice";
+import "./turnTiming.css";
 import { opponentKey, gameOpponent } from "./practiceStatistics";
 
 export function gameInterval(previous: PracticeGame | undefined, game: PracticeGame): number | null {
@@ -48,10 +49,32 @@ export function TurnTiming({matches, player, opponent}: {matches: PracticeMatch[
       if (mean !== null) (game.winner === side ? wins : losses).push(mean);
     });
   }
-  const metrics = (values: number[]) => <dl><dt>Samples</dt><dd>{values.length}</dd><dt>Average</dt><dd>{timingLabel(average(values))}</dd><dt>Median</dt><dd>{timingLabel(median(values))}</dd><dt>Shortest</dt><dd>{timingLabel(values.length ? Math.min(...values) : null)}</dd><dt>Longest</dt><dd>{timingLabel(values.length ? Math.max(...values) : null)}</dd></dl>;
-  return <>
-    <section className="apa-card"><h2>Historical game intervals</h2><p className="apa-muted">{intervals.length} of {eligible} games have a preceding completion timestamp. Intervals include racking and breaks; they are not measured playing time.</p>{metrics(intervals)}<p>Estimated average time per turn (both players): <strong>{timingLabel(average(estimates))}</strong></p></section>
-    <section className="apa-card"><h2>Measured turn durations</h2>{metrics(measured)}<p>Opponent average: {timingLabel(average(rivals))} ({rivals.length} turns)</p></section>
-    <section className="apa-card"><h2>Turn duration and success</h2><p>Average of per-game turn averages in wins: <strong>{timingLabel(average(wins))}</strong> ({wins.length} games)</p><p>In losses: <strong>{timingLabel(average(losses))}</strong> ({losses.length} games)</p><p className="apa-muted">Measured turns only. Partial timing coverage and longer successful runs can influence these comparisons.</p></section>
-  </>;
+  const metrics = (values: number[], sampleLabel: string) => <div className="apa-metrics apa-practice-metrics timing-metrics">{[
+    ["Average", timingLabel(average(values))], ["Median", timingLabel(median(values))],
+    ["Shortest", timingLabel(values.length ? Math.min(...values) : null)], ["Longest", timingLabel(values.length ? Math.max(...values) : null)],
+    [sampleLabel, String(values.length)]
+  ].map(([label, value]) => <div className="apa-card" key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>;
+  const comparison = (rows: {label: string; values: number[]; tone: string}[], unit: string) => {
+    const max = Math.max(1, ...rows.map(row => average(row.values) ?? 0));
+    return <div className="timing-comparison">{rows.map(row => {
+      const mean = average(row.values);
+      return <div key={row.label} className="timing-row"><div className="timing-row-label"><span>{row.label} <small>({row.values.length} {unit})</small></span><strong>{timingLabel(mean)}</strong></div><div className="timing-track" aria-hidden="true"><div className={`timing-fill timing-${row.tone}`} style={{width: `${mean === null ? 0 : mean / max * 100}%`}} /></div></div>;
+    })}</div>;
+  };
+  const buckets = [{label: "Under 30s", min: 0, max: 30}, {label: "30–59s", min: 30, max: 60}, {label: "1–2 min", min: 60, max: 120}, {label: "2+ min", min: 120, max: Infinity}];
+  return <div className="timing-dashboard">
+    <section className="apa-card timing-section"><div className="timing-heading"><h2>Measured turn durations</h2><span className="timing-tag">Recorded</span></div>
+      {measured.length ? <>{metrics(measured, "Recorded turns")}<h3>Player comparison</h3>{comparison([{label: "Selected player", values: measured, tone: "primary"}, {label: "Opponents", values: rivals, tone: "secondary"}], "turns")}
+      <h3>Turn duration distribution</h3><div className="timing-comparison">{buckets.map(bucket => {
+        const count = measured.filter(value => value >= bucket.min && value < bucket.max).length;
+        const percent = count / measured.length * 100;
+        return <div className="timing-row" key={bucket.label}><div className="timing-row-label"><span>{bucket.label}</span><strong>{count} · {percent.toFixed(0)}%</strong></div><div className="timing-track" aria-hidden="true"><div className="timing-fill timing-primary" style={{width: `${percent}%`}} /></div></div>;
+      })}</div></> : <div className="timing-empty"><strong>No measured turns yet</strong><p>Complete a game with turn tracking enabled to see actual player durations here. Older games may only have historical interval estimates.</p></div>}
+    </section>
+    <section className="apa-card timing-section"><h2>Turn duration and success</h2><p className="apa-muted">Average of per-game turn averages, grouped by result.</p>{wins.length || losses.length ? comparison([{label: "Games won", values: wins, tone: "win"}, {label: "Games lost", values: losses, tone: "loss"}], "games") : <div className="timing-empty">No measured game results to compare yet.</div>}<p className="apa-muted">Partial timing coverage and longer successful runs can influence these comparisons.</p></section>
+    <section className="apa-card timing-section"><div className="timing-heading"><h2>Historical game intervals</h2><span className="timing-tag">Estimated</span></div>
+      {intervals.length ? <>{metrics(intervals, "Game intervals")}<div className="timing-highlight"><span>Estimated average time per turn · both players</span><strong>{timingLabel(average(estimates))}</strong></div><div className="timing-row-label"><span>Historical coverage</span><strong>{intervals.length} / {eligible} games</strong></div><div className="timing-track" aria-hidden="true"><div className="timing-fill timing-secondary" style={{width: `${eligible ? intervals.length / eligible * 100 : 0}%`}} /></div></> : <div className="timing-empty">No consecutive game timestamps in this selection.</div>}
+      <p className="apa-muted">Intervals include racking and breaks. They are not measured playing time.</p>
+    </section>
+  </div>;
 }
