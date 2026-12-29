@@ -1,3 +1,6 @@
+import type { DivisionEvidence } from "../types/apa.ts";
+import { convolveScores, neutral } from "./lineupProjection.ts";
+
 export type DivisionFixture = {
   home: string;
   away: string;
@@ -54,4 +57,46 @@ export function simulateDivision(
     });
   }
   return results;
+}
+
+export function divisionFixtures(
+  evidence: DivisionEvidence,
+  selectedId: string,
+  forecasts: ReadonlyMap<string, readonly number[]>,
+  now = Date.now(),
+) {
+  const fixtures: DivisionFixture[] = [];
+  const seen = new Set<string>();
+  const baseline = Array.from(convolveScores(Array.from({ length: 5 }, () => neutral)));
+  let missing = 0;
+  let neutralCount = 0;
+  for (const match of evidence.matches) {
+    if (seen.has(match.external_id)) {
+      continue;
+    }
+    seen.add(match.external_id);
+    if (match.scores?.home != null && match.scores.away != null) {
+      continue;
+    }
+    const home = match.home?.external_id;
+    const away = match.away?.external_id;
+    if (!home || !away || !(Date.parse(match.starts_at ?? "") > now)) {
+      missing++;
+      continue;
+    }
+    const ownMatch = home === selectedId || away === selectedId;
+    const forecast = forecasts.get(match.external_id);
+    if (ownMatch && !forecast) {
+      missing++;
+      continue;
+    }
+    const probabilities = forecast ?? baseline;
+    neutralCount += Number(!forecast);
+    fixtures.push({
+      home,
+      away,
+      probabilities: away === selectedId ? probabilities.map((_, i) => probabilities[(i & 15) * 16 + (i >> 4)]) : probabilities,
+    });
+  }
+  return { fixtures, missing, neutralCount };
 }
