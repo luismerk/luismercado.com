@@ -34,7 +34,7 @@ class ApaHistoryCompletenessSyncTest < ActiveSupport::TestCase
     assert_equal [1, 1, 0, 1, 7, 2, 1, 1], integrity.values_at(:individual_matches, :valid_matches, :invalid_matches, :missing_dates, :team_matches, :players, :imported_team_matches, :partial_imports)
   end
 
-  test "manual sync reports discovery interruption without expanding to opponents" do
+  test "manual sync stops discovery on token expiration before reaching opponents" do
     Apa::LeagueSnapshot.create!(owner: @owner, synced_at: Time.current, teams: [{ "external_id" => "20", "players" => [{ "alias_external_id" => "30", "name" => "Player 0" }], "opponent_rosters" => { "21" => { "players" => [{ "alias_external_id" => "31", "name" => "Player 1" }] } } }])
     connection = Object.new
     connection.define_singleton_method(:fetch_alias_sessions) do |alias_id:, **|
@@ -49,6 +49,17 @@ class ApaHistoryCompletenessSyncTest < ActiveSupport::TestCase
     assert_equal 0, result.fetch(:batch).fetch(:schedules).fetch(:requests)
     assert_equal 0, result.fetch(:batch).fetch(:matches).fetch(:requests)
     assert_equal 2, result[:players]
+  end
+
+  test "opponent-only historical memberships expand schedule and score scope" do
+    Apa::LeagueSnapshot.create!(owner: @owner, synced_at: Time.current, teams: [{ "external_id" => "20", "players" => [{ "alias_external_id" => "30", "name" => "Player 0" }], "opponent_rosters" => { "21" => { "players" => [{ "alias_external_id" => "31", "name" => "Player 1" }] } } }])
+    historical = Apa::HistoryTeam.create!(owner: @owner, session: @season, external_id: "25", name: "Historical opponent")
+    Apa::HistoryMembership.create!(team: historical, player: @members[1].player, external_id: "45")
+    match = fixture("58", home_team: historical, away_team: @bye)
+    scope = Apa::HistorySyncScope.new(owner: @owner)
+    assert_equal %w[30 31], scope.players.map { |player| player[:alias_external_id] }
+    assert_includes scope.team_ids, historical.id
+    assert_includes scope.matches(Apa::HistoryTeamMatch.all), match
   end
 
   test "manual sync rejects members before accessing the API" do
