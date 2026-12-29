@@ -23,14 +23,19 @@ module Apa
           HistoryDiscoveryCheckpoint.find_or_create_by!(owner: @owner, alias_external_id: alias_id)
         end
         context = { stage: "alias_sessions", alias_external_id: alias_id, player_name: row[:name] }
-        if checkpoint.discovered_at.nil? || (cutoff && checkpoint.discovered_at < 1.day.ago)
+        refresh = checkpoint.discovered_at.nil? || checkpoint.discovered_at < 1.day.ago
+        if refresh
           remaining -= 1
           sessions = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), HistoryDiscoveryError::BudgetExpired) do
             @connection.fetch_alias_sessions(token: token, alias_id: alias_id)
           end
           @owner.with_lock do
             checkpoint.reload
-            checkpoint.update!(sessions: sessions, discovered_at: Time.current)
+            known_sessions = HistoryMembership.joins(:player, team: :session)
+              .where(apa_history_players: { owner_id: @owner.id, alias_external_id: alias_id })
+              .pluck("apa_history_sessions.external_id")
+            checkpoint.update!(sessions: sessions, discovered_at: Time.current,
+              completed_session_ids: checkpoint.completed_session_ids & known_sessions)
           end
         end
         sessions = checkpoint.sessions.map(&:deep_symbolize_keys)
