@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type { ScheduleMatch, PlayerId, LineupPlayer } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
 import type { ProjectedLineup } from "./lineupProjection.ts";
@@ -103,27 +104,9 @@ export function LineupResults({
             playerById={playerById}
             signed={signed}
             setPreferred={setPreferred}
+            opponents={opponents}
+            predictions={predictions}
           />
-          {projected && (
-            <div className="apa-lineup-scenarios">
-              {candidates.map((lineup, index) =>
-                "projection" in lineup &&
-                (showAll ||
-                  index < 5 ||
-                  (preferred.length === 5 && lineup.player_ids.every((id) => preferred.includes(id)))) ? (
-                  <details key={lineup.player_ids.join("-")}>
-                    <summary>Lineup #{index + 1} · View full matchups</summary>
-                    <LineupScenario
-                      lineup={lineup}
-                      playerById={playerById}
-                      opponents={opponents}
-                      predictions={predictions}
-                    />
-                  </details>
-                ) : null,
-              )}
-            </div>
-          )}
           {candidates.length > 5 && (
             <button type="button" className="apa-secondary apa-ranking-expand" onClick={() => setShowAll((v) => !v)}>
               {showAll ? "Show top 5" : "Show all " + candidates.length + " lineups"}
@@ -135,7 +118,7 @@ export function LineupResults({
   );
 }
 
-type LineupRankingTableProps = {
+type LineupRankingTableProps = ScenarioContext & {
   projected: boolean;
   match: ScheduleMatch | undefined;
   candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
@@ -155,6 +138,8 @@ function LineupRankingTable({
   playerById,
   signed,
   setPreferred,
+  opponents,
+  predictions,
 }: LineupRankingTableProps) {
   return (
     <div className="apa-projection-scroll">
@@ -172,58 +157,75 @@ function LineupRankingTable({
             .map(({ lineup, index }) => {
               const chosen = preferred.length === 5 && lineup.player_ids.every((id) => preferred.includes(id));
               return (
-                <tr key={lineup.player_ids.join("-")} data-chosen={chosen}>
-                  <td>{index + 1}</td>
-                  <td>
-                    <div className="apa-ranking-players">
-                      {lineup.player_ids.map((id) => {
-                        const p = playerById.get(id);
-                        if (!p) {
-                          return null;
-                        }
-                        return (
-                          <span key={id} title={p.name}>
-                            {p.name.split(" ").at(-1)} <b>{skillLabel(p)}</b>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </td>
-                  <td>{lineup.total_skill}/23</td>
-                  <td>{lineup.seniors}</td>
-                  {"projection" in lineup && (
-                    <>
-                      <td>
-                        <strong>
-                          {formatProjectedScore(
-                            lineup.projection.mostLikelyScores,
-                            lineup.projection.average,
-                            lineup.projection.opponentAverage,
-                          )}
-                        </strong>
-                        <br />
-                        <small>Win {(lineup.projection.winProbability * 100).toFixed(1)}%</small>
-                      </td>
-                      <td data-tone={lineupTone(lineup.projection.margin)}>{signed(lineup.projection.margin)}</td>
-                      <td>
-                        {signed(lineup.projection.worstMargin)} to {signed(lineup.projection.bestMargin)}
-                      </td>
-                      <td>{Math.round(lineup.projection.sameLevelCoverage * 100)}%</td>
-                    </>
-                  )}
-                  {match && (
+                <Fragment key={lineup.player_ids.join("-")}>
+                  <tr data-chosen={chosen}>
+                    <td>{index + 1}</td>
                     <td>
-                      <button
-                        type="button"
-                        className="apa-secondary"
-                        aria-pressed={chosen}
-                        onClick={() => setPreferred(lineup.player_ids)}
-                      >
-                        {chosen ? "Selected" : "Select"}
-                      </button>
+                      <div className="apa-ranking-players">
+                        {lineup.player_ids.map((id) => {
+                          const p = playerById.get(id);
+                          if (!p) {
+                            return null;
+                          }
+                          return (
+                            <span key={id} title={p.name}>
+                              {p.name.split(" ").at(-1)} <b>{skillLabel(p)}</b>
+                            </span>
+                          );
+                        })}
+                      </div>
                     </td>
+                    <td>{lineup.total_skill}/23</td>
+                    <td>{lineup.seniors}</td>
+                    {"projection" in lineup && (
+                      <>
+                        <td>
+                          <strong>
+                            {formatProjectedScore(
+                              lineup.projection.mostLikelyScores,
+                              lineup.projection.average,
+                              lineup.projection.opponentAverage,
+                            )}
+                          </strong>
+                          <br />
+                          <small>Win {(lineup.projection.winProbability * 100).toFixed(1)}%</small>
+                        </td>
+                        <td data-tone={lineupTone(lineup.projection.margin)}>{signed(lineup.projection.margin)}</td>
+                        <td>
+                          {signed(lineup.projection.worstMargin)} to {signed(lineup.projection.bestMargin)}
+                        </td>
+                        <td>{Math.round(lineup.projection.sameLevelCoverage * 100)}%</td>
+                      </>
+                    )}
+                    {match && (
+                      <td>
+                        <button
+                          type="button"
+                          className="apa-secondary"
+                          aria-pressed={chosen}
+                          onClick={() => setPreferred(lineup.player_ids)}
+                        >
+                          {chosen ? "Selected" : "Select"}
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                  {projected && "projection" in lineup && (
+                    <tr className="apa-ranking-preview-row">
+                      <td colSpan={match ? 9 : 8}>
+                        <details className="apa-ranking-preview">
+                          <summary>Lineup #{index + 1} · View full matchups</summary>
+                          <LineupScenario
+                            lineup={lineup}
+                            playerById={playerById}
+                            opponents={opponents}
+                            predictions={predictions}
+                          />
+                        </details>
+                      </td>
+                    </tr>
                   )}
-                </tr>
+                </Fragment>
               );
             })}
         </tbody>
