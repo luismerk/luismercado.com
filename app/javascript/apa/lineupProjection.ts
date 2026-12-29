@@ -97,6 +97,7 @@ export function summarizeScores(scores: Float64Array, scenarios: number) {
 // Extremes are of expected scores, not actual outcome bounds.
 export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">> = T & {
   projection: ScoreSummary & {
+    jointScoreProbabilities: number[];
     average: number;
     opponentAverage: number;
     margin: number;
@@ -221,6 +222,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
         ...lineup,
         projection: {
           ...summarizeScores(scores, orders.length),
+          jointScoreProbabilities: Array.from(scores, (weight) => weight / orders.length),
           average: total / orders.length,
           opponentAverage: opponentTotal / orders.length,
           margin: (total - opponentTotal) / orders.length,
