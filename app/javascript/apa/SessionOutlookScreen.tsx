@@ -10,15 +10,16 @@ import { useSnapshotTeam } from "./useSnapshotTeam";
 import "./sessionOutlook.css";
 
 type Projection = ReturnType<typeof lineupPlanningModel>;
-type Week = { match: ScheduleMatch; opponent: string; actual?: number; projection?: Projection };
+type Week = { match: ScheduleMatch; opponent: string; actual?: number; opponentActual?: number; projection?: Projection };
 
-function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueSnapshot): Week {
+function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueSnapshot, strategy: string): Week {
   const home = match.home?.external_id === team.external_id;
   const opponent = (home ? match.away : match.home)?.name || "Opponent unavailable";
   const row: Week = { match, opponent };
   if (match.scored || match.status === "COMPLETED") {
     const score = home ? match.scores?.home : match.scores?.away;
-    return { ...row, actual: score ?? undefined };
+    const opponentScore = home ? match.scores?.away : match.scores?.home;
+    return { ...row, actual: score ?? undefined, opponentActual: opponentScore ?? undefined };
   }
   if (!team.in_latest_sync || !match.home || !match.away || team.players.length > 8) {
     return row;
@@ -35,12 +36,12 @@ function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueS
       unavailable: [],
       required: [],
       preferred: [],
-      strategy: "points",
+      strategy,
     }),
   };
 }
 
-function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: LeagueSnapshot }) {
+function SessionForecast({ team, snapshot, strategy }: { team: SnapshotTeam; snapshot: LeagueSnapshot; strategy: string }) {
   const [weeks, setWeeks] = useState<Week[]>([]);
   const matches = team.schedule?.matches || [];
   useEffect(() => {
@@ -53,13 +54,13 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
       if (index >= ordered.length) {
         return;
       }
-      const row = projectWeek(team, ordered[index++], snapshot);
+      const row = projectWeek(team, ordered[index++], snapshot, strategy);
       setWeeks((previous) => [...previous, row]);
       timer = setTimeout(next, 0);
     }
     timer = setTimeout(next, 0);
     return () => clearTimeout(timer);
-  }, [team, snapshot]);
+  }, [team, snapshot, strategy]);
   const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
   const expected = weeks.reduce((sum, row) => sum + (row.projection?.recommended?.projection.average ?? 0), 0);
   const covered = weeks.filter((row) => row.actual !== undefined || row.projection?.recommended).length;
@@ -94,6 +95,7 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
           Calculating weekly projections… {weeks.length} / {matches.length}
         </p>
       )}
+      <SessionRecord weeks={weeks} />
       <CumulativePoints weeks={weeks} />
       <section className="apa-card">
         <h2>Weekly lineup projections</h2>
@@ -103,6 +105,29 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
         ))}
       </section>
     </>
+  );
+}
+
+function SessionRecord({ weeks }: { weeks: Week[] }) {
+  const record = weeks.reduce((total, row) => {
+    if (row.actual !== undefined && row.opponentActual !== undefined) {
+      total.wins += Number(row.actual > row.opponentActual);
+      total.losses += Number(row.actual < row.opponentActual);
+      total.ties += Number(row.actual === row.opponentActual);
+    } else if (row.projection?.recommended) {
+      const forecast = row.projection.recommended.projection;
+      total.wins += forecast.winProbability;
+      total.losses += forecast.lossProbability;
+      total.ties += forecast.tieProbability;
+    }
+    return total;
+  }, { wins: 0, losses: 0, ties: 0 });
+  return (
+    <section className="apa-card">
+      <h2>Expected session record</h2>
+      <p>{record.wins.toFixed(1)} wins · {record.losses.toFixed(1)} losses · {record.ties.toFixed(1)} ties</p>
+      <p className="apa-muted">Based on covered matches only. Fractional results are sums of probabilities.</p>
+    </section>
   );
 }
 
@@ -174,6 +199,7 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
 export default function SessionOutlookScreen() {
   const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
   const [error, setError] = useState("");
+  const [strategy, setStrategy] = useState("points");
   const teams = snapshot?.teams || [];
   const [team, select] = useSnapshotTeam(teams);
   useEffect(() => {
@@ -203,7 +229,18 @@ export default function SessionOutlookScreen() {
           <p>
             {team.session_name} {team.session_year}
           </p>
-          <SessionForecast key={team.external_id} team={team} snapshot={snapshot} />
+          <label className="apa-live-select">
+            Projection strategy
+            <select value={strategy} onChange={(event) => setStrategy(event.target.value)}>
+              <option value="points">Highest projected points</option>
+              <option value="margin">Highest projected margin</option>
+              <option value="win">Highest win probability</option>
+              <option value="loss">Lowest loss probability</option>
+              <option value="upside">Highest winning upside</option>
+              <option value="safe">Lowest downside</option>
+            </select>
+          </label>
+          <SessionForecast key={team.external_id + ":" + strategy} team={team} snapshot={snapshot} strategy={strategy} />
         </>
       )}
     </>
