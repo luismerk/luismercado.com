@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {projectLineups,convolveScores,summarizeScores,formatProjectedScore} from "../../app/javascript/apa/lineupProjection.ts";
+import {projectLineups,convolveScores,summarizeScores,formatProjectedScore,conditionalScorePath,neutral} from "../../app/javascript/apa/lineupProjection.ts";
 function projectionOf(row: ReturnType<typeof projectLineups>[number]) {
  assert.ok("projection" in row);
  return row.projection;
@@ -90,4 +90,19 @@ test("retained scenarios use actual legal opponents and consistent scores",()=>{
  assert.equal(p.bestPairing!.score,15);
  assert.equal(p.worstPairing!.score,0);
  assert.equal(p.representativePairing!.score,3);
+});
+
+test("conditional path selects the highest probability combination for the target", () => {
+  const first = joint([[3,0,.8],[0,3,.2]]).scoreDistribution.outcomes;
+  const second = joint([[3,0,.6],[0,3,.4]]).scoreDistribution.outcomes;
+  assert.deepEqual(conditionalScorePath([first,second],[3,3]), [first[0],second[1]]);
+  assert.equal(conditionalScorePath([first,second],[2,2]), null);
+});
+test("neutral five-match path sums to the modal team score", () => {
+  const distributions = Array.from({length:5},()=>neutral);
+  const target = summarizeScores(convolveScores(distributions),1).mostLikelyScore;
+  const path = conditionalScorePath(distributions,target);
+  assert.ok(path);
+  assert.equal(path.length,5);
+  assert.deepEqual([path.reduce((s,o)=>s+o.points,0),path.reduce((s,o)=>s+o.opponentPoints,0)],target);
 });
