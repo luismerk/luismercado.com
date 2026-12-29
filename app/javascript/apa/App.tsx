@@ -11,6 +11,7 @@ import StatsScreen from "./StatsScreen";
 import TeamHistoryScreen from "./TeamHistoryScreen";
 import HomeDashboard from "./HomeDashboard.tsx";
 import LineupsScreen from "./LineupsScreen";
+import SessionOutlookScreen from "./SessionOutlookScreen";
 import PredictionAnalyticsScreen from "./PredictionAnalyticsScreen";
 import ScheduleScreen from "./ScheduleScreen";
 import MatchDetailScreen from "./MatchDetailScreen";
@@ -22,6 +23,7 @@ const navIcons: Record<string, string> = {
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8" +
     "M22 21v-2a4 4 0 0 0-3-4M16 3a4 4 0 0 1 0 8",
   "/matches": "M3 5h18v16H3zM7 3v4M17 3v4M3 10h18",
+  "/session-outlook": "M3 20h18M4 15l5-5 4 3 7-9M15 4h5v5",
   "/lineups": "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M11 15v6",
   "/stats": "M4 20h16M7 16V9M12 16V4M17 16v-5",
   "/history": "M3 12a9 9 0 1 0 3-7M3 3v6h6M12 7v5l4 2",
@@ -218,6 +220,10 @@ function CaptainHeader({
             <NavIcon path="/lineups" />
             <span>Lineup Planner</span>
           </NavLink>
+          <NavLink to="/session-outlook" className="apa-header-menu-trigger">
+            <NavIcon path="/session-outlook" />
+            <span>Session Outlook</span>
+          </NavLink>
           {admin && (
             <ToolMenu label="Administration" paths={["/data-management", "/diagnostics", "/prediction-analytics"]}>
               <NavigationLink path="/data-management" label="Data Management" />
@@ -275,6 +281,7 @@ function CaptainMain({
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
+          <Route path="/session-outlook" element={captainTools || admin ? <SessionOutlookScreen /> : <Navigate to="/" replace />} />
           <Route path="/lineups" element={captainTools || admin ? <LineupsScreen /> : <Navigate to="/" replace />} />
           <Route
             path="/prediction-analytics"
