@@ -95,7 +95,8 @@ export function divisionFixtures(
     fixtures.push({
       home,
       away,
-      probabilities: away === selectedId ? probabilities.map((_, i) => probabilities[(i & 15) * 16 + (i >> 4)]) : probabilities,
+      probabilities:
+        away === selectedId ? probabilities.map((_, i) => probabilities[(i & 15) * 16 + (i >> 4)]) : probabilities,
     });
   }
   return { fixtures, missing, neutralCount };
