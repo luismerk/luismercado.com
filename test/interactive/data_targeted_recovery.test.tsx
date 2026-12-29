@@ -118,7 +118,7 @@ test("fill history gaps uses routine history scope", async () => {
   const fetch = mock(batch({ status: "complete_batch", requests: 0 }));
   await launch(fetch, "Fill history gaps");
   expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
-  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true });
+  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, sync_started_at: expect.any(String) });
 });
 
 test.each([
