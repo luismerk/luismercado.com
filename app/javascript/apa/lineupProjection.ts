@@ -279,3 +279,28 @@ export function compareMatchups(
   const y = matchupSummary(b.p);
   return y.winProbability - x.winProbability || y.margin - x.margin || b.sameLevel - a.sameLevel;
 }
+
+/** Most probable individual outcome path conditional on a specific team score. */
+export function conditionalScorePath(distributions: readonly (readonly ScoreOutcome[])[], target: ScorePair) {
+  let states = new Map<number, { probability: number; outcomes: ScoreOutcome[] }>();
+  states.set(0, { probability: 1, outcomes: [] });
+  for (const distribution of distributions) {
+    const next = new Map<number, { probability: number; outcomes: ScoreOutcome[] }>();
+    for (const [key, state] of states) {
+      for (const outcome of distribution) {
+        const own = (key >> 4) + outcome.points;
+        const away = (key & 15) + outcome.opponentPoints;
+        if (own > target[0] || away > target[1] || outcome.probability <= 0) {
+          continue;
+        }
+        const index = own * 16 + away;
+        const probability = state.probability * outcome.probability;
+        if (probability > (next.get(index)?.probability ?? 0)) {
+          next.set(index, { probability, outcomes: [...state.outcomes, outcome] });
+        }
+      }
+    }
+    states = next;
+  }
+  return states.get(target[0] * 16 + target[1])?.outcomes ?? null;
+}
