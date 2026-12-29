@@ -71,6 +71,9 @@ export function summarizeScores(scores: Float64Array, scenarios: number) {
       mode = i;
     }
   }
+  const pointProbabilities = Array.from({ length: 16 }, (_, points) =>
+    scores.slice(points * 16, points * 16 + 16).reduce((sum, value) => sum + value / scenarios, 0),
+  );
   const mostLikelyScores: ScorePair[] = [];
   for (let i = 0; i < 256; i++) {
     if (scores[i] > 0 && Math.abs(scores[i] / scenarios - scores[mode] / scenarios) < 1e-12) {
@@ -78,6 +81,7 @@ export function summarizeScores(scores: Float64Array, scenarios: number) {
     }
   }
   return {
+    pointProbabilities,
     winProbability,
     tieProbability,
     lossProbability,
