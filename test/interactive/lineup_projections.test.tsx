@@ -64,7 +64,7 @@ test("recommended lineup can be selected and saved", async () => {
   expect(body.lineup_player_ids).toHaveLength(5);
   expect(body.lineup_player_ids).toContain("1");
 });
-test("best-case pairing lists five distinct opponent targets", async () => {
+test("strategy pairing lists five distinct opponent targets", async () => {
   await setup();
   const outlook = section("Team outlook");
   const breakdown = outlook.getByText(/One most probable outcome path/).parentElement!;
@@ -77,13 +77,13 @@ test("best-case pairing lists five distinct opponent targets", async () => {
   }, [0, 0]);
   expect(outlook.getByText(new RegExp(`Total: ${totals.join(" – ")}`))).toBeVisible();
 });
-test("best-case lineup selection updates workflow", async () => {
+test("strategy lineup selection updates workflow", async () => {
   const { user } = await setup();
-  await user.click(section("Team outlook").getByRole("button", { name: "Select best-case lineup" }));
+  await user.click(section("Team outlook").getByRole("button", { name: "Select strategy lineup" }));
   expect(section("Match workflow").getByText(/Lineup selected/)).toBeVisible();
-  expect(section("Team outlook").getByRole("button", { name: "Best-case lineup selected" })).toHaveAttribute("aria-pressed", "true");
+  expect(section("Team outlook").getByRole("button", { name: "Strategy lineup selected" })).toHaveAttribute("aria-pressed", "true");
   expect(section("Team outlook").getByText(/Selected lineup #/)).toBeVisible();
-  expect(section("Team outlook").getByRole("button", { name: "Save best-case plan" })).toBeEnabled();
+  expect(section("Team outlook").getByRole("button", { name: "Save strategy plan" })).toBeEnabled();
 });
 test("uncovered players explicitly show missing evidence", async () => {
   await setup();
@@ -122,4 +122,20 @@ test("removing only evidence-backed player removes their suggestions", async () 
   expect(section("Matchup suggestions by player").getAllByText("No historical points evidence yet.")).toHaveLength(5);
   expect(recommendation().queryByText("Own 1", { exact: true })).not.toBeInTheDocument();
   expect(recommendation().getByText(/Evidence coverage: 0%/)).toBeVisible();
+});
+
+test("team outlook preview follows all six ranking strategies", async () => {
+  const { user } = await setup();
+  for (const [value, label] of [
+    ["margin", "Highest projected margin"],
+    ["upside", "Highest winning upside"],
+    ["safe", "Lowest downside"],
+    ["points", "Highest projected points"],
+    ["win", "Highest win probability"],
+    ["loss", "Lowest loss probability"],
+  ]) {
+    await user.selectOptions(ranking(), value);
+    expect(section("Team outlook").getByRole("heading", { name: label + " · Pairing preview" })).toBeVisible();
+    expect(section("Team outlook").getByText(/One most probable outcome path/)).toBeVisible();
+  }
 });
