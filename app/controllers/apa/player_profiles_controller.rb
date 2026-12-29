@@ -16,7 +16,8 @@ module Apa
           entry[:played] += 1
           entry[:wins] += 1 if row.winner_side == side
           entry[:points] += row.public_send("#{side}_points")
-          entry[:skill_level] = row.public_send("#{side}_skill_level")
+          level = row.public_send("#{side}_skill_level")
+          entry[:skill_level] = level if entry[:skill_level].nil? || (2..7).cover?(level)
         end
       end
       teams = synchronized_teams
@@ -37,7 +38,7 @@ module Apa
       evidence = HistoryEvidence.new(owner: current_user).call(teams: [{ "players" => [{ "alias_external_id" => player.alias_external_id }] }])
       scores = evidence.values.flat_map { |entry| entry[:scores] }.select { |score| score[:alias_external_id] == player.alias_external_id }
       scores = scores.sort_by { |score| score[:starts_at] || Time.at(0) }.reverse
-      skill_level = CurrentPlayerSkillLevels.new(teams: synchronized_teams).resolve(player.alias_external_id, historical_level: scores.first&.fetch(:skill_level))
+      skill_level = CurrentPlayerSkillLevels.new(teams: synchronized_teams).resolve(player.alias_external_id, historical_level: (scores.find { |score| (2..7).cover?(score[:skill_level]) } || scores.first)&.fetch(:skill_level))
       render json: { name: player.name, alias_external_id: player.alias_external_id,
         memberships: memberships.map { |membership| { team_name: membership.team.name, team_external_id: membership.team.external_id,
           session_name: membership.team.session.name, session_external_id: membership.team.session.external_id, session_year: membership.team.session.year } },
