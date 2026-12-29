@@ -174,6 +174,32 @@ function SessionRecord({ weeks }: { weeks: Week[] }) {
   );
 }
 
+function forecastRange(weeks: Week[]) {
+  let distribution = [1];
+  for (const row of weeks) {
+    const probabilities = row.projection?.recommended?.projection.pointProbabilities;
+    if (!probabilities) {
+      continue;
+    }
+    const next = Array<number>(distribution.length + probabilities.length - 1).fill(0);
+    distribution.forEach((weight, i) => {
+      probabilities.forEach((probability, j) => {
+        next[i + j] += weight * probability;
+      });
+    });
+    distribution = next;
+  }
+  const quantile = (target: number) => {
+    let cumulative = 0;
+    return distribution.findIndex((probability) => {
+      cumulative += probability;
+      return cumulative >= target;
+    });
+  };
+  const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
+  return [actual + quantile(0.1), actual + quantile(0.9)];
+}
+
 function CumulativePoints({ weeks }: { weeks: Week[] }) {
   let total = 0;
   const points = weeks.map((row) => {
@@ -185,15 +211,25 @@ function CumulativePoints({ weeks }: { weeks: Week[] }) {
     return total;
   });
   const max = Math.max(1, total);
+  const [lower, upper] = forecastRange(weeks);
   return (
     <section className="apa-card">
       <h2>Cumulative covered points</h2>
       <p className="apa-muted">Missing weeks are excluded, not estimated as zero.</p>
+      <p>
+        Central 80% forecast range: {lower}–{upper} points
+      </p>
+      <p className="apa-muted">Assumes independent weekly outcomes and fixed skill levels. Actual results are solid.</p>
       <div className="apa-session-chart">
         {points.map((value, index) => (
           <div key={weeks[index].match.external_id}>
             <small>{value === null ? "—" : value.toFixed(1)}</small>
-            <span style={{ height: value === null ? 0 : (120 * value) / max }} />
+            <span
+              style={{
+                height: value === null ? 0 : (120 * value) / max,
+                opacity: weeks[index].actual === undefined ? 0.45 : 1,
+              }}
+            />
             <small>W{weeks[index].match.week ?? "?"}</small>
           </div>
         ))}
