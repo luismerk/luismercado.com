@@ -84,7 +84,9 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
         </section>
         <section className="apa-card">
           <small>Schedule coverage</small>
-          <h2>{covered} / {matches.length}</h2>
+          <h2>
+            {covered} / {matches.length}
+          </h2>
         </section>
       </div>
       {weeks.length < matches.length && (
