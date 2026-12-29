@@ -38,7 +38,7 @@ test("historical away match uses archived score and individual evidence",async()
  setup({live:false,history:{name:"Archived Team",matches:[{external_id:"20",opponent_name:"Rival",opponent_external_id:"13",home:false,points:4,opponent_points:9}],individual_results:{"20":[row]}}});
  expect(await screen.findByRole("heading",{name:"Archived Team vs Rival"})).toBeVisible();
  expect(screen.getByText("4 – 9")).toBeVisible();
- expect(within(screen.getByRole("table")).getByRole("link",{name:"Alex"})).toBeVisible();
+ expect(within(screen.getByRole("article",{name:"Match 1"})).getByRole("link",{name:"Alex"})).toBeVisible();
  expect(screen.queryByRole("link",{name:"Plan lineup"})).not.toBeInTheDocument();
 });
 test("missing match offers return to schedule",async()=>{
