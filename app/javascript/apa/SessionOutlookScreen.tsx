@@ -10,7 +10,13 @@ import { useSnapshotTeam } from "./useSnapshotTeam";
 import "./sessionOutlook.css";
 
 type Projection = ReturnType<typeof lineupPlanningModel>;
-type Week = { match: ScheduleMatch; opponent: string; actual?: number; opponentActual?: number; projection?: Projection };
+type Week = {
+  match: ScheduleMatch;
+  opponent: string;
+  actual?: number;
+  opponentActual?: number;
+  projection?: Projection;
+};
 
 function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueSnapshot, strategy: string): Week {
   const home = match.home?.external_id === team.external_id;
@@ -253,7 +259,12 @@ export default function SessionOutlookScreen() {
               <option value="safe">Lowest downside</option>
             </select>
           </label>
-          <SessionForecast key={team.external_id + ":" + strategy} team={team} snapshot={snapshot} strategy={strategy} />
+          <SessionForecast
+            key={team.external_id + ":" + strategy}
+            team={team}
+            snapshot={snapshot}
+            strategy={strategy}
+          />
         </>
       )}
     </>
