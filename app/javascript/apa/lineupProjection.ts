@@ -100,6 +100,8 @@ export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">
     worstMargin: number;
     favorable: number;
     bestPairing: BestPairing | null;
+    worstPairing: BestPairing | null;
+    representativePairing: BestPairing | null;
     best: number;
     worst: number;
     scenarios: number;
@@ -142,6 +144,8 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       let worstMargin = Infinity;
       let favorable = 0;
       let bestPairing: BestPairing | null = null;
+      let worstPairing: BestPairing | null = null;
+      const evaluated: { order: PlayerId[]; score: number; opponentScore: number }[] = [];
       const scores = new Float64Array(256);
       for (const order of orders) {
         const distribution = convolveScores(
@@ -173,11 +177,33 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           bestMargin = margin;
           bestPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
         }
-        worstMargin = Math.min(worstMargin, margin);
+        if (margin < worstMargin) {
+          worstMargin = margin;
+          worstPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
+        }
+        evaluated.push({ order, score, opponentScore });
         min = Math.min(min, score);
         max = Math.max(max, score);
         total += score;
       }
+      const average = total / orders.length;
+      const opponentAverage = opponentTotal / orders.length;
+      const distance = (p: (typeof evaluated)[number]) =>
+        Math.abs(p.score - average) + Math.abs(p.opponentScore - opponentAverage);
+      const representative = evaluated.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+      const representativePairing = {
+        opponentIds: representative.order,
+        score: representative.score,
+        opponentScore: representative.opponentScore,
+        ...summarizeScores(
+          convolveScores(
+            lineup.player_ids.map(
+              (id, i) => predictions.get(id)?.get(representative.order[i])?.scoreDistribution?.outcomes ?? neutral,
+            ),
+          ),
+          1,
+        ),
+      };
       return {
         ...lineup,
         projection: {
@@ -189,6 +215,8 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           worstMargin,
           favorable,
           bestPairing,
+          worstPairing,
+          representativePairing,
           best: max,
           worst: min,
           scenarios: orders.length,
