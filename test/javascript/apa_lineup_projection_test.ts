@@ -106,3 +106,11 @@ test("neutral five-match path sums to the modal team score", () => {
   assert.equal(path.length,5);
   assert.deepEqual([path.reduce((s,o)=>s+o.points,0),path.reduce((s,o)=>s+o.opponentPoints,0)],target);
 });
+
+test("equal projections retain distinct pairing examples", () => {
+  const lineup = {player_ids:[1,2,3,4,5],total_skill:15};
+  const p = projectionOf(projectLineups([lineup],[lineup],new Map())[0]);
+  const pairings = [p.bestPairing,p.representativePairing,p.worstPairing];
+  assert.equal(new Set(pairings.map(pairing=>pairing?.opponentIds.join(","))).size,3);
+  assert.equal(p.bestMargin,p.worstMargin);
+});
