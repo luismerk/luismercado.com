@@ -58,11 +58,13 @@ export function TeamProjectionOutlook({
   message: string;
   setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
 }) {
-  if (!pathToVictory.projection.bestPairing) {
+  const preview = candidates[0];
+  if (!preview || !("projection" in preview) || !preview.projection.strategyPairing) {
     return null;
   }
-  const selected = preferred.length === 5 && pathToVictory.player_ids.every((id) => preferred.includes(id));
-  const rank = candidates.findIndex((lineup) => pathToVictory.player_ids.every((id) => lineup.player_ids.includes(id)));
+  const pairing = preview.projection.strategyPairing;
+  const selected = preferred.length === 5 && preview.player_ids.every((id) => preferred.includes(id));
+  const rank = 0;
   return (
     <section className="apa-card apa-strategy-recommendation">
       <h2>Team outlook</h2>
@@ -99,31 +101,24 @@ export function TeamProjectionOutlook({
           ))}
         </select>
       </label>
-      <h3>{pathToVictory.projection.bestMargin > 1e-9 ? "Path to victory" : "Best available pairing"}</h3>
+      <h3>{strategyLabels[strategy]} · Pairing preview</h3>
       <p>
-        <strong>
-          {formatProjectedScore(
-            pathToVictory.projection.bestPairing.mostLikelyScore,
-            pathToVictory.projection.bestPairing.score,
-            pathToVictory.projection.bestPairing.opponentScore,
-          )}
-        </strong>{" "}
-        · {pathToVictory.total_skill}/23 skill · {pathToVictory.seniors}/2 seniors
+        <strong>{formatProjectedScore(pairing.mostLikelyScore, pairing.score, pairing.opponentScore)}</strong> ·{" "}
+        {preview.total_skill}/23 skill · {preview.seniors}/2 seniors
       </p>
       <p>
-        Scenario win probability:{" "}
-        <strong>{(pathToVictory.projection.bestPairing.winProbability * 100).toFixed(1)}%</strong>
+        Scenario win probability: <strong>{(pairing.winProbability * 100).toFixed(1)}%</strong>
       </p>
       <ScenarioBreakdown
-        lineup={pathToVictory}
-        pairing={pathToVictory.projection.bestPairing}
+        lineup={preview}
+        pairing={pairing}
         playerById={playerById}
         opponents={opponents}
         predictions={predictions}
       />
       <p className="apa-muted">
-        Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result. The win
-        probability is conditional on this pairing. Bonus points excluded.
+        Pairing preview is conditional on opponent attendance and cooperation. Lowest downside shows the worst expected
+        pairing for the safest ranked lineup. Bonus points excluded.
       </p>
       {match && (
         <div className="apa-strategy-actions">
@@ -131,13 +126,13 @@ export function TeamProjectionOutlook({
             type="button"
             className={selected ? "" : "apa-secondary"}
             aria-pressed={selected}
-            onClick={() => setPreferred(pathToVictory.player_ids)}
+            onClick={() => setPreferred(preview.player_ids)}
           >
-            {selected ? "Best-case lineup selected" : "Select best-case lineup"}
+            {selected ? "Strategy lineup selected" : "Select strategy lineup"}
           </button>
           {selected && (
             <button type="button" disabled={saving} onClick={save}>
-              Save best-case plan
+              Save strategy plan
             </button>
           )}
           <span role="status">{selected ? `Selected lineup #${rank + 1} · Save plan to keep selection.` : ""}</span>

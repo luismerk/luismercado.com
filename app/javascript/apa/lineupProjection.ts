@@ -102,6 +102,7 @@ export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">
     bestPairing: BestPairing | null;
     worstPairing: BestPairing | null;
     representativePairing: BestPairing | null;
+    strategyPairing: BestPairing | null;
     best: number;
     worst: number;
     scenarios: number;
@@ -144,6 +145,8 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       let worstMargin = Infinity;
       let favorable = 0;
       let bestPairing: BestPairing | null = null;
+      let strategyPairing: BestPairing | null = null;
+      let strategyValue = -Infinity;
       let worstPairing: BestPairing | null = null;
       const evaluated: { order: PlayerId[]; score: number; opponentScore: number }[] = [];
       const scores = new Float64Array(256);
@@ -181,6 +184,12 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           worstMargin = margin;
           worstPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
         }
+        const summary = summarizeScores(distribution, 1);
+        const value = pairingStrategyValue(strategy, score, opponentScore, summary);
+        if (value > strategyValue) {
+          strategyValue = value;
+          strategyPairing = { opponentIds: order, score, opponentScore, ...summary };
+        }
         evaluated.push({ order, score, opponentScore });
         min = Math.min(min, score);
         max = Math.max(max, score);
@@ -217,6 +226,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           bestPairing,
           worstPairing,
           representativePairing,
+          strategyPairing: strategy === "margin" ? representativePairing : strategyPairing,
           best: max,
           worst: min,
           scenarios: orders.length,
@@ -303,4 +313,19 @@ export function conditionalScorePath(distributions: readonly (readonly ScoreOutc
     states = next;
   }
   return states.get(target[0] * 16 + target[1])?.outcomes ?? null;
+}
+
+function pairingStrategyValue(strategy: string, score: number, opponentScore: number, summary: ScoreSummary) {
+  switch (strategy) {
+    case "safe":
+      return opponentScore - score;
+    case "points":
+      return score;
+    case "win":
+      return summary.winProbability;
+    case "loss":
+      return summary.avoidLoss;
+    default:
+      return score - opponentScore;
+  }
 }
