@@ -41,7 +41,15 @@ function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueS
   };
 }
 
-function SessionForecast({ team, snapshot, strategy }: { team: SnapshotTeam; snapshot: LeagueSnapshot; strategy: string }) {
+function SessionForecast({
+  team,
+  snapshot,
+  strategy,
+}: {
+  team: SnapshotTeam;
+  snapshot: LeagueSnapshot;
+  strategy: string;
+}) {
   const [weeks, setWeeks] = useState<Week[]>([]);
   const matches = team.schedule?.matches || [];
   useEffect(() => {
@@ -109,23 +117,28 @@ function SessionForecast({ team, snapshot, strategy }: { team: SnapshotTeam; sna
 }
 
 function SessionRecord({ weeks }: { weeks: Week[] }) {
-  const record = weeks.reduce((total, row) => {
-    if (row.actual !== undefined && row.opponentActual !== undefined) {
-      total.wins += Number(row.actual > row.opponentActual);
-      total.losses += Number(row.actual < row.opponentActual);
-      total.ties += Number(row.actual === row.opponentActual);
-    } else if (row.projection?.recommended) {
-      const forecast = row.projection.recommended.projection;
-      total.wins += forecast.winProbability;
-      total.losses += forecast.lossProbability;
-      total.ties += forecast.tieProbability;
-    }
-    return total;
-  }, { wins: 0, losses: 0, ties: 0 });
+  const record = weeks.reduce(
+    (total, row) => {
+      if (row.actual !== undefined && row.opponentActual !== undefined) {
+        total.wins += Number(row.actual > row.opponentActual);
+        total.losses += Number(row.actual < row.opponentActual);
+        total.ties += Number(row.actual === row.opponentActual);
+      } else if (row.projection?.recommended) {
+        const forecast = row.projection.recommended.projection;
+        total.wins += forecast.winProbability;
+        total.losses += forecast.lossProbability;
+        total.ties += forecast.tieProbability;
+      }
+      return total;
+    },
+    { wins: 0, losses: 0, ties: 0 },
+  );
   return (
     <section className="apa-card">
       <h2>Expected session record</h2>
-      <p>{record.wins.toFixed(1)} wins · {record.losses.toFixed(1)} losses · {record.ties.toFixed(1)} ties</p>
+      <p>
+        {record.wins.toFixed(1)} wins · {record.losses.toFixed(1)} losses · {record.ties.toFixed(1)} ties
+      </p>
       <p className="apa-muted">Based on covered matches only. Fractional results are sums of probabilities.</p>
     </section>
   );
