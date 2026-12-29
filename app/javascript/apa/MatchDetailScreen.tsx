@@ -136,7 +136,7 @@ function MatchDetailHeader({
   matchId: string;
 }) {
   return (
-    <section className="apa-card apa-home-hero">
+    <section className="apa-card apa-home-hero apa-match-hero">
       <span className="apa-home-eyebrow">
         {match.week != null ? "Week " + match.week + " · " : ""}
         {matchStatus(completed, upcoming)}
@@ -146,10 +146,20 @@ function MatchDetailHeader({
       </h1>
       {result && (
         <div className="apa-match-detail-score">
+          <div className="apa-match-score-labels">
+            <span>{team.name}</span>
+            <span>{opponent?.name || "Unknown opponent"}</span>
+          </div>
           <strong>
             {result.points} – {result.against}
           </strong>
-          <span data-outcome={result.outcome}>{{ W: "Win", L: "Loss", T: "Tie" }[result.outcome]}</span>
+          <div className="apa-match-score-rail" aria-hidden="true">
+            <span style={{ flex: result.points }} />
+            <span style={{ flex: result.against }} />
+          </div>
+          <span className="apa-match-outcome" data-outcome={result.outcome}>
+            {{ W: "Win", L: "Loss", T: "Tie" }[result.outcome]}
+          </span>
         </div>
       )}
       <p>
@@ -174,10 +184,15 @@ function IndividualMatchResults({
   rows: (Omit<import("../types/apa.ts").ScoreObservation, "external_id"> & { match_position: number })[];
 }) {
   return (
-    <section className="apa-card">
+    <section className="apa-card apa-match-results">
       <h2>Individual match results</h2>
       {rows.length ? (
         <>
+          <div className="apa-match-result-summary">
+            <span>{rows.filter((row) => row.won === true).length} wins</span>
+            <span>{rows.filter((row) => row.won === false).length} losses</span>
+            <span>{rows.length}/5 positions</span>
+          </div>
           <div className="apa-stat-table-wrap">
             <table className="apa-scout-table">
               <thead>
@@ -191,8 +206,8 @@ function IndividualMatchResults({
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.match_position}>
-                    <td>{row.match_position}</td>
+                  <tr key={row.match_position} data-result={individualOutcome(row.won)}>
+                    <td className="apa-match-position">{row.match_position}</td>
                     <th scope="row">
                       <Player name={row.player_name} alias={row.alias_external_id} skill={row.skill_level} />
                     </th>
@@ -203,10 +218,10 @@ function IndividualMatchResults({
                         skill={row.opponent_skill_level}
                       />
                     </td>
-                    <td>
+                    <td className="apa-match-racks">
                       {row.racks_won ?? "—"}–{row.opponent_racks_won ?? "—"}
                     </td>
-                    <td>
+                    <td className="apa-match-points">
                       {row.points ?? "—"}–{row.opponent_points ?? "—"}
                     </td>
                     <td data-outcome={individualOutcome(row.won)}>
