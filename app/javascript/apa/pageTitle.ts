@@ -3,6 +3,7 @@ const pageNames: Record<string, string | undefined> = {
   "/team": "Teams",
   "/players": "Players",
   "/matches": "Matches",
+  "/session-outlook": "Session Outlook",
   "/lineups": "Lineup Planner",
   "/data-management": "Data Management",
   "/diagnostics": "Diagnostics",

@@ -1,0 +1,58 @@
+import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, test, vi } from "vitest";
+import SessionOutlookScreen from "../../app/javascript/apa/SessionOutlookScreen";
+
+const players = Array.from({ length: 5 }, (_, i) => ({ name: "Own " + i, external_id: String(i + 1), skill_level: 3 }));
+const opponents = players.map((p, i) => ({ ...p, name: "Rival " + i, external_id: String(i + 21) }));
+const home = { external_id: "12", name: "Own" };
+const away = { external_id: "13", name: "Rival" };
+const matches = [
+  { external_id: "1", week: 1, home, away, scored: true, scores: { home: 9, away: 5 } },
+  { external_id: "2", week: 2, home: away, away: home, status: "COMPLETED", scores: { home: 8, away: 0 } },
+  { external_id: "3", week: 3, home, away, starts_at: "2099-01-01" },
+  { external_id: "4", week: 4, home },
+  { external_id: "5", week: 5, home, away, scored: true },
+];
+const team = { ...home, players, in_latest_sync: true, schedule: { matches }, opponent_rosters: { "13": { players: opponents } } };
+function show(payload: unknown, ok = true) {
+  vi.stubGlobal("fetch", vi.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => payload })));
+  render(<MemoryRouter><SessionOutlookScreen /></MemoryRouter>);
+}
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
+test("shows actual points and excludes unavailable weeks", async () => {
+  show({ teams: [team] });
+  expect(await screen.findByText("9 actual points")).toBeTruthy();
+  expect(await screen.findByText("0 actual points")).toBeTruthy();
+  expect(await screen.findByText("Week 5 · Rival")).toBeTruthy();
+  expect(screen.getAllByText("Projection unavailable")).toHaveLength(3);
+  expect(screen.getByText("Covered points only")).toBeTruthy();
+  expect(screen.getByText("2 / 5")).toBeTruthy();
+  const summary = screen.getByText("Week 1 · Rival").closest("summary")!;
+  fireEvent.click(summary);
+  expect(summary.parentElement?.querySelector("a")?.getAttribute("href")).toBe("/matches/12/1");
+});
+test("shows empty schedule and no teams", async () => {
+  show({ teams: [{ ...team, schedule: null }] });
+  expect(await screen.findByText("No synchronized schedule available.")).toBeTruthy();
+  cleanup();
+  show({ teams: [] });
+  expect(await screen.findByText("No synchronized team available.")).toBeTruthy();
+});
+test("shows snapshot request failure", async () => {
+  show({ error: "Snapshot failed" }, false);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Snapshot failed");
+});
+test("projects future match using historical evidence", async () => {
+  const scores = players.map((p, i) => ({
+    external_id: String(i + 100), player_external_id: p.external_id, opponent_external_id: opponents[i].external_id,
+    starts_at: "2025-01-01", skill_level: 3, opponent_skill_level: 3, points: 3, opponent_points: 0, won: true,
+  }));
+  show({ teams: [{ ...team, schedule: { matches: [matches[2]] } }], history_evidence: { "99": { status: "complete", scores } } });
+  const summary = (await screen.findByText(/expected points$/)).closest("summary")!;
+  expect(screen.getByText("Projected session points")).toBeTruthy();
+  const details = summary.parentElement as HTMLDetailsElement;
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  expect(await screen.findByText("Pairing scenario")).toBeTruthy();
+});
