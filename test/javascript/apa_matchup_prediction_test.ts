@@ -8,6 +8,8 @@ const opponent = {skill_level:4,alias_external_id:"opponent"};
 const row = (id: string,extra: Partial<ScoreObservation>={}) => ({external_id:id,skill_level:3,opponent_skill_level:4,won:true,points:2,opponent_points:1,...extra});
 test("unknown skills are excluded and missing evidence is neutral", () => {
   assert.equal(predictMatchup({skill_level:null},opponent),null);
+  assert.equal(predictMatchup({skill_level:0},opponent),null);
+  assert.equal(predictMatchup(player,opponent,[row("unrated-own",{skill_level:0}),row("unrated-opponent",{opponent_skill_level:0})])!.sampleSize,0);
   const result = predictMatchup(player,opponent);
   assert.ok(result);
   assert.equal(result.winProbability,0.5);

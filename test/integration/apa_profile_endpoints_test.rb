@@ -147,4 +147,21 @@ class ApaProfileEndpointsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [player.name, 0, 0], response.parsed_body.fetch("players").sole.values_at("name", "played", "points")
   end
+  test "unrated results count without replacing established ratings" do
+    match = Apa::HistoryTeamMatch.create!(session: @season, home_team: @home, away_team: @away, external_id: "502", starts_at: 1.day.ago, home_points: 8, away_points: 5, scores_imported_at: Time.current)
+    Apa::HistoryPlayerMatch.create!(team_match: match, position: 1, home_membership: @members[0], away_membership: @members[1], home_skill_level: 0, away_skill_level: 4, home_racks: 2, away_racks: 1, home_points: 2, away_points: 1, winner_side: "home")
+    login(@owner)
+    get "/api/players"
+    assert_response :success
+    player = response.parsed_body.fetch("players").find { |row| row["alias_external_id"] == "301" }
+    assert_equal [2, 2, 4, 3], player.values_at("played", "wins", "points", "skill_level")
+    get "/api/players/301"
+    assert_response :success
+    assert_equal [3, "history"], response.parsed_body.values_at("skill_level", "skill_level_source")
+    assert_equal [0, 3], response.parsed_body.fetch("scores").map { |row| row.fetch("skill_level") }
+    Apa::LeagueSnapshot.create!(owner: @owner, synced_at: Time.current, teams: [{ external_id: "201", players: [{ alias_external_id: "301", skill_level: 5 }] }])
+    get "/api/players/301"
+    assert_response :success
+    assert_equal [5, "roster"], response.parsed_body.values_at("skill_level", "skill_level_source")
+  end
 end

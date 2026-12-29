@@ -27,7 +27,7 @@ module Apa
       issues = []
       pair = row.winner_side == "home" ? [row.home_points, row.away_points] : [row.away_points, row.home_points]
       issues << :invalid_scores unless %w[home away].include?(row.winner_side) && [[3, 0], [2, 0], [2, 1]].include?(pair)
-      issues << :invalid_skills unless [row.home_skill_level, row.away_skill_level].all? { |skill| (2..7).cover?(skill) }
+      issues << :invalid_skills unless [row.home_skill_level, row.away_skill_level].all? { |skill| skill == 0 || (2..7).cover?(skill) }
       issues << :invalid_positions unless (1..5).cover?(row.position)
       home, away = row.home_membership, row.away_membership
       issues << :identity_conflicts unless home && away && home.player && away.player &&
