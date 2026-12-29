@@ -86,13 +86,7 @@ export function ScenarioBreakdown({
           const opponent = opponents.find((entry) => entry.id === pairing.opponentIds[index]);
           const prediction = predictions.get(id)?.get(pairing.opponentIds[index]);
           return player && opponent ? (
-            <ScenarioMatch
-              key={id}
-              player={player}
-              opponent={opponent}
-              prediction={prediction}
-              outcome={path[index]}
-            />
+            <ScenarioMatch key={id} player={player} opponent={opponent} prediction={prediction} outcome={path[index]} />
           ) : null;
         })}
       </div>
