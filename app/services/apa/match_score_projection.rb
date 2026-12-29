@@ -45,7 +45,7 @@ module Apa
     def self.valid_score?(row)
       row["player"].is_a?(Hash) &&
         [row["id"], row.dig("player", "id")].all? { |id| id.to_s.match?(/\A[1-9][0-9]{0,19}\z/) } &&
-        row["skillLevel"].is_a?(Integer) && row["skillLevel"].between?(2, 7) &&
+        row["skillLevel"].is_a?(Integer) && (row["skillLevel"].zero? || row["skillLevel"].between?(2, 7)) &&
         %w[matchForfeited incompleteMatch doublesMatch].all? { |key| row[key] == false } &&
         row["eightBallWins"].is_a?(Integer) && row["eightBallWins"] >= 0 &&
         row["eightBallMatchPointsEarned"].is_a?(Integer) && row["eightBallMatchPointsEarned"].between?(0, 3) &&

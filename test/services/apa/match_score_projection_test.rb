@@ -141,4 +141,15 @@ class Apa::MatchScoreProjectionTest < ActiveSupport::TestCase
     assert_empty project(match)
   end
 
+  test "preserves unrated players on either side of completed matches" do
+    [[0, 3], [3, 0], [0, 0]].each do |home_skill, away_skill|
+      [true, false].each do |home_wins|
+        home = score(11, 101, 1, home_wins, home_wins ? 3 : 0).merge("skillLevel" => home_skill)
+        away = score(21, 201, 1, !home_wins, home_wins ? 0 : 3).merge("skillLevel" => away_skill)
+        rows = project(finalized_match([home], [away]))
+        assert_equal [home_skill, away_skill], rows.map { |row| row.fetch(:skill_level) }
+        assert_equal [home_wins, !home_wins], rows.map { |row| row.fetch(:won) }
+      end
+    end
+  end
 end
