@@ -3,9 +3,11 @@ import type { Lineup } from "./lineupCombinations.ts";
 import type { ProjectedLineup } from "./lineupProjection.ts";
 import { formatProjectedScore } from "./lineupProjection";
 import { skillLabel } from "./lineupCombinations";
+import { LineupScenario } from "./LineupScenario";
+import type { ScenarioContext } from "./LineupScenario";
 import { lineupTone } from "./LineupRecommendations";
 
-type LineupResultsProps = {
+type LineupResultsProps = ScenarioContext & {
   recommended: ProjectedLineup<Lineup<PlayerId>>;
   candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
   match: ScheduleMatch | undefined;
@@ -45,6 +47,8 @@ export function LineupResults({
   playerById,
   signed,
   setShowAll,
+  opponents,
+  predictions,
 }: LineupResultsProps) {
   return (
     <section className="apa-card apa-lineup-results" aria-live="polite">
@@ -100,6 +104,18 @@ export function LineupResults({
             signed={signed}
             setPreferred={setPreferred}
           />
+          {projected && (
+            <div className="apa-lineup-scenarios">
+              {candidates.map((lineup, index) =>
+                "projection" in lineup && (showAll || index < 5 || lineup.player_ids.every((id) => preferred.includes(id))) ? (
+                  <details key={lineup.player_ids.join("-")}>
+                    <summary>Lineup #{index + 1} · View full matchups</summary>
+                    <LineupScenario lineup={lineup} playerById={playerById} opponents={opponents} predictions={predictions} />
+                  </details>
+                ) : null,
+              )}
+            </div>
+          )}
           {candidates.length > 5 && (
             <button type="button" className="apa-secondary apa-ranking-expand" onClick={() => setShowAll((v) => !v)}>
               {showAll ? "Show top 5" : "Show all " + candidates.length + " lineups"}
