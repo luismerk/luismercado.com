@@ -232,7 +232,7 @@ function DirectoryFilterControls({
         </select>
       </label>
       <label>
-        Last recorded match SL
+        Skill level (latest available)
         <select value={skill} onChange={(event) => setSkill(event.target.value)}>
           <option value="">All skill levels</option>
           {[2, 3, 4, 5, 6, 7].map((sl) => (
@@ -265,7 +265,7 @@ function DirectoryResultsTable({
           <tr>
             {[
               ["Player", "name"],
-              ["Last SL", null],
+              ["SL", null],
               ["Played", "played"],
               ["Won", null],
               ["Win %", "win"],
@@ -291,7 +291,11 @@ function DirectoryResultsTable({
                 <Link to={"/players/" + encodeURIComponent(player.alias_external_id)}>{player.name}</Link>
               </th>
               <td>
-                <span className="apa-team-skill" data-level={player.skill_level ?? "unknown"}>
+                <span
+                  className="apa-team-skill"
+                  data-level={player.skill_level ?? "unknown"}
+                  title={player.skill_level_source === "roster" ? "Latest synchronized roster" : "Last recorded match"}
+                >
                   {player.skill_level ?? "—"}
                 </span>
               </td>

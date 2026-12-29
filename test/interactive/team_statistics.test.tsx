@@ -34,7 +34,7 @@ test("official roster statistics can be expanded and sorted", async () => {
   await screen.findByRole("heading", { name: "Session performance" });
   await user.click(screen.getByText("Official APA roster statistics"));
   const official = within(screen.getByText("Official APA roster statistics").closest("details")!);
-  expect(official.getByText("Statistics may not reflect recent roster changes.")).toBeVisible();
+  expect(official.getByText(/Statistics may not reflect recent roster changes/)).toBeVisible();
   expect(official.getAllByRole("rowheader").map(row => row.textContent)).toEqual(["Alex", "Blake"]);
   await user.selectOptions(official.getByLabelText("Sort players"), "played");
   expect(official.getAllByRole("rowheader").map(row => row.textContent)).toEqual(["Blake", "Alex"]);
@@ -54,4 +54,13 @@ test("empty snapshot links to teams", async () => {
 test("expired session is reported", async () => {
   setup({}, 401);
   expect(await screen.findByRole("alert")).toHaveTextContent("Your dashboard session expired. Sign in again.");
+});
+
+test("official stats display the latest roster skill and retain observed match counts", async () => {
+  const user = setup({ ...snapshot, teams: [{ ...team, players: [{ ...players[0], skill_level: 6 }] }] });
+  await screen.findByRole("heading", { name: "Session performance" });
+  await user.click(screen.getByText("Official APA roster statistics"));
+  const official = within(screen.getByText("Official APA roster statistics").closest("details")!);
+  const cells = within(official.getByRole("rowheader", { name: "Alex" }).closest("tr")!).getAllByRole("cell");
+  expect(cells.map((cell) => cell.textContent)).toEqual(["6", "4", "3", "1", "75.0%"]);
 });

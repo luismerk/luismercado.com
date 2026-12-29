@@ -107,11 +107,15 @@ export interface PlayerMembership {
   session_external_id: string;
   session_year: number;
 }
+export type SkillLevelSource = "roster" | "history" | "unknown";
 export interface DirectoryPlayer extends HistoricalPlayer {
+  skill_level_source?: SkillLevelSource;
   skill_level: number | null;
   memberships: PlayerMembership[];
 }
 export interface PlayerProfile {
+  skill_level?: number | null;
+  skill_level_source?: SkillLevelSource;
   name: string;
   alias_external_id: string;
   memberships: PlayerMembership[];

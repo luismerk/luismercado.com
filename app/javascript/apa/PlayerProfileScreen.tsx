@@ -7,6 +7,7 @@ import { Link, useParams } from "react-router-dom";
 import { filterProfileScores, profileSessionKey, profileSessionLabel } from "./playerProfileFilters";
 import { drilldownRows } from "./playerProfileDrilldown";
 import PlayerPerformanceCharts from "./PlayerPerformanceCharts";
+import PlayerProfileHeader from "./PlayerProfileHeader";
 import {
   PlayerProfileFilters,
   PlayerProfileMetrics,
@@ -116,26 +117,20 @@ export default function PlayerProfileScreen() {
   if (!profile) {
     return <p role="status">Loading player profile…</p>;
   }
-  const { latest, teams, sessions, teamOptions, stats, recent, rows, streakLength, headToHead, historyRows } =
-    profileModel({ profile, session, team, skill, opponentSkill, drill });
+  const { sessions, teamOptions, stats, recent, rows, streakLength, headToHead, historyRows } = profileModel({
+    profile,
+    session,
+    team,
+    skill,
+    opponentSkill,
+    drill,
+  });
   return (
     <div className="apa-player-profile">
       <Link className="apa-profile-back" to="/players">
         ‹ Back to players
       </Link>
-      <>
-        <header className="apa-team-title">
-          <h1>{profile.name}</h1>
-          <div className="apa-profile-overview">
-            <span className="apa-profile-level">{latest ? "SL " + latest.skill_level : "SL —"}</span>
-            <div>
-              <strong>{teams.join(" · ") || "No imported memberships"}</strong>
-              <p className="apa-muted">Last recorded skill level · APA alias {profile.alias_external_id}</p>
-            </div>
-          </div>
-          <p className="apa-muted">Imported results only. Missing history is not a loss.</p>
-        </header>
-      </>
+      <PlayerProfileHeader profile={profile} />
       <ProfilePerformanceOverview
         profile={profile}
         sessions={sessions}
@@ -209,8 +204,6 @@ function profileModel({
   ].sort((a, b) => (a[1].team_name ?? "").localeCompare(b[1].team_name ?? ""));
   const historyRows = drilldownRows(rows, drill);
   const stats = summary(rows);
-  const latest = profile.scores.find((row) => Number.isInteger(row.skill_level));
-  const teams = [...new Set(profile.memberships.map((row) => row.team_name))];
   const opponents = new Map<string, { name: string | null | undefined; rows: ScoreObservation[] }>();
   rows.forEach((row) => {
     const key = row.opponent_alias_external_id;
@@ -227,7 +220,7 @@ function profileModel({
   const recent = rows.slice(0, 10);
   const streak = rows.length ? rows.findIndex((row) => row.won !== rows[0].won) : 0;
   const streakLength = streak === -1 ? rows.length : streak;
-  return { latest, teams, sessions, teamOptions, stats, recent, rows, streakLength, headToHead, historyRows };
+  return { sessions, teamOptions, stats, recent, rows, streakLength, headToHead, historyRows };
 }
 
 function usePlayerProfile() {

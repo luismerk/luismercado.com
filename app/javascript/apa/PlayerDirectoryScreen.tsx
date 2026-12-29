@@ -46,8 +46,9 @@ export default function PlayerDirectoryScreen() {
     <div className="apa-player-directory">
       <h1>Players</h1>
       <p className="apa-muted">
-        By default, show players from your connected teams. Switch to all imported players to scout opponents.
-        Statistics are career-wide imported results; filters select players, not their contributing matches.
+        By default, show players from your connected teams. Switch to all imported players to scout opponents. Skill
+        levels use the latest synchronized roster when available, otherwise the last imported match. Statistics are
+        career-wide imported results; filters select players, not their contributing matches.
       </p>
       <PlayerDirectoryFilters
         setQuery={setQuery}
