@@ -36,6 +36,53 @@ class ApaProfileEndpointsTest < ActionDispatch::IntegrationTest
     assert_equal "201", response.parsed_body.fetch("memberships").sole.fetch("team_external_id")
   end
 
+  test "current roster skills override match history without changing results" do
+    player = Apa::HistoryPlayer.create!(owner: @owner, alias_external_id: "303", name: "New player")
+    Apa::HistoryMembership.create!(team: @home, player: player, external_id: "403")
+    snapshot = Apa::LeagueSnapshot.create!(owner: @owner, synced_at: Time.current, teams: [
+      { external_id: "201", in_latest_sync: true, players: [
+        { alias_external_id: "301", skill_level: 5 }, { alias_external_id: "302", skill_level: 2 },
+        { alias_external_id: "303", skill_level: 4 }
+      ] },
+      { external_id: "999", in_latest_sync: false, players: [{ alias_external_id: "301", skill_level: 7 }] }
+    ])
+    login(@owner)
+    get "/api/players"
+    assert_response :success
+    players = response.parsed_body.fetch("players").index_by { |p| p.fetch("alias_external_id") }
+    assert_equal [5, 2, 4], %w[301 302 303].map { |id| players.fetch(id).fetch("skill_level") }
+    assert_equal [1, 1, 2], players.fetch("301").values_at("played", "wins", "points")
+    assert_equal 0, players.fetch("303").fetch("played")
+    get "/api/players/301"
+    assert_response :success
+    assert_equal [5, "roster"], response.parsed_body.values_at("skill_level", "skill_level_source")
+    assert_equal 3, response.parsed_body.fetch("scores").sole.fetch("skill_level")
+    get "/api/players/303"
+    assert_response :success
+    assert_equal [4, "roster"], response.parsed_body.values_at("skill_level", "skill_level_source")
+    assert_empty response.parsed_body.fetch("scores")
+    snapshot.update!(teams: snapshot.teams.map { |team| team.merge("in_latest_sync" => false) })
+    get "/api/players/301"
+    assert_response :success
+    assert_equal [3, "history"], response.parsed_body.values_at("skill_level", "skill_level_source")
+  end
+
+  test "conflicting roster skills fall back to history and remain owner scoped" do
+    Apa::LeagueSnapshot.create!(owner: @owner, synced_at: Time.current, teams: [
+      { external_id: "201", in_latest_sync: true, players: [{ alias_external_id: "301", skill_level: 5 }] },
+      { external_id: "202", in_latest_sync: true, players: [{ alias_external_id: "301", skill_level: 6 }] }
+    ])
+    Apa::LeagueSnapshot.create!(owner: @other, synced_at: Time.current, teams: [
+      { external_id: "201", in_latest_sync: true, players: [{ alias_external_id: "301", skill_level: 7 }, { alias_external_id: "302", skill_level: 7 }] }
+    ])
+    login(@owner)
+    get "/api/players"
+    assert_response :success
+    players = response.parsed_body.fetch("players").index_by { |p| p.fetch("alias_external_id") }
+    assert_equal [3, "history"], players.fetch("301").values_at("skill_level", "skill_level_source")
+    assert_equal [4, "history"], players.fetch("302").values_at("skill_level", "skill_level_source")
+  end
+
   test "historical team profiles orient scores and individual results to selected side" do
     login(@owner)
     get "/api/history-teams"

@@ -53,7 +53,7 @@ export default function StatsScreen({ email }: { email?: string }) {
   const teams = snapshot?.teams || [];
   const [selected, setSelectedId] = useSnapshotTeam(teams);
   const observation = selected?.player_statistics;
-  const players: (RosterPlayer & PlayerMatchCounts)[] = observation?.players || selected?.players || [];
+  const players = currentRosterStatistics(selected);
   const known = players.map(playerMatchMetrics).filter((metrics) => metrics.played !== null);
   const played = known.reduce((sum, metrics) => sum + metrics.played, 0);
   const won = known.reduce((sum, metrics) => sum + metrics.won, 0);
@@ -363,4 +363,20 @@ function SessionScoring({
       <ScoreResultsTable results={results} selected={selected} />
     </>
   );
+}
+
+function currentRosterStatistics(
+  selected: import("../types/apa.ts").SnapshotTeam | undefined,
+): (RosterPlayer & PlayerMatchCounts)[] {
+  const observed = selected?.player_statistics;
+  if (!selected || !observed || (observed.synced_at && observed.synced_at === selected.last_seen_at)) {
+    return observed?.players || selected?.players || [];
+  }
+  const counts = new Map(
+    observed.players.filter((player) => player.external_id).map((player) => [player.external_id, player]),
+  );
+  return selected.players.map((player) => {
+    const stats = player.external_id ? counts.get(player.external_id) : undefined;
+    return { ...player, matches_played: stats?.matches_played, matches_won: stats?.matches_won };
+  });
 }

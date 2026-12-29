@@ -75,3 +75,15 @@ test("filtered aggregate drilldowns retain exact source match links", async () =
   expect(history().getByRole("status")).toHaveTextContent("Points earned · 1 contributing matches");
   expect(history().getByRole("link",{name:"Match details"})).toHaveAttribute("href","/matches/12/20");
 });
+
+test("profile header uses synchronized skill while match history retains match-time skill", async () => {
+  setup({ ...profile, skill_level: 5, skill_level_source: "roster" });
+  expect(await screen.findByText("SL 5", { selector: ".apa-profile-level" })).toBeVisible();
+  expect(screen.getByText(/Latest synchronized roster skill level/)).toBeVisible();
+  expect(history().getAllByRole("link", { name: "Match details" })).toHaveLength(2);
+});
+test("profile displays an assigned roster skill even with no imported matches", async () => {
+  setup({ ...profile, scores: [], skill_level: 4, skill_level_source: "roster" });
+  expect(await screen.findByText("SL 4", { selector: ".apa-profile-level" })).toBeVisible();
+  expect(screen.getByText("No imported matches.")).toBeVisible();
+});

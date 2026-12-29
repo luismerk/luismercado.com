@@ -116,8 +116,19 @@ export default function PlayerProfileScreen() {
   if (!profile) {
     return <p role="status">Loading player profile…</p>;
   }
-  const { latest, teams, sessions, teamOptions, stats, recent, rows, streakLength, headToHead, historyRows } =
-    profileModel({ profile, session, team, skill, opponentSkill, drill });
+  const {
+    level,
+    levelSource,
+    teams,
+    sessions,
+    teamOptions,
+    stats,
+    recent,
+    rows,
+    streakLength,
+    headToHead,
+    historyRows,
+  } = profileModel({ profile, session, team, skill, opponentSkill, drill });
   return (
     <div className="apa-player-profile">
       <Link className="apa-profile-back" to="/players">
@@ -127,10 +138,12 @@ export default function PlayerProfileScreen() {
         <header className="apa-team-title">
           <h1>{profile.name}</h1>
           <div className="apa-profile-overview">
-            <span className="apa-profile-level">{latest ? "SL " + latest.skill_level : "SL —"}</span>
+            <span className="apa-profile-level">{level == null ? "SL —" : "SL " + level}</span>
             <div>
               <strong>{teams.join(" · ") || "No imported memberships"}</strong>
-              <p className="apa-muted">Last recorded skill level · APA alias {profile.alias_external_id}</p>
+              <p className="apa-muted">
+                {levelSource} · APA alias {profile.alias_external_id}
+              </p>
             </div>
           </div>
           <p className="apa-muted">Imported results only. Missing history is not a loss.</p>
@@ -209,7 +222,17 @@ function profileModel({
   ].sort((a, b) => (a[1].team_name ?? "").localeCompare(b[1].team_name ?? ""));
   const historyRows = drilldownRows(rows, drill);
   const stats = summary(rows);
-  const latest = profile.scores.find((row) => Number.isInteger(row.skill_level));
+  const level =
+    profile.skill_level === undefined
+      ? profile.scores.find((row) => Number.isInteger(row.skill_level))?.skill_level
+      : profile.skill_level;
+  let levelSource =
+    profile.skill_level_source === "roster"
+      ? "Latest synchronized roster skill level"
+      : "Last recorded match skill level";
+  if (level == null) {
+    levelSource = "Skill level unavailable";
+  }
   const teams = [...new Set(profile.memberships.map((row) => row.team_name))];
   const opponents = new Map<string, { name: string | null | undefined; rows: ScoreObservation[] }>();
   rows.forEach((row) => {
@@ -227,7 +250,19 @@ function profileModel({
   const recent = rows.slice(0, 10);
   const streak = rows.length ? rows.findIndex((row) => row.won !== rows[0].won) : 0;
   const streakLength = streak === -1 ? rows.length : streak;
-  return { latest, teams, sessions, teamOptions, stats, recent, rows, streakLength, headToHead, historyRows };
+  return {
+    level,
+    levelSource,
+    teams,
+    sessions,
+    teamOptions,
+    stats,
+    recent,
+    rows,
+    streakLength,
+    headToHead,
+    historyRows,
+  };
 }
 
 function usePlayerProfile() {

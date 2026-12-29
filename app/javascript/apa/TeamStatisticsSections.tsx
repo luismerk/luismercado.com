@@ -210,7 +210,10 @@ export function OfficialPlayerPerformance({
             totals.
           </p>
           {observation.synced_at !== selected.last_seen_at && (
-            <p className="apa-muted">Statistics may not reflect recent roster changes.</p>
+            <>
+              <p className="apa-muted">Statistics may not reflect recent roster changes.</p>
+              <p className="apa-muted">Skill levels are from the latest roster.</p>
+            </>
           )}
           <div className="apa-metrics apa-stats-summary">
             <section className="apa-card">

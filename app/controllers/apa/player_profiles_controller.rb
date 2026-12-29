@@ -19,11 +19,13 @@ module Apa
           entry[:skill_level] = row.public_send("#{side}_skill_level")
         end
       end
-      own_team_ids = Array(LeagueSnapshot.find_by(owner: current_user)&.teams).filter_map { |team| team["external_id"].to_s.presence }
+      teams = synchronized_teams
+      skill_levels = CurrentPlayerSkillLevels.new(teams: teams)
+      own_team_ids = teams.filter_map { |team| team["external_id"].to_s.presence }
       render json: { own_team_ids: own_team_ids, players: players.map { |player|
         { name: player.name, alias_external_id: player.alias_external_id,
           memberships: Array(by_player[player.id]).map { |membership| { team_name: membership.team.name, team_external_id: membership.team.external_id,
-            session_name: membership.team.session.name, session_external_id: membership.team.session.external_id, session_year: membership.team.session.year } } }.merge(stats[player.id])
+            session_name: membership.team.session.name, session_external_id: membership.team.session.external_id, session_year: membership.team.session.year } } }.merge(stats[player.id]).merge(skill_levels.resolve(player.alias_external_id, historical_level: stats[player.id][:skill_level]))
       } }
     end
 
@@ -34,10 +36,18 @@ module Apa
       memberships = HistoryMembership.where(player: player).includes(team: :session)
       evidence = HistoryEvidence.new(owner: current_user).call(teams: [{ "players" => [{ "alias_external_id" => player.alias_external_id }] }])
       scores = evidence.values.flat_map { |entry| entry[:scores] }.select { |score| score[:alias_external_id] == player.alias_external_id }
+      scores = scores.sort_by { |score| score[:starts_at] || Time.at(0) }.reverse
+      skill_level = CurrentPlayerSkillLevels.new(teams: synchronized_teams).resolve(player.alias_external_id, historical_level: scores.first&.fetch(:skill_level))
       render json: { name: player.name, alias_external_id: player.alias_external_id,
         memberships: memberships.map { |membership| { team_name: membership.team.name, team_external_id: membership.team.external_id,
           session_name: membership.team.session.name, session_external_id: membership.team.session.external_id, session_year: membership.team.session.year } },
-        scores: scores.sort_by { |score| score[:starts_at] || Time.at(0) }.reverse }
+        scores: scores }.merge(skill_level)
+    end
+
+    private
+
+    def synchronized_teams
+      Array(LeagueSnapshot.find_by(owner: current_user)&.teams)
     end
   end
 end

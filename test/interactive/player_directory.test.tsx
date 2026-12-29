@@ -37,7 +37,7 @@ test("search, skill, session and team filters compose and clear", async () => {
   await user.type(screen.getByLabelText("Search name"), "alex");
   expect(screen.getByText("No players match these filters.")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
-  await user.selectOptions(screen.getByLabelText("Last recorded match SL"), "unknown");
+  await user.selectOptions(screen.getByLabelText("Skill level (latest available)"), "unknown");
   expect(names()).toEqual(["Blake"]);
   await user.click(screen.getByRole("button", { name: "Clear filters" }));
   expect(names()).toEqual(["Alex", "Blake", "Casey"]);
@@ -77,4 +77,12 @@ test("no connected teams offers guidance and all scope remains usable", async ()
 test("directory displays server error", async () => {
   setup({ error: "Directory unavailable" }, false);
   expect(await screen.findByRole("alert")).toHaveTextContent("Directory unavailable");
+});
+
+test("directory filters by the resolved roster skill rather than match history", async () => {
+  const user = setup({ own_team_ids: ["12"], players: [{ ...players[0], skill_level: 5, skill_level_source: "roster" }] });
+  await screen.findByRole("heading", { name: "Player directory" });
+  expect(screen.getByTitle("Latest synchronized roster")).toHaveTextContent("5");
+  await user.selectOptions(screen.getByLabelText("Skill level (latest available)"), "5");
+  expect(names()).toEqual(["Alex"]);
 });
