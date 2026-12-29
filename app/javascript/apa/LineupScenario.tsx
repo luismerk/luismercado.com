@@ -42,6 +42,7 @@ export function LineupScenario({
         {(pairing.winProbability * 100).toFixed(1)}%
       </p>
       <ScenarioBreakdown
+        key={scenario}
         lineup={lineup}
         pairing={pairing}
         playerById={playerById}
@@ -50,7 +51,8 @@ export function LineupScenario({
       />
       <p className="apa-muted">
         Representative pairing is closest to aggregate expected points. Best and worst refer to expected margin.
-        Pairings are hypothetical, not match order.
+        Equal estimates can produce identical scores across different pairings. Pairings are hypothetical, not match
+        order.
       </p>
     </div>
   );
