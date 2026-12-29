@@ -58,7 +58,7 @@ class ApaHistoryCompletenessSyncTest < ActiveSupport::TestCase
     match = fixture("58", home_team: historical, away_team: @bye)
     scope = Apa::HistorySyncScope.new(owner: @owner)
     assert_equal %w[30 31], scope.players.map { |player| player[:alias_external_id] }
-    assert_includes scope.team_ids, historical.id
+    assert_includes scope.team_ids.pluck(:id), historical.id
     assert_includes scope.matches(Apa::HistoryTeamMatch.all), match
   end
 
