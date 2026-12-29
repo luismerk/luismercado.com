@@ -117,7 +117,16 @@ export interface SnapshotTeam extends NamedTeam, SessionContext {
   schedule?: Nullable<{ matches?: ScheduleMatch[]; synced_at?: string }>;
 }
 
+export interface DivisionEvidence {
+  division_external_id: string;
+  membership_complete: boolean;
+  expected_team_count: number;
+  teams: (NamedTeam & { schedule_imported: boolean })[];
+  matches: ScheduleMatch[];
+}
+
 export interface LeagueSnapshot {
+  division_evidence?: Record<string, DivisionEvidence>;
   source?: "apa_snapshot";
   teams: SnapshotTeam[];
   synced_at?: string | null;
