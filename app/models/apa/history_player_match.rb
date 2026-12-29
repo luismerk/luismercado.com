@@ -6,7 +6,7 @@ module Apa
     belongs_to :home_membership, class_name: "Apa::HistoryMembership"
     belongs_to :away_membership, class_name: "Apa::HistoryMembership"
     validates :position, inclusion: { in: 1..5 }, uniqueness: { scope: :team_match_id }
-    validates :home_skill_level, :away_skill_level, inclusion: { in: 2..7 }
+    validates :home_skill_level, :away_skill_level, inclusion: { in: [0, *(2..7)] }
     validates :home_points, :away_points, inclusion: { in: 0..3 }
     validates :home_racks, :away_racks, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
     validates :winner_side, inclusion: { in: %w[home away] }
