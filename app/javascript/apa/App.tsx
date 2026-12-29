@@ -281,7 +281,10 @@ function CaptainMain({
           <Route path="/history" element={<TeamHistoryScreen />} />
           <Route path="/history/teams/:teamId" element={<HistoryTeamProfileScreen />} />
           <Route path="/practice" element={<PracticeMovedScreen />} />
-          <Route path="/session-outlook" element={captainTools || admin ? <SessionOutlookScreen /> : <Navigate to="/" replace />} />
+          <Route
+            path="/session-outlook"
+            element={captainTools || admin ? <SessionOutlookScreen /> : <Navigate to="/" replace />}
+          />
           <Route path="/lineups" element={captainTools || admin ? <LineupsScreen /> : <Navigate to="/" replace />} />
           <Route
             path="/prediction-analytics"
