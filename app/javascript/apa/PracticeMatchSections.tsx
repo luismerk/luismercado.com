@@ -1,6 +1,6 @@
 import { api } from "./practiceApi";
 import { MatchForm } from "./MatchForm";
-import { matchTitle, raceLabel, resultScore, titleFor } from "./practicePresentation";
+import { matchTitle, matchSummary, resultScore } from "./practicePresentation";
 import { GameBallIcon } from "./GameBallIcon";
 import type { FormEvent } from "react";
 import type { PracticeMetadata, PracticeUpdate, SavedPracticeMatch } from "../types/practice.ts";
@@ -90,9 +90,7 @@ export function PracticeMatchHistory({
               {match.mixed_players || participants(match).length > 2
                 ? match.games.length + " games"
                 : resultScore(match)}
-              <small>
-                {match.played_on} · {raceLabel(match)} · {titleFor(match, selfName)}
-              </small>
+              <small>{matchSummary(match, selfName)}</small>
             </span>
           </span>
           <button className="apa-secondary" disabled={busy} onClick={() => openSavedMatch(match.id)}>

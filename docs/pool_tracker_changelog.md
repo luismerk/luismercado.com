@@ -167,3 +167,8 @@ Automated acceptance evidence on merged PR #407 (Application CI 52013539205 and 
 - [ ] Record deployment/version and actual outcomes; keep #131 open until live checks are complete.
 
 No authenticated production session, live email delivery, or visual browser checks were performed in this audit. No production data or settings were modified.
+
+## Match classification display (#455)
+
+- Show the saved Practice or Competitive classification in the shared History row and match detail summary, including rotating sessions. Legacy unclassified records display Practice, consistent with existing filters. Scoring, race formatting and stored match data are unchanged.
+- Regression tests cover both labels, legacy defaults, 8-ball, 9-ball points races and rotating-session history/detail. Pending CI, merge, deployment and authenticated production verification.

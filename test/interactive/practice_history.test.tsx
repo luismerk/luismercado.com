@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import PracticeScreen from "../../app/javascript/apa/PracticeScreen.tsx";
+import { game } from "./practice_detail_fixture.tsx";
 
 const base = { revision: 1, player_name: "Me", opponent_name: "Alex", played_on: "2026-12-20", game_type: "eight_ball", race_unit: "racks", player_race_to: null, opponent_race_to: null, games: [], scores: { player: 0, opponent: 0 }, points: { player: 0, opponent: 0 }, track_scratches: true, innings: 0, player_defensive_shots: 0, opponent_defensive_shots: 0, player_scratches: 0, opponent_scratches: 0, point_order: "", can_choose_breaker: true, game_started: false };
 const matches = [
@@ -20,6 +21,22 @@ async function setup(props = {}, records: object[] = matches, fetch = vi.fn().mo
 }
 const rows = () => screen.queryAllByRole("button", { name: "View" }).map(b => b.closest(".apa-practice-history")!.textContent);
 const select = (user: ReturnType<typeof userEvent.setup>, label: string, value: string) => user.selectOptions(screen.getByLabelText(label, { exact: true }), value);
+
+test.each([
+  ["legacy default", matches[0], "2026-12-20 · 8-ball · Open-ended · Practice · In progress"],
+  ["competitive points race", matches[1], "2026-12-21 · 9-ball · Race 25–25 (points) · Competitive · In progress"],
+  ["explicit practice", { ...matches[2], classification: "practice" }, "2026-12-22 · 8-ball · Race 3–5 · Practice · In progress"],
+  ["rotating session", {
+    ...matches[0], classification: "competitive", finished: true, mixed_players: true, manually_finished: true,
+    games: [game, { ...game, id: 2, game_number: 2, opponent_name: "Sam" }],
+    scores: { player: 2, opponent: 0 },
+  }, "2026-12-20 · 8-ball · Open-ended · Competitive · Session ended"],
+])("displays classification in history and read-only match detail for %s", async (_case, record, summary) => {
+  const { user } = await setup({}, [record]);
+  expect(screen.getByText(summary, { selector: "small" })).toBeVisible();
+  await user.click(button("View"));
+  expect(screen.getByText(summary, { selector: "p.apa-muted" })).toBeVisible();
+});
 
 test.each([
   ["Classification", "practice", ["2026-12-20", "2026-12-22"]],
