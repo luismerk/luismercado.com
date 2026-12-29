@@ -110,7 +110,8 @@ export function TeamProjectionOutlook({
         predictions={predictions}
       />
       <p className="apa-muted">
-        Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result. The win probability is conditional on this pairing. Bonus points excluded.
+        Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result. The win
+        probability is conditional on this pairing. Bonus points excluded.
       </p>
       {match && (
         <button type="button" className="apa-secondary" onClick={() => setPreferred(pathToVictory.player_ids)}>
