@@ -16,9 +16,16 @@ type Week = {
   actual?: number;
   opponentActual?: number;
   projection?: Projection;
+  planError?: boolean;
 };
 
-function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueSnapshot, strategy: string): Week {
+async function projectWeek(
+  team: SnapshotTeam,
+  match: ScheduleMatch,
+  snapshot: LeagueSnapshot,
+  strategy: string,
+  signal: AbortSignal,
+): Promise<Week> {
   const home = match.home?.external_id === team.external_id;
   const opponent = (home ? match.away : match.home)?.name || "Opponent unavailable";
   const row: Week = { match, opponent };
@@ -30,6 +37,16 @@ function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueS
   if (!team.in_latest_sync || !match.home || !match.away || team.players.length > 8) {
     return row;
   }
+  const path = `/api/teams/${encodeURIComponent(team.external_id)}/matches/${encodeURIComponent(match.external_id)}/plan`;
+  const plan = await readJson<{
+    availability: Record<string, string>;
+    required_player_ids: string[];
+    lineup_player_ids: string[];
+    error?: string;
+  }>(path, signal).catch(() => null);
+  if (!plan) {
+    return { ...row, planError: true };
+  }
   const players = team.players.map((player, id) => planningPlayer({ ...player, id: player.external_id || id }));
   return {
     ...row,
@@ -39,9 +56,9 @@ function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueS
       teams: snapshot.teams,
       normalizedHistory: snapshot.history_evidence,
       players,
-      unavailable: [],
-      required: [],
-      preferred: [],
+      unavailable: Object.keys(plan.availability || {}).filter((id) => plan.availability[id] === "unavailable"),
+      required: plan.required_player_ids || [],
+      preferred: plan.lineup_player_ids || [],
       strategy,
     }),
   };
@@ -62,18 +79,25 @@ function SessionForecast({
     const ordered = [...(team.schedule?.matches || [])].sort(
       (a, b) => (a.week ?? 0) - (b.week ?? 0) || timestamp(a.starts_at) - timestamp(b.starts_at),
     );
+    const abort = new AbortController();
     let index = 0;
     let timer: ReturnType<typeof setTimeout>;
-    function next() {
+    async function next() {
       if (index >= ordered.length) {
         return;
       }
-      const row = projectWeek(team, ordered[index++], snapshot, strategy);
+      const row = await projectWeek(team, ordered[index++], snapshot, strategy, abort.signal);
+      if (abort.signal.aborted) {
+        return;
+      }
       setWeeks((previous) => [...previous, row]);
       timer = setTimeout(next, 0);
     }
     timer = setTimeout(next, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      abort.abort();
+      clearTimeout(timer);
+    };
   }, [team, snapshot, strategy]);
   const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
   const expected = weeks.reduce((sum, row) => sum + (row.projection?.recommended?.projection.average ?? 0), 0);
@@ -81,8 +105,8 @@ function SessionForecast({
   return (
     <>
       <p className="apa-muted">
-        Independent weekly recommendations assuming all roster players are available. Saved match plans and future skill
-        changes are not included.
+        Independent weekly recommendations respect saved availability and required players. Future skill changes are not
+        included.
       </p>
       <div className="apa-session-metrics">
         <section className="apa-card">
@@ -201,6 +225,7 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
           </span>
         )}
       </summary>
+      {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
       {open && row.projection && recommended && <LineupScenario {...row.projection} lineup={recommended} />}
       <Link
         to={
