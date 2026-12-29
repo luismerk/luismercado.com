@@ -65,8 +65,10 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
   const covered = weeks.filter((row) => row.actual !== undefined || row.projection?.recommended).length;
   return (
     <>
-      <p className="apa-muted">Independent weekly recommendations assuming all roster players are available. Saved match plans and future skill
-        changes are not included.</p>
+      <p className="apa-muted">
+        Independent weekly recommendations assuming all roster players are available. Saved match plans and future skill
+        changes are not included.
+      </p>
       <div className="apa-session-metrics">
         <section className="apa-card">
           <small>Actual points</small>
