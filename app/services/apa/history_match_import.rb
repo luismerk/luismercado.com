@@ -26,9 +26,9 @@ module Apa
       pending = if partial_only
         self.class.retryable(pending).where.not(scores_imported_at: nil)
       elsif match_external_id
-        self.class.retryable(pending)
+        pending
       else
-        pending.where(scores_imported_at: nil)
+        pending.where(scores_imported_at: nil).or(pending.where("scores_attempted_at < ?", 7.days.ago))
       end
       pending = pending.where("starts_at >= ?", cutoff) if cutoff && !match_external_id
       pending = if match_external_id
@@ -59,7 +59,6 @@ module Apa
           added = 0
           @owner.with_lock do
             match.reload
-            repairing = match.scores_imported_at.present?
             memberships = %w[home away].to_h do |side|
               team = side == "home" ? match.home_team : match.away_team
               [side, result.fetch(:rosters).fetch(side).group_by { |row| row[:external_id] }.filter_map do |id, rows|
@@ -83,11 +82,11 @@ module Apa
                 raise TemporaryConnection::UnexpectedResponse, "Unresolved historical score identities."
               end
               record = HistoryPlayerMatch.find_or_initialize_by(team_match: match, position: position)
-              next if repairing && record.persisted?
+              new_position = record.new_record?
               record.update!(home_membership: memberships["home"].fetch(home[:player_external_id]), away_membership: memberships["away"].fetch(away[:player_external_id]),
                 home_skill_level: home[:skill_level], away_skill_level: away[:skill_level], home_racks: home[:racks_won], away_racks: away[:racks_won],
                 home_points: home[:points], away_points: away[:points], winner_side: home[:won] ? "home" : "away")
-              added += 1
+              added += 1 if new_position
             end
             match.update!(scores_imported_at: match.scores_imported_at || Time.current, scores_failure: nil)
           end

@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Apa::HistoryMatchImportTest < ActiveSupport::TestCase
-  test "partial recovery preserves existing scores and does not retry the same match within a run" do
+  test "partial recovery reconciles existing scores and does not retry the same match within a run" do
     owner = Apa::User.create!(email_address: "partial-recovery@example.test", password: "example-passphrase", role: :admin)
     session = Apa::HistorySession.create!(owner: owner, external_id: "1", name: "Fall", year: 2026)
     home = Apa::HistoryTeam.create!(owner: owner, session: session, external_id: "2", name: "Home")
@@ -23,10 +23,16 @@ class Apa::HistoryMatchImportTest < ActiveSupport::TestCase
     started = Time.current - 1.second
     result = service.call(token: "test", partial_only: true, retry_started_at: started)
     assert_equal 1, result[:recovered_positions]
-    assert_equal 3, existing.reload.home_points
+    assert_equal 0, existing.reload.home_points
+    assert_equal 3, existing.away_points
+    assert_equal "away", existing.winner_side
     assert_equal imported_at, match.reload.scores_imported_at
     assert_equal 2, Apa::HistoryPlayerMatch.where(team_match: match).count
     assert_equal 0, service.call(token: "test", partial_only: true, retry_started_at: started)[:requests]
+    match.update!(scores_attempted_at: 8.days.ago)
+    assert_equal 1, service.call(token: "test")[:requests]
+    assert_equal 2, Apa::HistoryPlayerMatch.where(team_match: match).count
+    assert_equal 0, service.call(token: "test")[:requests]
   end
   test "targeted partial interruption clears attempt and preserves imported history" do
     owner = Apa::User.create!(email_address: "targeted-recovery@example.test", password: "example-passphrase", role: :admin)
