@@ -347,7 +347,7 @@ module Apa
       query CaptainAliasMemberships($id: Int!, $session: Int!) {
         alias(id: $id) {
           id
-          players(session: $session, format: EIGHT) {
+          players(session: $session, format: EIGHT, current: null, active: null) {
             id
             team { id name }
           }
