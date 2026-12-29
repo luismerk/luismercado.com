@@ -107,10 +107,18 @@ export function LineupResults({
           {projected && (
             <div className="apa-lineup-scenarios">
               {candidates.map((lineup, index) =>
-                "projection" in lineup && (showAll || index < 5 || lineup.player_ids.every((id) => preferred.includes(id))) ? (
+                "projection" in lineup &&
+                (showAll ||
+                  index < 5 ||
+                  (preferred.length === 5 && lineup.player_ids.every((id) => preferred.includes(id)))) ? (
                   <details key={lineup.player_ids.join("-")}>
                     <summary>Lineup #{index + 1} · View full matchups</summary>
-                    <LineupScenario lineup={lineup} playerById={playerById} opponents={opponents} predictions={predictions} />
+                    <LineupScenario
+                      lineup={lineup}
+                      playerById={playerById}
+                      opponents={opponents}
+                      predictions={predictions}
+                    />
                   </details>
                 ) : null,
               )}
