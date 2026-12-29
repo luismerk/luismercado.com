@@ -69,6 +69,7 @@ module Apa
         sync_available: current_user.admin? && ManualLeagueSync.enabled?,
         history_progress: current_user.admin? ? ManualHistorySync.new(owner: current_user).progress : nil,
         data_coverage: current_user.admin? ? DataCoverage.new(owner: current_user).call : nil,
+        division_evidence: SessionDivisionEvidence.new(owner: current_user).call(teams: snapshot&.teams || []),
         history_evidence: HistoryEvidence.new(owner: current_user).call(teams: snapshot&.teams || []) }
     end
   end

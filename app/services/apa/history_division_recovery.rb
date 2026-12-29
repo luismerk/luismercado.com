@@ -21,8 +21,9 @@ module Apa
         season = HistorySession.find_by(owner: @owner, external_id: session["external_id"])
         next unless season
         state = season.division_recovery_state.deep_symbolize_keys
-        next if state[:owned_scope_complete]
-        state = { owned_scope: true } unless state[:owned_scope]
+        next if state[:owned_scope_complete] && state[:division_membership_version] == 1
+        state = {} if state[:owned_scope_complete]
+        state = { owned_scope: true, division_membership_version: 1 } unless state[:owned_scope] && state[:division_membership_version] == 1
         while requests < max_requests && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
           context = { stage: "division_recovery", session_id: season.external_id, session_name: season.name,
             operation: !state.key?(:leagues) ? "leagues" : state[:leagues].any? ? "divisions" : state[:divisions].any? ? "teams" : "roster" }
@@ -38,7 +39,10 @@ module Apa
             state[:leagues].shift
           elsif state[:divisions].any?
             division = state[:divisions].first
-            state[:teams].concat(fetch.call { @connection.fetch_history_division_teams(token: token, division_id: division) }.map { |team| team.merge(division_id: division) })
+            teams = fetch.call { @connection.fetch_history_division_teams(token: token, division_id: division) }
+            state[:division_memberships] ||= {}
+            state[:division_memberships][division.to_s] = teams.map { |team| team.fetch(:id).to_s }.uniq
+            state[:teams].concat(teams.map { |team| team.merge(division_id: division) })
             state[:divisions].shift
           elsif state[:teams].any?
             candidate = state[:teams].first

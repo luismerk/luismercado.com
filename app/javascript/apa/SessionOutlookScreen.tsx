@@ -7,6 +7,7 @@ import { planningPlayer } from "./lineupCombinations";
 import { LineupScenario } from "./LineupScenario";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
+import DivisionStandings from "./DivisionStandings";
 import "./sessionOutlook.css";
 
 type Projection = ReturnType<typeof lineupPlanningModel>;
@@ -135,6 +136,7 @@ function SessionForecast({
       )}
       <SessionRecord weeks={weeks} />
       <CumulativePoints weeks={weeks} />
+      <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
       <section className="apa-card">
         <h2>Weekly lineup projections</h2>
         {!matches.length && <p>No synchronized schedule available.</p>}
