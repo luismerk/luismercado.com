@@ -34,6 +34,10 @@ export function TeamProjectionOutlook({
   predictions,
   match,
   setPreferred,
+  preferred,
+  saving,
+  save,
+  message,
 }: {
   favored: number;
   bestAverage: ProjectedLineup<Lineup<PlayerId>>;
@@ -47,11 +51,17 @@ export function TeamProjectionOutlook({
   opponents: (LineupPlayer & { id: number; skill_level: number })[];
   predictions: Map<PlayerId, Map<number, ReturnType<typeof predictMatchup>>>;
   match: ScheduleMatch | undefined;
+  preferred: PlayerId[];
+  saving: boolean;
+  save: () => Promise<void>;
+  message: string;
   setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
 }) {
   if (!pathToVictory.projection.bestPairing) {
     return null;
   }
+  const selected = preferred.length === 5 && pathToVictory.player_ids.every((id) => preferred.includes(id));
+  const rank = candidates.findIndex((lineup) => pathToVictory.player_ids.every((id) => lineup.player_ids.includes(id)));
   return (
     <section className="apa-card apa-strategy-recommendation">
       <h2>Team outlook</h2>
@@ -114,9 +124,25 @@ export function TeamProjectionOutlook({
         probability is conditional on this pairing. Bonus points excluded.
       </p>
       {match && (
-        <button type="button" className="apa-secondary" onClick={() => setPreferred(pathToVictory.player_ids)}>
-          Select best-case lineup
-        </button>
+        <div className="apa-strategy-actions">
+          <button
+            type="button"
+            className={selected ? "" : "apa-secondary"}
+            aria-pressed={selected}
+            onClick={() => setPreferred(pathToVictory.player_ids)}
+          >
+            {selected ? "Best-case lineup selected" : "Select best-case lineup"}
+          </button>
+          {selected && (
+            <button type="button" disabled={saving} onClick={save}>
+              Save best-case plan
+            </button>
+          )}
+          <span role="status">
+            {selected ? `Selected lineup #${rank + 1} · Save plan to keep selection.` : ""}
+          </span>
+          {selected && message && <span>{message}</span>}
+        </div>
       )}
     </section>
   );
