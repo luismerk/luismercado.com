@@ -6,6 +6,10 @@ class Apa::HistoryIntegrityTest < ActiveSupport::TestCase
     assert_includes Apa::HistoryIntegrity.problems(row, owner_id: 1), :invalid_scores
     row.away_points = 0
     assert_not_includes Apa::HistoryIntegrity.problems(row, owner_id: 1), :invalid_scores
+    row.home_skill_level = 0
+    assert_not_includes Apa::HistoryIntegrity.problems(row, owner_id: 1), :invalid_skills
+    row.away_skill_level = 1
+    assert_includes Apa::HistoryIntegrity.problems(row, owner_id: 1), :invalid_skills
     assert row.new_record?
   end
 end
