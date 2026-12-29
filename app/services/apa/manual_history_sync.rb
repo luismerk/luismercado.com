@@ -5,7 +5,7 @@ module Apa
       @connection = connection
     end
 
-    def call(token:, retry_started_at: nil, match_external_id: nil, full_history: false, partial_only: false)
+    def call(token:, retry_started_at: nil, match_external_id: nil, full_history: false, partial_only: false, sync_started_at: nil)
       raise TemporaryConnection::Disabled, "History sync requires admin access." unless @owner.admin?
       cutoff = full_history ? nil : 5.years.ago
       if retry_started_at || match_external_id || partial_only
@@ -14,7 +14,7 @@ module Apa
       end
       scope = HistorySyncScope.new(owner: @owner)
       players = scope.teammates
-      discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff)
+      discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff, sync_started_at: sync_started_at)
       if discovery[:status] != "interrupted"
         recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players, cutoff: cutoff)
         discovery[:requests] += recovery[:requests]

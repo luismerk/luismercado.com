@@ -47,20 +47,20 @@ export type SyncOptions = {
   includeStats: boolean;
 };
 
-function historyParameters(options: SyncOptions, retryStartedAt: string | null) {
+function historyParameters(options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
   if (options.targetMatch) {
     return { match_external_id: String(options.targetMatch.id) };
   }
   if (retryStartedAt) {
     return { retry_started_at: retryStartedAt, ...(options.partialOnly ? { partial_only: true } : {}) };
   }
-  return options.fullHistory ? { full_history: true } : {};
+  return { sync_started_at: syncStartedAt, ...(options.fullHistory ? { full_history: true } : {}) };
 }
 
-function syncBody(value: string, options: SyncOptions, retryStartedAt: string | null) {
+function syncBody(value: string, options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
   const authorization = { confirmed: true, temporary_token: value };
   if (options.historyOnly) {
-    return { ...authorization, history_only: true, ...historyParameters(options, retryStartedAt) };
+    return { ...authorization, history_only: true, ...historyParameters(options, retryStartedAt, syncStartedAt) };
   }
   return { ...authorization, include_player_stats: options.includeStats };
 }
@@ -205,7 +205,8 @@ export async function runSyncBatches({
   closeDialog: () => void;
 }) {
   const progress: BatchProgress = { batches: 0, previousReady: -1, stalled: 0, attempted: 0, recovered: 0, failed: 0 };
-  const retryStartedAt = options.retryUnresolved || options.partialOnly ? new Date().toISOString() : null;
+  const syncStartedAt = new Date().toISOString();
+  const retryStartedAt = options.retryUnresolved || options.partialOnly ? syncStartedAt : null;
   do {
     const result = await snapshotRequest({
       method: "POST",
@@ -214,7 +215,7 @@ export async function runSyncBatches({
         "Content-Type": "application/json",
         "X-CSRF-Token": document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || "",
       },
-      body: JSON.stringify(syncBody(value, options, retryStartedAt)),
+      body: JSON.stringify(syncBody(value, options, retryStartedAt, syncStartedAt)),
     });
     if (signal.aborted) {
       break;

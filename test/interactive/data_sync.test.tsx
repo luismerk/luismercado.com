@@ -72,7 +72,7 @@ test("full history sync sends the correct scope and finishes empty batch", async
   await user.click(dialog.getByRole("checkbox", { name: /Full career history/ }));
   await user.click(dialog.getByRole("button", { name: "Sync now" }));
   expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, full_history: true });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, sync_started_at: expect.any(String), full_history: true });
 });
 
 test("failed sync clears authorization and allows retry", async () => {

@@ -8,7 +8,7 @@ module Apa
     end
 
     # Explicit opt-in caller supplies verified roster identities. No token is persisted.
-    def call(token:, players:, max_requests: 20, time_budget: 20, cutoff: nil)
+    def call(token:, players:, max_requests: 20, time_budget: 20, cutoff: nil, sync_started_at: nil)
       raise TemporaryConnection::Disabled, "History discovery requires admin access." unless @owner.admin?
       remaining = max_requests
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
@@ -23,7 +23,7 @@ module Apa
           HistoryDiscoveryCheckpoint.find_or_create_by!(owner: @owner, alias_external_id: alias_id)
         end
         context = { stage: "alias_sessions", alias_external_id: alias_id, player_name: row[:name] }
-        refresh = checkpoint.discovered_at.nil? || checkpoint.discovered_at < 1.day.ago
+        refresh = checkpoint.discovered_at.nil? || checkpoint.discovered_at < (sync_started_at || 1.day.ago)
         if refresh
           remaining -= 1
           sessions = Timeout.timeout(deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), HistoryDiscoveryError::BudgetExpired) do
