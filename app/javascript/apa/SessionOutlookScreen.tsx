@@ -1,0 +1,156 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import type { LeagueSnapshot, SnapshotTeam, ScheduleMatch } from "../types/apa.ts";
+import { timestamp } from "../types/apa.ts";
+import { lineupPlanningModel, readJson } from "./lineupPlanning";
+import { planningPlayer } from "./lineupCombinations";
+import { LineupScenario } from "./LineupScenario";
+import TeamSelect from "./TeamSelect";
+import { useSnapshotTeam } from "./useSnapshotTeam";
+import "./sessionOutlook.css";
+
+type Projection = ReturnType<typeof lineupPlanningModel>;
+type Week = { match: ScheduleMatch; opponent: string; actual?: number; projection?: Projection };
+
+function projectWeek(team: SnapshotTeam, match: ScheduleMatch, snapshot: LeagueSnapshot): Week {
+  const home = match.home?.external_id === team.external_id;
+  const opponent = (home ? match.away : match.home)?.name || "Opponent unavailable";
+  const row: Week = { match, opponent };
+  if (match.scored || match.status === "COMPLETED") {
+    const score = home ? match.scores?.home : match.scores?.away;
+    return { ...row, actual: score ?? undefined };
+  }
+  if (!team.in_latest_sync || !match.home || !match.away || team.players.length > 8) {
+    return row;
+  }
+  const players = team.players.map((player, id) => planningPlayer({ ...player, id: player.external_id || id }));
+  return {
+    ...row,
+    projection: lineupPlanningModel({
+      team,
+      match,
+      teams: snapshot.teams,
+      normalizedHistory: snapshot.history_evidence,
+      players,
+      unavailable: [],
+      required: [],
+      preferred: [],
+      strategy: "points",
+    }),
+  };
+}
+
+function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: LeagueSnapshot }) {
+  const [weeks, setWeeks] = useState<Week[]>([]);
+  const matches = team.schedule?.matches || [];
+  useEffect(() => {
+    const ordered = [...(team.schedule?.matches || [])].sort((a, b) => (a.week ?? 0) - (b.week ?? 0) || timestamp(a.starts_at) - timestamp(b.starts_at));
+    let index = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    function next() {
+      if (index >= ordered.length) {
+        return;
+      }
+      const row = projectWeek(team, ordered[index++], snapshot);
+      setWeeks((previous) => [...previous, row]);
+      timer = setTimeout(next, 0);
+    }
+    timer = setTimeout(next, 0);
+    return () => clearTimeout(timer);
+  }, [team, snapshot]);
+  const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
+  const expected = weeks.reduce((sum, row) => sum + (row.projection?.recommended?.projection.average ?? 0), 0);
+  const covered = weeks.filter((row) => row.actual !== undefined || row.projection?.recommended).length;
+  return (
+    <>
+      <p className="apa-muted">Independent weekly recommendations assuming all roster players are available. Saved match plans and future skill changes are not included.</p>
+      <div className="apa-session-metrics">
+        <section className="apa-card"><small>Actual points</small><h2>{actual}</h2></section>
+        <section className="apa-card"><small>Expected remaining points</small><h2>{expected.toFixed(1)}</h2></section>
+        <section className="apa-card"><small>{covered === matches.length ? "Projected session points" : "Covered points only"}</small><h2>{(actual + expected).toFixed(1)}</h2></section>
+        <section className="apa-card"><small>Schedule coverage</small><h2>{covered} / {matches.length}</h2></section>
+      </div>
+      {weeks.length < matches.length && <p role="status">Calculating weekly projections… {weeks.length} / {matches.length}</p>}
+      <CumulativePoints weeks={weeks} />
+      <section className="apa-card">
+        <h2>Weekly lineup projections</h2>
+        {!matches.length && <p>No synchronized schedule available.</p>}
+        {weeks.map((row) => <WeekPreview key={row.match.external_id} row={row} team={team} />)}
+      </section>
+    </>
+  );
+}
+
+function CumulativePoints({ weeks }: { weeks: Week[] }) {
+  let total = 0;
+  const points = weeks.map((row) => {
+    const value = row.actual ?? row.projection?.recommended?.projection.average;
+    if (value === undefined) {
+      return null;
+    }
+    total += value;
+    return total;
+  });
+  const max = Math.max(1, total);
+  return (
+    <section className="apa-card">
+      <h2>Cumulative covered points</h2>
+      <p className="apa-muted">Missing weeks are excluded, not estimated as zero.</p>
+      <div className="apa-session-chart">
+        {points.map((value, index) => (
+          <div key={weeks[index].match.external_id}>
+            <small>{value === null ? "—" : value.toFixed(1)}</small>
+            <span style={{ height: value === null ? 0 : 120 * value / max }} />
+            <small>W{weeks[index].match.week ?? "?"}</small>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
+  const [open, setOpen] = useState(false);
+  const recommended = row.projection?.recommended;
+  const forecast = recommended?.projection;
+  return (
+    <details className="apa-session-week" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <strong>Week {row.match.week ?? "?"} · {row.opponent}</strong>
+        <span>{row.actual !== undefined ? row.actual + " actual points" : forecast ? forecast.average.toFixed(1) + " expected points" : "Projection unavailable"}</span>
+        {forecast && <span>{(forecast.winProbability * 100).toFixed(1)}% win · SL {recommended.total_skill}</span>}
+      </summary>
+      {open && row.projection && recommended && <LineupScenario {...row.projection} lineup={recommended} />}
+      <Link to={row.actual !== undefined ? `/matches/${team.external_id}/${row.match.external_id}` : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}`}>View match details or plan</Link>
+    </details>
+  );
+}
+
+export default function SessionOutlookScreen() {
+  const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
+  const [error, setError] = useState("");
+  const teams = snapshot?.teams || [];
+  const [team, select] = useSnapshotTeam(teams);
+  useEffect(() => {
+    const abort = new AbortController();
+    readJson<LeagueSnapshot>("/api/league-snapshot", abort.signal)
+      .then((result) => { if (!abort.signal.aborted) setSnapshot(result); })
+      .catch((failure) => { if (!abort.signal.aborted) setError(failure.message); });
+    return () => abort.abort();
+  }, []);
+  return (
+    <>
+      <h1>Session Outlook</h1>
+      {error && <p role="alert">{error}</p>}
+      {!snapshot && !error && <p>Loading session…</p>}
+      {snapshot && !team && <p>No synchronized team available.</p>}
+      {team && snapshot && (
+        <>
+          <TeamSelect id="session-outlook-team" teams={teams} selectedId={team.external_id} onChange={select} />
+          <p>{team.session_name} {team.session_year}</p>
+          <SessionForecast key={team.external_id} team={team} snapshot={snapshot} />
+        </>
+      )}
+    </>
+  );
+}
