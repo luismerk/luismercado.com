@@ -138,9 +138,7 @@ export function TeamProjectionOutlook({
               Save best-case plan
             </button>
           )}
-          <span role="status">
-            {selected ? `Selected lineup #${rank + 1} · Save plan to keep selection.` : ""}
-          </span>
+          <span role="status">{selected ? `Selected lineup #${rank + 1} · Save plan to keep selection.` : ""}</span>
           {selected && message && <span>{message}</span>}
         </div>
       )}
