@@ -44,7 +44,9 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
   const [weeks, setWeeks] = useState<Week[]>([]);
   const matches = team.schedule?.matches || [];
   useEffect(() => {
-    const ordered = [...(team.schedule?.matches || [])].sort((a, b) => (a.week ?? 0) - (b.week ?? 0) || timestamp(a.starts_at) - timestamp(b.starts_at));
+    const ordered = [...(team.schedule?.matches || [])].sort(
+      (a, b) => (a.week ?? 0) - (b.week ?? 0) || timestamp(a.starts_at) - timestamp(b.starts_at),
+    );
     let index = 0;
     let timer: ReturnType<typeof setTimeout>;
     function next() {
@@ -63,19 +65,38 @@ function SessionForecast({ team, snapshot }: { team: SnapshotTeam; snapshot: Lea
   const covered = weeks.filter((row) => row.actual !== undefined || row.projection?.recommended).length;
   return (
     <>
-      <p className="apa-muted">Independent weekly recommendations assuming all roster players are available. Saved match plans and future skill changes are not included.</p>
+      <p className="apa-muted">Independent weekly recommendations assuming all roster players are available. Saved match plans and future skill
+        changes are not included.</p>
       <div className="apa-session-metrics">
-        <section className="apa-card"><small>Actual points</small><h2>{actual}</h2></section>
-        <section className="apa-card"><small>Expected remaining points</small><h2>{expected.toFixed(1)}</h2></section>
-        <section className="apa-card"><small>{covered === matches.length ? "Projected session points" : "Covered points only"}</small><h2>{(actual + expected).toFixed(1)}</h2></section>
-        <section className="apa-card"><small>Schedule coverage</small><h2>{covered} / {matches.length}</h2></section>
+        <section className="apa-card">
+          <small>Actual points</small>
+          <h2>{actual}</h2>
+        </section>
+        <section className="apa-card">
+          <small>Expected remaining points</small>
+          <h2>{expected.toFixed(1)}</h2>
+        </section>
+        <section className="apa-card">
+          <small>{covered === matches.length ? "Projected session points" : "Covered points only"}</small>
+          <h2>{(actual + expected).toFixed(1)}</h2>
+        </section>
+        <section className="apa-card">
+          <small>Schedule coverage</small>
+          <h2>{covered} / {matches.length}</h2>
+        </section>
       </div>
-      {weeks.length < matches.length && <p role="status">Calculating weekly projections… {weeks.length} / {matches.length}</p>}
+      {weeks.length < matches.length && (
+        <p role="status">
+          Calculating weekly projections… {weeks.length} / {matches.length}
+        </p>
+      )}
       <CumulativePoints weeks={weeks} />
       <section className="apa-card">
         <h2>Weekly lineup projections</h2>
         {!matches.length && <p>No synchronized schedule available.</p>}
-        {weeks.map((row) => <WeekPreview key={row.match.external_id} row={row} team={team} />)}
+        {weeks.map((row) => (
+          <WeekPreview key={row.match.external_id} row={row} team={team} />
+        ))}
       </section>
     </>
   );
@@ -100,7 +121,7 @@ function CumulativePoints({ weeks }: { weeks: Week[] }) {
         {points.map((value, index) => (
           <div key={weeks[index].match.external_id}>
             <small>{value === null ? "—" : value.toFixed(1)}</small>
-            <span style={{ height: value === null ? 0 : 120 * value / max }} />
+            <span style={{ height: value === null ? 0 : (120 * value) / max }} />
             <small>W{weeks[index].match.week ?? "?"}</small>
           </div>
         ))}
@@ -116,12 +137,32 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
   return (
     <details className="apa-session-week" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary>
-        <strong>Week {row.match.week ?? "?"} · {row.opponent}</strong>
-        <span>{row.actual !== undefined ? row.actual + " actual points" : forecast ? forecast.average.toFixed(1) + " expected points" : "Projection unavailable"}</span>
-        {forecast && <span>{(forecast.winProbability * 100).toFixed(1)}% win · SL {recommended.total_skill}</span>}
+        <strong>
+          Week {row.match.week ?? "?"} · {row.opponent}
+        </strong>
+        <span>
+          {row.actual !== undefined
+            ? row.actual + " actual points"
+            : forecast
+              ? forecast.average.toFixed(1) + " expected points"
+              : "Projection unavailable"}
+        </span>
+        {forecast && recommended && (
+          <span>
+            {(forecast.winProbability * 100).toFixed(1)}% win · SL {recommended.total_skill}
+          </span>
+        )}
       </summary>
       {open && row.projection && recommended && <LineupScenario {...row.projection} lineup={recommended} />}
-      <Link to={row.actual !== undefined ? `/matches/${team.external_id}/${row.match.external_id}` : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}`}>View match details or plan</Link>
+      <Link
+        to={
+          row.actual !== undefined
+            ? `/matches/${team.external_id}/${row.match.external_id}`
+            : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}`
+        }
+      >
+        View match details or plan
+      </Link>
     </details>
   );
 }
@@ -134,8 +175,16 @@ export default function SessionOutlookScreen() {
   useEffect(() => {
     const abort = new AbortController();
     readJson<LeagueSnapshot>("/api/league-snapshot", abort.signal)
-      .then((result) => { if (!abort.signal.aborted) setSnapshot(result); })
-      .catch((failure) => { if (!abort.signal.aborted) setError(failure.message); });
+      .then((result) => {
+        if (!abort.signal.aborted) {
+          setSnapshot(result);
+        }
+      })
+      .catch((failure) => {
+        if (!abort.signal.aborted) {
+          setError(failure.message);
+        }
+      });
     return () => abort.abort();
   }, []);
   return (
@@ -147,7 +196,9 @@ export default function SessionOutlookScreen() {
       {team && snapshot && (
         <>
           <TeamSelect id="session-outlook-team" teams={teams} selectedId={team.external_id} onChange={select} />
-          <p>{team.session_name} {team.session_year}</p>
+          <p>
+            {team.session_name} {team.session_year}
+          </p>
           <SessionForecast key={team.external_id} team={team} snapshot={snapshot} />
         </>
       )}
