@@ -99,6 +99,10 @@ export function TeamProjectionOutlook({
         </strong>{" "}
         · {pathToVictory.total_skill}/23 skill · {pathToVictory.seniors}/2 seniors
       </p>
+      <p>
+        Scenario win probability:{" "}
+        <strong>{(pathToVictory.projection.bestPairing.winProbability * 100).toFixed(1)}%</strong>
+      </p>
       <VictoryPairings
         pathToVictory={pathToVictory}
         playerById={playerById}
@@ -106,8 +110,7 @@ export function TeamProjectionOutlook({
         predictions={predictions}
       />
       <p className="apa-muted">
-        Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result or a win
-        probability. Bonus points excluded.
+        Best-case expected pairing assumes opponent attendance and cooperation; not a guaranteed result. The win probability is conditional on this pairing. Bonus points excluded.
       </p>
       {match && (
         <button type="button" className="apa-secondary" onClick={() => setPreferred(pathToVictory.player_ids)}>
@@ -338,6 +341,8 @@ function VictoryPairings({
             <th>Our player</th>
             <th>Target opponent</th>
             <th>Projected score</th>
+            <th>Our win %</th>
+            <th>Opponent win %</th>
           </tr>
         </thead>
         <tbody>
@@ -345,6 +350,7 @@ function VictoryPairings({
             const p = playerById.get(id);
             const other = opponents.find((o) => o.id === pathToVictory.projection.bestPairing?.opponentIds[i]);
             const prediction = other ? predictions.get(id)?.get(other.id) : null;
+            const summary = matchupSummary(prediction);
             if (!p || !other) {
               return null;
             }
@@ -360,6 +366,8 @@ function VictoryPairings({
                   {formatMatchupScore(prediction)}
                   <small className="apa-muted"> · {predictionEvidence(prediction)}</small>
                 </td>
+                <td data-tone={summary.tone}>{(summary.winProbability * 100).toFixed(1)}%</td>
+                <td>{((1 - summary.winProbability) * 100).toFixed(1)}%</td>
               </tr>
             );
           })}
