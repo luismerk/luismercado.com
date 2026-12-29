@@ -53,7 +53,7 @@ test("routine history sync omits full career flag", async () => {
   const fetch = mock(batch({ matches: complete() }));
   await start(fetch);
   expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, sync_started_at: expect.any(String) });
 });
 
 test("missing batch reports interrupted import", async () => {
