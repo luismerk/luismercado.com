@@ -1122,3 +1122,39 @@
 @media(max-width:380px) {
   .apa-captain-shell .apa-workflow-stages { grid-template-columns:1fr; }
 }
+
+/* Match detail scoreboard */
+.apa-match-detail .apa-card { margin: 0; }
+.apa-match-detail .apa-match-hero { padding: clamp(16px, 4vw, 32px); }
+.apa-match-hero h1 { font-size: clamp(1.25rem, 3vw, 1.8rem); }
+.apa-match-detail .apa-match-detail-score { display: grid; gap: 10px; text-align: center; background: var(--apa-card); border: 1px solid var(--apa-border); border-radius: 18px; padding: 18px; }
+.apa-match-score-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.apa-match-score-labels span:first-child { color: var(--apa-accent); }
+.apa-match-detail-score strong { line-height: 1.1; }
+.apa-match-score-rail { display: flex; gap: 4px; height: 10px; border-radius: 10px; overflow: hidden; background: var(--apa-surface); }
+.apa-match-score-rail span:first-child { background: var(--apa-accent); }
+.apa-match-score-rail span:last-child { background: var(--apa-rail); }
+.apa-match-outcome { justify-self: center; padding: 4px 16px; border-radius: 999px; background: var(--apa-surface); font-weight: 700; }
+.apa-match-result-summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 18px; }
+.apa-match-result-summary span { padding: 6px 12px; border-radius: 10px; background: var(--apa-surface); font-size: .9rem; font-weight: 600; }
+.apa-match-results .apa-scout-table { border-collapse: separate; border-spacing: 0 6px; width: 100%; }
+.apa-match-results .apa-scout-table tbody tr { background: var(--apa-surface); }
+.apa-match-results .apa-scout-table tbody td, .apa-match-results .apa-scout-table tbody th { padding: 12px 8px; border-bottom: 0; }
+.apa-match-results .apa-scout-table tbody td:first-child { border-radius: 8px 0 0 8px; border-left: 3px solid var(--apa-border); }
+.apa-match-results .apa-scout-table tbody td:last-child { border-radius: 0 8px 8px 0; }
+.apa-match-results .apa-scout-table tr[data-result="W"] td:first-child { border-left-color: var(--apa-success, #16834b); }
+.apa-match-results .apa-scout-table tr[data-result="L"] td:first-child { border-left-color: var(--apa-danger, #d14343); }
+.apa-match-points { font-weight: 800; font-variant-numeric: tabular-nums; }
+.apa-match-position, .apa-match-racks { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) {
+  .apa-match-results .apa-scout-table { min-width: 0; }
+  .apa-match-results .apa-scout-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .apa-match-results .apa-scout-table tbody { display: grid; gap: 10px; }
+  .apa-match-results .apa-scout-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--apa-border); border-radius: 12px; padding: 8px; }
+  .apa-match-results .apa-scout-table tbody td, .apa-match-results .apa-scout-table tbody th { white-space: normal; text-align: left; padding: 6px; overflow-wrap: anywhere; }
+  .apa-match-results .apa-scout-table tbody th, .apa-match-results .apa-scout-table tbody td:nth-child(3) { grid-column: span 1; }
+  .apa-match-results .apa-match-position::before { content: "Match "; }
+  .apa-match-results .apa-match-racks::before { content: "Racks"; display: block; font-size: .75rem; color: var(--apa-muted); }
+  .apa-match-results .apa-match-points::before { content: "Points"; display: block; font-size: .75rem; color: var(--apa-muted); }
+  .apa-match-results .apa-scout-table tbody td:last-child { align-self: end; }
+}
