@@ -66,9 +66,16 @@ test("recommended lineup can be selected and saved", async () => {
 });
 test("best-case pairing lists five distinct opponent targets", async () => {
   await setup();
-  const rows = section("Team outlook").getAllByRole("row").slice(1);
+  const outlook = section("Team outlook");
+  const breakdown = outlook.getByText(/One most probable outcome path/).parentElement!;
+  const rows = [...breakdown.querySelectorAll(".apa-match-card-list .apa-individual-match-grid")];
   expect(rows).toHaveLength(5);
-  expect(new Set(rows.map(row => within(row).getAllByRole("cell")[1].textContent)).size).toBe(5);
+  expect(new Set(rows.map(row => row.querySelectorAll(".apa-individual-player span")[1].textContent)).size).toBe(5);
+  const totals = rows.reduce(([own, away], row) => {
+    const [a, b] = row.querySelector(".apa-individual-score strong")!.textContent!.split("–").map(Number);
+    return [own + a, away + b];
+  }, [0, 0]);
+  expect(outlook.getByText(new RegExp(`Total: ${totals.join(" – ")}`))).toBeVisible();
 });
 test("best-case lineup selection updates workflow", async () => {
   const { user } = await setup();

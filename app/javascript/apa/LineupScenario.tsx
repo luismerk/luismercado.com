@@ -1,8 +1,8 @@
 import { useState } from "react";
-import type { PlayerId, LineupPlayer } from "../types/apa.ts";
+import type { PlayerId, LineupPlayer, ScoreOutcome } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
 import { skillLabel } from "./lineupCombinations";
-import { formatProjectedScore, formatMatchupScore, matchupSummary } from "./lineupProjection";
+import { formatProjectedScore, conditionalScorePath, neutral, matchupSummary } from "./lineupProjection";
 import type { ProjectedLineup, PredictionMatrix, ProjectionPrediction } from "./lineupProjection.ts";
 
 export type ScenarioContext = {
@@ -38,9 +38,43 @@ export function LineupScenario({
         </select>
       </label>
       <p className="apa-muted">
-        Scenario score: {formatProjectedScore(pairing.mostLikelyScores, pairing.score, pairing.opponentScore)} · Win{" "}
+        Scenario score: {formatProjectedScore(pairing.mostLikelyScore, pairing.score, pairing.opponentScore)} · Win{" "}
         {(pairing.winProbability * 100).toFixed(1)}%
       </p>
+      <ScenarioBreakdown
+        lineup={lineup}
+        pairing={pairing}
+        playerById={playerById}
+        opponents={opponents}
+        predictions={predictions}
+      />
+      <p className="apa-muted">
+        Representative pairing is closest to aggregate expected points. Best and worst refer to expected margin.
+        Pairings are hypothetical, not match order.
+      </p>
+    </div>
+  );
+}
+
+export function ScenarioBreakdown({
+  lineup,
+  pairing,
+  playerById,
+  opponents,
+  predictions,
+}: ScenarioContext & {
+  lineup: ProjectedLineup<Lineup<PlayerId>>;
+  pairing: NonNullable<ProjectedLineup<Lineup<PlayerId>>["projection"]["bestPairing"]>;
+}) {
+  const distributions = lineup.player_ids.map(
+    (id, index) => predictions.get(id)?.get(pairing.opponentIds[index])?.scoreDistribution?.outcomes ?? neutral,
+  );
+  const path = conditionalScorePath(distributions, pairing.mostLikelyScore);
+  if (!path) {
+    return <p className="apa-muted">Individual score path unavailable.</p>;
+  }
+  return (
+    <div className="apa-lineup-scenario">
       <div className="apa-individual-match-grid apa-match-column-labels">
         <span>Our lineup</span>
         <span>Points</span>
@@ -52,13 +86,13 @@ export function LineupScenario({
           const opponent = opponents.find((entry) => entry.id === pairing.opponentIds[index]);
           const prediction = predictions.get(id)?.get(pairing.opponentIds[index]);
           return player && opponent ? (
-            <ScenarioMatch key={id} player={player} opponent={opponent} prediction={prediction} />
+            <ScenarioMatch key={id} player={player} opponent={opponent} prediction={prediction} outcome={path[index]} />
           ) : null;
         })}
       </div>
       <p className="apa-muted">
-        Representative pairing is closest to aggregate expected points. Best and worst refer to expected margin.
-        Individual score modes need not sum to the scenario score mode. Pairings are hypothetical, not match order.
+        Total: {pairing.mostLikelyScore.join(" – ")} · One most probable outcome path conditional on this team score.
+        Bubble colors show scenario outcomes; win percentages are individual estimates.
       </p>
     </div>
   );
@@ -68,19 +102,26 @@ function ScenarioMatch({
   player,
   opponent,
   prediction,
+  outcome,
 }: {
   player: LineupPlayer;
   opponent: LineupPlayer;
   prediction: ProjectionPrediction | null | undefined;
+  outcome: ScoreOutcome;
 }) {
-  const { winProbability, tone } = matchupSummary(prediction);
-  const own = tone === "positive" ? "W" : tone === "negative" ? "L" : "";
-  const other = own === "W" ? "L" : own === "L" ? "W" : "";
+  const { winProbability, own: expectedOwn, away: expectedAway } = matchupSummary(prediction);
+  const own = outcome.points > outcome.opponentPoints ? "W" : "L";
+  const other = own === "W" ? "L" : "W";
   return (
     <div className="apa-individual-match-grid">
       <ScenarioPlayer player={player} result={own} probability={winProbability} />
       <div className="apa-individual-score">
-        <strong>{formatMatchupScore(prediction)}</strong>
+        <strong>
+          {outcome.points} – {outcome.opponentPoints}
+        </strong>
+        <small>
+          {expectedOwn.toFixed(2)} – {expectedAway.toFixed(2)}
+        </small>
         <small>{prediction?.scoreDistribution?.sampleSize ? "Historical evidence" : "Prior estimate"}</small>
       </div>
       <ScenarioPlayer player={opponent} result={other} probability={1 - winProbability} />
