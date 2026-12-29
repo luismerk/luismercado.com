@@ -73,3 +73,21 @@ test("nearby but unequal probabilities do not become tied modes",()=>{
  const scores=new Float64Array(256);scores[16*7+8]=.499999;scores[16*8+7]=.500001;
  assert.deepEqual(summarizeScores(scores,1).mostLikelyScores,[[8,7]]);
 });
+
+test("retained scenarios use actual legal opponents and consistent scores",()=>{
+ const ids=[1,2,3,4,5];
+ const own=[{player_ids:ids,total_skill:15}];
+ const predictions=new Map(ids.map(id=>[id,new Map(ids.map(other=>[other,joint([id===other?[3,0,1]:[0,3,1]])]))]));
+ const p=projectionOf(projectLineups(own,own,predictions)[0]);
+ for(const pairing of [p.bestPairing,p.worstPairing,p.representativePairing]){
+  assert.ok(pairing);
+  assert.deepEqual([...pairing.opponentIds].sort(),ids);
+  const points=3*ids.filter((id,i)=>id===pairing.opponentIds[i]).length;
+  assert.equal(pairing.score,points);
+  assert.equal(pairing.opponentScore,15-points);
+  assert.deepEqual(pairing.mostLikelyScores,[[points,15-points]]);
+ }
+ assert.equal(p.bestPairing!.score,15);
+ assert.equal(p.worstPairing!.score,0);
+ assert.equal(p.representativePairing!.score,3);
+});

@@ -48,3 +48,11 @@
 .apa-live-select select option{background:var(--apa-card);color:var(--apa-text,inherit)}
 .apa-live-select select:focus-visible{outline:2px solid #3696d8;outline-offset:2px}
 .apa-live-strategy .apa-strategy-actions{align-items:end}.apa-live-strategy .apa-strategy-actions .apa-live-select{flex:1;margin:0;min-width:130px}
+
+.apa-lineup-scenarios { display: grid; gap: 6px; margin-top: 12px; }
+.apa-lineup-scenarios > details { border: 1px solid var(--apa-border); border-radius: 10px; padding: 8px; min-width: 0; }
+.apa-lineup-scenarios summary { cursor: pointer; font-weight: 600; }
+.apa-lineup-scenario .apa-individual-match-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr); }
+.apa-lineup-scenario .apa-individual-score { overflow-wrap: anywhere; }
+.apa-lineup-scenario .apa-individual-score strong { font-size: .85rem; }
+.apa-lineup-scenario .apa-individual-player small { font-size: .75rem; }
