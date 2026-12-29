@@ -54,8 +54,10 @@ test("individual rows can exist before final team score",async()=>{
 });
 test("duplicate positions use latest record and sort numerically",async()=>{
  setup({match:final,rows:[{...row,match_position:2,player_name:"Second",alias_external_id:"201"},row,{...row,player_name:"Corrected"}]});
- const table=await screen.findByRole("table");
- expect(within(table).getAllByRole("rowheader").map(r=>r.textContent)).toEqual(["3 Corrected","3 Second"]);
+ const cards=await screen.findAllByRole("article");
+ expect(cards.map(card=>card.getAttribute("aria-label"))).toEqual(["Match 1","Match 2"]);
+ expect(within(cards[0]).getByRole("link",{name:"Corrected"})).toBeVisible();
+ expect(within(cards[1]).getByRole("link",{name:"Second"})).toBeVisible();
 });
 test("invalid positions and unrelated matches excluded",async()=>{
  setup({match:final,rows:[row,{...row,match_position:0},{...row,match_position:6},{...row,match_position:3,match_external_id:"other"}]});
@@ -63,10 +65,11 @@ test("invalid positions and unrelated matches excluded",async()=>{
 });
 test("unknown individual player and scores have explicit placeholders",async()=>{
  setup({match:final,rows:[{...row,player_name:null,alias_external_id:null,skill_level:null,points:null,opponent_points:null,won:null}]});
- const table=await screen.findByRole("table");
- expect(within(table).getByRole("rowheader")).toHaveTextContent("— Unknown player");
- expect(within(table).getAllByText("—–—")).toHaveLength(2);
- expect(within(table).getByText("—",{selector:"td"})).toBeVisible();
+ const card=await screen.findByRole("article",{name:"Match 1"});
+ expect(card).toHaveTextContent("— Unknown player");
+ expect(within(card).getByText("—–—")).toBeVisible();
+ expect(within(card).getByText("Racks —–—")).toBeVisible();
+ expect(within(card).getByText("—",{selector:"strong"})).toBeVisible();
 });
 test("opponent alias links to verified profile",async()=>{
  setup({match:final,rows:[row]});

@@ -193,44 +193,10 @@ function IndividualMatchResults({
             <span>{rows.filter((row) => row.won === false).length} losses</span>
             <span>{rows.length}/5 positions</span>
           </div>
-          <div className="apa-stat-table-wrap">
-            <table className="apa-scout-table">
-              <thead>
-                <tr>
-                  {["Match", "Our player", "Opponent", "Racks", "Points", "Result"].map((label) => (
-                    <th key={label} scope="col">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.match_position} data-result={individualOutcome(row.won)}>
-                    <td className="apa-match-position">{row.match_position}</td>
-                    <th scope="row">
-                      <Player name={row.player_name} alias={row.alias_external_id} skill={row.skill_level} />
-                    </th>
-                    <td>
-                      <Player
-                        name={row.opponent_name}
-                        alias={row.opponent_alias_external_id}
-                        skill={row.opponent_skill_level}
-                      />
-                    </td>
-                    <td className="apa-match-racks">
-                      {row.racks_won ?? "—"}–{row.opponent_racks_won ?? "—"}
-                    </td>
-                    <td className="apa-match-points">
-                      {row.points ?? "—"}–{row.opponent_points ?? "—"}
-                    </td>
-                    <td data-outcome={individualOutcome(row.won)}>
-                      {{ W: "Win", L: "Loss", "": "—" }[individualOutcome(row.won)]}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="apa-match-card-list">
+            {rows.map((row) => (
+              <IndividualMatchCard key={row.match_position} row={row} />
+            ))}
           </div>
           <p className="apa-muted">
             {rows.length} of 5 individual positions available. Team totals may include bonus points.
@@ -240,6 +206,39 @@ function IndividualMatchResults({
         <p>Individual scores are not available yet.</p>
       )}
     </section>
+  );
+}
+
+function IndividualMatchCard({
+  row,
+}: {
+  row: Omit<import("../types/apa.ts").ScoreObservation, "external_id"> & { match_position: number };
+}) {
+  const outcome = individualOutcome(row.won);
+  return (
+    <article className="apa-individual-match" aria-label={"Match " + row.match_position}>
+      <header>
+        <span>Match {row.match_position}</span>
+        <strong data-outcome={outcome}>{{ W: "Win", L: "Loss", "": "—" }[outcome]}</strong>
+      </header>
+      <div className="apa-individual-match-grid">
+        <div className="apa-individual-player">
+          <Player name={row.player_name} alias={row.alias_external_id} skill={row.skill_level} />
+        </div>
+        <div className="apa-individual-score">
+          <small>Points</small>
+          <strong>
+            {row.points ?? "—"}–{row.opponent_points ?? "—"}
+          </strong>
+          <small>
+            Racks {row.racks_won ?? "—"}–{row.opponent_racks_won ?? "—"}
+          </small>
+        </div>
+        <div className="apa-individual-player">
+          <Player name={row.opponent_name} alias={row.opponent_alias_external_id} skill={row.opponent_skill_level} />
+        </div>
+      </div>
+    </article>
   );
 }
 
