@@ -177,7 +177,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           bestMargin = margin;
           bestPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
         }
-        if (margin < worstMargin) {
+        if (margin <= worstMargin) {
           worstMargin = margin;
           worstPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
         }
@@ -190,7 +190,15 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       const opponentAverage = opponentTotal / orders.length;
       const distance = (p: (typeof evaluated)[number]) =>
         Math.abs(p.score - average) + Math.abs(p.opponentScore - opponentAverage);
-      const representative = evaluated.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+      const isExtreme = (p: (typeof evaluated)[number]) =>
+        p.order === bestPairing?.opponentIds || p.order === worstPairing?.opponentIds;
+      const representative = evaluated.reduce((a, b) => {
+        const difference = distance(a) - distance(b);
+        if (Math.abs(difference) < 1e-12) {
+          return isExtreme(a) && !isExtreme(b) ? b : a;
+        }
+        return difference < 0 ? a : b;
+      });
       const representativePairing = {
         opponentIds: representative.order,
         score: representative.score,
