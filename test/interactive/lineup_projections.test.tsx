@@ -74,6 +74,9 @@ test("best-case lineup selection updates workflow", async () => {
   const { user } = await setup();
   await user.click(section("Team outlook").getByRole("button", { name: "Select best-case lineup" }));
   expect(section("Match workflow").getByText(/Lineup selected/)).toBeVisible();
+  expect(section("Team outlook").getByRole("button", { name: "Best-case lineup selected" })).toHaveAttribute("aria-pressed", "true");
+  expect(section("Team outlook").getByText(/Selected lineup #/)).toBeVisible();
+  expect(section("Team outlook").getByRole("button", { name: "Save best-case plan" })).toBeEnabled();
 });
 test("uncovered players explicitly show missing evidence", async () => {
   await setup();
