@@ -3,7 +3,7 @@ import type { PlayerProfile } from "../types/apaAnalytics.ts";
 export default function PlayerProfileHeader({ profile }: { profile: PlayerProfile }) {
   const level =
     profile.skill_level === undefined
-      ? profile.scores.find((row) => Number.isInteger(row.skill_level))?.skill_level
+      ? (profile.scores.find((row) => Number.isInteger(row.skill_level) && (row.skill_level ?? 0) >= 2 && (row.skill_level ?? 0) <= 7) ?? profile.scores.find((row) => row.skill_level === 0))?.skill_level
       : profile.skill_level;
   let levelSource =
     profile.skill_level_source === "roster"
