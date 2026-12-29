@@ -69,7 +69,7 @@ test("unknown individual player and scores have explicit placeholders",async()=>
  expect(card).toHaveTextContent("— Unknown player");
  expect(within(card).getByText("—–—")).toBeVisible();
  expect(within(card).getByText("Racks —–—")).toBeVisible();
- expect(within(card).getByText("—",{selector:"strong"})).toBeVisible();
+ expect(card.querySelectorAll('[data-result=""]')).toHaveLength(2);
 });
 test("opponent alias links to verified profile",async()=>{
  setup({match:final,rows:[row]});
@@ -113,4 +113,13 @@ test("next match excludes scored future fixtures",async()=>{
 test("next match shows unknown venue and status",async()=>{
  schedule([{...own,in_latest_sync:true,schedule:{matches:[{...fixture,status:null}]}}],NextMatch);
  expect(await screen.findByText("Venue unavailable · Status unavailable")).toBeVisible();
+});
+
+test("match bubbles identify winners and losers on either side",async()=>{
+ setup({match:final,rows:[row,{...row,match_position:2,won:false}]});
+ const cards=await screen.findAllByRole("article");
+ expect(cards[0].querySelector(".apa-individual-player")).toHaveAttribute("data-result","W");
+ expect(cards[1].querySelector(".apa-individual-player")).toHaveAttribute("data-result","L");
+ expect(cards[0].querySelectorAll('[data-result="L"]')).toHaveLength(1);
+ expect(cards[1].querySelectorAll('[data-result="W"]')).toHaveLength(1);
 });
