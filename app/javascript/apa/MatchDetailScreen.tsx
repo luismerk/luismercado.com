@@ -105,7 +105,11 @@ function MatchDetailContent({
         matchId={matchId}
       />
       {!bye &&
-        (completed || rows.length > 0 ? <IndividualMatchResults rows={rows} /> : <OpponentRoster roster={roster} />)}
+        (completed || rows.length > 0 ? (
+          <IndividualMatchResults rows={rows} teamName={team.name} opponentName={opponent?.name} />
+        ) : (
+          <OpponentRoster roster={roster} />
+        ))}
     </div>
   );
 }
@@ -180,7 +184,11 @@ function MatchDetailHeader({
 
 function IndividualMatchResults({
   rows,
+  teamName,
+  opponentName,
 }: {
+  teamName: string;
+  opponentName?: string | null;
   rows: (Omit<import("../types/apa.ts").ScoreObservation, "external_id"> & { match_position: number })[];
 }) {
   return (
@@ -192,6 +200,11 @@ function IndividualMatchResults({
             <span>{rows.filter((row) => row.won === true).length} wins</span>
             <span>{rows.filter((row) => row.won === false).length} losses</span>
             <span>{rows.length}/5 positions</span>
+          </div>
+          <div className="apa-individual-match-grid apa-match-column-labels">
+            <span>{teamName}</span>
+            <span>Score</span>
+            <span>{opponentName || "Opponent"}</span>
           </div>
           <div className="apa-match-card-list">
             {rows.map((row) => (
@@ -217,16 +230,12 @@ function IndividualMatchCard({
   const outcome = individualOutcome(row.won);
   return (
     <article className="apa-individual-match" aria-label={"Match " + row.match_position}>
-      <header>
-        <span>Match {row.match_position}</span>
-        <strong data-outcome={outcome}>{{ W: "Win", L: "Loss", "": "—" }[outcome]}</strong>
-      </header>
       <div className="apa-individual-match-grid">
-        <div className="apa-individual-player">
+        <div className="apa-individual-player" data-result={outcome} aria-label={playerResultLabel(outcome)}>
           <Player name={row.player_name} alias={row.alias_external_id} skill={row.skill_level} />
         </div>
         <div className="apa-individual-score">
-          <small>Points</small>
+          <small>#{row.match_position} · Points</small>
           <strong>
             {row.points ?? "—"}–{row.opponent_points ?? "—"}
           </strong>
@@ -234,12 +243,24 @@ function IndividualMatchCard({
             Racks {row.racks_won ?? "—"}–{row.opponent_racks_won ?? "—"}
           </small>
         </div>
-        <div className="apa-individual-player">
+        <div
+          className="apa-individual-player"
+          data-result={opponentOutcome(outcome)}
+          aria-label={playerResultLabel(opponentOutcome(outcome))}
+        >
           <Player name={row.opponent_name} alias={row.opponent_alias_external_id} skill={row.opponent_skill_level} />
         </div>
       </div>
     </article>
   );
+}
+
+function opponentOutcome(outcome: string) {
+  return outcome === "W" ? "L" : outcome === "L" ? "W" : "";
+}
+
+function playerResultLabel(outcome: string) {
+  return outcome === "W" ? "Winner" : outcome === "L" ? "Loser" : "Result unavailable";
 }
 
 function individualOutcome(won: boolean | null | undefined) {
