@@ -49,9 +49,11 @@
 .apa-live-select select:focus-visible{outline:2px solid #3696d8;outline-offset:2px}
 .apa-live-strategy .apa-strategy-actions{align-items:end}.apa-live-strategy .apa-strategy-actions .apa-live-select{flex:1;margin:0;min-width:130px}
 
-.apa-lineup-scenarios { display: grid; gap: 6px; margin-top: 12px; }
-.apa-lineup-scenarios > details { border: 1px solid var(--apa-border); border-radius: 10px; padding: 8px; min-width: 0; }
-.apa-lineup-scenarios summary { cursor: pointer; font-weight: 600; }
+.apa-ranking-table .apa-ranking-preview-row > td { padding: 4px 7px 8px; white-space: normal; }
+.apa-ranking-preview { min-width: 0; }
+.apa-ranking-preview > summary { cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--apa-muted); }
+.apa-ranking-preview[open] { padding-bottom: 6px; }
+.apa-ranking-preview .apa-lineup-scenario { max-width: min(600px, calc(100vw - 64px)); }
 .apa-lineup-scenario .apa-individual-match-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1fr); }
 .apa-lineup-scenario .apa-individual-score { overflow-wrap: anywhere; }
 .apa-lineup-scenario .apa-individual-score strong { font-size: .85rem; }
