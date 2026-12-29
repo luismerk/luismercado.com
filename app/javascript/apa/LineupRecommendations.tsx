@@ -5,6 +5,7 @@ import { formatProjectedScore, formatMatchupScore, matchupSummary } from "./line
 import { predictionEvidence } from "./predictionEvidence";
 import { predictMatchup } from "./matchupPrediction";
 import { skillLabel } from "./lineupCombinations";
+import { ScenarioBreakdown } from "./LineupScenario";
 
 function lineupOutlook(favored: number, margin: number) {
   if (favored) {
@@ -102,7 +103,7 @@ export function TeamProjectionOutlook({
       <p>
         <strong>
           {formatProjectedScore(
-            pathToVictory.projection.bestPairing.mostLikelyScores,
+            pathToVictory.projection.bestPairing.mostLikelyScore,
             pathToVictory.projection.bestPairing.score,
             pathToVictory.projection.bestPairing.opponentScore,
           )}
@@ -113,8 +114,9 @@ export function TeamProjectionOutlook({
         Scenario win probability:{" "}
         <strong>{(pathToVictory.projection.bestPairing.winProbability * 100).toFixed(1)}%</strong>
       </p>
-      <VictoryPairings
-        pathToVictory={pathToVictory}
+      <ScenarioBreakdown
+        lineup={pathToVictory}
+        pairing={pathToVictory.projection.bestPairing}
         playerById={playerById}
         opponents={opponents}
         predictions={predictions}
@@ -346,58 +348,3 @@ export function MatchupSuggestions({
   );
 }
 
-function VictoryPairings({
-  pathToVictory,
-  playerById,
-  opponents,
-  predictions,
-}: {
-  pathToVictory: ProjectedLineup<Lineup<PlayerId>>;
-  playerById: Map<PlayerId, LineupPlayer>;
-  opponents: (import("../types/apa.ts").RosterPlayer &
-    import("../types/apa.ts").PlanningPlayer & { id: number; skill_level: number })[];
-  predictions: Map<PlayerId, Map<number, ReturnType<typeof predictMatchup>>>;
-}) {
-  return (
-    <div className="apa-projection-scroll">
-      <table className="apa-ranking-table">
-        <thead>
-          <tr>
-            <th>Our player</th>
-            <th>Target opponent</th>
-            <th>Projected score</th>
-            <th>Our win %</th>
-            <th>Opponent win %</th>
-          </tr>
-        </thead>
-        <tbody>
-          {pathToVictory.player_ids.map((id, i) => {
-            const p = playerById.get(id);
-            const other = opponents.find((o) => o.id === pathToVictory.projection.bestPairing?.opponentIds[i]);
-            const prediction = other ? predictions.get(id)?.get(other.id) : null;
-            const summary = matchupSummary(prediction);
-            if (!p || !other) {
-              return null;
-            }
-            return (
-              <tr key={id}>
-                <td>
-                  {p.name} · SL {skillLabel(p)}
-                </td>
-                <td>
-                  {other.name} · SL {skillLabel(other)}
-                </td>
-                <td>
-                  {formatMatchupScore(prediction)}
-                  <small className="apa-muted"> · {predictionEvidence(prediction)}</small>
-                </td>
-                <td data-tone={summary.tone}>{(summary.winProbability * 100).toFixed(1)}%</td>
-                <td>{((1 - summary.winProbability) * 100).toFixed(1)}%</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
