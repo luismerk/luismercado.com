@@ -13,7 +13,7 @@ module Apa
         return progress.merge(batch: { matches: matches })
       end
       scope = HistorySyncScope.new(owner: @owner)
-      players = scope.teammates
+      players = scope.players
       discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff, sync_started_at: sync_started_at)
       if discovery[:status] != "interrupted"
         recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players, cutoff: cutoff)
