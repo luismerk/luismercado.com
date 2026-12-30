@@ -117,7 +117,8 @@ function syncActions(state: ReturnType<typeof useSyncState>) {
     if (activeRequest.current) {
       return;
     }
-    const managed = state.snapshot?.managed_sync_available && new FormData(event.currentTarget).has("managed_authorization");
+    const managed =
+      state.snapshot?.managed_sync_available && new FormData(event.currentTarget).has("managed_authorization");
     const value = managed ? null : tokenField.current?.value;
     if (value === undefined || value === "") {
       return;
