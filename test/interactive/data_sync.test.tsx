@@ -86,3 +86,24 @@ test("failed sync clears authorization and allows retry", async () => {
   const reopened = await open(user, "Sync APA data");
   expect(reopened.getByLabelText("APA authorization token")).toHaveValue("");
 });
+
+test("managed sync sends no secret and manual fallback remains selectable", async () => {
+  const managedSnapshot = { ...snapshot, managed_sync_available: true };
+  const fetch = vi.fn().mockResolvedValue(response(managedSnapshot));
+  const user = setup(fetch);
+  const dialog = await open(user, "Sync APA data");
+  expect(dialog.getByLabelText("APA authorization token")).toBeDisabled();
+  await user.click(dialog.getByRole("button", { name: "Sync now" }));
+  expect(await screen.findByText("Opponent rosters: 0/0 synchronized.")).toBeVisible();
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+    confirmed: true, managed_authorization: true, include_player_stats: false
+  });
+  const reopened = await open(user, "Sync APA data");
+  await user.click(reopened.getByLabelText("Use automatic APA authorization"));
+  await user.type(reopened.getByLabelText("APA authorization token"), "synthetic-manual");
+  await user.click(reopened.getByRole("button", { name: "Sync now" }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
+    confirmed: true, temporary_token: "synthetic-manual", include_player_stats: false
+  });
+});
