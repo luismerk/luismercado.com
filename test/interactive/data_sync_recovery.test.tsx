@@ -53,7 +53,7 @@ test("routine history sync omits full career flag", async () => {
   const fetch = mock(batch({ matches: complete() }));
   await start(fetch);
   expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
-  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, sync_started_at: expect.any(String) });
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true });
 });
 
 test("missing batch reports interrupted import", async () => {
@@ -172,4 +172,13 @@ test("stop team sync retains synchronized rosters", async () => {
   resolve(response(rosterSnapshot(false)));
   expect(await screen.findByText("Paused. Synchronized opponent rosters retained.")).toBeVisible();
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test("history continuation reuses the server timestamp", async () => {
+  const started = "2026-12-30T12:00:00.123456Z";
+  const fetch = mock({ ...batch({ matches: complete(1) }), sync_started_at: started }, batch({ matches: complete() }));
+  await start(fetch);
+  expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).not.toHaveProperty("sync_started_at");
+  expect(JSON.parse(fetch.mock.calls[2][1].body).sync_started_at).toBe(started);
 });
