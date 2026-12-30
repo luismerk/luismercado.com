@@ -264,8 +264,8 @@ export function SyncAuthorizationDialog({
           {snapshot?.managed_sync_available
             ? "Use the configured APA connection or enter a manual authorization token."
             : "Enter the authorization value from your own APA account."}{" "}
-          Submitting confirms authorized read-only access and retention of your team and roster data. Manual tokens
-          are not saved.
+          Submitting confirms authorized read-only access and retention of your team and roster data. Manual tokens are
+          not saved.
         </p>
         <SyncAuthorizationForm
           sync={sync}
