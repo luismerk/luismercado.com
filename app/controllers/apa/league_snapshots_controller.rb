@@ -13,6 +13,14 @@ module Apa
       return render json: { error: "HTTPS required." }, status: :forbidden if Rails.env.production? && !request.ssl?
       return render json: { error: "Send JSON." }, status: :unsupported_media_type unless request.media_type == "application/json"
       input = request.request_parameters
+      managed = input["managed_authorization"] == true
+      if input.key?("managed_authorization")
+        unless managed && !input.key?("temporary_token") && ManagedAccessToken.allowed?(current_user)
+          return render json: { error: "Managed APA authorization is unavailable. Use manual authorization instead." }, status: :unprocessable_entity
+        end
+        # Reuse the existing strict allowlist; the nil token is internal only.
+        input = input.except("managed_authorization").merge("temporary_token" => nil)
+      end
       unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token], %w[confirmed history_only sync_started_at temporary_token], %w[confirmed full_history history_only sync_started_at temporary_token], %w[confirmed full_history history_only temporary_token], %w[confirmed history_only retry_started_at temporary_token], %w[confirmed history_only match_external_id temporary_token], %w[confirmed history_only partial_only retry_started_at temporary_token]].include?(input.keys.sort) &&
           input["confirmed"] == true && (!input.key?("partial_only") || input["partial_only"] == true) && (!input.key?("full_history") || input["full_history"] == true) && (!input.key?("history_only") || input["history_only"] == true) && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
         return render json: { error: "Provide a fresh authorization value and confirm authorized use." }, status: :unprocessable_entity
@@ -46,11 +54,12 @@ module Apa
         end
       end
       forget_temporary_authorization
+      connection = managed ? TemporaryConnection.new(token_manager: ManagedAccessToken::SHARED) : TemporaryConnection.new
       if input["history_only"] == true
-        history = ManualHistorySync.new(owner: current_user).call(token: input["temporary_token"], retry_started_at: retry_started_at, match_external_id: input["match_external_id"], full_history: input["full_history"] == true, partial_only: input["partial_only"] == true, sync_started_at: sync_started_at)
+        history = ManualHistorySync.new(owner: current_user, connection: connection).call(token: input["temporary_token"], retry_started_at: retry_started_at, match_external_id: input["match_external_id"], full_history: input["full_history"] == true, partial_only: input["partial_only"] == true, sync_started_at: sync_started_at)
         return render json: payload(LeagueSnapshot.find_by(owner: current_user)).merge(history_progress: history)
       end
-      snapshot = ManualLeagueSync.new(owner: current_user).call(token: input["temporary_token"], include_player_stats: input["include_player_stats"] == true)
+      snapshot = ManualLeagueSync.new(owner: current_user, connection: connection).call(token: input["temporary_token"], include_player_stats: input["include_player_stats"] == true)
       render json: payload(snapshot)
     rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken
       render json: { error: "APA rejected the supplied authorization. Enter a valid token. Previous data was kept." }, status: :unprocessable_entity
@@ -67,6 +76,7 @@ module Apa
     def payload(snapshot)
       { source: "apa_snapshot", teams: snapshot&.teams || [], synced_at: snapshot&.synced_at,
         sync_available: current_user.admin? && ManualLeagueSync.enabled?,
+        managed_sync_available: ManualLeagueSync.enabled? && !!ManagedAccessToken.allowed?(current_user),
         history_progress: current_user.admin? ? ManualHistorySync.new(owner: current_user).progress : nil,
         data_coverage: current_user.admin? ? DataCoverage.new(owner: current_user).call : nil,
         division_evidence: SessionDivisionEvidence.new(owner: current_user).call(teams: snapshot&.teams || []),
