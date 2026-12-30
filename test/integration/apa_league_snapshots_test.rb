@@ -321,4 +321,32 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     get "/api/league-snapshot"
     assert_response :not_found
   end
+  test "history batches receive and reuse server timestamps without a browser clock" do
+    sign_in(@admin)
+    base = { confirmed: true, temporary_token: @token, history_only: true }
+    service = Apa::ManualHistorySync.new(owner: @admin)
+    received = []
+    handler = ->(**args) { received << args; {} }
+    Apa::ManualHistorySync.stub(:new, service) do
+      service.stub(:call, handler) do
+        sync(@service, base)
+        assert_response :success
+        started = response.parsed_body.fetch("sync_started_at")
+        assert_equal received.last[:sync_started_at].iso8601(6), started
+        travel 1.minute do
+          sync(@service, base.merge(sync_started_at: started))
+          assert_response :success
+          assert_equal started, response.parsed_body.fetch("sync_started_at")
+        end
+        sync(@service, base.merge(retry_unresolved: true, partial_only: true))
+        assert_response :success
+        assert_equal received.last[:retry_started_at].iso8601(6), response.parsed_body.fetch("retry_started_at")
+        assert received.last[:partial_only]
+        sync(@service, base.merge(sync_started_at: 3.hours.ago.iso8601))
+        assert_response :unprocessable_entity
+        sync(@service, base.merge(sync_started_at: 1.minute.from_now.iso8601))
+        assert_response :unprocessable_entity
+      end
+    end
+  end
 end
