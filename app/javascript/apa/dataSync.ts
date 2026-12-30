@@ -57,8 +57,9 @@ function historyParameters(options: SyncOptions, retryStartedAt: string | null, 
   return { sync_started_at: syncStartedAt, ...(options.fullHistory ? { full_history: true } : {}) };
 }
 
-function syncBody(value: string, options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
-  const authorization = { confirmed: true, temporary_token: value };
+function syncBody(value: string | null, options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
+  const authorization =
+    value === null ? { confirmed: true, managed_authorization: true } : { confirmed: true, temporary_token: value };
   if (options.historyOnly) {
     return { ...authorization, history_only: true, ...historyParameters(options, retryStartedAt, syncStartedAt) };
   }
@@ -196,7 +197,7 @@ export async function runSyncBatches({
   onStatus,
   closeDialog,
 }: {
-  value: string;
+  value: string | null;
   options: SyncOptions;
   signal: AbortSignal;
   stopped: () => boolean;

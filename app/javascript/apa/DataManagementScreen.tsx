@@ -117,11 +117,15 @@ function syncActions(state: ReturnType<typeof useSyncState>) {
     if (activeRequest.current) {
       return;
     }
-    const value = tokenField.current?.value;
-    if (!value || !tokenField.current) {
+    const managed =
+      state.snapshot?.managed_sync_available && new FormData(event.currentTarget).has("managed_authorization");
+    const value = managed ? null : tokenField.current?.value;
+    if (value === undefined || value === "") {
       return;
     }
-    tokenField.current.value = "";
+    if (tokenField.current) {
+      tokenField.current.value = "";
+    }
     const abort = new AbortController();
     activeRequest.current = abort;
     setSyncing(true);

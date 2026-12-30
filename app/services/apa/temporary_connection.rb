@@ -10,6 +10,7 @@ module Apa
     class InvalidToken < Error; end
     class RejectedToken < Error; end
     class ExpiredToken < RejectedToken; end
+    class AuthenticationRequired < RejectedToken; end
     class Throttled < Error; end
     class Unavailable < Error; end
     class UnexpectedResponse < Error; end
@@ -294,8 +295,36 @@ module Apa
     # Dependency injection is for isolated tests only; nowhere in the request
     # path can a caller select a URL, operation, or member. A roster team ID
     # is checked against the authenticated viewer before a second request.
-    def initialize(transport: nil)
+    ACCESS_TOKEN_MUTATION = <<~GRAPHQL.freeze
+      mutation GenerateAccessTokenMutation($refreshToken: String!) {
+        generateAccessToken(refreshToken: $refreshToken) {
+          accessToken
+          __typename
+        }
+      }
+    GRAPHQL
+
+    def initialize(transport: nil, token_manager: nil)
       @transport = transport || method(:perform_request)
+      @token_manager = token_manager
+    end
+
+    # Fixed authentication operation; no Authorization header or cookies.
+    def generate_access_token(refresh_token:)
+      unless refresh_token.is_a?(String) && refresh_token.bytesize.between?(1, MAX_TOKEN_BYTES) &&
+          refresh_token.ascii_only? && refresh_token.match?(/\A[A-Za-z0-9._~+\/-]+=*\z/)
+        raise InvalidToken, "The APA refresh credential is invalid."
+      end
+
+      data = execute_operation(operation_name: "GenerateAccessTokenMutation", query: ACCESS_TOKEN_MUTATION,
+        variables: { refreshToken: refresh_token })
+      result = data.is_a?(Hash) && data["generateAccessToken"]
+      access_token = result.is_a?(Hash) && result["accessToken"]
+      begin
+        authorization_header(access_token)
+      rescue InvalidToken
+        raise UnexpectedResponse, "APA did not return a valid access token.", cause: nil
+      end
     end
 
     def fetch_teams(token:)
@@ -653,8 +682,26 @@ module Apa
     end
 
     def request_data(token:, operation_name:, query:, variables: nil)
+      return execute_operation(token: authorization_header(token), operation_name: operation_name, query: query,
+        variables: variables) unless @token_manager && token.nil?
+
+      current = @token_manager.authorization(client: self)
+      begin
+        execute_operation(token: current, operation_name: operation_name, query: query, variables: variables)
+      rescue ExpiredToken, AuthenticationRequired
+        replacement = @token_manager.authorization(client: self, rejected: current)
+        begin
+          execute_operation(token: replacement, operation_name: operation_name, query: query, variables: variables)
+        rescue ExpiredToken, AuthenticationRequired
+          @token_manager.reject(replacement)
+          raise
+        end
+      end
+    end
+
+    def execute_operation(operation_name:, query:, variables: nil, token: nil)
       request = Net::HTTP::Post.new(PATH)
-      request["Authorization"] = authorization_header(token)
+      request["Authorization"] = token if token
       request["Content-Type"] = "application/json"
       request["Accept"] = "application/json"
       request["Accept-Encoding"] = "identity"
@@ -666,7 +713,9 @@ module Apa
 
       status, body = @transport.call(request)
       case status
-      when 401, 403
+      when 401
+        raise(@token_manager ? AuthenticationRequired : RejectedToken, "APA rejected the temporary token. It may be expired or lack access.")
+      when 403
         raise RejectedToken, "APA rejected the temporary token. It may be expired or lack access."
       when 429
         raise Throttled, "APA is rate limiting requests. Wait before trying again."
@@ -747,7 +796,10 @@ module Apa
         if codes.include?("TOKEN_EXPIRED")
           raise ExpiredToken, "APA reports that the authorization credential has expired."
         end
-        if (codes & %w[UNAUTHENTICATED FORBIDDEN]).any?
+        if codes.include?("UNAUTHENTICATED")
+          raise(@token_manager ? AuthenticationRequired : RejectedToken, "APA rejected the temporary token. It may be expired or lack access.")
+        end
+        if codes.include?("FORBIDDEN")
           raise RejectedToken, "APA rejected the temporary token. It may be expired or lack access."
         end
         raise UnexpectedResponse, "APA did not return the expected team data."
