@@ -58,9 +58,8 @@ function historyParameters(options: SyncOptions, retryStartedAt: string | null, 
 }
 
 function syncBody(value: string | null, options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
-  const authorization = value === null
-    ? { confirmed: true, managed_authorization: true }
-    : { confirmed: true, temporary_token: value };
+  const authorization =
+    value === null ? { confirmed: true, managed_authorization: true } : { confirmed: true, temporary_token: value };
   if (options.historyOnly) {
     return { ...authorization, history_only: true, ...historyParameters(options, retryStartedAt, syncStartedAt) };
   }
