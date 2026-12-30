@@ -1,6 +1,7 @@
 import type { LeagueSnapshot } from "../types/apa.ts";
 import type { CoverageMatch } from "../types/apaSync.ts";
 import type { FormEvent } from "react";
+import { useState } from "react";
 import { syncHeading } from "./dataSync";
 import { Link } from "react-router-dom";
 
@@ -196,6 +197,7 @@ export function LatestImportDetails({ snapshot }: { snapshot: LeagueSnapshot }) 
 
 export function SyncAuthorizationDialog({
   dialog,
+  snapshot,
   syncing,
   closeDialog,
   options,
@@ -211,6 +213,7 @@ export function SyncAuthorizationDialog({
   setIncludeStats,
 }: {
   dialog: import("react").RefObject<HTMLDialogElement | null>;
+  snapshot: LeagueSnapshot | null;
   syncing: boolean;
   closeDialog: () => void;
   options: {
@@ -258,11 +261,15 @@ export function SyncAuthorizationDialog({
           </p>
         )}
         <p>
-          Enter the authorization value from your own APA account. Submitting confirms authorized read-only access and
-          retention of your team and roster data. The token is not saved.
+          {snapshot?.managed_sync_available
+            ? "Use the configured APA connection or enter a manual authorization token."
+            : "Enter the authorization value from your own APA account."}{" "}
+          Submitting confirms authorized read-only access and retention of your team and roster data. Manual tokens
+          are not saved.
         </p>
         <SyncAuthorizationForm
           sync={sync}
+          managedAvailable={!!snapshot?.managed_sync_available}
           syncing={syncing}
           tokenField={tokenField}
           historyOnly={historyOnly}
@@ -289,6 +296,7 @@ export function SyncAuthorizationDialog({
 
 function SyncAuthorizationForm({
   sync,
+  managedAvailable,
   syncing,
   tokenField,
   historyOnly,
@@ -302,6 +310,7 @@ function SyncAuthorizationForm({
   closeDialog,
 }: {
   sync: (event: FormEvent<HTMLFormElement>) => Promise<void>;
+  managedAvailable: boolean;
   syncing: boolean;
   tokenField: import("react").RefObject<HTMLInputElement | null>;
   historyOnly: boolean;
@@ -314,9 +323,27 @@ function SyncAuthorizationForm({
   setIncludeStats: import("react").Dispatch<import("react").SetStateAction<boolean>>;
   closeDialog: () => void;
 }) {
+  const [useManaged, setUseManaged] = useState(true);
+  const managed = managedAvailable && useManaged;
   return (
     <form className="apa-roster-form" onSubmit={sync} autoComplete="off">
       <fieldset disabled={syncing}>
+        {managedAvailable && (
+          <label className="apa-confirm">
+            <input
+              type="checkbox"
+              name="managed_authorization"
+              checked={managed}
+              onChange={(event) => {
+                setUseManaged(event.target.checked);
+                if (tokenField.current) {
+                  tokenField.current.value = "";
+                }
+              }}
+            />{" "}
+            Use automatic APA authorization
+          </label>
+        )}
         <label htmlFor="sync-token">APA authorization token</label>
         <input
           id="sync-token"
@@ -325,7 +352,8 @@ function SyncAuthorizationForm({
           autoComplete="off"
           spellCheck={false}
           maxLength={8192}
-          required
+          disabled={managed}
+          required={!managed}
         />
         {historyOnly && !targetMatch && !retryUnresolved && !partialOnly && (
           <label className="apa-confirm">
