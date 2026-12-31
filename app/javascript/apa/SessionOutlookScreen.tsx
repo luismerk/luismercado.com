@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { LeagueSnapshot, SnapshotTeam, ScheduleMatch } from "../types/apa.ts";
+import type { LeagueSnapshot, SnapshotTeam, ScheduleMatch, PlayerId } from "../types/apa.ts";
 import { timestamp } from "../types/apa.ts";
 import { DEFAULT_LINEUP_STRATEGY, strategyLabels, lineupPlanningModel, readJson } from "./lineupPlanning";
 import { planningPlayer } from "./lineupCombinations";
@@ -10,6 +10,9 @@ import { SessionMetrics, SessionForecastPanel, CumulativePoints } from "./Sessio
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 import DivisionStandings from "./DivisionStandings";
+import { actualLineupIds, recordAppearances } from "./sessionRotation";
+import type { RotationContext } from "./sessionRotation";
+import { SessionPlayingTime } from "./SessionPlayingTime";
 import "./sessionOutlook.css";
 
 type Projection = ReturnType<typeof lineupPlanningModel>;
@@ -17,6 +20,7 @@ export type Week = {
   match: ScheduleMatch;
   opponent: string;
   actual?: number;
+  actualLineupIds?: PlayerId[];
   opponentActual?: number;
   projection?: Projection;
   planError?: boolean;
@@ -29,6 +33,7 @@ async function projectWeek(
   strategy: string,
   allowConditional: boolean,
   signal: AbortSignal,
+  rotationContext?: RotationContext,
 ): Promise<Week> {
   const home = match.home?.external_id === team.external_id;
   const opponent = (home ? match.away : match.home)?.name || "Opponent unavailable";
@@ -36,7 +41,12 @@ async function projectWeek(
   if (match.scored || match.status === "COMPLETED") {
     const score = home ? match.scores?.home : match.scores?.away;
     const opponentScore = home ? match.scores?.away : match.scores?.home;
-    return { ...row, actual: score ?? undefined, opponentActual: opponentScore ?? undefined };
+    return {
+      ...row,
+      actual: score ?? undefined,
+      opponentActual: opponentScore ?? undefined,
+      actualLineupIds: actualLineupIds(team, match.external_id, snapshot.history_evidence),
+    };
   }
   if (!team.in_latest_sync || !match.home || !match.away || team.players.length > 8) {
     return row;
@@ -65,6 +75,7 @@ async function projectWeek(
       preferred: plan.lineup_player_ids || [],
       strategy,
       allowConditional,
+      rotationContext,
     }),
   };
 }
@@ -74,11 +85,13 @@ function SessionForecast({
   snapshot,
   strategy,
   allowConditional,
+  balancedRotation,
 }: {
   team: SnapshotTeam;
   snapshot: LeagueSnapshot;
   strategy: string;
   allowConditional: boolean;
+  balancedRotation: boolean;
 }) {
   const [weeks, setWeeks] = useState<Week[]>([]);
   const matches = team.schedule?.matches || [];
@@ -88,15 +101,28 @@ function SessionForecast({
     );
     const abort = new AbortController();
     let index = 0;
+    const appearances = new Map<PlayerId, number>();
+    let previousIds: readonly PlayerId[] = [];
     let timer: ReturnType<typeof setTimeout>;
     async function next() {
       if (index >= ordered.length) {
         return;
       }
-      const row = await projectWeek(team, ordered[index++], snapshot, strategy, allowConditional, abort.signal);
+      const row = await projectWeek(
+        team,
+        ordered[index++],
+        snapshot,
+        strategy,
+        allowConditional,
+        abort.signal,
+        balancedRotation ? { appearances, previousIds } : undefined,
+      );
       if (abort.signal.aborted) {
         return;
       }
+      const ids = row.actualLineupIds ?? row.projection?.recommended?.player_ids ?? [];
+      recordAppearances(appearances, ids);
+      previousIds = ids.length === 5 ? ids : [];
       setWeeks((previous) => [...previous, row]);
       timer = setTimeout(next, 0);
     }
@@ -105,7 +131,7 @@ function SessionForecast({
       abort.abort();
       clearTimeout(timer);
     };
-  }, [team, snapshot, strategy, allowConditional]);
+  }, [team, snapshot, strategy, allowConditional, balancedRotation]);
   return (
     <>
       <SessionMetrics weeks={weeks} matchCount={matches.length} />
@@ -125,6 +151,13 @@ function SessionForecast({
           those pairings occur; expand a week to see risk across all eligible opposing lineups. Saved availability and
           required players are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
         </p>
+        {balancedRotation && (
+          <p className="apa-muted">
+            Balanced rotation avoids repeating the previous five when another eligible lineup exists, then favors
+            players with fewer known or projected appearances. Equally balanced lineups use the selected strategy.
+            Evidence and saved constraints still take priority.
+          </p>
+        )}
         {strategy === "safe" && (
           <p className="apa-muted">
             Best worst-case margin prioritizes the lineup with the strongest downside protection; its best
@@ -137,6 +170,7 @@ function SessionForecast({
           <WeeklyTable weeks={weeks} team={team} strategy={strategy} allowConditional={allowConditional} />
         )}
       </section>
+      <SessionPlayingTime weeks={weeks} team={team} matchCount={matches.length} />
       <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
     </>
   );
@@ -219,6 +253,8 @@ function weekNote(row: Week) {
     return "Completed";
   }
   if (row.projection?.recommended) {
+    if (row.projection.rotationRepeated) return "Repeat unavoidable";
+    if (row.projection.rotationApplied) return "Rotation pairing";
     return "Recommended pairing";
   }
   return "Not projected";
@@ -256,6 +292,10 @@ function WeekPreview({
   const recommended = row.projection?.recommended;
   const forecast = recommended?.projection.optimalPairing;
   const projected = !completed(row) && forecast;
+  const rotationQuery =
+    row.projection?.rotationApplied && recommended
+      ? recommended.player_ids.map((id) => "&rotationPlayer=" + encodeURIComponent(String(id))).join("")
+      : "";
   const conditional = !!(
     projected &&
     recommended &&
@@ -298,6 +338,9 @@ function WeekPreview({
         <span aria-hidden="true" className="apa-outlook-chevron" />
       </summary>
       <div className="apa-outlook-expanded">
+        {row.projection?.rotationRepeated && (
+          <p className="apa-muted">No different lineup satisfies the current evidence and saved lineup constraints.</p>
+        )}
         {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
         {row.projection?.blockedByEvidence && (
           <p>No supported recommendation. Enable conditional scenarios to explore provisional lineups.</p>
@@ -332,7 +375,7 @@ function WeekPreview({
           to={
             completed(row)
               ? `/matches/${team.external_id}/${row.match.external_id}`
-              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}&strategy=${encodeURIComponent(strategy)}${allowConditional ? "&conditional=1" : ""}`
+              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}&strategy=${encodeURIComponent(strategy)}${allowConditional ? "&conditional=1" : ""}${rotationQuery}`
           }
         >
           {completed(row) ? "View match details" : "View match plan"}
@@ -347,6 +390,7 @@ export default function SessionOutlookScreen() {
   const [error, setError] = useState("");
   const [strategy, setStrategy] = useState(DEFAULT_LINEUP_STRATEGY);
   const [allowConditional, setAllowConditional] = useState(false);
+  const [balancedRotation, setBalancedRotation] = useState(false);
   const teams = snapshot?.teams || [];
   const [team, select] = useSnapshotTeam(teams);
   useEffect(() => {
@@ -394,6 +438,16 @@ export default function SessionOutlookScreen() {
             <span>{[team.session_name, team.session_year].filter(Boolean).join(" ") || "Session unavailable"}</span>
           </div>
           <label className="apa-live-select">
+            Session lineup approach
+            <select
+              value={balancedRotation ? "rotation" : "best"}
+              onChange={(event) => setBalancedRotation(event.target.value === "rotation")}
+            >
+              <option value="best">Best lineup each week</option>
+              <option value="rotation">Balanced rotation</option>
+            </select>
+          </label>
+          <label className="apa-live-select">
             <input
               type="checkbox"
               checked={allowConditional}
@@ -402,11 +456,12 @@ export default function SessionOutlookScreen() {
             Allow provisional and less-supported lineups
           </label>
           <SessionForecast
-            key={team.external_id + ":" + strategy + ":" + allowConditional}
+            key={team.external_id + ":" + strategy + ":" + allowConditional + ":" + balancedRotation}
             team={team}
             snapshot={snapshot}
             strategy={strategy}
             allowConditional={allowConditional}
+            balancedRotation={balancedRotation}
           />
         </>
       )}
