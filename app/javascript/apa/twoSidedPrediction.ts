@@ -37,14 +37,7 @@ export function predictTwoSided(
         continue;
       }
       const [ownSkill, otherSkill] = perspectiveSkills(row, reverse);
-      if (
-        !validPerspective(
-          ownSkill,
-          otherSkill,
-          { playerSkill: player.skill_level, opponentSkill: opponent.skill_level },
-          reverse,
-        )
-      ) {
+      if (!validPerspective(ownSkill, otherSkill, player, opponent, reverse)) {
         continue;
       }
       const key = JSON.stringify([row.match_external_id, row.match_position]);
@@ -109,20 +102,13 @@ function validObservation(row: ScoreObservation, asOf: PredictionOptions["asOf"]
 function validPerspective(
   ownSkill: ScoreObservation["skill_level"],
   otherSkill: ScoreObservation["opponent_skill_level"],
-  {
-    playerSkill,
-    opponentSkill,
-  }: { playerSkill: PredictionPlayer["skill_level"]; opponentSkill: PredictionPlayer["skill_level"] },
+  player: PredictionPlayer,
+  opponent: PredictionPlayer,
   reverse: boolean,
 ) {
-  if (ownSkill !== playerSkill || !isInteger(otherSkill) || otherSkill < 2 || otherSkill > 7) {
-    return false;
-  }
-  // Opponent's record must be at the opponent's target skill.
-  if (reverse && otherSkill !== opponentSkill) {
-    return false;
-  }
-  return true;
+  if (!isInteger(ownSkill) || ownSkill < 2 || ownSkill > 7) return false;
+  if (!isInteger(otherSkill) || otherSkill < 2 || otherSkill > 7) return false;
+  return reverse ? otherSkill === opponent.skill_level : ownSkill === player.skill_level;
 }
 
 function reverseObservation(row: ScoreObservation, player: PredictionPlayer, opponent: PredictionPlayer) {
