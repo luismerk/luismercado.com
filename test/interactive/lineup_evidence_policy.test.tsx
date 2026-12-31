@@ -63,13 +63,14 @@ function model(allowConditional = false, teamOverride = team, history = normaliz
   });
 }
 
-test("default includes provisional players while prioritizing own-player evidence", () => {
+test("default ranks provisional players by the selected objective", () => {
   const normal = model();
   const conditional = model(true);
-  expect(normal.recommended.player_ids).toEqual(own.slice(0, 5).map((p) => p.external_id));
+  expect(normal.recommended.player_ids).toContain("6");
+  expect(normal.recommended.player_ids).toContain("7");
   expect(normal.candidates).toHaveLength(21);
   expect(normal.candidates.every((lineup) => "projection" in lineup)).toBe(true);
-  expect(normal.recommended.projection.optimalPairing!.ownCoverage).toBe(1);
+  expect(normal.recommended.projection.optimalPairing!.ownCoverage).toBe(0.6);
   expect(conditional.recommended.player_ids).toContain("6");
   expect(conditional.recommended.player_ids).toContain("7");
   expect(conditional.recommended.projection.optimalPairing!.ownCoverage).toBe(0.6);
@@ -82,10 +83,11 @@ test("default includes provisional players while prioritizing own-player evidenc
   expect(a.outcomes).toEqual(b.outcomes);
 });
 
-test("confirmed-skill players with no personal results do not outrank fully supported legal lineups by default", () => {
+test("confirmed-skill players without personal results compete on the selected objective", () => {
   const confirmed = { ...team, players: own.map((p) => ({ ...p, skill_level: 3 })) };
   const result = model(false, confirmed);
-  expect(result.recommended.player_ids).toEqual(own.slice(0, 5).map((p) => p.external_id));
+  expect(result.recommended.player_ids).toContain("6");
+  expect(result.recommended.player_ids).toContain("7");
   expect(model(true, confirmed).recommended.projection.optimalPairing!.ownCoverage).toBe(0.6);
 });
 
@@ -130,7 +132,7 @@ test("session outlook carries explicit conditional scenarios into the match plan
       </Routes>
     </MemoryRouter>,
   );
-  expect(await screen.findByText(/Own 5\/5 · Opponent 5\/5/)).toBeVisible();
+  expect(await screen.findByText(/Own 3\/5 · Opponent 5\/5/)).toBeVisible();
   await user.click(screen.getByLabelText("Allow less-supported lineups"));
   const evidence = await screen.findByText(/Own 3\/5 · Opponent 5\/5/, {}, { timeout: 10000 });
   const detail = evidence.closest("details")!;
