@@ -1,0 +1,20 @@
+<main class="apa-login">
+  <section class="apa-login-card">
+    <button type="button" class="apa-theme-toggle" <%= request.path && controller_path.start_with?('pool/') ? 'data-pool-theme-toggle' : 'data-apa-theme-toggle' %> aria-label="Switch color theme">◐</button>
+    <span class="apa-ball" aria-hidden="true">8</span>
+    <h1>Reset your password</h1>
+    <p>Choose a new password for your account.</p>
+    <% if flash[:alert] %><p role="alert" class="apa-error"><%= flash[:alert] %></p><% end %>
+    <%= form_with url: "/reset-password", local: true, class: "apa-login-form" do |form| %>
+      <%= form.hidden_field :token, value: @token, id: "apa-password-reset-token" %>
+      <%= form.label :password, "New password" %>
+      <%= form.password_field :password, required: true, minlength: 12, autocomplete: "new-password" %>
+      <%= form.label :password_confirmation, "Confirm password" %>
+      <%= form.password_field :password_confirmation, required: true, minlength: 12, autocomplete: "new-password" %>
+      <%= form.submit "Reset password", class: "apa-button" %>
+    <% end %>
+    <noscript>Enable JavaScript to open your reset link.</noscript>
+    <p><%= link_to "Request another reset link", "/forgot-password" %></p>
+    <p><%= link_to "Back to sign in", "/login" %></p>
+  </section>
+</main>
