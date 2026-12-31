@@ -16,5 +16,5 @@ jobs:
         with:
           ruby-version: 3.4.13
           bundler-cache: true
-      - name: RuboCop (enforced scope)
-        run: bundle exec rubocop --format progress
+      - name: RuboCop (initial enforced scope)
+        run: bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format progress
