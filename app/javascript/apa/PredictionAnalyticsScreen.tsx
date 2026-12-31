@@ -6,6 +6,7 @@ import BacktestPanel from "./BacktestPanel";
 import PlayerEvidencePanel from "./PlayerEvidencePanel";
 import DatasetCoveragePanel from "./DatasetCoveragePanel";
 import DatasetBacktestPanel from "./DatasetBacktestPanel";
+import TeamPredictionReplayPanel from "./TeamPredictionReplayPanel";
 
 export default function PredictionAnalyticsScreen() {
   const [snapshot, setSnapshot] = useState<PredictionDataset | null>(null);
@@ -77,6 +78,10 @@ export default function PredictionAnalyticsScreen() {
               Backtests and optimization use the selected dataset. Production predictions are unchanged.
             </p>
           </section>
+          <TeamPredictionReplayPanel
+            key={"team-replay-" + dataset}
+            history={dataset === "focused" ? snapshot.focused_history_evidence : snapshot.history_evidence}
+          />
           <BacktestPanel
             key={dataset}
             dataset={dataset}

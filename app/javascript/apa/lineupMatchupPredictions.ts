@@ -1,8 +1,7 @@
 import type { EvidenceMap, RosterPlayer, ScheduleMatch, SnapshotTeam } from "../types/apa.ts";
 import { timestamp } from "../types/apa.ts";
 import { crossSessionEvidence } from "./historyEvidence";
-import { scorePriorPopulation, EMPIRICAL_PRIOR_WEIGHT } from "./skillScorePrior";
-import { predictTwoSided } from "./twoSidedPrediction";
+import { currentMatchupModel } from "./currentMatchupModel";
 
 // Keep the planner, weekly outlook, and detailed matrix on exactly the same
 // identity-resolved evidence and cutoff. Object keys avoid collisions between
@@ -28,14 +27,7 @@ export function lineupMatchupPredictor({
   const now = Date.now();
   const asOf = Number.isFinite(cutoff) ? Math.min(cutoff, now) : now;
 
-  const priorFor = scorePriorPopulation(normalizedHistory);
-  return (player: RosterPlayer, opponent: RosterPlayer) => {
-    const scorePrior = priorFor(player, opponent, asOf);
-    return predictTwoSided(
-      player,
-      opponent,
-      { ownRows: histories.get(player)?.scores, opponentRows: histories.get(opponent)?.scores },
-      { asOf, ...(scorePrior ? { scorePrior, priorWeight: EMPIRICAL_PRIOR_WEIGHT } : {}) },
-    );
-  };
+  const predict = currentMatchupModel(normalizedHistory);
+  return (player: RosterPlayer, opponent: RosterPlayer) =>
+    predict(player, opponent, histories.get(player)?.scores, histories.get(opponent)?.scores, asOf);
 }
