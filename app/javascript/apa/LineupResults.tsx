@@ -82,14 +82,14 @@ export function LineupResults({
         <details className="apa-muted">
           <summary>How projections work</summary>Each lineup is ranked using its evidence-backed recommended pairing for
           the selected strategy, just like Session Outlook. The score and win probability assume that pairing occurs.
-          All-pairings risk weights all {opposingLineups.length} legal opposing lineups and their pairings equally.
+          All-pairings risk weights all {opposingLineups.length} eligible opposing lineups and their pairings equally.
           Worst-margin pairing is selected by lowest expected margin, not the worst possible actual outcome. Both
           players’ eligible historical results contribute, with shared encounters counted once. The skill-conditioned
           prior uses historical population scores excluding both players. Without eligible history, the prior is uniform
-          over six legal score pairs. Same-SL coverage refers to the recommended five individual matches. Integer score
-          probabilities are convolved assuming independent individual results conditional on each pairing. Ties refer to
-          equal points before any tiebreak. Bonus points excluded; attendance and captain decisions unknown. Estimates
-          are provisional.
+          over six legal score pairs. Own and opponent evidence counts refer to the recommended five individual matches.
+          Integer score probabilities are convolved assuming independent individual results conditional on each pairing.
+          Ties refer to equal points before any tiebreak. Bonus points excluded; attendance and captain decisions
+          unknown. Estimates are provisional.
         </details>
       )}
       {!candidates.length ? (
@@ -195,7 +195,11 @@ function LineupRankingTable({
                               ? formatProjectedScore(projection.worstPairing.mostLikelyScores)
                               : "—"}
                           </td>
-                          <td>{Math.round(pairing.sameLevelCoverage * 100)}%</td>
+                          <td>
+                            Own {Math.round(pairing.ownCoverage * 5)}/5
+                            <br />
+                            <small>Opponent {Math.round(pairing.opponentCoverage * 5)}/5</small>
+                          </td>
                         </>
                       ) : (
                         <td colSpan={4}>Projection unavailable</td>
@@ -251,7 +255,7 @@ function LineupRankingHeader({ projected, match }: Pick<LineupRankingTableProps,
             <th>Recommended pairing (us – them)</th>
             <th>All-pairings risk</th>
             <th>Worst-margin pairing</th>
-            <th>Same-SL coverage</th>
+            <th>Player / opponent evidence</th>
           </>
         )}
         {match && <th>Plan</th>}

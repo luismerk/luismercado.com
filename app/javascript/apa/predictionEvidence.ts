@@ -15,6 +15,10 @@ export function predictionEvidence(prediction?: PredictionEvidenceInput | null) 
     return ["No historical points evidence · Prior only", priorLabel].filter(Boolean).join(" · ");
   }
   const details = [n + " results", same + " same-SL"];
+  if (isInteger(d?.ownSampleSize) && isInteger(d?.opponentSampleSize)) {
+    details.push(`${d.ownSampleSize} own · ${d.opponentSampleSize} opponent`);
+    if (!d.ownSampleSize) details.push("Opponent-only evidence");
+  }
   if (same < 3) {
     details.push("Low evidence");
   }

@@ -49,7 +49,7 @@ export function SessionMetrics({ weeks, matchCount }: { weeks: Week[]; matchCoun
   const results = record(weeks);
   const projected = weeks.flatMap((row) => {
     const prediction = forecast(row);
-    return prediction ? [prediction.coverage] : [];
+    return prediction ? [prediction.ownCoverage] : [];
   });
   const evidence = projected.length
     ? ((100 * projected.reduce((sum, value) => sum + value, 0)) / projected.length).toFixed(0) + "%"
@@ -74,9 +74,9 @@ export function SessionMetrics({ weeks, matchCount }: { weeks: Week[]; matchCoun
       />
       <Metric label="Projected finish" value="—" note="Division finish forecast unavailable" />
       <Metric
-        label="Evidence coverage"
+        label="Own-player evidence"
         value={evidence}
-        note={`${covered} / ${matchCount} matches covered · recommended matchup coverage`}
+        note={`${covered} / ${matchCount} matches covered · recommended own-player coverage`}
       />
     </div>
   );

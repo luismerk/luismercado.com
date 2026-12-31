@@ -101,7 +101,9 @@ async function assertPlanner(score: string, win: string, strategy: string, cards
   expect(scenario.getByLabelText("Pairing scenario")).toHaveValue("recommended");
   expect(scenario.getByText(/Scenario score:/)).toHaveTextContent(score);
   expect(scenario.getByText(/Scenario score:/)).toHaveTextContent(win);
-  expect(scenario.getAllByText(/Prior estimate|Historical evidence/)).toHaveLength(5);
+  expect(
+    scenario.getAllByText(/Prior estimate|Own history|Own \+ opponent history|Opponent-only history/),
+  ).toHaveLength(5);
   expect(matchupCards(detail)).toEqual(cards);
 }
 

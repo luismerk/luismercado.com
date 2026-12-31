@@ -220,9 +220,12 @@ export function RecommendedLineup({
         })}
       </ul>
       <p className="apa-muted">
-        Evidence coverage: {Math.round(pairing.coverage * 100)}% of the recommended matchups have historical points
-        evidence; {Math.round(pairing.sameLevelCoverage * 100)}% have same-SL evidence. Uncovered matchups use the
-        prior. These are coverage rates, not confidence levels. Small differences between lineups may not be meaningful.
+        Own-player evidence: {Math.round(pairing.ownCoverage * 5)}/5 · Opponent evidence:{" "}
+        {Math.round(pairing.opponentCoverage * 5)}/5.
+        {pairing.ownCoverage < 1 &&
+          " Conditional estimate: some players lack personal results at their planning skill level."}{" "}
+        Uncovered matchups use the prior. These are coverage rates, not confidence levels. Small differences between
+        lineups may not be meaningful.
       </p>
       {match && (
         <div className="apa-strategy-actions">

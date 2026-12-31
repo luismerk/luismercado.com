@@ -27,6 +27,7 @@ async function projectWeek(
   match: ScheduleMatch,
   snapshot: LeagueSnapshot,
   strategy: string,
+  allowConditional: boolean,
   signal: AbortSignal,
 ): Promise<Week> {
   const home = match.home?.external_id === team.external_id;
@@ -63,6 +64,7 @@ async function projectWeek(
       required: plan.required_player_ids || [],
       preferred: plan.lineup_player_ids || [],
       strategy,
+      allowConditional,
     }),
   };
 }
@@ -71,10 +73,12 @@ function SessionForecast({
   team,
   snapshot,
   strategy,
+  allowConditional,
 }: {
   team: SnapshotTeam;
   snapshot: LeagueSnapshot;
   strategy: string;
+  allowConditional: boolean;
 }) {
   const [weeks, setWeeks] = useState<Week[]>([]);
   const matches = team.schedule?.matches || [];
@@ -89,7 +93,7 @@ function SessionForecast({
       if (index >= ordered.length) {
         return;
       }
-      const row = await projectWeek(team, ordered[index++], snapshot, strategy, abort.signal);
+      const row = await projectWeek(team, ordered[index++], snapshot, strategy, allowConditional, abort.signal);
       if (abort.signal.aborted) {
         return;
       }
@@ -101,7 +105,7 @@ function SessionForecast({
       abort.abort();
       clearTimeout(timer);
     };
-  }, [team, snapshot, strategy]);
+  }, [team, snapshot, strategy, allowConditional]);
   return (
     <>
       <SessionMetrics weeks={weeks} matchCount={matches.length} />
@@ -117,9 +121,9 @@ function SessionForecast({
       <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
         <p className="apa-muted">
-          Each recommendation optimizes a legal lineup and five matchups for the selected strategy. Scores assume those
-          pairings occur; expand a week to see risk across all legal opposing lineups. Saved availability and required
-          players are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
+          Verified skill and own-player evidence take priority unless conditional scenarios are enabled. Scores assume
+          those pairings occur; expand a week to see risk across all eligible opposing lineups. Saved availability and
+          required players are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
         </p>
         {strategy === "safe" && (
           <p className="apa-muted">
@@ -130,7 +134,7 @@ function SessionForecast({
         {!matches.length ? (
           <p>No synchronized schedule available.</p>
         ) : (
-          <WeeklyTable weeks={weeks} team={team} strategy={strategy} />
+          <WeeklyTable weeks={weeks} team={team} strategy={strategy} allowConditional={allowConditional} />
         )}
       </section>
       <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
@@ -142,7 +146,17 @@ function completed(row: Week) {
   return row.match.scored || row.match.status === "COMPLETED";
 }
 
-function WeeklyTable({ weeks, team, strategy }: { weeks: Week[]; team: SnapshotTeam; strategy: string }) {
+function WeeklyTable({
+  weeks,
+  team,
+  strategy,
+  allowConditional,
+}: {
+  weeks: Week[];
+  team: SnapshotTeam;
+  strategy: string;
+  allowConditional: boolean;
+}) {
   return (
     <div className="apa-outlook-table">
       <div className="apa-outlook-columns apa-outlook-table-head" aria-hidden="true">
@@ -155,7 +169,13 @@ function WeeklyTable({ weeks, team, strategy }: { weeks: Week[]; team: SnapshotT
         <span />
       </div>
       {weeks.map((row) => (
-        <WeekPreview key={row.match.external_id} row={row} team={team} strategy={strategy} />
+        <WeekPreview
+          key={row.match.external_id}
+          row={row}
+          team={team}
+          strategy={strategy}
+          allowConditional={allowConditional}
+        />
       ))}
     </div>
   );
@@ -204,25 +224,47 @@ function weekNote(row: Week) {
   return "Not projected";
 }
 
-function WeekEvidence({ coverage, sameLevelCoverage }: { coverage: number; sameLevelCoverage: number }) {
-  let label = "Evidence available";
-  if (coverage === 0) {
-    label = "Prior only";
-  } else if (coverage < 1 || sameLevelCoverage < 1) {
-    label = "Limited evidence";
-  }
+function WeekEvidence({
+  ownCoverage,
+  opponentCoverage,
+  conditional,
+}: {
+  ownCoverage: number;
+  opponentCoverage: number;
+  conditional: boolean;
+}) {
   return (
     <small className="apa-outlook-week-evidence">
-      {label} · {(coverage * 100).toFixed(0)}% covered · {(sameLevelCoverage * 100).toFixed(0)}% same-SL
+      {conditional ? "Conditional · " : ""}Own {Math.round(ownCoverage * 5)}/5 · Opponent{" "}
+      {Math.round(opponentCoverage * 5)}/5
     </small>
   );
 }
 
-function WeekPreview({ row, team, strategy }: { row: Week; team: SnapshotTeam; strategy: string }) {
+function WeekPreview({
+  row,
+  team,
+  strategy,
+  allowConditional,
+}: {
+  row: Week;
+  team: SnapshotTeam;
+  strategy: string;
+  allowConditional: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const recommended = row.projection?.recommended;
   const forecast = recommended?.projection.optimalPairing;
   const projected = !completed(row) && forecast;
+  const conditional = !!(
+    projected &&
+    recommended &&
+    (projected.ownCoverage < 1 ||
+      recommended.player_ids.some((id) => row.projection?.playerById.get(id)?.provisional_skill) ||
+      projected.opponentIds.some(
+        (id) => row.projection?.opponents.find((opponent) => opponent.id === id)?.provisional_skill,
+      ))
+  );
   return (
     <details className="apa-session-week" onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary className="apa-outlook-columns">
@@ -245,12 +287,21 @@ function WeekPreview({ row, team, strategy }: { row: Week; team: SnapshotTeam; s
         </span>
         <span className="apa-outlook-note">
           {weekNote(row)}
-          {projected && <WeekEvidence coverage={projected.coverage} sameLevelCoverage={projected.sameLevelCoverage} />}
+          {projected && (
+            <WeekEvidence
+              ownCoverage={projected.ownCoverage}
+              opponentCoverage={projected.opponentCoverage}
+              conditional={conditional}
+            />
+          )}
         </span>
         <span aria-hidden="true" className="apa-outlook-chevron" />
       </summary>
       <div className="apa-outlook-expanded">
         {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
+        {row.projection?.blockedByEvidence && (
+          <p>No supported recommendation. Enable conditional scenarios to explore provisional lineups.</p>
+        )}
         {open && row.projection && recommended && projected && (
           <>
             <h3>Recommended lineup vs. {row.opponent}</h3>
@@ -272,7 +323,7 @@ function WeekPreview({ row, team, strategy }: { row: Week; team: SnapshotTeam; s
                     {formatProjectedScore(recommended.projection.worstPairing.mostLikelyScores)}
                   </span>
                 )}
-                <small>All legal opposing lineups and pairings weighted equally.</small>
+                <small>All eligible opposing lineups and pairings weighted equally.</small>
               </aside>
             </div>
           </>
@@ -281,7 +332,7 @@ function WeekPreview({ row, team, strategy }: { row: Week; team: SnapshotTeam; s
           to={
             completed(row)
               ? `/matches/${team.external_id}/${row.match.external_id}`
-              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}&strategy=${encodeURIComponent(strategy)}`
+              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}&strategy=${encodeURIComponent(strategy)}${allowConditional ? "&conditional=1" : ""}`
           }
         >
           {completed(row) ? "View match details" : "View match plan"}
@@ -295,6 +346,7 @@ export default function SessionOutlookScreen() {
   const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
   const [error, setError] = useState("");
   const [strategy, setStrategy] = useState(DEFAULT_LINEUP_STRATEGY);
+  const [allowConditional, setAllowConditional] = useState(false);
   const teams = snapshot?.teams || [];
   const [team, select] = useSnapshotTeam(teams);
   useEffect(() => {
@@ -341,11 +393,20 @@ export default function SessionOutlookScreen() {
             <TeamSelect id="session-outlook-team" teams={teams} selectedId={team.external_id} onChange={select} />
             <span>{[team.session_name, team.session_year].filter(Boolean).join(" ") || "Session unavailable"}</span>
           </div>
+          <label className="apa-live-select">
+            <input
+              type="checkbox"
+              checked={allowConditional}
+              onChange={(event) => setAllowConditional(event.target.checked)}
+            />
+            Allow provisional and less-supported lineups
+          </label>
           <SessionForecast
-            key={team.external_id + ":" + strategy}
+            key={team.external_id + ":" + strategy + ":" + allowConditional}
             team={team}
             snapshot={snapshot}
             strategy={strategy}
+            allowConditional={allowConditional}
           />
         </>
       )}

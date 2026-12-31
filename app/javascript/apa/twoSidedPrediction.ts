@@ -62,14 +62,21 @@ export function predictTwoSided(
   if (!prediction) {
     return null;
   }
+  const contributingMatches = prediction.contributingMatches.map((row) => ({
+    ...row,
+    evidencePerspective: multipliers.has(JSON.stringify([row.match_external_id, row.match_position]))
+      ? ("opponent" as const)
+      : ("own" as const),
+  }));
+  const opponentSampleSize = contributingMatches.filter((row) => row.evidencePerspective === "opponent").length;
   return {
     ...prediction,
-    contributingMatches: prediction.contributingMatches.map((row) => ({
-      ...row,
-      evidencePerspective: multipliers.has(JSON.stringify([row.match_external_id, row.match_position]))
-        ? ("opponent" as const)
-        : ("own" as const),
-    })),
+    scoreDistribution: {
+      ...prediction.scoreDistribution,
+      ownSampleSize: prediction.scoreDistribution.sampleSize - opponentSampleSize,
+      opponentSampleSize,
+    },
+    contributingMatches,
   };
 }
 

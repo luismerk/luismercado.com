@@ -50,6 +50,17 @@ export function useLineupPlan(team: SnapshotTeam, match: ScheduleMatch | undefin
   const [showAll, setShowAll] = useState(false);
   const [search, setSearch] = useSearchParams();
   const strategy = validLineupStrategy(search.get("strategy"));
+  const allowConditional = search.get("conditional") === "1";
+  const setAllowConditional = (value: boolean) =>
+    setSearch(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (value) next.set("conditional", "1");
+        else next.delete("conditional");
+        return next;
+      },
+      { replace: true },
+    );
   const setStrategy = (value: string) =>
     setSearch(
       (previous) => {
@@ -132,6 +143,8 @@ export function useLineupPlan(team: SnapshotTeam, match: ScheduleMatch | undefin
     setShowAll,
     strategy,
     setStrategy,
+    allowConditional,
+    setAllowConditional,
     identifiable,
     save,
     toggleAvailability,
@@ -149,11 +162,13 @@ export function lineupPlanningModel({
   required,
   strategy,
   preferred,
+  allowConditional = false,
 }: {
   team: SnapshotTeam;
   match?: ScheduleMatch;
   teams?: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
+  allowConditional?: boolean;
 } & Pick<ReturnType<typeof useLineupPlan>, "players" | "unavailable" | "required" | "strategy" | "preferred">) {
   const playerById = new Map(players.map((player) => [player.id, player]));
   const legal = filterLineups(players, unavailable, required);
@@ -162,7 +177,12 @@ export function lineupPlanningModel({
     .map(planningPlayer)
     .filter(knownSkill)
     .map((player, id) => ({ ...player, id }));
-  const opposingLineups = lineupCombinations(opponents);
+  const forecastLegal = allowConditional
+    ? legal
+    : legal.filter((lineup) => lineup.player_ids.every((id) => !playerById.get(id)?.provisional_skill));
+  const opposingLineups = lineupCombinations(
+    allowConditional ? opponents : opponents.filter((o) => !o.provisional_skill),
+  );
   const predict = lineupMatchupPredictor({
     teams: teams || [team],
     players,
@@ -179,14 +199,27 @@ export function lineupPlanningModel({
     [...row.values()].some((p) => (p?.scoreDistribution?.sampleSize ?? 0) > 0),
   );
   const candidates: (Lineup | ProjectedLineup<Lineup>)[] = hasEvidence
-    ? projectLineups(legal, opposingLineups, predictions, strategy)
+    ? projectLineups(forecastLegal, opposingLineups, predictions, strategy)
     : legal;
   const projectedCandidates = candidates.filter(
     (l): l is ProjectedLineup<Lineup> => "projection" in l && l.projection.bestPairing != null,
   );
   // Rank both pages by the same evidence-backed conditional pairing.
   // Legal but entirely prior-only lineups remain selectable, never recommended.
-  const ranked = rankOptimalLineups(projectedCandidates, strategy);
+  const eligible = rankOptimalLineups(projectedCandidates, strategy);
+  // Known skill plus personal results are stronger support than opponent-only history.
+  // Within each personal-evidence tier, retain the selected statistical objective.
+  const ranked = allowConditional
+    ? eligible
+    : eligible
+        .filter((l) => l.projection.optimalPairing!.ownCoverage > 0)
+        .sort((a, b) => b.projection.optimalPairing!.ownCoverage - a.projection.optimalPairing!.ownCoverage);
+  const blockedByEvidence =
+    !allowConditional &&
+    legal.length > 0 &&
+    (!forecastLegal.length ||
+      (opponents.length >= 5 && !opposingLineups.length) ||
+      (eligible.length > 0 && !ranked.length));
   const rankedKeys = new Set(ranked.map((lineup) => JSON.stringify(lineup.player_ids)));
   const orderedCandidates = ranked.length
     ? [...ranked, ...legal.filter((lineup) => !rankedKeys.has(JSON.stringify(lineup.player_ids)))]
@@ -223,6 +256,7 @@ export function lineupPlanningModel({
     predictions,
     candidates: orderedCandidates,
     projected,
+    blockedByEvidence,
     recommended,
     favored,
     bestAverage,

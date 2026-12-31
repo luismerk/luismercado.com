@@ -174,10 +174,33 @@ function StrategyWorkflow({
   teams?: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
 }) {
-  const { stage, players, unavailable, setStage } = plan;
+  const { stage, players, unavailable, setStage, allowConditional, setAllowConditional } = plan;
   const { bestAverage, pathToVictory, recommended, opponents } = projection;
   return (
     <div className="apa-workflow-panel" hidden={stage !== "strategy"}>
+      {match && (
+        <section className="apa-card">
+          <label className="apa-live-select">
+            <input
+              type="checkbox"
+              checked={allowConditional}
+              onChange={(event) => setAllowConditional(event.target.checked)}
+            />
+            Allow provisional and less-supported lineups
+          </label>
+          <p className="apa-muted">
+            {allowConditional
+              ? "Conditional forecast: provisional skill levels and opponent-only history may be used. Confirm eligibility before play."
+              : "Verified skill levels and own-player match evidence take priority. Legal provisional lineups remain selectable manually."}
+          </p>
+          {projection.blockedByEvidence && (
+            <p role="status">
+              No supported recommendation under these settings. Enable conditional scenarios to explore unverified
+              lineups.
+            </p>
+          )}
+        </section>
+      )}
       {bestAverage && pathToVictory && pathToVictory.projection.bestPairing && (
         <TeamProjectionOutlook
           {...plan}

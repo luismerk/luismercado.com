@@ -130,6 +130,7 @@ function ProjectionTable({
                 const value = metric === "points" ? matchupSummary(p).own : matchupSummary(p).winProbability;
                 const baseline = metric === "points" ? 4 / 3 : 0.5;
                 const count = p?.scoreDistribution?.sampleSize ?? 0;
+                const opponentOnly = count > 0 && !p?.scoreDistribution.ownSampleSize;
                 const tone = count ? projectionTone(value, baseline, 0.005) : "unknown";
                 const label = metric === "points" ? formatMatchupScore(p) : percent(value);
                 return (
@@ -148,11 +149,13 @@ function ProjectionTable({
                         (count ? label : "No evidence") +
                         ", " +
                         count +
-                        " matches"
+                        " matches" +
+                        (opponentOnly ? ", opponent-only history" : "")
                       }
                       onClick={() => setSelected({ playerId: player.id, opponentId: other.external_id })}
                     >
                       <strong>{count ? label : "—"}</strong>
+                      {opponentOnly && <small>Opponent only</small>}
                     </button>
                   </td>
                 );
