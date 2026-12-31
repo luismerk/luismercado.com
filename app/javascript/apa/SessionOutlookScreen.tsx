@@ -147,7 +147,7 @@ function SessionForecast({
       <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
         <p className="apa-muted">
-          Verified skill and own-player evidence take priority unless conditional scenarios are enabled. Scores assume
+          Unranked players are assumed SL3. Own-player evidence takes priority unless conditional scenarios are enabled. Scores assume
           those pairings occur; expand a week to see risk across all eligible opposing lineups. Saved availability and
           required players are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
         </p>
@@ -343,7 +343,7 @@ function WeekPreview({
         )}
         {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
         {row.projection?.blockedByEvidence && (
-          <p>No supported recommendation. Enable conditional scenarios to explore provisional lineups.</p>
+          <p>No supported recommendation. Enable conditional scenarios to explore less-supported lineups.</p>
         )}
         {open && row.projection && recommended && projected && (
           <>
@@ -453,7 +453,7 @@ export default function SessionOutlookScreen() {
               checked={allowConditional}
               onChange={(event) => setAllowConditional(event.target.checked)}
             />
-            Allow provisional and less-supported lineups
+            Allow less-supported lineups
           </label>
           <SessionForecast
             key={team.external_id + ":" + strategy + ":" + allowConditional + ":" + balancedRotation}
