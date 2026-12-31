@@ -25,7 +25,6 @@ type LineupResultsProps = ScenarioContext & {
   opposingLineups: Lineup<number>[];
   showAll: boolean;
   playerById: Map<PlayerId, LineupPlayer>;
-  signed: (n: number) => string;
   setShowAll: import("react").Dispatch<import("react").SetStateAction<boolean>>;
 };
 
@@ -46,7 +45,6 @@ export function LineupResults({
   opposingLineups,
   showAll,
   playerById,
-  signed,
   setShowAll,
   opponents,
   predictions,
@@ -82,15 +80,16 @@ export function LineupResults({
       </p>
       {projected && (
         <details className="apa-muted">
-          <summary>How projections work</summary>All {opposingLineups.length} legal opposing lineups and their pairings
-          are equally weighted. Both players’ eligible historical results contribute, with shared encounters counted
-          once. The skill-conditioned prior uses historical population scores excluding both players. Without eligible
-          history, the prior is uniform over six legal score pairs. Range shows extremes of expected score margins, not
-          actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid points result
-          against that opponent skill level. Integer score probabilities are convolved assuming independent individual
-          results conditional on each pairing. The displayed final score is the mode; margins are expected values. Ties
-          refer to equal points before any tiebreak. Bonus points excluded; attendance and captain decisions unknown.
-          Estimates are provisional.
+          <summary>How projections work</summary>Each lineup is ranked using its evidence-backed recommended pairing for
+          the selected strategy, just like Session Outlook. The score and win probability assume that pairing occurs.
+          All-pairings risk weights all {opposingLineups.length} legal opposing lineups and their pairings equally.
+          Worst-margin pairing is selected by lowest expected margin, not the worst possible actual outcome. Both
+          players’ eligible historical results contribute, with shared encounters counted once. The skill-conditioned
+          prior uses historical population scores excluding both players. Without eligible history, the prior is uniform
+          over six legal score pairs. Same-SL coverage refers to the recommended five individual matches. Integer score
+          probabilities are convolved assuming independent individual results conditional on each pairing. Ties refer to
+          equal points before any tiebreak. Bonus points excluded; attendance and captain decisions unknown. Estimates
+          are provisional.
         </details>
       )}
       {!candidates.length ? (
@@ -104,7 +103,6 @@ export function LineupResults({
             showAll={showAll}
             preferred={preferred}
             playerById={playerById}
-            signed={signed}
             setPreferred={setPreferred}
             opponents={opponents}
             predictions={predictions}
@@ -127,7 +125,6 @@ type LineupRankingTableProps = ScenarioContext & {
   showAll: boolean;
   preferred: PlayerId[];
   playerById: Map<PlayerId, LineupPlayer>;
-  signed: (n: number) => string;
   setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
 };
 
@@ -138,7 +135,6 @@ function LineupRankingTable({
   showAll,
   preferred,
   playerById,
-  signed,
   setPreferred,
   opponents,
   predictions,
@@ -158,6 +154,8 @@ function LineupRankingTable({
             )
             .map(({ lineup, index }) => {
               const chosen = preferred.length === 5 && lineup.player_ids.every((id) => preferred.includes(id));
+              const projection = "projection" in lineup ? lineup.projection : null;
+              const pairing = projection?.optimalPairing;
               return (
                 <Fragment key={lineup.player_ids.join("-")}>
                   <tr data-chosen={chosen}>
@@ -179,20 +177,29 @@ function LineupRankingTable({
                     </td>
                     <td>{lineup.total_skill}/23</td>
                     <td>{lineup.seniors}</td>
-                    {"projection" in lineup && (
-                      <>
-                        <td>
-                          <strong>{formatProjectedScore(lineup.projection.mostLikelyScores)}</strong>
-                          <br />
-                          <small>Win {(lineup.projection.winProbability * 100).toFixed(1)}%</small>
-                        </td>
-                        <td data-tone={lineupTone(lineup.projection.margin)}>{signed(lineup.projection.margin)}</td>
-                        <td>
-                          {signed(lineup.projection.worstMargin)} to {signed(lineup.projection.bestMargin)}
-                        </td>
-                        <td>{Math.round(lineup.projection.sameLevelCoverage * 100)}%</td>
-                      </>
-                    )}
+                    {projected &&
+                      (pairing && projection ? (
+                        <>
+                          <td data-tone={lineupTone(pairing.score - pairing.opponentScore)}>
+                            <strong>{formatProjectedScore(pairing.mostLikelyScores)}</strong>
+                            <br />
+                            <small>Win {(pairing.winProbability * 100).toFixed(1)}%</small>
+                          </td>
+                          <td>
+                            {formatProjectedScore(projection.mostLikelyScores)}
+                            <br />
+                            <small>Win {(projection.winProbability * 100).toFixed(1)}%</small>
+                          </td>
+                          <td>
+                            {projection.worstPairing
+                              ? formatProjectedScore(projection.worstPairing.mostLikelyScores)
+                              : "—"}
+                          </td>
+                          <td>{Math.round(pairing.sameLevelCoverage * 100)}%</td>
+                        </>
+                      ) : (
+                        <td colSpan={4}>Projection unavailable</td>
+                      ))}
                     {match && (
                       <td>
                         <button
@@ -206,13 +213,14 @@ function LineupRankingTable({
                       </td>
                     )}
                   </tr>
-                  {projected && "projection" in lineup && (
+                  {projected && "projection" in lineup && pairing && (
                     <tr className="apa-ranking-preview-row">
                       <td colSpan={match ? 9 : 8}>
                         <details className="apa-ranking-preview">
                           <summary>Lineup #{index + 1} · View full matchups</summary>
                           <LineupScenario
                             lineup={lineup}
+                            recommendedPairing={pairing}
                             playerById={playerById}
                             opponents={opponents}
                             predictions={predictions}
@@ -240,9 +248,9 @@ function LineupRankingHeader({ projected, match }: Pick<LineupRankingTableProps,
         <th>Seniors</th>
         {projected && (
           <>
-            <th>Most likely final (us – them)</th>
-            <th>Margin</th>
-            <th>Margin range</th>
+            <th>Recommended pairing (us – them)</th>
+            <th>All-pairings risk</th>
+            <th>Worst-margin pairing</th>
             <th>Same-SL coverage</th>
           </>
         )}

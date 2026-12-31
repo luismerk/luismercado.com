@@ -11,7 +11,7 @@ function lineupOutlook(favored: number, margin: number) {
   if (favored) {
     return "Favorable lineups available";
   }
-  return margin < -1e-9 ? "Underdog matchup" : "No lineup favored on average";
+  return margin < -1e-9 ? "Underdog matchup" : "No recommended pairing favored";
 }
 
 export function lineupTone(margin: number) {
@@ -25,7 +25,6 @@ export function TeamProjectionOutlook({
   favored,
   bestAverage,
   candidates,
-  signed,
   pathToVictory,
   strategy,
   setStrategy,
@@ -43,10 +42,9 @@ export function TeamProjectionOutlook({
   favored: number;
   bestAverage: ProjectedLineup<Lineup<PlayerId>>;
   candidates: (Lineup<PlayerId> | ProjectedLineup<Lineup<PlayerId>>)[];
-  signed: (n: number) => string;
   pathToVictory: ProjectedLineup<Lineup<PlayerId>>;
   strategy: string;
-  setStrategy: import("react").Dispatch<import("react").SetStateAction<string>>;
+  setStrategy: (strategy: string) => void;
   strategyLabels: Record<string, string>;
   playerById: Map<PlayerId, LineupPlayer>;
   opponents: (LineupPlayer & { id: number; skill_level: number })[];
@@ -59,38 +57,18 @@ export function TeamProjectionOutlook({
   setPreferred: import("react").Dispatch<import("react").SetStateAction<PlayerId[]>>;
 }) {
   const preview = candidates[0];
-  if (!preview || !("projection" in preview) || !preview.projection.strategyPairing) {
+  if (!preview || !("projection" in preview) || !preview.projection.optimalPairing) {
     return null;
   }
-  const pairing = preview.projection.strategyPairing;
+  const pairing = preview.projection.optimalPairing;
   const selected = preferred.length === 5 && preview.player_ids.every((id) => preferred.includes(id));
   const rank = 0;
   return (
     <section className="apa-card apa-strategy-recommendation">
       <h2>Team outlook</h2>
-      <h3 data-tone={favored ? "positive" : "negative"}>{lineupOutlook(favored, bestAverage.projection.margin)}</h3>
-      <div className="apa-strategy-metrics">
-        <div>
-          <strong>
-            {favored}/{candidates.length}
-          </strong>
-          <span>Lineups favored on average</span>
-        </div>
-        <div>
-          <strong>{signed(bestAverage.projection.margin)}</strong>
-          <span>Best average margin</span>
-        </div>
-        <div>
-          <strong>{signed(pathToVictory.projection.bestMargin)}</strong>
-          <span>Best pairing margin</span>
-        </div>
-      </div>
-      <p className="apa-muted">
-        {pathToVictory.projection.bestMargin > 1e-9
-          ? "At least one legal pairing has a positive projected margin."
-          : "No legal pairing has a positive projected margin."}{" "}
-        This is an estimate, not a limit on actual results.
-      </p>
+      <h3 data-tone={favored ? "positive" : "negative"}>
+        {lineupOutlook(favored, pairing.score - pairing.opponentScore)}
+      </h3>
       <label className="apa-live-select">
         Ranking strategy
         <select value={strategy} onChange={(e) => setStrategy(e.target.value)}>
@@ -117,9 +95,20 @@ export function TeamProjectionOutlook({
         predictions={predictions}
       />
       <p className="apa-muted">
-        Pairing preview is conditional on opponent attendance and cooperation. Lowest downside shows the worst expected
-        pairing for the safest ranked lineup. Bonus points excluded.
+        Pairing preview assumes the opposing players and suggested matchups occur. Best worst-case margin chooses the
+        lineup with the strongest downside protection and shows its best evidence-backed pairing. Bonus points excluded.
       </p>
+      <details className="apa-muted">
+        <summary>All-pairings risk and alternatives</summary>
+        <p>
+          {favored}/{candidates.length} legal lineups have a favorable recommended pairing.
+        </p>
+        <p>Best average lineup across all pairings: {formatProjectedScore(bestAverage.projection.mostLikelyScores)}.</p>
+        {pathToVictory.projection.bestPairing && (
+          <p>Best-margin pairing: {formatProjectedScore(pathToVictory.projection.bestPairing.mostLikelyScores)}.</p>
+        )}
+        <p>Actual opponent attendance and captain choices can differ.</p>
+      </details>
       {match && (
         <div className="apa-strategy-actions">
           <button
@@ -168,6 +157,8 @@ export function RecommendedLineup({
   save,
   message,
 }: RecommendedLineupProps) {
+  const pairing = recommended.projection.optimalPairing;
+  if (!pairing) return null;
   return (
     <section className="apa-card apa-strategy-recommendation">
       <div className="apa-projection-toolbar">
@@ -176,10 +167,10 @@ export function RecommendedLineup({
       </div>
       <div className="apa-strategy-metrics">
         <div>
-          <strong>{formatProjectedScore(recommended.projection.mostLikelyScores)}</strong>
+          <strong>{formatProjectedScore(pairing.mostLikelyScores)}</strong>
           <span>
-            Most likely final score (us – them) · {(recommended.projection.mostLikelyProbability * 100).toFixed(1)}%
-            {recommended.projection.mostLikelyScores.length > 1 ? " each" : ""}
+            Most likely final score (recommended pairing, us – them) ·{" "}
+            {(pairing.mostLikelyProbability * 100).toFixed(1)}%{pairing.mostLikelyScores.length > 1 ? " each" : ""}
           </span>
         </div>
         <div>
@@ -194,9 +185,9 @@ export function RecommendedLineup({
       <div className="apa-strategy-metrics">
         {(
           [
-            ["Win", recommended.projection.winProbability],
-            ["Tie", recommended.projection.tieProbability],
-            ["Loss", recommended.projection.lossProbability],
+            ["Win", pairing.winProbability],
+            ["Tie", pairing.tieProbability],
+            ["Loss", pairing.lossProbability],
           ] as const
         ).map(([label, p]) => (
           <div key={label}>
@@ -205,6 +196,10 @@ export function RecommendedLineup({
           </div>
         ))}
       </div>
+      <p className="apa-muted">
+        All-pairings risk (same lineup): {formatProjectedScore(recommended.projection.mostLikelyScores)} ·{" "}
+        {(recommended.projection.winProbability * 100).toFixed(1)}% win across all legal opposing pairings.
+      </p>
       <ul className="apa-strategy-roster">
         {recommended.player_ids.map((id) => {
           const p = playerById.get(id);
@@ -225,10 +220,9 @@ export function RecommendedLineup({
         })}
       </ul>
       <p className="apa-muted">
-        Evidence coverage: {Math.round(recommended.projection.coverage * 100)}% of scenario matchups have historical
-        points evidence; {Math.round(recommended.projection.sameLevelCoverage * 100)}% have same-SL evidence. Uncovered
-        matchups use the prior. These are coverage rates, not confidence levels. Small differences between lineups may
-        not be meaningful.
+        Evidence coverage: {Math.round(pairing.coverage * 100)}% of the recommended matchups have historical points
+        evidence; {Math.round(pairing.sameLevelCoverage * 100)}% have same-SL evidence. Uncovered matchups use the
+        prior. These are coverage rates, not confidence levels. Small differences between lineups may not be meaningful.
       </p>
       {match && (
         <div className="apa-strategy-actions">
