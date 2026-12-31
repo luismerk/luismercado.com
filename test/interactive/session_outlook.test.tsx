@@ -1,4 +1,4 @@
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import SessionOutlookScreen from "../../app/javascript/apa/SessionOutlookScreen";
@@ -14,21 +14,42 @@ const matches = [
   { external_id: "4", week: 4, home },
   { external_id: "5", week: 5, home, away, scored: true },
 ];
-const team = { ...home, players, in_latest_sync: true, schedule: { matches }, opponent_rosters: { "13": { players: opponents } } };
+const team = {
+  ...home,
+  players,
+  in_latest_sync: true,
+  schedule: { matches },
+  opponent_rosters: { "13": { players: opponents } },
+};
 function show(payload: unknown, ok = true) {
-  vi.stubGlobal("fetch", vi.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => payload })));
-  render(<MemoryRouter><SessionOutlookScreen /></MemoryRouter>);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({ ok, status: ok ? 200 : 500, json: async () => payload })),
+  );
+  render(
+    <MemoryRouter>
+      <SessionOutlookScreen />
+    </MemoryRouter>,
+  );
 }
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear(); });
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 test("shows actual points and excludes unavailable weeks", async () => {
   show({ teams: [team] });
-  expect(await screen.findByText("9 actual points")).toBeTruthy();
-  expect(await screen.findByText("0 actual points")).toBeTruthy();
-  expect(await screen.findByText("Week 5 · Rival")).toBeTruthy();
-  expect(screen.getAllByText("Projection unavailable")).toHaveLength(3);
+  expect(await screen.findByText("9 – 5")).toBeTruthy();
+  expect(await screen.findByText("0 – 8")).toBeTruthy();
+  expect(await screen.findByText("Actual score incomplete")).toBeTruthy();
+  expect(screen.getAllByText("Projection unavailable")).toHaveLength(2);
   expect(screen.getByText("Covered points only")).toBeTruthy();
-  expect(screen.getByText("2 / 5")).toBeTruthy();
-  const summary = screen.getByText("Week 1 · Rival").closest("summary")!;
+  expect(screen.getByText(/2 \/ 5 matches covered/)).toBeTruthy();
+  expect(screen.getByText("Projected finish").closest("section")).toHaveTextContent("forecast unavailable");
+  const chart = screen.getByRole("img", { name: /cumulative covered points/i });
+  expect(chart.querySelectorAll(".apa-outlook-actual-line")).toHaveLength(2);
+  expect(chart.querySelectorAll(".apa-outlook-projected-line")).toHaveLength(0);
+  const summary = screen.getByText("9 – 5").closest("summary")!;
   fireEvent.click(summary);
   expect(summary.parentElement?.querySelector("a")?.getAttribute("href")).toBe("/matches/12/1");
 });
@@ -45,14 +66,65 @@ test("shows snapshot request failure", async () => {
 });
 test("projects future match using historical evidence", async () => {
   const scores = players.map((p, i) => ({
-    external_id: String(i + 100), player_external_id: p.external_id, opponent_external_id: opponents[i].external_id,
-    starts_at: "2025-01-01", skill_level: 3, opponent_skill_level: 3, points: 3, opponent_points: 0, won: true,
+    external_id: String(i + 100),
+    player_external_id: p.external_id,
+    opponent_external_id: opponents[i].external_id,
+    starts_at: "2025-01-01",
+    skill_level: 3,
+    opponent_skill_level: 3,
+    points: 3,
+    opponent_points: 0,
+    won: true,
   }));
-  show({ teams: [{ ...team, schedule: { matches: [matches[2]] } }], history_evidence: { "99": { status: "complete", scores } } });
+  show({
+    teams: [{ ...team, schedule: { matches: [matches[2]] } }],
+    history_evidence: { "99": { status: "complete", scores } },
+  });
   const summary = (await screen.findByText(/expected points$/)).closest("summary")!;
   expect(screen.getByText("Projected session points")).toBeTruthy();
+  expect(
+    screen.getByRole("img", { name: /cumulative covered points/i }).querySelector(".apa-outlook-projected-line"),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("img", { name: /cumulative covered points/i }).querySelector(".apa-outlook-band"),
+  ).toBeTruthy();
+  expect(within(summary).getByText("15")).toBeTruthy();
   const details = summary.parentElement as HTMLDetailsElement;
   details.open = true;
   fireEvent(details, new Event("toggle"));
   expect(await screen.findByText("Pairing scenario")).toBeTruthy();
+  expect(screen.getByText("Meets 23-rule (total SL: 15)")).toBeTruthy();
+  expect(screen.getByText("Expected team points")).toBeTruthy();
+  expect(screen.getByText("Recommended lineup vs. Rival")).toBeTruthy();
+});
+
+test("does not connect the chart across a missing week and preserves zero actual scores", async () => {
+  const schedule = [matches[0], { ...matches[3], week: 2 }, { ...matches[1], week: 3 }];
+  show({ teams: [{ ...team, schedule: { matches: schedule } }] });
+  expect(await screen.findByText("0 – 8")).toBeTruthy();
+  const chart = screen.getByRole("img", { name: /cumulative covered points/i });
+  expect(chart.querySelectorAll(".apa-outlook-actual-line")).toHaveLength(1);
+  expect(chart.querySelectorAll("circle")).toHaveLength(2);
+  expect(screen.getByText(/2 \/ 3 matches covered/)).toBeTruthy();
+});
+
+test("shows only synchronized standings and never invents session odds", async () => {
+  show({
+    teams: [{ ...team, schedule: { matches: [matches[0]] } }],
+    division_evidence: {
+      "12": {
+        membership_complete: true,
+        expected_team_count: 2,
+        teams: [
+          { ...home, schedule_imported: true },
+          { ...away, schedule_imported: true },
+        ],
+        matches: [matches[0]],
+      },
+    },
+  });
+  expect(await screen.findByText("#1 (9 pts)")).toBeTruthy();
+  expect(screen.getByText("Projected finish").closest("section")).toHaveTextContent("—");
+  expect(screen.getByText("Session win probability").nextElementSibling).toHaveTextContent("Unavailable");
+  expect(screen.getByText("Central 80% range (covered)").nextElementSibling).toHaveTextContent("—");
 });
