@@ -142,12 +142,16 @@ test("default remains strongest; rotation balances known and future appearances 
   expect(screen.queryByText(/Season rotation recommendation/)).not.toBeInTheDocument();
 }, 30000);
 
-test("rotation does not silently promote provisional players and explains unavoidable repeats", async () => {
+test("rotation includes provisional SL3 players with equivalent historical evidence", async () => {
   const user = setup(snapshot(true));
   await user.selectOptions(await screen.findByLabelText("Session lineup approach"), "rotation");
   await waitForWeeks();
-  expect(screen.getAllByText("Repeat unavoidable")).toHaveLength(3);
-  expect(planningLinks().map(rosterFrom)).toEqual(Array(3).fill(players.slice(0, 5).map((p) => p.external_id)));
+  const rosters = planningLinks().map(rosterFrom);
+  expect(rosters.every((ids) => ids.length === 5)).toBe(true);
+  expect(rosters[0]).toContain("6");
+  expect(rosters[0]).not.toEqual(rosters[1]);
+  expect(rosters[1]).not.toEqual(rosters[2]);
+  expect(screen.queryByText("Repeat unavoidable")).not.toBeInTheDocument();
 }, 30000);
 
 test("rotation obeys required and unavailable players and stale linked roster falls back", () => {
