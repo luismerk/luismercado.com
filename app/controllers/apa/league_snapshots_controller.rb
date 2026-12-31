@@ -8,6 +8,38 @@ module Apa
     end
 
     def create
+      validate_request
+      return if performed?
+
+      input, managed = authorization_input
+      return if performed?
+
+      validate_input(input)
+      return if performed?
+
+      validate_match(input)
+      return if performed?
+
+      retry_started_at, sync_started_at = sync_timestamps(input)
+      return if performed?
+
+      execute_sync(input, managed, retry_started_at, sync_started_at)
+    rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken
+      render json: { error: 'APA rejected the supplied authorization. Enter a valid token. Previous data was kept.' },
+             status: :unprocessable_content
+    rescue TemporaryConnection::Throttled
+      render json: { error: 'APA is rate limiting requests. Previous data was kept. Try again later.' },
+             status: :too_many_requests
+    rescue TemporaryConnection::UnexpectedResponse, TemporaryConnection::Unavailable,
+           TemporaryConnection::ForbiddenTeam, TemporaryConnection::Disabled
+      render json: { error: 'APA could not complete the sync. Previous data was kept.' }, status: :bad_gateway
+    rescue ManualLeagueSync::Superseded
+      render json: { error: 'A newer sync already completed. Reload your teams.' }, status: :conflict
+    end
+
+    private
+
+    def validate_request
       return render json: { error: 'Administrator access required.' }, status: :forbidden unless current_user.admin?
       unless ManualLeagueSync.enabled?
         return render json: { error: 'Manual APA sync is not enabled.' },
@@ -19,6 +51,9 @@ module Apa
                       status: :unsupported_media_type
       end
 
+    end
+
+    def authorization_input
       input = request.request_parameters
       managed = input['managed_authorization'] == true
       if input.key?('managed_authorization')
@@ -30,6 +65,10 @@ module Apa
         # Reuse the existing strict allowlist; the nil token is internal only.
         input = input.except('managed_authorization').merge('temporary_token' => nil)
       end
+      [input, managed]
+    end
+
+    def validate_input(input)
       unless request.query_parameters.empty? && [%w[confirmed temporary_token],
                                                  %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token], %w[confirmed history_only sync_started_at temporary_token], %w[confirmed full_history history_only sync_started_at temporary_token], %w[confirmed full_history history_only temporary_token], %w[confirmed history_only retry_started_at temporary_token], %w[confirmed history_only retry_unresolved temporary_token], %w[confirmed history_only partial_only retry_unresolved temporary_token], %w[confirmed history_only match_external_id temporary_token], %w[confirmed history_only partial_only retry_started_at temporary_token]].include?(input.keys.sort) &&
              input['confirmed'] == true && (!input.key?('retry_unresolved') || input['retry_unresolved'] == true) && (!input.key?('partial_only') || input['partial_only'] == true) && (!input.key?('full_history') || input['full_history'] == true) && (!input.key?('history_only') || input['history_only'] == true) && (!input.key?('include_player_stats') || [
@@ -39,6 +78,9 @@ module Apa
                       status: :unprocessable_content
       end
 
+    end
+
+    def validate_match(input)
       if input.key?('match_external_id')
         id = input['match_external_id']
         unless id.is_a?(String) && id.match?(/\A[0-9]{1,10}\z/) && HistoryMatchImport.retryable(HistoryTeamMatch.where(session_id: HistorySession.where(owner: current_user).select(:id), external_id: id)).where(
@@ -47,6 +89,9 @@ module Apa
           return render json: { error: 'No eligible unresolved match found.' }, status: :unprocessable_content
         end
       end
+    end
+
+    def sync_timestamps(input)
       retry_started_at = nil
       if input.key?('retry_started_at')
         begin
@@ -70,6 +115,10 @@ module Apa
           return render json: { error: 'Sync session expired or clock is incorrect.' }, status: :unprocessable_content
         end
       end
+      [retry_started_at, sync_started_at]
+    end
+
+    def execute_sync(input, managed, retry_started_at, sync_started_at)
       forget_temporary_authorization
       connection = managed ? TemporaryConnection.new(token_manager: ManagedAccessToken::SHARED) : TemporaryConnection.new
       if input['history_only'] == true
@@ -85,20 +134,7 @@ module Apa
         token: input['temporary_token'], include_player_stats: input['include_player_stats'] == true
       )
       render json: payload(snapshot)
-    rescue TemporaryConnection::InvalidToken, TemporaryConnection::RejectedToken
-      render json: { error: 'APA rejected the supplied authorization. Enter a valid token. Previous data was kept.' },
-             status: :unprocessable_content
-    rescue TemporaryConnection::Throttled
-      render json: { error: 'APA is rate limiting requests. Previous data was kept. Try again later.' },
-             status: :too_many_requests
-    rescue TemporaryConnection::UnexpectedResponse, TemporaryConnection::Unavailable,
-           TemporaryConnection::ForbiddenTeam, TemporaryConnection::Disabled
-      render json: { error: 'APA could not complete the sync. Previous data was kept.' }, status: :bad_gateway
-    rescue ManualLeagueSync::Superseded
-      render json: { error: 'A newer sync already completed. Reload your teams.' }, status: :conflict
     end
-
-    private
 
     def payload(snapshot)
       { source: 'apa_snapshot', teams: snapshot&.teams || [], synced_at: snapshot&.synced_at,
