@@ -6,8 +6,6 @@ AllCops:
   NewCops: enable
   TargetRubyVersion: 3.4
   SuggestExtensions: false
-  Include:
-    - app/services/apa/history_score_reconciliation.rb
   Exclude:
     - db/schema.rb
     - vendor/**/*
