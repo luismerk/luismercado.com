@@ -11,9 +11,9 @@ cop exclusions.
 
 ```sh
 bundle install
-bundle exec rubocop --format progress
-bundle exec rubocop --format offenses
-bundle exec rubocop --format json > /tmp/rubocop-enforced.json
+bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format progress
+bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format offenses
+bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format json > /tmp/rubocop-enforced.json
 ```
 
 To inspect **all** application Ruby for the remaining backlog without
@@ -24,9 +24,8 @@ bundle exec rubocop --ignore-unrecognized-cops \
   app config lib script test --format offenses
 ```
 
-The unscoped audit is informational. Review its findings, add characterization
-tests for affected behavior, refactor a focused area, and extend the
-`AllCops.Include` list before merging. Do not use `--auto-correct-all`
+The broad audit is informational and does not use a generated baseline of disabled cops. Review its findings, add characterization
+tests for affected behavior, refactor a focused area, and extend the list of paths checked in the CI RuboCop command before merging. Do not use `--auto-correct-all`
 without manually reviewing the diff. In particular, Rails query behavior and
 historical-data reconciliation must remain unchanged.
 
