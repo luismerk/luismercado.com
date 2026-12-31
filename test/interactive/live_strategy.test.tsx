@@ -4,9 +4,22 @@ import { expect, test } from "vitest";
 import LiveMatchStrategy from "../../app/javascript/apa/LiveMatchStrategy.tsx";
 
 const players = Array.from({ length: 5 }, (_, i) => ({ id: String(i + 1), name: "Player " + (i + 1), skill_level: 3 }));
-const opponents = Array.from({ length: 5 }, (_, i) => ({ id: String(i + 11), name: "Opponent " + (i + 1), skill_level: 3 }));
+const opponents = Array.from({ length: 5 }, (_, i) => ({
+  id: String(i + 11),
+  name: "Opponent " + (i + 1),
+  skill_level: 3,
+}));
 function setup(overrides = {}) {
-  render(<LiveMatchStrategy players={players} opponents={opponents} unavailable={[]} required={[]} predictions={new Map()} {...overrides} />);
+  render(
+    <LiveMatchStrategy
+      players={players}
+      opponents={opponents}
+      unavailable={[]}
+      required={[]}
+      predictions={new Map()}
+      {...overrides}
+    />,
+  );
   return userEvent.setup();
 }
 const opponentSelect = () => screen.getByLabelText("Opponent put-up");
@@ -45,7 +58,9 @@ test("unavailable roster cannot offer illegal responses", async () => {
   const user = setup({ unavailable: ["1"] });
   expect(screen.getByText("No legal full matchup remains under current roster constraints.")).toBeVisible();
   await user.selectOptions(opponentSelect(), "11");
-  expect(screen.getByText("No legal full lineup remains under current availability and must-play settings.")).toBeVisible();
+  expect(
+    screen.getByText("No legal full lineup remains under current availability and must-play settings."),
+  ).toBeVisible();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 });
 
@@ -56,6 +71,8 @@ test("five completed matches end the simulation and undo reopens it", async () =
   expect(screen.getByText("15/23", { exact: true })).toBeVisible();
   expect(screen.getByText("10 – 5", { exact: true })).toBeVisible();
   expect(screen.getByRole("heading", { name: "Final result" })).toBeVisible();
+  expect(screen.queryByText("Projected final")).not.toBeInTheDocument();
+  expect(screen.queryByText("Best-case projection")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Opponent put-up")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Undo last result" }));
   expect(screen.getByText("4/5", { exact: true })).toBeVisible();
