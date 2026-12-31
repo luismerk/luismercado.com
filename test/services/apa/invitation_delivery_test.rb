@@ -44,6 +44,9 @@ module Apa
         assert_includes body, 'Practice Tracker'
         assert_includes body, "#token=#{@token}"
         assert_not_includes body, 'administrator'
+        html = payload.dig('Content', 'Simple', 'Body', 'Html', 'Data')
+        assert_includes html, 'APA Practice Tracker'
+        assert_not_includes html, 'administrator'
         ['', '', Status.new(0)]
       end
       InvitationDelivery.call(email: 'practice@example.test', token: @token, role: :practice_only, runner: runner)
@@ -57,6 +60,12 @@ module Apa
         body = payload.dig('Content', 'Simple', 'Body', 'Text', 'Data')
         assert_includes body, "https://pool.example.test/activate#token=#{@token}"
         assert_not_includes body, 'apa.example.test'
+        html = payload.dig('Content', 'Simple', 'Body', 'Html', 'Data')
+        assert_includes html, 'Activate my account'
+        assert_includes html, 'Pool Tracker'
+        assert_includes html, "href=\"https://pool.example.test/activate#token=#{@token}\""
+        assert_includes html, '24 hours'
+        assert_not_includes html, 'apa.example.test'
         ['', '', Status.new(0)]
       end
       InvitationDelivery.call(email: 'practice@example.test', token: @token, role: :practice_only, pool: true,
