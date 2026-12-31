@@ -8,24 +8,29 @@ module Apa
     end
 
     def create
-      return render json: { error: "Send a JSON roster." }, status: :unsupported_media_type unless request.media_type == "application/json"
-
-      input = request.request_parameters
-      unless request.query_parameters.empty? && input.keys.sort == %w[confirmed roster] && input["confirmed"] == true
-        return render json: { error: "Confirm that you are authorized to retain your own team's roster." }, status: :unprocessable_entity
+      unless request.media_type == 'application/json'
+        return render json: { error: 'Send a JSON roster.' },
+                      status: :unsupported_media_type
       end
 
-      roster = Rosters::ManualProvider.new(input["roster"]).fetch_roster.to_h
+      input = request.request_parameters
+      unless request.query_parameters.empty? && input.keys.sort == %w[confirmed roster] && input['confirmed'] == true
+        return render json: { error: "Confirm that you are authorized to retain your own team's roster." },
+                      status: :unprocessable_content
+      end
+
+      roster = Rosters::ManualProvider.new(input['roster']).fetch_roster.to_h
       team = current_user.teams.transaction do
         record = current_user.teams.create!(name: roster.fetch(:team_name))
         roster.fetch(:players).each { |player| record.team_players.create!(player) }
         record
       end
       render json: { team: serialize_team(team), saved: true }, status: :created
-    rescue Rosters::Snapshot::Invalid => error
-      render json: { error: error.message }, status: :unprocessable_entity
+    rescue Rosters::Snapshot::Invalid => e
+      render json: { error: e.message }, status: :unprocessable_content
     rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-      render json: { error: "Unable to save this team. The name may already be in use." }, status: :unprocessable_entity
+      render json: { error: 'Unable to save this team. The name may already be in use.' },
+             status: :unprocessable_content
     end
 
     private

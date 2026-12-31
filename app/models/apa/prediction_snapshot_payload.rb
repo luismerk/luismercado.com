@@ -14,16 +14,16 @@ module Apa
 
     def valid?
       return false unless @matchups.is_a?(Array) && @matchups.size == 5 && @matchups.all? { |pair| valid_pair?(pair) }
-      return false unless legal_roster?("own") && legal_roster?("opponent")
+      return false unless legal_roster?('own') && legal_roster?('opponent')
 
-      aliases = @matchups.flat_map { |pair| pair.values_at("own_alias_external_id", "opponent_alias_external_id") }
+      aliases = @matchups.flat_map { |pair| pair.values_at('own_alias_external_id', 'opponent_alias_external_id') }
       return false unless aliases.uniq.size == 10
 
       @distribution = distribution(@scores)
       return false unless @distribution
 
       expected = @matchups.reduce({ [0, 0] => 1.0 }) do |total, pair|
-        convolve(total, distribution(pair["score_distribution"]))
+        convolve(total, distribution(pair['score_distribution']))
       end
       (@distribution.keys - expected.keys).empty? &&
         expected.all? { |score, probability| near?(@distribution.fetch(score, 0), probability) }
@@ -32,7 +32,11 @@ module Apa
     def probabilities
       result = [0.0, 0.0, 0.0]
       @distribution.each do |(own, opponent), probability|
-        result[own > opponent ? 0 : (own == opponent ? 1 : 2)] += probability
+        result[(if own > opponent
+                  0
+                else
+                  (own == opponent ? 1 : 2)
+                end)] += probability
       end
       result
     end
@@ -41,6 +45,7 @@ module Apa
 
     def valid_pair?(pair)
       return false unless pair.is_a?(Hash) && pair.keys.sort == PAIR_KEYS
+
       valid_sides = %w[own opponent].all? do |side|
         id = pair["#{side}_alias_external_id"]
         skill = pair["#{side}_skill_level"]
@@ -51,7 +56,7 @@ module Apa
 
       return false unless valid_sides
 
-      probabilities = distribution(pair["score_distribution"])
+      probabilities = distribution(pair['score_distribution'])
       probabilities && probabilities.keys.sort == INDIVIDUAL_SCORES.sort
     end
 
@@ -67,7 +72,7 @@ module Apa
       rows.each do |row|
         return unless row.is_a?(Hash) && row.keys.sort == SCORE_KEYS
 
-        points, opponent, probability = row.values_at("points", "opponent_points", "probability")
+        points, opponent, probability = row.values_at('points', 'opponent_points', 'probability')
         return unless [points, opponent].all? { |score| score.is_a?(Integer) && (0..15).cover?(score) }
         return unless probability.is_a?(Numeric) && probability.finite? && (0..1).cover?(probability)
         return if result.key?([points, opponent])

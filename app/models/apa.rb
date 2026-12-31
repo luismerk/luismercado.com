@@ -1,5 +1,5 @@
 module Apa
   def self.table_name_prefix
-    "apa_"
+    'apa_'
   end
 end

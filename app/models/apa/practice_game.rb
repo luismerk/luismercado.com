@@ -18,26 +18,29 @@ module Apa
     private
 
     def valid_finish
-      if practice_match&.nine_ball? && finish_reason.present?
-        errors.add(:finish_reason, "is only available in 8-ball")
-      end
+      return unless practice_match&.nine_ball? && finish_reason.present?
+
+      errors.add(:finish_reason, 'is only available in 8-ball')
     end
 
     def valid_scratches
       if player_scratches.nil? != opponent_scratches.nil?
-        errors.add(:base, "Record scratch counts for both players or neither.")
-      elsif player_scratches.present? && finish_reason == "eight_scratch"
-        loser_scratches = winner == "player" ? opponent_scratches : player_scratches
+        errors.add(:base, 'Record scratch counts for both players or neither.')
+      elsif player_scratches.present? && finish_reason == 'eight_scratch'
+        loser_scratches = winner == 'player' ? opponent_scratches : player_scratches
         errors.add(:base, "Include the losing player's final scratch in their total.") if loser_scratches < 1
       end
     end
 
     def valid_point_order
       if practice_match.nine_ball?
-        ending = winner == "player" ? "11" : "22"
-        errors.add(:point_order, "must contain at most eight regular balls and end with the winner's two 9-ball points") unless point_order.match?(/\A[12]{0,8}#{ending}\z/)
+        ending = winner == 'player' ? '11' : '22'
+        unless point_order.match?(/\A[12]{0,8}#{ending}\z/)
+          errors.add(:point_order,
+                     "must contain at most eight regular balls and end with the winner's two 9-ball points")
+        end
       elsif point_order.present?
-        errors.add(:point_order, "must be empty for 8-ball")
+        errors.add(:point_order, 'must be empty for 8-ball')
       end
     end
   end

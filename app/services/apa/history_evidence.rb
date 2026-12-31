@@ -6,17 +6,17 @@ module Apa
 
     def call(teams: [], all: false, focused: false, verified_before: nil)
       aliases = teams.flat_map do |team|
-        Array(team["players"]) + (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) }
-      end.filter_map { |player| player["alias_external_id"].presence }.uniq
+        Array(team['players']) + (team['opponent_rosters'] || {}).values.flat_map { |roster| Array(roster['players']) }
+      end.filter_map { |player| player['alias_external_id'].presence }.uniq
       players = HistoryPlayer.where(owner: @owner, alias_external_id: aliases)
       memberships = HistoryMembership.where(player_id: players.select(:id)).select(:id)
       team_matches = HistoryTeamMatch.where(session_id: HistorySession.where(owner: @owner).select(:id))
       rows = HistoryPlayerMatch.where(team_match_id: team_matches.select(:id))
       rows = rows.where(home_membership_id: memberships).or(rows.where(away_membership_id: memberships)) unless all
       rows = HistorySyncScope.new(owner: @owner).evidence_rows(rows) if focused
-      rows = rows.includes(team_match: :session, home_membership: [:player, :team], away_membership: [:player, :team])
+      rows = rows.includes(team_match: :session, home_membership: %i[player team], away_membership: %i[player team])
       if verified_before
-        rows = rows.where("apa_history_player_matches.updated_at <= ?", verified_before).to_a.select do |row|
+        rows = rows.where('apa_history_player_matches.updated_at <= ?', verified_before).to_a.select do |row|
           row.team_match.starts_at && row.team_match.starts_at < verified_before &&
             row.team_match.updated_at <= verified_before &&
             HistoryIntegrity.problems(row, owner_id: @owner.id).empty?
@@ -36,9 +36,9 @@ module Apa
         counts[:eligible] = rows.size
       end
       evidence = rows.group_by { |row| row.team_match.external_id }.transform_values do |matches|
-        { status: "complete", scores: matches.flat_map do |row|
+        { status: 'complete', scores: matches.flat_map do |row|
           %w[home away].map do |side|
-            other = side == "home" ? "away" : "home"
+            other = side == 'home' ? 'away' : 'home'
             membership = row.public_send("#{side}_membership")
             opponent = row.public_send("#{other}_membership")
             { external_id: "history:#{row.team_match.external_id}:#{row.position}:#{side}",

@@ -6,7 +6,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.string :name, null: false
       t.integer :year, null: false
       t.timestamps
-      t.index ["owner_id","external_id"], unique: true, name: "apa_hist_sessions_identity"
+      t.index %w[owner_id external_id], unique: true, name: 'apa_hist_sessions_identity'
     end
 
     create_table :apa_history_players do |t|
@@ -14,7 +14,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.string :alias_external_id, null: false
       t.string :name, null: false
       t.timestamps
-      t.index ["owner_id","alias_external_id"], unique: true, name: "apa_hist_players_identity"
+      t.index %w[owner_id alias_external_id], unique: true, name: 'apa_hist_players_identity'
     end
 
     create_table :apa_history_teams do |t|
@@ -23,7 +23,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.string :external_id, null: false
       t.string :name, null: false
       t.timestamps
-      t.index ["owner_id","external_id"], unique: true, name: "apa_hist_teams_identity"
+      t.index %w[owner_id external_id], unique: true, name: 'apa_hist_teams_identity'
     end
 
     create_table :apa_history_memberships do |t|
@@ -31,7 +31,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.references :player, null: false, foreign_key: { to_table: :apa_history_players }
       t.string :external_id, null: false
       t.timestamps
-      t.index ["team_id","external_id"], unique: true, name: "apa_hist_memberships_identity"
+      t.index %w[team_id external_id], unique: true, name: 'apa_hist_memberships_identity'
     end
 
     create_table :apa_history_team_matches do |t|
@@ -44,7 +44,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.integer :home_points
       t.integer :away_points
       t.timestamps
-      t.index ["session_id","external_id"], unique: true, name: "apa_hist_team_matches_identity"
+      t.index %w[session_id external_id], unique: true, name: 'apa_hist_team_matches_identity'
     end
 
     create_table :apa_history_player_matches do |t|
@@ -60,7 +60,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.integer :away_points, null: false
       t.string :winner_side, null: false
       t.timestamps
-      t.index ["team_match_id","position"], unique: true, name: "apa_hist_player_matches_identity"
+      t.index %w[team_match_id position], unique: true, name: 'apa_hist_player_matches_identity'
     end
 
     create_table :apa_history_games do |t|
@@ -72,8 +72,7 @@ class CreateApaHistoryRecords < ActiveRecord::Migration[8.1]
       t.integer :home_defenses
       t.integer :away_defenses
       t.timestamps
-      t.index ["player_match_id","number"], unique: true, name: "apa_hist_games_identity"
+      t.index %w[player_match_id number], unique: true, name: 'apa_hist_games_identity'
     end
-
   end
 end

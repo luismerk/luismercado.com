@@ -1,6 +1,6 @@
 module Pool
   class BaseController < ApplicationController
-    layout "pool"
+    layout 'pool'
     before_action :prevent_caching
     before_action :require_authentication
 
@@ -10,6 +10,7 @@ module Pool
 
     def current_login_session
       return @current_login_session if defined?(@current_login_session)
+
       @current_login_session = Apa::LoginSession.active_for(cookies.encrypted[:pool_session])
     end
 
@@ -19,11 +20,12 @@ module Pool
 
     def require_authentication
       return if current_user
+
       redirect_to pool_login_path
     end
 
     def prevent_caching
-      response.headers["Cache-Control"] = "private, no-store"
+      response.headers['Cache-Control'] = 'private, no-store'
     end
   end
 end

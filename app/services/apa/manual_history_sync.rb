@@ -5,27 +5,34 @@ module Apa
       @connection = connection
     end
 
-    def call(token:, retry_started_at: nil, match_external_id: nil, full_history: false, partial_only: false, sync_started_at: nil)
-      raise TemporaryConnection::Disabled, "History sync requires admin access." unless @owner.admin?
+    def call(token:, retry_started_at: nil, match_external_id: nil, full_history: false, partial_only: false,
+             sync_started_at: nil)
+      raise TemporaryConnection::Disabled, 'History sync requires admin access.' unless @owner.admin?
+
       cutoff = full_history ? nil : 5.years.ago
       if retry_started_at || match_external_id || partial_only
-        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id, cutoff: cutoff, partial_only: partial_only, focused: true)
+        matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token,
+                                                                                      max_requests: match_external_id ? 1 : 12, time_budget: 8, retry_started_at: retry_started_at, match_external_id: match_external_id, cutoff: cutoff, partial_only: partial_only, focused: true)
         return progress.merge(batch: { matches: matches })
       end
       scope = HistorySyncScope.new(owner: @owner)
       players = scope.players
-      discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players, max_requests: 12, time_budget: 8, cutoff: cutoff, sync_started_at: sync_started_at)
-      if discovery[:status] != "interrupted"
-        recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token, players: players, cutoff: cutoff)
+      discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players,
+                                                                                    max_requests: 12, time_budget: 8, cutoff: cutoff, sync_started_at: sync_started_at)
+      if discovery[:status] != 'interrupted'
+        recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token,
+                                                                                            players: players, cutoff: cutoff)
         discovery[:requests] += recovery[:requests]
         discovery[:division_recovery] = recovery
-        if recovery[:status] == "interrupted"
-          discovery[:status] = "interrupted"
+        if recovery[:status] == 'interrupted'
+          discovery[:status] = 'interrupted'
           discovery[:interruption] = recovery[:interruption]
         end
       end
-      schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff, team_ids: scope.team_ids)
-      matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12, time_budget: 8, cutoff: cutoff, focused: true)
+      schedules = HistoryScheduleImport.new(owner: @owner, connection: @connection).call(token: token,
+                                                                                         max_requests: 12, time_budget: 8, cutoff: cutoff, team_ids: scope.team_ids)
+      matches = HistoryMatchImport.new(owner: @owner, connection: @connection).call(token: token, max_requests: 12,
+                                                                                    time_budget: 8, cutoff: cutoff, focused: true)
       progress.merge(batch: { discovery: discovery, schedules: schedules, matches: matches })
     end
 

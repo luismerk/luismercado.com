@@ -1,7 +1,8 @@
 module Apa
   class HistoryOwnedDivisions
     def initialize(owner:, connection:)
-      @owner, @connection = owner, connection
+      @owner = owner
+      @connection = connection
     end
 
     # Read-only discovery. Never infer division ownership from roster overlap.

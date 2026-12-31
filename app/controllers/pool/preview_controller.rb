@@ -1,6 +1,5 @@
 module Pool
   class PreviewController < BaseController
-    def index
-    end
+    def index; end
   end
 end

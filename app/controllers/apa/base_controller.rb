@@ -1,6 +1,6 @@
 module Apa
   class BaseController < ApplicationController
-    layout "apa"
+    layout 'apa'
     before_action :prevent_caching
     before_action :require_authentication
     before_action :require_captain_access
@@ -23,26 +23,28 @@ module Apa
     # The credential is never rendered into HTML or returned in API JSON.
     def temporary_authorization_state
       return {} unless current_user&.admin? && TemporaryConnection.enabled?
+
       value = cookies.encrypted[:apa_temporary_authorization]
-      value.is_a?(Hash) && value["login_session_id"] == current_login_session.id ? value : {}
+      value.is_a?(Hash) && value['login_session_id'] == current_login_session.id ? value : {}
     end
 
     def temporary_authorization_mode
       state = temporary_authorization_state
-      return "temporary" if state["token"].is_a?(String) && state["token"].present?
-      state["replacement_required"] == true ? "replacement_required" : "configured"
+      return 'temporary' if state['token'].is_a?(String) && state['token'].present?
+
+      state['replacement_required'] == true ? 'replacement_required' : 'configured'
     end
 
     def temporary_authorization
-      temporary_authorization_state["token"]
+      temporary_authorization_state['token']
     end
 
     def remember_temporary_authorization(token: nil, replacement_required: false)
       cookies.encrypted[:apa_temporary_authorization] = {
-        value: { "login_session_id" => current_login_session.id, "token" => token,
-          "replacement_required" => replacement_required },
+        value: { 'login_session_id' => current_login_session.id, 'token' => token,
+                 'replacement_required' => replacement_required },
         expires: current_login_session.expires_at, httponly: true,
-        secure: Rails.env.production?, same_site: :strict, path: "/"
+        secure: Rails.env.production?, same_site: :strict, path: '/'
       }
       true
     rescue ActionDispatch::Cookies::CookieOverflow
@@ -51,14 +53,14 @@ module Apa
     end
 
     def forget_temporary_authorization
-      cookies.delete(:apa_temporary_authorization, path: "/", secure: Rails.env.production?, same_site: :strict)
+      cookies.delete(:apa_temporary_authorization, path: '/', secure: Rails.env.production?, same_site: :strict)
     end
 
     def require_authentication
       return if current_user
 
-      if request.path.start_with?("/api/")
-        render json: { error: "Authentication required" }, status: :unauthorized
+      if request.path.start_with?('/api/')
+        render json: { error: 'Authentication required' }, status: :unauthorized
       else
         redirect_to apa_login_path
       end
@@ -69,25 +71,27 @@ module Apa
     def require_captain_access
       return unless current_user&.practice_only?
 
-      if request.path.start_with?("/api/")
-        render json: { error: "Practice-only account" }, status: :forbidden
+      if request.path.start_with?('/api/')
+        render json: { error: 'Practice-only account' }, status: :forbidden
       else
-        redirect_to "/practice"
+        redirect_to '/practice'
       end
     end
 
     def require_captain_tools
       return if current_user&.captain_tools?
-      render json: { error: "Captain access required." }, status: :forbidden
+
+      render json: { error: 'Captain access required.' }, status: :forbidden
     end
 
     def require_administrator
       return if current_user&.admin?
-      render json: { error: "Administrator access required." }, status: :forbidden
+
+      render json: { error: 'Administrator access required.' }, status: :forbidden
     end
 
     def prevent_caching
-      response.headers["Cache-Control"] = "private, no-store"
+      response.headers['Cache-Control'] = 'private, no-store'
     end
   end
 end

@@ -5,7 +5,7 @@ class CreateApaLeagueSnapshots < ActiveRecord::Migration[8.1]
       t.jsonb :teams, null: false, default: []
       t.datetime :synced_at, null: false
       t.timestamps
-      t.check_constraint "jsonb_typeof(teams) = 'array'", name: "apa_league_snapshots_teams_array"
+      t.check_constraint "jsonb_typeof(teams) = 'array'", name: 'apa_league_snapshots_teams_array'
     end
   end
 end

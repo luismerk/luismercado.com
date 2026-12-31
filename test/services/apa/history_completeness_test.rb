@@ -1,22 +1,23 @@
-require "test_helper"
+require 'test_helper'
 
 class Apa::HistoryCompletenessTest < ActiveSupport::TestCase
-  test "recognizes explicit bye names without treating ordinary teams as byes" do
+  test 'recognizes explicit bye names without treating ordinary teams as byes' do
     now = Time.current
-    match = Apa::HistoryTeamMatch.new(starts_at: now - 1.day, home_team: Apa::HistoryTeam.new(name: " BYE "), away_team: Apa::HistoryTeam.new(name: "Bye Bye Birdie"), scores_failure: "no_valid_scores")
+    match = Apa::HistoryTeamMatch.new(starts_at: now - 1.day, home_team: Apa::HistoryTeam.new(name: ' BYE '),
+                                      away_team: Apa::HistoryTeam.new(name: 'Bye Bye Birdie'), scores_failure: 'no_valid_scores')
     assert_equal :bye, Apa::HistoryCompleteness.classify(match, [], now: now)
-    match.home_team.name = "Real team"
+    match.home_team.name = 'Real team'
     assert_equal :failed, Apa::HistoryCompleteness.classify(match, [], now: now)
   end
 
-  test "classifies stored matches without assuming past unscored matches were played" do
+  test 'classifies stored matches without assuming past unscored matches were played' do
     now = Time.current
     match = Apa::HistoryTeamMatch.new(starts_at: now + 1.day)
     classify = ->(positions = []) { Apa::HistoryCompleteness.classify(match, positions, now: now) }
     assert_equal :future, classify.call
     match.starts_at = now - 1.day
     assert_equal :past_unscored, classify.call
-    match.scores_failure = "no_valid_scores"
+    match.scores_failure = 'no_valid_scores'
     assert_equal :failed, classify.call
     match.assign_attributes(scores_failure: nil, home_points: 0, away_points: 0)
     assert_equal :awaiting_import, classify.call

@@ -5,15 +5,19 @@ module Apa
     end
 
     def self.players(teams)
-      current = teams.reject { |team| team["in_latest_sync"] == false }
-      (current.flat_map { |team| Array(team["players"]) } +
-        current.flat_map { |team| (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) } })
+      current = teams.reject { |team| team['in_latest_sync'] == false }
+      (current.flat_map { |team| Array(team['players']) } +
+        current.flat_map do |team|
+          (team['opponent_rosters'] || {}).values.flat_map do |roster|
+            Array(roster['players'])
+          end
+        end)
         .map(&:deep_symbolize_keys).select { |player| player[:alias_external_id].present? }
         .uniq { |player| player[:alias_external_id].to_s }
     end
 
     def self.teammates(teams)
-      players(teams.map { |team| team.except("opponent_rosters") })
+      players(teams.map { |team| team.except('opponent_rosters') })
     end
 
     def teammates
@@ -25,7 +29,9 @@ module Apa
     end
 
     def owned_team_ids
-      ids = HistorySession.where(owner: @owner).pluck(:division_recovery_state).flat_map { |state| state["owned_scope"] ? Array(state["owned_team_ids"]) : [] }
+      ids = HistorySession.where(owner: @owner).pluck(:division_recovery_state).flat_map do |state|
+        state['owned_scope'] ? Array(state['owned_team_ids']) : []
+      end
       HistoryTeam.where(owner: @owner, id: ids).select(:id)
     end
 
@@ -42,8 +48,11 @@ module Apa
     end
 
     def team_ids
-      memberships = HistoryMembership.joins(:player, :team).where(apa_history_players: { owner_id: @owner.id, alias_external_id: players.map { |p| p[:alias_external_id].to_s } })
-        .where(apa_history_teams: { owner_id: @owner.id }).select(:team_id)
+      memberships = HistoryMembership.joins(:player,
+                                            :team).where(apa_history_players: { owner_id: @owner.id, alias_external_id: players.map do |p|
+                                                           p[:alias_external_id].to_s
+                                                         end })
+                                                  .where(apa_history_teams: { owner_id: @owner.id }).select(:team_id)
       teams = HistoryTeam.where(owner: @owner)
       teams.where(id: memberships).or(teams.where(id: owned_team_ids)).select(:id)
     end

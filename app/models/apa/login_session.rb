@@ -1,5 +1,5 @@
-require "digest"
-require "securerandom"
+require 'digest'
+require 'securerandom'
 
 module Apa
   class LoginSession < ApplicationRecord
@@ -17,7 +17,7 @@ module Apa
     def self.active_for(token)
       return if token.blank?
 
-      includes(:user).where("expires_at > ?", Time.current).find_by(token_digest: digest(token))
+      includes(:user).where('expires_at > ?', Time.current).find_by(token_digest: digest(token))
     end
 
     def self.digest(token)

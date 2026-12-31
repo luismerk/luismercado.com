@@ -51,8 +51,11 @@ module Apa
         # player record deliberately has no unrelated team/opponent identity.
         {
           sessions: sessions.map do |session|
-            session.merge(players: session[:players].map { |player| player.merge(win_rate: win_rate(player), matches_lost: losses(player)) },
-              result: session[:result].merge(win_rate: win_rate(session[:result]), matches_lost: losses(session[:result])))
+            session.merge(players: session[:players].map do |player|
+              player.merge(win_rate: win_rate(player), matches_lost: losses(player))
+            end,
+                          result: session[:result].merge(win_rate: win_rate(session[:result]),
+                                                         matches_lost: losses(session[:result])))
           end,
           player_history: player_history.map { |row| row.merge(win_rate: win_rate(row), matches_lost: losses(row)) }
         }
@@ -63,7 +66,7 @@ module Apa
       def validate_session!(session)
         validate_fields!(session, SESSION_KEYS)
         invalid! unless valid_key?(session[:team_key]) && valid_key?(session[:session_key]) &&
-          valid_text?(session[:name], 120) && (session[:role].nil? || ROLES.include?(session[:role]))
+                        valid_text?(session[:name], 120) && (session[:role].nil? || ROLES.include?(session[:role]))
         validate_period!(session)
         validate_collection!(session[:players], 8)
         session[:players].each do |player|
@@ -76,7 +79,8 @@ module Apa
         result = session[:result]
         validate_fields!(result, RESULT_KEYS)
         validate_matches!(result, tied: true)
-        invalid! unless valid_number?(result[:session_points], 0..100_000) && valid_number?(result[:division_rank], 1..1_000)
+        invalid! unless valid_number?(result[:session_points],
+                                      0..100_000) && valid_number?(result[:division_rank], 1..1_000)
       end
 
       def validate_period!(row)
@@ -90,9 +94,10 @@ module Apa
       def validate_matches!(row, tied:)
         played, won = row.values_at(:matches_played, :matches_won)
         ties = tied ? row[:matches_tied] : nil
-        invalid! unless valid_number?(played, 0..10_000) && valid_number?(won, 0..10_000) && valid_number?(ties, 0..10_000)
+        invalid! unless valid_number?(played,
+                                      0..10_000) && valid_number?(won, 0..10_000) && valid_number?(ties, 0..10_000)
         invalid! unless (played.nil? && won.nil? && ties.nil?) ||
-          (played && won && won <= played && (ties.nil? || ties <= played - won))
+                        (played && won && won <= played && (ties.nil? || ties <= played - won))
       end
 
       def win_rate(row)
@@ -123,7 +128,8 @@ module Apa
       end
 
       def valid_text?(value, limit)
-        value.is_a?(String) && value.valid_encoding? && value.strip.length.between?(1, limit) && !value.match?(/[[:cntrl:]]/)
+        value.is_a?(String) && value.valid_encoding? && value.strip.length.between?(1,
+                                                                                    limit) && !value.match?(/[[:cntrl:]]/)
       end
 
       def valid_number?(value, range)
@@ -132,7 +138,7 @@ module Apa
 
       def invalid!
         # Never include private values in exception messages.
-        raise Invalid, "Invalid normalized own-team history batch."
+        raise Invalid, 'Invalid normalized own-team history batch.'
       end
     end
   end
