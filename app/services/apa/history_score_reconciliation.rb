@@ -1,4 +1,7 @@
+# frozen_string_literal: true
+
 module Apa
+  # Audit imported team scores against their underlying player results.
   class HistoryScoreReconciliation
     LEGAL_OUTCOMES = [[3, 0], [2, 0], [2, 1], [1, 2], [0, 2], [0, 3]].freeze
     EXPECTED_POSITIONS = (1..5).to_a.freeze
@@ -16,7 +19,8 @@ module Apa
       details = []
 
       matches.includes(:home_team, :away_team).find_each do |match|
-        reconcile_match(match, rows.fetch(match.id, []), counts, bonus_counts, distribution, details)
+        reconcile_match(match, rows.fetch(match.id, []), counts: counts, bonus_counts: bonus_counts,
+                                            distribution: distribution, details: details)
       end
 
       build_report(counts, bonus_counts, distribution, details)
@@ -65,15 +69,15 @@ module Apa
 
     def match_rows(matches)
       HistoryPlayerMatch.where(team_match_id: matches.select(:id))
-        .pluck(:team_match_id, :position, :home_points, :away_points)
-        .group_by(&:first)
+                        .pluck(:team_match_id, :position, :home_points, :away_points)
+                        .group_by(&:first)
     end
 
-    def reconcile_match(match, entries, counts, bonus_counts, distribution, details)
+    def reconcile_match(match, entries, counts:, bonus_counts:, distribution:, details:)
       actual = [entries.sum { |row| row[2] }, entries.sum { |row| row[3] }]
       stored = [match.home_points, match.away_points]
       status = self.class.classify(stored, actual)
-      positions = entries.map { |row| row[1] }
+      positions = entries.map(&:second)
       missing = EXPECTED_POSITIONS - positions
       bonus_status = self.class.bonus_classify(stored, actual, missing.size)
 
@@ -83,17 +87,17 @@ module Apa
       record_difference(distribution, stored, actual, missing)
       return if status == :matching && bonus_status != :unresolved
 
-      details << discrepancy(match, stored, actual, status, missing, bonus_status)
+      details << discrepancy(match, stored, actual, status: status, missing: missing, bonus_status: bonus_status)
     end
 
     def record_difference(distribution, stored, actual, missing)
       return if stored.any?(&:nil?)
 
       delta = self.class.score_difference(stored, actual)
-      distribution[[missing.empty? ? "complete" : "partial", *delta]] += 1
+      distribution[[missing.empty? ? 'complete' : 'partial', *delta]] += 1
     end
 
-    def discrepancy(match, stored, actual, status, missing, bonus_status)
+    def discrepancy(match, stored, actual, status:, missing:, bonus_status:)
       {
         id: match.external_id,
         home: match.home_team.name,
@@ -115,16 +119,18 @@ module Apa
         discrepancy_count: details.size,
         bonus_counts: tally(bonus_counts, %i[exact bonus_consistent partial_plausible unresolved missing_team_score]),
         difference_distribution: distribution.sort_by { |key, count| [-count, key] }
-          .map { |(scope, home, away), count| { scope: scope, home: home, away: away, count: count } }
+                                             .map do |(scope, home, away), count|
+          { scope: scope, home: home, away: away, count: count }
+        end
       }
     end
 
     def tally(counts, keys)
-      keys.to_h { |key| [key, counts[key]] }
+      keys.index_with { |key| counts[key] }
     end
 
     def sorted_details(details)
-      details.sort_by { |row| [row[:starts_at] || Time.at(0), row[:id].to_s] }.reverse
+      details.sort_by { |row| [row[:starts_at] || Time.at(0).utc, row[:id].to_s] }.reverse
     end
   end
 end
