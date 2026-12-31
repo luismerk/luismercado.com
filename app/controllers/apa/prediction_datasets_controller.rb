@@ -12,6 +12,7 @@ module Apa
       broad = evidence.call(all: true)
       focused = evidence.call(all: true, focused: true)
       render json: broad.merge(roster: roster, stored_players: stored_players,
+        prospective_forecasts: ProspectiveForecastReport.new(owner: current_user).call,
         focused_history_evidence: focused[:history_evidence], focused_coverage: focused[:coverage])
     end
   end
