@@ -7,7 +7,27 @@ export type EvaluatedModel = Evaluation["models"][number];
 export type Optimization = NonNullable<ReturnType<typeof optimizeModels<EvaluatedModel>>>;
 export type PeriodMetrics = EvaluatedModel["test"];
 export type DatasetCoverage = Record<string, number>;
+export interface ProspectiveForecastReport {
+  enabled: boolean;
+  total: number;
+  forecasts: {
+    id: number;
+    team_external_id: string;
+    opponent_team_external_id: string;
+    match_external_id: string;
+    captured_at: string;
+    scheduled_start_at: string;
+    model_version: string;
+    strategy: string;
+    lineup_approach: string;
+    allow_conditional: boolean;
+    win_probability: number;
+    tie_probability: number;
+    loss_probability: number;
+  }[];
+}
 export interface PredictionDataset {
+  prospective_forecasts?: ProspectiveForecastReport;
   coverage: DatasetCoverage;
   focused_coverage?: DatasetCoverage;
   history_evidence: EvidenceMap;
