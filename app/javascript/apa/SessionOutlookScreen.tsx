@@ -5,13 +5,14 @@ import { timestamp } from "../types/apa.ts";
 import { lineupPlanningModel, readJson } from "./lineupPlanning";
 import { planningPlayer } from "./lineupCombinations";
 import { LineupScenario } from "./LineupScenario";
+import { SessionMetrics, SessionForecastPanel, CumulativePoints } from "./SessionOutlookOverview";
 import TeamSelect from "./TeamSelect";
 import { useSnapshotTeam } from "./useSnapshotTeam";
 import DivisionStandings from "./DivisionStandings";
 import "./sessionOutlook.css";
 
 type Projection = ReturnType<typeof lineupPlanningModel>;
-type Week = {
+export type Week = {
   match: ScheduleMatch;
   opponent: string;
   actual?: number;
@@ -100,180 +101,146 @@ function SessionForecast({
       clearTimeout(timer);
     };
   }, [team, snapshot, strategy]);
-  const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
-  const expected = weeks.reduce((sum, row) => sum + (row.projection?.recommended?.projection.average ?? 0), 0);
-  const covered = weeks.filter((row) => row.actual !== undefined || row.projection?.recommended).length;
   return (
     <>
-      <p className="apa-muted">
-        Independent weekly recommendations respect saved availability and required players. Future skill changes are not
-        included.
-      </p>
-      <div className="apa-session-metrics">
-        <section className="apa-card">
-          <small>Actual points</small>
-          <h2>{actual}</h2>
-        </section>
-        <section className="apa-card">
-          <small>Expected remaining points</small>
-          <h2>{expected.toFixed(1)}</h2>
-        </section>
-        <section className="apa-card">
-          <small>{covered === matches.length ? "Projected session points" : "Covered points only"}</small>
-          <h2>{(actual + expected).toFixed(1)}</h2>
-        </section>
-        <section className="apa-card">
-          <small>Schedule coverage</small>
-          <h2>
-            {covered} / {matches.length}
-          </h2>
-        </section>
-      </div>
+      <SessionMetrics weeks={weeks} matchCount={matches.length} />
       {weeks.length < matches.length && (
-        <p role="status">
+        <p role="status" className="apa-muted">
           Calculating weekly projections… {weeks.length} / {matches.length}
         </p>
       )}
-      <SessionRecord weeks={weeks} />
-      <CumulativePoints weeks={weeks} />
-      <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
-      <section className="apa-card">
+      <div className="apa-outlook-overview">
+        <CumulativePoints weeks={weeks} matchCount={matches.length} />
+        <SessionForecastPanel weeks={weeks} team={team} evidence={snapshot.division_evidence?.[team.external_id]} />
+      </div>
+      <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
-        {!matches.length && <p>No synchronized schedule available.</p>}
-        {weeks.map((row) => (
-          <WeekPreview key={row.match.external_id} row={row} team={team} />
-        ))}
+        <p className="apa-muted">Independent weekly recommendations respect saved availability and required players.</p>
+        {!matches.length ? <p>No synchronized schedule available.</p> : <WeeklyTable weeks={weeks} team={team} />}
       </section>
+      <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
     </>
   );
 }
 
-function SessionRecord({ weeks }: { weeks: Week[] }) {
-  const record = weeks.reduce(
-    (total, row) => {
-      if (row.actual !== undefined && row.opponentActual !== undefined) {
-        total.wins += Number(row.actual > row.opponentActual);
-        total.losses += Number(row.actual < row.opponentActual);
-        total.ties += Number(row.actual === row.opponentActual);
-      } else if (row.projection?.recommended) {
-        const forecast = row.projection.recommended.projection;
-        total.wins += forecast.winProbability;
-        total.losses += forecast.lossProbability;
-        total.ties += forecast.tieProbability;
-      }
-      return total;
-    },
-    { wins: 0, losses: 0, ties: 0 },
-  );
-  return (
-    <section className="apa-card">
-      <h2>Expected session record</h2>
-      <p>
-        {record.wins.toFixed(1)} wins · {record.losses.toFixed(1)} losses · {record.ties.toFixed(1)} ties
-      </p>
-      <p className="apa-muted">Based on covered matches only. Fractional results are sums of probabilities.</p>
-    </section>
-  );
+function completed(row: Week) {
+  return row.match.scored || row.match.status === "COMPLETED";
 }
 
-function forecastRange(weeks: Week[]) {
-  let distribution = [1];
-  for (const row of weeks) {
-    const probabilities = row.projection?.recommended?.projection.pointProbabilities;
-    if (!probabilities) {
-      continue;
-    }
-    const next = Array<number>(distribution.length + probabilities.length - 1).fill(0);
-    distribution.forEach((weight, i) => {
-      probabilities.forEach((probability, j) => {
-        next[i + j] += weight * probability;
-      });
-    });
-    distribution = next;
-  }
-  const quantile = (target: number) => {
-    let cumulative = 0;
-    return distribution.findIndex((probability) => {
-      cumulative += probability;
-      return cumulative >= target;
-    });
-  };
-  const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
-  return [actual + quantile(0.1), actual + quantile(0.9)];
-}
-
-function CumulativePoints({ weeks }: { weeks: Week[] }) {
-  let total = 0;
-  const points = weeks.map((row) => {
-    const value = row.actual ?? row.projection?.recommended?.projection.average;
-    if (value === undefined) {
-      return null;
-    }
-    total += value;
-    return total;
-  });
-  const max = Math.max(1, total);
-  const [lower, upper] = forecastRange(weeks);
+function WeeklyTable({ weeks, team }: { weeks: Week[]; team: SnapshotTeam }) {
   return (
-    <section className="apa-card">
-      <h2>Cumulative covered points</h2>
-      <p className="apa-muted">Missing weeks are excluded, not estimated as zero.</p>
-      <p>
-        Central 80% forecast range: {lower}–{upper} points
-      </p>
-      <p className="apa-muted">Assumes independent weekly outcomes and fixed skill levels. Actual results are solid.</p>
-      <div className="apa-session-chart">
-        {points.map((value, index) => (
-          <div key={weeks[index].match.external_id}>
-            <small>{value === null ? "—" : value.toFixed(1)}</small>
-            <span
-              style={{
-                height: value === null ? 0 : (120 * value) / max,
-                opacity: weeks[index].actual === undefined ? 0.45 : 1,
-              }}
-            />
-            <small>W{weeks[index].match.week ?? "?"}</small>
-          </div>
-        ))}
+    <div className="apa-outlook-table">
+      <div className="apa-outlook-columns apa-outlook-table-head" aria-hidden="true">
+        <span>Week</span>
+        <span>Opponent</span>
+        <span>Score (actual / projected)</span>
+        <span>Win probability</span>
+        <span>Lineup (SL total)</span>
+        <span>Notes</span>
+        <span />
       </div>
-    </section>
+      {weeks.map((row) => (
+        <WeekPreview key={row.match.external_id} row={row} team={team} />
+      ))}
+    </div>
   );
+}
+
+function WeekScore({ row }: { row: Week }) {
+  const forecast = row.projection?.recommended?.projection;
+  if (completed(row)) {
+    const known = row.actual !== undefined && row.opponentActual !== undefined;
+    const tone = Math.sign((row.actual ?? 0) - (row.opponentActual ?? 0)) * Number(known);
+    return (
+      <span className="apa-outlook-score-cell">
+        <strong className="apa-outlook-score" data-tone={tone}>
+          {row.actual ?? "—"} – {row.opponentActual ?? "—"}
+        </strong>
+        <small>{known ? "Actual" : "Actual score incomplete"}</small>
+      </span>
+    );
+  }
+  if (!forecast) {
+    return <span className="apa-muted">Projection unavailable</span>;
+  }
+  return (
+    <span className="apa-outlook-score-cell">
+      <strong className="apa-outlook-score" data-tone={Math.sign(forecast.margin)}>
+        {forecast.mostLikelyScores.map((pair) => pair.join(" – ")).join(" / ")}
+      </strong>
+      <small>
+        Projected · {forecast.average.toFixed(1)} – {forecast.opponentAverage.toFixed(1)} expected points
+      </small>
+    </span>
+  );
+}
+
+function weekNote(row: Week) {
+  if (row.planError) {
+    return "Plan unavailable";
+  }
+  if (completed(row)) {
+    return "Completed";
+  }
+  if (row.projection?.recommended) {
+    return "Recommended lineup";
+  }
+  return "Not projected";
 }
 
 function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
   const [open, setOpen] = useState(false);
   const recommended = row.projection?.recommended;
   const forecast = recommended?.projection;
+  const projected = !completed(row) && forecast;
   return (
     <details className="apa-session-week" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary>
-        <strong>
-          Week {row.match.week ?? "?"} · {row.opponent}
-        </strong>
+      <summary className="apa-outlook-columns">
         <span>
-          {row.actual !== undefined
-            ? row.actual + " actual points"
-            : forecast
-              ? forecast.average.toFixed(1) + " expected points"
-              : "Projection unavailable"}
+          <small className="apa-outlook-mobile-label">Week </small>
+          {row.match.week ?? "?"}
         </span>
-        {forecast && recommended && (
-          <span>
-            {(forecast.winProbability * 100).toFixed(1)}% win · SL {recommended.total_skill}
-          </span>
-        )}
+        <strong>{row.opponent}</strong>
+        <WeekScore row={row} />
+        <span className="apa-outlook-probability" data-tone={projected ? Math.sign(projected.margin) : 0}>
+          <small className="apa-outlook-mobile-label">Win probability </small>
+          {projected ? (projected.winProbability * 100).toFixed(1) + "%" : "—"}
+        </span>
+        <span>
+          <small className="apa-outlook-mobile-label">Lineup SL </small>
+          {recommended?.total_skill ?? "—"}
+        </span>
+        <span className="apa-outlook-note">{weekNote(row)}</span>
+        <span aria-hidden="true" className="apa-outlook-chevron" />
       </summary>
-      {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
-      {open && row.projection && recommended && <LineupScenario {...row.projection} lineup={recommended} />}
-      <Link
-        to={
-          row.actual !== undefined
-            ? `/matches/${team.external_id}/${row.match.external_id}`
-            : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}`
-        }
-      >
-        View match details or plan
-      </Link>
+      <div className="apa-outlook-expanded">
+        {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
+        {open && row.projection && recommended && (
+          <>
+            <h3>Recommended lineup vs. {row.opponent}</h3>
+            <div className="apa-outlook-pairing">
+              <LineupScenario {...row.projection} lineup={recommended} />
+              <aside className="apa-outlook-pairing-summary">
+                <small>Expected team points</small>
+                <strong>
+                  {recommended.projection.average.toFixed(1)} – {recommended.projection.opponentAverage.toFixed(1)}
+                </strong>
+                <span>{(recommended.projection.winProbability * 100).toFixed(1)}% win probability</span>
+                <span>Meets 23-rule (total SL: {recommended.total_skill})</span>
+              </aside>
+            </div>
+          </>
+        )}
+        <Link
+          to={
+            completed(row)
+              ? `/matches/${team.external_id}/${row.match.external_id}`
+              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}`
+          }
+        >
+          {completed(row) ? "View match details" : "View match plan"}
+        </Link>
+      </div>
     </details>
   );
 }
@@ -300,17 +267,13 @@ export default function SessionOutlookScreen() {
     return () => abort.abort();
   }, []);
   return (
-    <>
-      <h1>Session Outlook</h1>
-      {error && <p role="alert">{error}</p>}
-      {!snapshot && !error && <p>Loading session…</p>}
-      {snapshot && !team && <p>No synchronized team available.</p>}
-      {team && snapshot && (
-        <>
-          <TeamSelect id="session-outlook-team" teams={teams} selectedId={team.external_id} onChange={select} />
-          <p>
-            {team.session_name} {team.session_year}
-          </p>
+    <div className="apa-session-outlook">
+      <header className="apa-outlook-header">
+        <div>
+          <h1>Session Outlook</h1>
+          <p className="apa-muted">Full session forecast and weekly lineup recommendations.</p>
+        </div>
+        {team && (
           <label className="apa-live-select">
             Projection strategy
             <select value={strategy} onChange={(event) => setStrategy(event.target.value)}>
@@ -322,6 +285,17 @@ export default function SessionOutlookScreen() {
               <option value="safe">Lowest downside</option>
             </select>
           </label>
+        )}
+      </header>
+      {error && <p role="alert">{error}</p>}
+      {!snapshot && !error && <p>Loading session…</p>}
+      {snapshot && !team && <p>No synchronized team available.</p>}
+      {team && snapshot && (
+        <>
+          <div className="apa-outlook-team">
+            <TeamSelect id="session-outlook-team" teams={teams} selectedId={team.external_id} onChange={select} />
+            <span>{[team.session_name, team.session_year].filter(Boolean).join(" ") || "Session unavailable"}</span>
+          </div>
           <SessionForecast
             key={team.external_id + ":" + strategy}
             team={team}
@@ -330,6 +304,6 @@ export default function SessionOutlookScreen() {
           />
         </>
       )}
-    </>
+    </div>
   );
 }
