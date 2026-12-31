@@ -63,11 +63,12 @@ function model(allowConditional = false, teamOverride = team, history = normaliz
   });
 }
 
-test("default prioritizes verified own-player evidence; opt-in can rank optimistic provisional players", () => {
+test("default includes provisional players while prioritizing own-player evidence", () => {
   const normal = model();
   const conditional = model(true);
   expect(normal.recommended.player_ids).toEqual(own.slice(0, 5).map((p) => p.external_id));
   expect(normal.candidates).toHaveLength(21);
+  expect(normal.candidates.every((lineup) => "projection" in lineup)).toBe(true);
   expect(normal.recommended.projection.optimalPairing!.ownCoverage).toBe(1);
   expect(conditional.recommended.player_ids).toContain("6");
   expect(conditional.recommended.player_ids).toContain("7");
@@ -88,15 +89,15 @@ test("confirmed-skill players with no personal results do not outrank fully supp
   expect(model(true, confirmed).recommended.projection.optimalPairing!.ownCoverage).toBe(0.6);
 });
 
-test("a required provisional player is retained in legal selections but needs explicit opt-in for a forecast", () => {
+test("a required provisional player is eligible for a forecast by default", () => {
   const result = model(false, team, normalizedHistory, ["7"]);
-  expect(result.recommended).toBeUndefined();
-  expect(result.blockedByEvidence).toBe(true);
+  expect(result.recommended.player_ids).toContain("7");
+  expect(result.blockedByEvidence).toBe(false);
   expect(result.candidates.every((l) => l.player_ids.includes("7"))).toBe(true);
   expect(model(true, team, normalizedHistory, ["7"]).recommended.player_ids).toContain("7");
 });
 
-test("opponent-only historical results and an unrated opposing roster do not silently qualify a forecast", () => {
+test("opponent-only evidence requires opt-in but unrated opponents are eligible by default", () => {
   const noOwn = { h: { scores: opponentRows } };
   expect(model(false, team, noOwn).recommended).toBeUndefined();
   expect(model(true, team, noOwn).recommended.projection.optimalPairing!.ownCoverage).toBe(0);
@@ -104,7 +105,7 @@ test("opponent-only historical results and an unrated opposing roster do not sil
     ...team,
     opponent_rosters: { "13": { players: rivals.map((p, i) => (i === 0 ? { ...p, skill_level: null } : p)) } },
   };
-  expect(model(false, opponentProvisional).recommended).toBeUndefined();
+  expect(model(false, opponentProvisional).recommended).toBeDefined();
   expect(model(true, opponentProvisional).recommended).toBeDefined();
 });
 
@@ -130,7 +131,7 @@ test("session outlook carries explicit conditional scenarios into the match plan
     </MemoryRouter>,
   );
   expect(await screen.findByText(/Own 5\/5 · Opponent 5\/5/)).toBeVisible();
-  await user.click(screen.getByLabelText("Allow provisional and less-supported lineups"));
+  await user.click(screen.getByLabelText("Allow less-supported lineups"));
   const evidence = await screen.findByText(/Own 3\/5 · Opponent 5\/5/, {}, { timeout: 10000 });
   const detail = evidence.closest("details")!;
   detail.open = true;
@@ -139,6 +140,6 @@ test("session outlook carries explicit conditional scenarios into the match plan
   expect(link).toHaveAttribute("href", "/lineups?team=12&match=99&strategy=points&conditional=1");
   await user.click(link);
   await user.click(await screen.findByRole("button", { name: "Continue to matchup strategy" }, { timeout: 10000 }));
-  expect(screen.getByLabelText("Allow provisional and less-supported lineups")).toBeChecked();
+  expect(screen.getByLabelText("Allow less-supported lineups")).toBeChecked();
   expect(screen.getByText(/Own-player evidence: 3\/5/)).toBeVisible();
 }, 20000);

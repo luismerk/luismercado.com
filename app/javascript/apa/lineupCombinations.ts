@@ -9,10 +9,12 @@ export interface Lineup<Id extends PlayerId = PlayerId> {
 }
 
 export function planningPlayer<T extends SkillPlayer>(player: T) {
-  return player.skill_level == null ? { ...player, skill_level: 3, provisional_skill: true } : player;
+  return player.skill_level == null || player.skill_level === 0
+    ? { ...player, skill_level: 3, provisional_skill: true }
+    : player;
 }
 export function skillLabel(player: SkillPlayer) {
-  return player.provisional_skill ? "3 (Provisional)" : (player.skill_level ?? "?");
+  return player.provisional_skill ? "3*" : (player.skill_level ?? "?");
 }
 
 export function knownSkill<T extends SkillPlayer>(player: T): player is T & { skill_level: number } {

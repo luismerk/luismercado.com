@@ -78,7 +78,7 @@ module Apa
 
         player = roster[pair["#{side}_alias_external_id"]]
         skill = player&.fetch("skill_level", nil)
-        expected = skill.is_a?(Integer) && (2..7).cover?(skill) ? skill : (3 if allow_conditional)
+        expected = skill.is_a?(Integer) && (2..7).cover?(skill) ? skill : (3 if skill.nil? || skill == 0)
         unless player && expected && pair["#{side}_skill_level"] == expected
           errors.add(:matchups, "#{side} roster identity or skill does not match synchronized data")
           break

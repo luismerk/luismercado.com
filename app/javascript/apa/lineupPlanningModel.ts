@@ -57,12 +57,8 @@ export function lineupPlanningModel({
     .map(planningPlayer)
     .filter(knownSkill)
     .map((player, id) => ({ ...player, id }));
-  const forecastLegal = allowConditional
-    ? legal
-    : legal.filter((lineup) => lineup.player_ids.every((id) => !playerById.get(id)?.provisional_skill));
-  const opposingLineups = lineupCombinations(
-    allowConditional ? opponents : opponents.filter((o) => !o.provisional_skill),
-  );
+  const forecastLegal = legal;
+  const opposingLineups = lineupCombinations(opponents);
   const predict = lineupMatchupPredictor({
     teams: teams || [team],
     players,
@@ -114,7 +110,7 @@ export function lineupPlanningModel({
   const recommendedFirst = rotationChoice ? [rotationChoice, ...ranked.filter((l) => l !== rotationChoice)] : ranked;
   const rankedKeys = new Set(ranked.map((lineup) => JSON.stringify(lineup.player_ids)));
   const orderedCandidates = ranked.length
-    ? [...recommendedFirst, ...legal.filter((lineup) => !rankedKeys.has(JSON.stringify(lineup.player_ids)))]
+    ? [...recommendedFirst, ...candidates.filter((lineup) => !rankedKeys.has(JSON.stringify(lineup.player_ids)))]
     : legal;
   const projected = ranked.length > 0;
   const rotationApplied = rotationChoice !== undefined;
