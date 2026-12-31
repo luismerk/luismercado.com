@@ -84,25 +84,15 @@ export function lineupPlanningModel({
   // Rank both pages by the same evidence-backed conditional pairing.
   // Legal but entirely prior-only lineups remain selectable, never recommended.
   const eligible = rankOptimalLineups(projectedCandidates, strategy);
-  // Known skill plus personal results are stronger support than opponent-only history.
-  // Within each personal-evidence tier, retain the selected statistical objective.
-  const ranked = allowConditional
-    ? eligible
-    : eligible
-        .filter((l) => l.projection.optimalPairing!.ownCoverage > 0)
-        .sort((a, b) => b.projection.optimalPairing!.ownCoverage - a.projection.optimalPairing!.ownCoverage);
+  // Evidence coverage describes uncertainty, not the ranking objective.
+  const ranked = allowConditional ? eligible : eligible.filter((l) => l.projection.optimalPairing!.ownCoverage > 0);
   const blockedByEvidence =
     !allowConditional &&
     legal.length > 0 &&
     (!forecastLegal.length ||
       (opponents.length >= 5 && !opposingLineups.length) ||
       (eligible.length > 0 && !ranked.length));
-  const rotationEligible =
-    allowConditional || !ranked.length
-      ? ranked
-      : ranked.filter(
-          (l) => l.projection.optimalPairing!.ownCoverage === ranked[0].projection.optimalPairing!.ownCoverage,
-        );
+  const rotationEligible = ranked;
   const rotationChoice = rotationContext
     ? selectRotationLineup(rotationEligible, rotationContext)
     : rotationEligible.find((l) => sameRoster(l.player_ids, rotationLineupIds));
