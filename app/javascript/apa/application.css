@@ -1157,3 +1157,41 @@
   .apa-individual-player { font-size: .85rem; padding: 6px 4px; }
   .apa-individual-match-grid { gap: 4px; }
 }
+
+/* Historical matchup evidence: size tiles to the card, not the viewport. */
+.apa-body .apa-evidence-player-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 14px;
+}
+.apa-body .apa-evidence-player {
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px;
+  gap: 12px;
+}
+.apa-body .apa-evidence-player header { gap: 12px; align-items: start; }
+.apa-body .apa-evidence-skill-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.apa-body .apa-evidence-player button.apa-evidence-skill {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 3px;
+  gap: 5px;
+  white-space: normal;
+}
+.apa-body .apa-evidence-skill strong { font-size: .85rem; overflow-wrap: anywhere; }
+.apa-body .apa-evidence-player .apa-evidence-track { width: 100%; min-width: 0; }
+.apa-body .apa-evidence-player button.apa-secondary {
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 350px) {
+  .apa-body .apa-evidence-skill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
