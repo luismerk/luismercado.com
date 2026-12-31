@@ -20,6 +20,14 @@ module Apa
       introduction = practice ? 'You have been invited to use the APA Practice Tracker:' : 'Your administrator invitation:'
       subject = 'Activate your Pool Tracker account' if pool
       introduction = 'You have been invited to use Pool Tracker:' if pool
+      notice = 'This single-use link expires in 24 hours. If you did not expect this email, ignore it.'
+      html = TransactionalEmail.render(
+        brand: pool ? 'Pool Tracker' : 'APA Captain Dashboard',
+        heading: "You're invited!",
+        introduction: introduction.delete_suffix(':') + '.',
+        description: 'Activate your account to choose your password and get started.',
+        action: 'Activate my account', url: link, notice: notice
+      )
       payload = {
         FromEmailAddress: sender,
         Destination: { ToAddresses: [email] },
@@ -27,7 +35,7 @@ module Apa
           Subject: { Data: subject, Charset: 'UTF-8' },
           Body: { Text: {
             Data: "#{introduction}\n\n#{link}\n\nThis single-use link expires in 24 hours. Open it to choose your password. If you did not expect this email, ignore it.", Charset: 'UTF-8'
-          } }
+          }, Html: { Data: html, Charset: 'UTF-8' } }
         } }
       }
       # Use a private temporary payload file instead of /dev/stdin, whose
