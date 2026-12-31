@@ -73,3 +73,7 @@ Synthetic checks: `node --test test/javascript/apa_prospective_forecast_test.ts`
 ### Cross-skill opponent evidence (#523)
 
 Opponent observations retain the opponent's current skill requirement, but historical opposing skill may differ from the focal player's current skill. Both perspectives use the same distance weighting: exact skill distance zero has weight 1 (2 for direct evidence); other distances use the configured decay or 0.25 raised to the distance. Recency, deduplication, source attribution and cutoff rules remain in force. Prospective captures use model version `two-sided-empirical-v2-skill-distance`; existing snapshots are unchanged. Calibration improvement has not yet been established.
+
+### Objective-first lineup selection
+
+Supported lineups are ranked by the selected statistical objective, not personal-history coverage. Balanced rotation considers the full supported candidate pool and respects saved availability and required players. The default still requires some own-player evidence at the lineup level; the optional less-supported scenario permits opponent-only lineups. Individual players without personal history remain eligible. Prospective captures use model version `two-sided-empirical-v3-objective-ranking`.
