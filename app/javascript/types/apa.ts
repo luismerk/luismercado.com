@@ -134,6 +134,7 @@ export interface LeagueSnapshot {
   synced_at?: string | null;
   history_evidence?: EvidenceMap;
   sync_available?: boolean;
+  managed_sync_available?: boolean;
   history_progress?: HistoryProgress | null;
   data_coverage?: DataCoverageResult | null;
   error?: string;

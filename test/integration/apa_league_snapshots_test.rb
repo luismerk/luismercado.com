@@ -5,10 +5,13 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
   setup do
     @admin = Apa::User.create!(email_address: "sync-admin@example.test", password: "example-passphrase", role: :admin)
     @member = Apa::User.create!(email_address: "sync-member@example.test", password: "example-passphrase")
-    @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED APA_SCHEDULE_SYNC_ENABLED APA_OPPONENT_SYNC_ENABLED].to_h { |key| [key, ENV[key]] }
+    @previous_env = %w[APA_MANUAL_SYNC_ENABLED APA_TEMPORARY_CONNECTION_ENABLED APA_TEMPORARY_ROSTER_ENABLED APA_SCHEDULE_SYNC_ENABLED APA_OPPONENT_SYNC_ENABLED APA_REFRESH_ENABLED APA_REFRESH_TOKEN APA_API_OWNER_EMAIL].to_h { |key| [key, ENV[key]] }
     @previous_env.each_key { |key| ENV[key] = "true" }
     ENV["APA_SCHEDULE_SYNC_ENABLED"] = "false"
     ENV["APA_OPPONENT_SYNC_ENABLED"] = "false"
+    ENV.delete("APA_REFRESH_ENABLED")
+    ENV.delete("APA_REFRESH_TOKEN")
+    ENV.delete("APA_API_OWNER_EMAIL")
     @opponent_failure = false
     @requests = []
     @schedule_time = "2027-01-06T19:00:00-05:00"
@@ -106,6 +109,39 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 2, response.parsed_body.fetch("teams").length
     assert_empty @requests
+  end
+
+  test "managed authorization is owner bound and does not replace manual authorization" do
+    ENV.update("APA_REFRESH_ENABLED" => "true", "APA_REFRESH_TOKEN" => "synthetic-refresh",
+      "APA_API_OWNER_EMAIL" => @admin.email_address)
+    sign_in(@admin)
+    get "/api/league-snapshot"
+    assert_equal true, response.parsed_body.fetch("managed_sync_available")
+    assert_empty @requests
+
+    managed_service = Apa::TemporaryConnection.new(token_manager: Apa::ManagedAccessToken.new,
+      transport: ->(request) {
+        operation = JSON.parse(request.body).sole
+        if operation["operationName"] == "GenerateAccessTokenMutation"
+          assert_nil request["Authorization"]
+          [200, JSON.generate(data: { generateAccessToken: { accessToken: @token } })]
+        else
+          @service.instance_variable_get(:@transport).call(request)
+        end
+      })
+    sync(managed_service, { confirmed: true, managed_authorization: true })
+    assert_response :success
+    assert_equal 3, @requests.size
+    assert_not_includes response.body, "synthetic-refresh"
+    assert_not_includes response.body, @token
+
+    sync(@service, { confirmed: true, managed_authorization: true, temporary_token: @token })
+    assert_response :unprocessable_entity
+    ENV["APA_API_OWNER_EMAIL"] = "different-admin@example.test"
+    sync(@service, { confirmed: true, managed_authorization: true })
+    assert_response :unprocessable_entity
+    sync
+    assert_response :success
   end
 
   test "optional player statistics sync stores own roster counts and preserves them on a roster-only sync" do
@@ -349,4 +385,29 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
       end
     end
   end
+  test "managed history uses server timestamps without a temporary token" do
+    ENV.update("APA_REFRESH_ENABLED" => "true", "APA_REFRESH_TOKEN" => "synthetic-refresh",
+      "APA_API_OWNER_EMAIL" => @admin.email_address)
+    sign_in(@admin)
+    base = { confirmed: true, managed_authorization: true, history_only: true }
+    service = Apa::ManualHistorySync.new(owner: @admin)
+    received = []
+    handler = ->(**args) { received << args; {} }
+    Apa::ManualHistorySync.stub(:new, service) do
+      service.stub(:call, handler) do
+        sync(@service, base)
+        assert_response :success
+        started = response.parsed_body.fetch("sync_started_at")
+        assert_nil received.last[:token]
+        assert_equal received.last[:sync_started_at].iso8601(6), started
+        travel 1.minute do
+          sync(@service, base.merge(sync_started_at: started))
+          assert_response :success
+          assert_nil received.last[:token]
+          assert_equal started, response.parsed_body.fetch("sync_started_at")
+        end
+      end
+    end
+  end
+
 end

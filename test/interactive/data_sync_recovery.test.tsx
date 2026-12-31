@@ -182,3 +182,23 @@ test("history continuation reuses the server timestamp", async () => {
   expect(JSON.parse(fetch.mock.calls[1][1].body)).not.toHaveProperty("sync_started_at");
   expect(JSON.parse(fetch.mock.calls[2][1].body).sync_started_at).toBe(started);
 });
+
+test("managed history continuations use the server timestamp without sending a token", async () => {
+  const started = "2026-12-30T12:00:00.123456Z";
+  const managed = { ...snapshot, managed_sync_available: true };
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(response(managed))
+    .mockResolvedValueOnce(response({ ...batch({ matches: complete(1) }), managed_sync_available: true, sync_started_at: started }))
+    .mockResolvedValueOnce(response({ ...batch({ matches: complete() }), managed_sync_available: true }));
+  const user = setup(fetch);
+  const dialog = await open(user, "Sync history");
+  expect(dialog.getByLabelText("APA authorization token")).toBeDisabled();
+  await user.click(dialog.getByRole("button", { name: "Sync now" }));
+  expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
+    confirmed: true, managed_authorization: true, history_only: true
+  });
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({
+    confirmed: true, managed_authorization: true, history_only: true, sync_started_at: started
+  });
+});
