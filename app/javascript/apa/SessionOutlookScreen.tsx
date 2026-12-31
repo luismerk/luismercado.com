@@ -147,7 +147,7 @@ function SessionForecast({
       <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
         <p className="apa-muted">
-          Unranked players are assumed SL3. Own-player evidence takes priority unless conditional scenarios are enabled.
+          Unranked players are assumed SL3. Supported lineups are ranked by the selected strategy.
           Scores assume those pairings occur; expand a week to see risk across all eligible opposing lineups. Saved
           availability and required players are respected. Pairings are hypothetical; the opponent’s actual choices may
           differ.
@@ -156,7 +156,7 @@ function SessionForecast({
           <p className="apa-muted">
             Balanced rotation avoids repeating the previous five when another eligible lineup exists, then favors
             players with fewer known or projected appearances. Equally balanced lineups use the selected strategy.
-            Evidence and saved constraints still take priority.
+            Saved constraints and the selected evidence policy still apply.
           </p>
         )}
         {strategy === "safe" && (
