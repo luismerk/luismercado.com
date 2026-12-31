@@ -18,9 +18,9 @@ module Apa
       distribution = Hash.new(0)
       details = []
 
+      totals = { counts: counts, bonus_counts: bonus_counts, distribution: distribution, details: details }
       matches.includes(:home_team, :away_team).find_each do |match|
-        reconcile_match(match, rows.fetch(match.id, []), counts: counts, bonus_counts: bonus_counts,
-                                            distribution: distribution, details: details)
+        reconcile_match(match, rows.fetch(match.id, []), totals)
       end
 
       build_report(counts, bonus_counts, distribution, details)
@@ -73,7 +73,7 @@ module Apa
                         .group_by(&:first)
     end
 
-    def reconcile_match(match, entries, counts:, bonus_counts:, distribution:, details:)
+    def reconcile_match(match, entries, totals)
       actual = [entries.sum { |row| row[2] }, entries.sum { |row| row[3] }]
       stored = [match.home_points, match.away_points]
       status = self.class.classify(stored, actual)
@@ -81,13 +81,15 @@ module Apa
       missing = EXPECTED_POSITIONS - positions
       bonus_status = self.class.bonus_classify(stored, actual, missing.size)
 
-      counts[status] += 1
-      counts[:partial_matching] += 1 if status == :matching && positions.uniq.sort != EXPECTED_POSITIONS
-      bonus_counts[bonus_status] += 1
-      record_difference(distribution, stored, actual, missing)
+      totals[:counts][status] += 1
+      if status == :matching && positions.uniq.sort != EXPECTED_POSITIONS
+        totals[:counts][:partial_matching] += 1
+      end
+      totals[:bonus_counts][bonus_status] += 1
+      record_difference(totals[:distribution], stored, actual, missing)
       return if status == :matching && bonus_status != :unresolved
 
-      details << discrepancy(match, stored, actual, status: status, missing: missing, bonus_status: bonus_status)
+      totals[:details] << discrepancy(match, stored, actual, status: status, missing: missing, bonus_status: bonus_status)
     end
 
     def record_difference(distribution, stored, actual, missing)
@@ -118,11 +120,13 @@ module Apa
         discrepancies: sorted_details(details).first(100),
         discrepancy_count: details.size,
         bonus_counts: tally(bonus_counts, %i[exact bonus_consistent partial_plausible unresolved missing_team_score]),
-        difference_distribution: distribution.sort_by { |key, count| [-count, key] }
-                                             .map do |(scope, home, away), count|
-          { scope: scope, home: home, away: away, count: count }
-        end
+        difference_distribution: difference_distribution(distribution)
       }
+    end
+
+    def difference_distribution(distribution)
+      distribution.sort_by { |key, count| [-count, key] }
+                  .map { |(scope, home, away), count| { scope: scope, home: home, away: away, count: count } }
     end
 
     def tally(counts, keys)
