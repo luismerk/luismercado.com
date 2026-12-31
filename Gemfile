@@ -11,3 +11,8 @@ gem 'bcrypt', '~> 3.1', '>= 3.1.22'
 group :test do
   gem 'minitest', '~> 5.25'
 end
+
+group :development, :test do
+  gem 'rubocop', '~> 1.93', require: false
+  gem 'rubocop-rails', '~> 2.38', require: false
+end
