@@ -156,6 +156,8 @@ function scoreDistribution(
     outcomes,
     ...(scorePrior ? { historicalPrior: scorePrior, priorWeight } : {}),
     sampleSize,
+    ownSampleSize: sampleSize,
+    opponentSampleSize: 0,
     sameLevelSampleSize,
     directSampleSize,
     evidenceWeight,

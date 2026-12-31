@@ -3,14 +3,20 @@ import type { Lineup } from "./lineupCombinations.ts";
 
 export type ProjectionPrediction = {
   scoreDistribution?:
-    | (Pick<ScoreDistribution, "outcomes"> & Partial<Pick<ScoreDistribution, "sampleSize" | "sameLevelSampleSize">>)
+    | (Pick<ScoreDistribution, "outcomes"> &
+        Partial<Pick<ScoreDistribution, "sampleSize" | "sameLevelSampleSize" | "ownSampleSize" | "opponentSampleSize">>)
     | null;
 };
 export type PredictionMatrix = ReadonlyMap<PlayerId, ReadonlyMap<PlayerId, ProjectionPrediction | null>>;
 type ScorePair = [number, number];
 type ScoreSummary = ReturnType<typeof summarizeScores>;
 type BestPairing = ScoreSummary & { opponentIds: PlayerId[]; score: number; opponentScore: number };
-export type OptimalPairing = BestPairing & { coverage: number; sameLevelCoverage: number };
+export type OptimalPairing = BestPairing & {
+  coverage: number;
+  sameLevelCoverage: number;
+  ownCoverage: number;
+  opponentCoverage: number;
+};
 const rankingKeys: Partial<
   Record<string, "margin" | "bestMargin" | "worstMargin" | "average" | "winProbability" | "avoidLoss">
 > = {
@@ -169,11 +175,15 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
         let opponentScore = 0;
         let pairingCovered = 0;
         let pairingSameLevel = 0;
+        let pairingOwn = 0;
+        let pairingOpponent = 0;
         lineup.player_ids.forEach((id, i) => {
           const p = predictions.get(id)?.get(order[i]);
           const outcomes = p?.scoreDistribution?.outcomes ?? neutral;
           score += outcomes.reduce((sum, o) => sum + o.points * o.probability, 0);
           opponentScore += outcomes.reduce((sum, o) => sum + o.opponentPoints * o.probability, 0);
+          if ((p?.scoreDistribution?.ownSampleSize ?? 0) > 0) pairingOwn++;
+          if ((p?.scoreDistribution?.opponentSampleSize ?? 0) > 0) pairingOpponent++;
           if ((p?.scoreDistribution?.sampleSize ?? 0) > 0) {
             pairingCovered++;
           }
@@ -204,7 +214,13 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           strategyPairing = pairing;
         }
         if (pairingCovered > 0) {
-          const option = { ...pairing, coverage: pairingCovered / 5, sameLevelCoverage: pairingSameLevel / 5 };
+          const option = {
+            ...pairing,
+            coverage: pairingCovered / 5,
+            sameLevelCoverage: pairingSameLevel / 5,
+            ownCoverage: pairingOwn / 5,
+            opponentCoverage: pairingOpponent / 5,
+          };
           if (!optimalPairing || compareOptimalPairings(option, optimalPairing, strategy) > 0) {
             optimalPairing = option;
           }
@@ -264,7 +280,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
     );
 }
 
-// Weekly outlook: optimize the chosen five pairings, rather than the average
+// Shared lineup recommendations: optimize the chosen five pairings, rather than the average
 // across every possible opponent lineup/order. An entirely prior-only pairing
 // is not a recommendation. For the safety strategy, select the lineup with the
 // strongest worst-case margin, then show its best evidence-backed pairing.

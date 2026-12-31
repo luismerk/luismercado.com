@@ -53,3 +53,27 @@ test("opponent observations require both current skill levels and a source posit
   assert.equal(prediction.contributingMatches[0].evidencePerspective, "opponent");
   assert.equal(prediction.contributingMatches[0].points, 3);
 });
+
+test("opponent-only observations never become our player history", () => {
+  const result = predictTwoSided(player, opponent, { ownRows: [], opponentRows: [row] }, options)!;
+  assert.equal(result.scoreDistribution.sampleSize, 1);
+  assert.equal(result.scoreDistribution.ownSampleSize, 0);
+  assert.equal(result.scoreDistribution.opponentSampleSize, 1);
+});
+
+test("two perspectives of one encounter count as own evidence only once", () => {
+  const own = {
+    ...row,
+    external_id: "own",
+    skill_level: 3,
+    opponent_skill_level: 4,
+    points: 3,
+    opponent_points: 0,
+    won: true,
+    opponent_alias_external_id: "b",
+  };
+  const result = predictTwoSided(player, opponent, { ownRows: [own], opponentRows: [row] }, options)!;
+  assert.equal(result.scoreDistribution.sampleSize, 1);
+  assert.equal(result.scoreDistribution.ownSampleSize, 1);
+  assert.equal(result.scoreDistribution.opponentSampleSize, 0);
+});

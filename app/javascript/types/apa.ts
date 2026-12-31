@@ -158,6 +158,8 @@ export interface ScoreDistribution {
   priorWeight?: number;
   outcomes: ScoreOutcome[];
   sampleSize: number;
+  ownSampleSize?: number;
+  opponentSampleSize?: number;
   sameLevelSampleSize: number;
   directSampleSize: number;
   evidenceWeight: number;

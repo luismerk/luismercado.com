@@ -178,6 +178,8 @@ test("weekly projections respond to differing opponent histories at identical sk
     ],
     history_evidence: { "99": { status: "complete", scores } },
   });
+  await screen.findByLabelText("Allow provisional and less-supported lineups");
+  fireEvent.click(screen.getByLabelText("Allow provisional and less-supported lineups"));
   const weakSummary = (await screen.findByText("Rival", { selector: "summary strong" })).closest("summary")!;
   const strongSummary = screen.getByText("Strong rival", { selector: "summary strong" }).closest("summary")!;
   const probability = (summary: HTMLElement) =>
@@ -187,7 +189,7 @@ test("weekly projections respond to differing opponent histories at identical sk
     expect(summary.querySelector(".apa-outlook-score")).toHaveTextContent(/^\d+ – \d+( \/ \d+ – \d+)*$/);
   }
   expect(within(weakSummary).getByText(/Most likely score.*% exact/)).toBeVisible();
-  expect(within(strongSummary).getByText(/100% covered · 100% same-SL/)).toBeVisible();
+  expect(within(strongSummary).getByText(/Own 0\/5 · Opponent 5\/5/)).toBeVisible();
 });
 
 test("weekly score, seasonal points and recommended matchup cards share the optimized pairing", async () => {
