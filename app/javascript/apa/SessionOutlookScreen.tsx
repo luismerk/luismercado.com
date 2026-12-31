@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import type { LeagueSnapshot, SnapshotTeam, ScheduleMatch } from "../types/apa.ts";
 import { timestamp } from "../types/apa.ts";
-import { lineupPlanningModel, readJson } from "./lineupPlanning";
+import { DEFAULT_LINEUP_STRATEGY, strategyLabels, lineupPlanningModel, readJson } from "./lineupPlanning";
 import { planningPlayer } from "./lineupCombinations";
 import { formatProjectedScore } from "./lineupProjection";
 import { LineupScenario } from "./LineupScenario";
@@ -63,7 +63,6 @@ async function projectWeek(
       required: plan.required_player_ids || [],
       preferred: plan.lineup_player_ids || [],
       strategy,
-      recommendationMode: "pairing",
     }),
   };
 }
@@ -128,7 +127,11 @@ function SessionForecast({
             evidence-backed pairing is shown.
           </p>
         )}
-        {!matches.length ? <p>No synchronized schedule available.</p> : <WeeklyTable weeks={weeks} team={team} />}
+        {!matches.length ? (
+          <p>No synchronized schedule available.</p>
+        ) : (
+          <WeeklyTable weeks={weeks} team={team} strategy={strategy} />
+        )}
       </section>
       <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
     </>
@@ -139,7 +142,7 @@ function completed(row: Week) {
   return row.match.scored || row.match.status === "COMPLETED";
 }
 
-function WeeklyTable({ weeks, team }: { weeks: Week[]; team: SnapshotTeam }) {
+function WeeklyTable({ weeks, team, strategy }: { weeks: Week[]; team: SnapshotTeam; strategy: string }) {
   return (
     <div className="apa-outlook-table">
       <div className="apa-outlook-columns apa-outlook-table-head" aria-hidden="true">
@@ -152,7 +155,7 @@ function WeeklyTable({ weeks, team }: { weeks: Week[]; team: SnapshotTeam }) {
         <span />
       </div>
       {weeks.map((row) => (
-        <WeekPreview key={row.match.external_id} row={row} team={team} />
+        <WeekPreview key={row.match.external_id} row={row} team={team} strategy={strategy} />
       ))}
     </div>
   );
@@ -215,7 +218,7 @@ function WeekEvidence({ coverage, sameLevelCoverage }: { coverage: number; sameL
   );
 }
 
-function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
+function WeekPreview({ row, team, strategy }: { row: Week; team: SnapshotTeam; strategy: string }) {
   const [open, setOpen] = useState(false);
   const recommended = row.projection?.recommended;
   const forecast = recommended?.projection.optimalPairing;
@@ -278,7 +281,7 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
           to={
             completed(row)
               ? `/matches/${team.external_id}/${row.match.external_id}`
-              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}`
+              : `/lineups?team=${encodeURIComponent(team.external_id)}&match=${encodeURIComponent(row.match.external_id)}&strategy=${encodeURIComponent(strategy)}`
           }
         >
           {completed(row) ? "View match details" : "View match plan"}
@@ -291,7 +294,7 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
 export default function SessionOutlookScreen() {
   const [snapshot, setSnapshot] = useState<LeagueSnapshot | null>(null);
   const [error, setError] = useState("");
-  const [strategy, setStrategy] = useState("points");
+  const [strategy, setStrategy] = useState(DEFAULT_LINEUP_STRATEGY);
   const teams = snapshot?.teams || [];
   const [team, select] = useSnapshotTeam(teams);
   useEffect(() => {
@@ -320,11 +323,11 @@ export default function SessionOutlookScreen() {
           <label className="apa-live-select">
             Projection strategy
             <select value={strategy} onChange={(event) => setStrategy(event.target.value)}>
-              <option value="points">Highest projected points</option>
-              <option value="margin">Highest projected margin</option>
-              <option value="win">Highest win probability</option>
-              <option value="loss">Lowest loss probability</option>
-              <option value="safe">Best worst-case margin</option>
+              {Object.entries(strategyLabels).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
         )}

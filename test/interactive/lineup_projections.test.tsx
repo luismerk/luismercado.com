@@ -64,13 +64,13 @@ async function setup(evidence: React.ComponentProps<typeof TeamLineups>["normali
   await user.click(await screen.findByRole("button", { name: "Continue to matchup strategy" }));
   return { user, fetch };
 }
-const section = (name: string) => within(screen.getByRole("heading", { name }).closest("section")!);
+const section = (name: string | RegExp) => within(screen.getByRole("heading", { name }).closest("section")!);
 const recommendation = () => section("Recommended lineup");
 const ranking = () => screen.getByLabelText("Ranking strategy");
 test.each([
   ["margin", "Highest projected margin"],
   ["upside", "Highest winning upside"],
-  ["safe", "Lowest downside"],
+  ["safe", "Best worst-case margin"],
   ["points", "Highest projected points"],
   ["win", "Highest win probability"],
   ["loss", "Lowest loss probability"],
@@ -176,8 +176,8 @@ test("removing only evidence-backed player removes their suggestions", async () 
   await user.click(within(screen.getByRole("group", { name: "Own 1" })).getByRole("checkbox", { name: "Available" }));
   await user.click(screen.getByRole("button", { name: "Continue to matchup strategy" }));
   expect(section("Matchup suggestions by player").getAllByText("No historical points evidence yet.")).toHaveLength(5);
-  expect(recommendation().queryByText("Own 1", { exact: true })).not.toBeInTheDocument();
-  expect(recommendation().getByText(/Evidence coverage: 0%/)).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Recommended lineup" })).not.toBeInTheDocument();
+  expect(screen.getByText(/Ranked by skill total/)).toBeVisible();
 });
 
 test("team outlook preview follows all six ranking strategies", async () => {
@@ -185,7 +185,7 @@ test("team outlook preview follows all six ranking strategies", async () => {
   for (const [value, label] of [
     ["margin", "Highest projected margin"],
     ["upside", "Highest winning upside"],
-    ["safe", "Lowest downside"],
+    ["safe", "Best worst-case margin"],
     ["points", "Highest projected points"],
     ["win", "Highest win probability"],
     ["loss", "Lowest loss probability"],
@@ -194,4 +194,14 @@ test("team outlook preview follows all six ranking strategies", async () => {
     expect(section("Team outlook").getByRole("heading", { name: label + " · Pairing preview" })).toBeVisible();
     expect(section("Team outlook").getByText(/One most probable outcome path/)).toBeVisible();
   }
+});
+
+test("alternatives without any player score evidence remain selectable without a fabricated pairing", async () => {
+  const { user } = await setup();
+  const alternatives = section(/Compare alternative lineups/);
+  await user.click(alternatives.getByRole("button", { name: "Show all 6 lineups" }));
+  const unavailable = alternatives.getByText("Projection unavailable").closest("tr")!;
+  expect(within(unavailable).getByRole("button", { name: "Select" })).toBeEnabled();
+  expect(unavailable.querySelector("td[colspan='4']")).toHaveTextContent("Projection unavailable");
+  expect(alternatives.getAllByText(/View full matchups/)).toHaveLength(5);
 });

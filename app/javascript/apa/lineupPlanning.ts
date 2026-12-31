@@ -2,9 +2,24 @@ import type { SnapshotTeam, ScheduleMatch, EvidenceMap, PlayerId } from "../type
 import type { Lineup } from "./lineupCombinations.ts";
 import type { ProjectedLineup } from "./lineupProjection.ts";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { projectLineups, compareMatchups, rankOptimalLineups } from "./lineupProjection";
 import { lineupMatchupPredictor } from "./lineupMatchupPredictions";
 import { filterLineups, lineupCombinations, knownSkill, planningPlayer } from "./lineupCombinations";
+
+export const DEFAULT_LINEUP_STRATEGY = "points";
+export const strategyLabels: Record<string, string> = {
+  points: "Highest projected points",
+  margin: "Highest projected margin",
+  win: "Highest win probability",
+  loss: "Lowest loss probability",
+  safe: "Best worst-case margin",
+  upside: "Highest winning upside",
+};
+
+export function validLineupStrategy(value: string | null) {
+  return value && Object.hasOwn(strategyLabels, value) ? value : DEFAULT_LINEUP_STRATEGY;
+}
 
 export async function readJson<T extends { error?: string }>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -33,7 +48,17 @@ export function useLineupPlan(team: SnapshotTeam, match: ScheduleMatch | undefin
   const [ready, setReady] = useState(!match);
   const [saving, setSaving] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const [strategy, setStrategy] = useState("margin");
+  const [search, setSearch] = useSearchParams();
+  const strategy = validLineupStrategy(search.get("strategy"));
+  const setStrategy = (value: string) =>
+    setSearch(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.set("strategy", validLineupStrategy(value));
+        return next;
+      },
+      { replace: true },
+    );
   const path =
     match && `/api/teams/${encodeURIComponent(team.external_id)}/matches/${encodeURIComponent(match.external_id)}/plan`;
   const identifiable = players.every((player) => typeof player.id === "string");
@@ -124,13 +149,11 @@ export function lineupPlanningModel({
   required,
   strategy,
   preferred,
-  recommendationMode = "aggregate",
 }: {
   team: SnapshotTeam;
   match?: ScheduleMatch;
   teams?: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
-  recommendationMode?: "aggregate" | "pairing";
 } & Pick<ReturnType<typeof useLineupPlan>, "players" | "unavailable" | "required" | "strategy" | "preferred">) {
   const playerById = new Map(players.map((player) => [player.id, player]));
   const legal = filterLineups(players, unavailable, required);
@@ -161,25 +184,23 @@ export function lineupPlanningModel({
   const projectedCandidates = candidates.filter(
     (l): l is ProjectedLineup<Lineup> => "projection" in l && l.projection.bestPairing != null,
   );
-  const ranked =
-    recommendationMode === "pairing" ? rankOptimalLineups(projectedCandidates, strategy) : projectedCandidates;
-  const orderedCandidates = recommendationMode === "pairing" && ranked.length ? ranked : candidates;
+  // Rank both pages by the same evidence-backed conditional pairing.
+  // Legal but entirely prior-only lineups remain selectable, never recommended.
+  const ranked = rankOptimalLineups(projectedCandidates, strategy);
+  const rankedKeys = new Set(ranked.map((lineup) => JSON.stringify(lineup.player_ids)));
+  const orderedCandidates = ranked.length
+    ? [...ranked, ...legal.filter((lineup) => !rankedKeys.has(JSON.stringify(lineup.player_ids)))]
+    : legal;
   const projected = ranked.length > 0;
   const recommended = ranked[0];
-  const favored = ranked.filter((l) => l.projection.margin > 1e-9).length;
+  const favored = ranked.filter((l) => {
+    const pairing = l.projection.optimalPairing!;
+    return pairing.score - pairing.opponentScore > 1e-9;
+  }).length;
   const bestAverage = projected ? ranked.reduce((a, b) => (a.projection.margin >= b.projection.margin ? a : b)) : null;
   const pathToVictory = projected
     ? ranked.reduce((a, b) => (a.projection.bestMargin >= b.projection.bestMargin ? a : b))
     : null;
-  const strategyLabels: Record<string, string> = {
-    margin: "Highest projected margin",
-    upside: "Highest winning upside",
-    safe: "Lowest downside",
-    points: "Highest projected points",
-    win: "Highest win probability",
-    loss: "Lowest loss probability",
-  };
-  const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
   const selectedRank = orderedCandidates.findIndex(
     (lineup) => preferred.length === 5 && lineup.player_ids.every((id) => preferred.includes(id)),
   );
@@ -207,7 +228,6 @@ export function lineupPlanningModel({
     bestAverage,
     pathToVictory,
     strategyLabels,
-    signed,
     selectedRank,
     matchupSuggestions,
     available,
