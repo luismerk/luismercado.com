@@ -363,7 +363,8 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     service = Apa::ManualHistorySync.new(owner: @admin)
     received = []
     handler = ->(**args) { received << args; {} }
-    Apa::ManualHistorySync.stub(:new, service) do
+    # Minitest treats callable stub values as factories; return the service explicitly.
+    Apa::ManualHistorySync.stub(:new, ->(**) { service }) do
       service.stub(:call, handler) do
         sync(@service, base)
         assert_response :success
@@ -393,7 +394,8 @@ class ApaLeagueSnapshotsTest < ActionDispatch::IntegrationTest
     service = Apa::ManualHistorySync.new(owner: @admin)
     received = []
     handler = ->(**args) { received << args; {} }
-    Apa::ManualHistorySync.stub(:new, service) do
+    # Minitest treats callable stub values as factories; return the service explicitly.
+    Apa::ManualHistorySync.stub(:new, ->(**) { service }) do
       service.stub(:call, handler) do
         sync(@service, base)
         assert_response :success
