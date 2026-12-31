@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_235500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_093000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -274,6 +274,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_235500) do
     t.check_constraint "point_order::text ~ '^[12]{0,8}$'::text", name: "apa_practice_live_point_order"
   end
 
+  create_table "apa_prediction_snapshots", force: :cascade do |t|
+    t.bigint "owner_id", null: false
+    t.string "team_external_id", null: false
+    t.string "opponent_team_external_id", null: false
+    t.string "match_external_id", null: false
+    t.string "model_version", limit: 80, null: false
+    t.string "strategy", null: false
+    t.string "lineup_approach", null: false
+    t.boolean "allow_conditional", default: false, null: false
+    t.datetime "captured_at", null: false
+    t.datetime "scheduled_start_at", null: false
+    t.jsonb "matchups", null: false
+    t.jsonb "score_distribution", null: false
+    t.float "win_probability", null: false
+    t.float "tie_probability", null: false
+    t.float "loss_probability", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["owner_id", "team_external_id", "match_external_id", "model_version", "strategy", "lineup_approach", "allow_conditional"], name: "apa_prediction_snapshot_identity", unique: true
+    t.check_constraint "captured_at < scheduled_start_at", name: "apa_prediction_snapshot_prospective"
+    t.check_constraint "jsonb_typeof(matchups) = 'array'::text AND jsonb_array_length(matchups) = 5", name: "apa_prediction_snapshot_five_matchups"
+    t.check_constraint "jsonb_typeof(score_distribution) = 'array'::text AND jsonb_array_length(score_distribution) > 0", name: "apa_prediction_snapshot_distribution"
+    t.check_constraint "team_external_id::text <> opponent_team_external_id::text", name: "apa_prediction_snapshot_distinct_teams"
+    t.check_constraint "win_probability >= 0::double precision AND win_probability <= 1::double precision AND tie_probability >= 0::double precision AND tie_probability <= 1::double precision AND loss_probability >= 0::double precision AND loss_probability <= 1::double precision AND abs(win_probability + tie_probability + loss_probability - 1::double precision) < 0.000001::double precision", name: "apa_prediction_snapshot_probabilities"
+  end
+
   create_table "apa_team_players", force: :cascade do |t|
     t.bigint "team_id", null: false
     t.string "name", limit: 80, null: false
@@ -361,6 +387,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_235500) do
   add_foreign_key "apa_player_stat_snapshots", "apa_team_stat_snapshots", column: "team_stat_snapshot_id"
   add_foreign_key "apa_practice_games", "apa_practice_matches", column: "practice_match_id"
   add_foreign_key "apa_practice_matches", "apa_users", column: "user_id"
+  add_foreign_key "apa_prediction_snapshots", "apa_users", column: "owner_id"
   add_foreign_key "apa_team_players", "apa_teams", column: "team_id"
   add_foreign_key "apa_team_session_results", "apa_teams", column: "team_id"
   add_foreign_key "apa_team_stat_snapshots", "apa_teams", column: "team_id"
