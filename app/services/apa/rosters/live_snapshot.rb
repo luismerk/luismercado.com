@@ -7,17 +7,17 @@ module Apa
 
       def initialize(source:, team_name:, fallback_team_name:, rows:, include_player_stats: false)
         @source = source
-        @team_name = display_name(team_name) || display_name(fallback_team_name) || "Team name unavailable"
+        @team_name = display_name(team_name) || display_name(fallback_team_name) || 'Team name unavailable'
         @players = rows.map do |row|
           player = {
-            name: display_name(row["displayName"]) || "Name unavailable",
-            skill_level: display_skill_level(row["skillLevel"])
+            name: display_name(row['displayName']) || 'Name unavailable',
+            skill_level: display_skill_level(row['skillLevel'])
           }
-          id = row["id"]
+          id = row['id']
           if (id.is_a?(Integer) || id.is_a?(String)) && id.to_s.match?(/\A[1-9][0-9]{0,19}\z/)
             player[:external_id] = id.to_s
           end
-          alias_id = row["alias"].is_a?(Hash) ? row["alias"]["id"] : nil
+          alias_id = row['alias'].is_a?(Hash) ? row['alias']['id'] : nil
           if (alias_id.is_a?(Integer) || alias_id.is_a?(String)) && alias_id.to_s.match?(/\A[1-9][0-9]{0,19}\z/)
             player[:alias_external_id] = alias_id.to_s
           end
@@ -25,15 +25,20 @@ module Apa
         end
         ids = @players.filter_map { |player| player[:external_id] }
         if ids.uniq.length != ids.length
-          raise TemporaryConnection::UnexpectedResponse, "APA returned duplicate roster player identifiers."
+          raise TemporaryConnection::UnexpectedResponse, 'APA returned duplicate roster player identifiers.'
         end
-        @player_statistics = rows.zip(@players).map { |row, player| player.merge(match_counts(row)) } if include_player_stats
+
+        return unless include_player_stats
+
+        @player_statistics = rows.zip(@players).map do |row, player|
+          player.merge(match_counts(row))
+        end
       end
 
       def to_h
         result = {
           source: @source,
-          format: "8-ball",
+          format: '8-ball',
           team_name: @team_name,
           players: @players.map(&:dup)
         }
@@ -44,20 +49,25 @@ module Apa
       private
 
       def match_counts(row)
-        unless row.key?("matchesPlayed") && row.key?("matchesWon")
-          raise TemporaryConnection::UnexpectedResponse, "APA returned incomplete player match statistics."
+        unless row.key?('matchesPlayed') && row.key?('matchesWon')
+          raise TemporaryConnection::UnexpectedResponse, 'APA returned incomplete player match statistics.'
         end
-        played = row["matchesPlayed"]
-        won = row["matchesWon"]
-        unless (played.nil? && won.nil?) || (played.is_a?(Integer) && won.is_a?(Integer) && played.between?(0, 10_000) && won.between?(0, played))
-          raise TemporaryConnection::UnexpectedResponse, "APA returned invalid player match statistics."
+
+        played = row['matchesPlayed']
+        won = row['matchesWon']
+        unless (played.nil? && won.nil?) || (played.is_a?(Integer) && won.is_a?(Integer) && played.between?(0,
+                                                                                                            10_000) && won.between?(
+                                                                                                              0, played
+                                                                                                            ))
+          raise TemporaryConnection::UnexpectedResponse, 'APA returned invalid player match statistics.'
         end
+
         { matches_played: played, matches_won: won }
       end
 
       def display_name(value)
         return unless value.is_a?(String) && !value.match?(/[[:cntrl:]]/) &&
-          value.strip.length.between?(1, MAX_NAME_LENGTH)
+                      value.strip.length.between?(1, MAX_NAME_LENGTH)
 
         value.strip
       end

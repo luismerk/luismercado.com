@@ -1,6 +1,5 @@
-require "base64"
-require "json"
-require "thread"
+require 'base64'
+require 'json'
 
 module Apa
   # Access credentials are held only in worker memory. Elastic Beanstalk injects
@@ -11,12 +10,12 @@ module Apa
     FAILURE_COOLDOWN = 60
 
     def self.allowed?(user)
-      owner = ENV["APA_API_OWNER_EMAIL"].to_s.strip.downcase
-      ENV["APA_REFRESH_ENABLED"] == "true" && owner.present? &&
-        user&.admin? && user.email_address == owner && ENV["APA_REFRESH_TOKEN"].present?
+      owner = ENV['APA_API_OWNER_EMAIL'].to_s.strip.downcase
+      ENV['APA_REFRESH_ENABLED'] == 'true' && owner.present? &&
+        user&.admin? && user.email_address == owner && ENV['APA_REFRESH_TOKEN'].present?
     end
 
-    def initialize(refresh_token: -> { ENV["APA_REFRESH_TOKEN"] }, clock: -> { Time.current })
+    def initialize(refresh_token: -> { ENV.fetch('APA_REFRESH_TOKEN', nil) }, clock: -> { Time.current })
       @refresh_token = refresh_token
       @clock = clock
       @mutex = Mutex.new
@@ -29,11 +28,10 @@ module Apa
     def authorization(client:, rejected: nil)
       @mutex.synchronize do
         now = @clock.call
-        if @token && @refresh_at > now && (rejected.nil? || @token != rejected)
-          return @token
-        end
+        return @token if @token && @refresh_at > now && (rejected.nil? || @token != rejected)
         if @retry_at && @retry_at > now
-          raise @failure_type, "APA token renewal is temporarily unavailable. Try again later or use manual authorization."
+          raise @failure_type,
+                'APA token renewal is temporarily unavailable. Try again later or use manual authorization.'
         end
 
         refresh(client)
@@ -52,28 +50,28 @@ module Apa
 
     # Do not include cached access credentials even in diagnostic inspection.
     def inspect
-      "#<Apa::ManagedAccessToken [FILTERED]>"
+      '#<Apa::ManagedAccessToken [FILTERED]>'
     end
 
     private
 
     def refresh(client)
       secret = @refresh_token.call
-      raise TemporaryConnection::Disabled, "APA refresh credential is not configured." if secret.blank?
+      raise TemporaryConnection::Disabled, 'APA refresh credential is not configured.' if secret.blank?
 
       token = client.generate_access_token(refresh_token: secret)
       now = @clock.call
       expiry = jwt_expiry(token)
       if expiry && expiry <= now.to_i + REFRESH_SKEW
-        raise TemporaryConnection::ExpiredToken, "APA returned an access token too close to expiration."
+        raise TemporaryConnection::ExpiredToken, 'APA returned an access token too close to expiration.'
       end
 
       @refresh_at = expiry ? Time.at(expiry - REFRESH_SKEW) : now + UNKNOWN_EXPIRY_TTL
       @retry_at = nil
       @token = token
-    rescue TemporaryConnection::Error => error
+    rescue TemporaryConnection::Error => e
       @token = nil
-      @failure_type = error.class
+      @failure_type = e.class
       @retry_at = @clock.call + FAILURE_COOLDOWN
       raise
     end
@@ -81,11 +79,11 @@ module Apa
     # Unverified claims are used only as a refresh timing hint, never as proof
     # of identity or authorization. APA validates the actual credential.
     def jwt_expiry(token)
-      parts = token.sub(/\ABearer +/i, "").split(".")
+      parts = token.sub(/\ABearer +/i, '').split('.')
       return unless parts.length == 3
 
       payload = JSON.parse(Base64.urlsafe_decode64(parts[1]))
-      expiry = payload.is_a?(Hash) && payload["exp"]
+      expiry = payload.is_a?(Hash) && payload['exp']
       expiry if expiry.is_a?(Integer) && expiry.between?(0, 253_402_300_799)
     rescue JSON::ParserError, ArgumentError
       nil

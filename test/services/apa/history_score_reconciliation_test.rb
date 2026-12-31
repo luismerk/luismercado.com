@@ -1,7 +1,7 @@
-require "test_helper"
+require 'test_helper'
 
 class Apa::HistoryScoreReconciliationTest < ActiveSupport::TestCase
-  test "classifies differences without inferring their cause" do
+  test 'classifies differences without inferring their cause' do
     classify = Apa::HistoryScoreReconciliation.method(:classify)
     assert_equal :matching, classify.call([8, 6], [8, 6])
     assert_equal :missing_team_score, classify.call([nil, 6], [8, 6])
@@ -10,7 +10,7 @@ class Apa::HistoryScoreReconciliationTest < ActiveSupport::TestCase
     assert_equal :mixed_difference, classify.call([8, 6], [9, 5])
     assert_equal :matching, classify.call([0, 0], [0, 0])
   end
-  test "allows independent two point bonuses and feasible missing positions" do
+  test 'allows independent two point bonuses and feasible missing positions' do
     classify = Apa::HistoryScoreReconciliation.method(:bonus_classify)
     assert_equal :exact, classify.call([8, 6], [8, 6], 0)
     assert_equal :bonus_consistent, classify.call([10, 8], [8, 6], 0)

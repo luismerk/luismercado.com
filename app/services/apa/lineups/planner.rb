@@ -12,7 +12,7 @@ module Apa
 
       def initialize(players:)
         @players = players.to_a
-        raise ArgumentError, "Unsupported roster size" if @players.size > MAX_ROSTER
+        raise ArgumentError, 'Unsupported roster size' if @players.size > MAX_ROSTER
       end
 
       def self.planning_skill(level)
@@ -20,7 +20,9 @@ module Apa
       end
 
       def combinations
-        known = @players.select { |player| self.class.planning_skill(player.skill_level).is_a?(Integer) && SKILL_LEVELS.cover?(self.class.planning_skill(player.skill_level)) }
+        known = @players.select do |player|
+          self.class.planning_skill(player.skill_level).is_a?(Integer) && SKILL_LEVELS.cover?(self.class.planning_skill(player.skill_level))
+        end
         known.sort_by(&:id).combination(PLAYERS_PER_MATCH).filter_map do |players|
           total = players.sum { |player| self.class.planning_skill(player.skill_level) }
           seniors = players.count { |player| self.class.planning_skill(player.skill_level) >= SENIOR_SKILL }

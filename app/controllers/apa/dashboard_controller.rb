@@ -4,7 +4,7 @@ module Apa
 
     def index
       forget_temporary_authorization if ManualLeagueSync.enabled?
-      redirect_to "/practice" if current_user.practice_only? && request.path != "/practice"
+      redirect_to '/practice' if current_user.practice_only? && request.path != '/practice'
     end
 
     def me
