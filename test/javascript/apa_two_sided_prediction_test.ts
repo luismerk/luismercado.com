@@ -41,10 +41,9 @@ test("shared match and future evidence are not counted twice", () => {
   assert.equal(d.sampleSize, 1);
 });
 
-test("opponent observations require both current skill levels and a source position", () => {
+test("opponent observations require their own current skill and a source position", () => {
   const bad = [
     { ...row, match_external_id: "wrong-opponent-skill", skill_level: 5 },
-    { ...row, match_external_id: "wrong-focal-skill", opponent_skill_level: 2 },
     { ...row, match_external_id: "missing-position", match_position: null },
     { ...row, match_external_id: "contradictory", won: true },
   ];
@@ -76,4 +75,16 @@ test("two perspectives of one encounter count as own evidence only once", () => 
   assert.equal(result.scoreDistribution.sampleSize, 1);
   assert.equal(result.scoreDistribution.ownSampleSize, 1);
   assert.equal(result.scoreDistribution.opponentSampleSize, 0);
+});
+
+test("reverse evidence uses decreasing skill distance weights without changing historical skills", () => {
+  const prediction = predictTwoSided(
+    { ...player, skill_level: 6 }, opponent,
+    { ownRows: [], opponentRows: [3, 4, 5, 6].map(skill => ({ ...row, match_external_id: String(skill), opponent_skill_level: skill, opponent_alias_external_id: "other" })) },
+    options,
+  )!;
+  assert.equal(prediction.scoreDistribution.opponentSampleSize, 4);
+  assert.equal(prediction.scoreDistribution.sameLevelSampleSize, 1);
+  assert.deepEqual(prediction.contributingMatches.map(r => r.baseWeight), [0.015625, 0.0625, 0.25, 1]);
+  assert.deepEqual(prediction.contributingMatches.map(r => r.skill_level), [3, 4, 5, 6]);
 });
