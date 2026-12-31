@@ -178,6 +178,19 @@ function StrategyWorkflow({
   const { bestAverage, pathToVictory, recommended, opponents } = projection;
   return (
     <div className="apa-workflow-panel" hidden={stage !== "strategy"}>
+      {plan.rotationLineupIds.length > 0 && (
+        <section className="apa-card">
+          <p>
+            {projection.rotationApplied
+              ? "Season rotation recommendation: this roster was selected to balance session appearances."
+              : "Rotation roster is no longer an eligible recommendation. Showing the best available lineup."}
+          </p>
+          <button type="button" className="apa-secondary" onClick={plan.clearRotation}>
+            Show best standalone lineup
+          </button>
+        </section>
+      )}
+
       {match && (
         <section className="apa-card">
           <label className="apa-live-select">

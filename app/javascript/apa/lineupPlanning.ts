@@ -6,6 +6,8 @@ import { useSearchParams } from "react-router-dom";
 import { projectLineups, compareMatchups, rankOptimalLineups } from "./lineupProjection";
 import { lineupMatchupPredictor } from "./lineupMatchupPredictions";
 import { filterLineups, lineupCombinations, knownSkill, planningPlayer } from "./lineupCombinations";
+import { sameRoster, selectRotationLineup } from "./sessionRotation";
+import type { RotationContext } from "./sessionRotation";
 
 export const DEFAULT_LINEUP_STRATEGY = "points";
 export const strategyLabels: Record<string, string> = {
@@ -51,6 +53,16 @@ export function useLineupPlan(team: SnapshotTeam, match: ScheduleMatch | undefin
   const [search, setSearch] = useSearchParams();
   const strategy = validLineupStrategy(search.get("strategy"));
   const allowConditional = search.get("conditional") === "1";
+  const rotationLineupIds = search.getAll("rotationPlayer");
+  const clearRotation = () =>
+    setSearch(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("rotationPlayer");
+        return next;
+      },
+      { replace: true },
+    );
   const setAllowConditional = (value: boolean) =>
     setSearch(
       (previous) => {
@@ -145,6 +157,8 @@ export function useLineupPlan(team: SnapshotTeam, match: ScheduleMatch | undefin
     setStrategy,
     allowConditional,
     setAllowConditional,
+    rotationLineupIds,
+    clearRotation,
     identifiable,
     save,
     toggleAvailability,
@@ -163,12 +177,16 @@ export function lineupPlanningModel({
   strategy,
   preferred,
   allowConditional = false,
+  rotationContext,
+  rotationLineupIds = [],
 }: {
   team: SnapshotTeam;
   match?: ScheduleMatch;
   teams?: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
   allowConditional?: boolean;
+  rotationContext?: RotationContext;
+  rotationLineupIds?: readonly PlayerId[];
 } & Pick<ReturnType<typeof useLineupPlan>, "players" | "unavailable" | "required" | "strategy" | "preferred">) {
   const playerById = new Map(players.map((player) => [player.id, player]));
   const legal = filterLineups(players, unavailable, required);
@@ -220,12 +238,28 @@ export function lineupPlanningModel({
     (!forecastLegal.length ||
       (opponents.length >= 5 && !opposingLineups.length) ||
       (eligible.length > 0 && !ranked.length));
+  const rotationEligible =
+    allowConditional || !ranked.length
+      ? ranked
+      : ranked.filter(
+          (l) => l.projection.optimalPairing!.ownCoverage === ranked[0].projection.optimalPairing!.ownCoverage,
+        );
+  const rotationChoice = rotationContext
+    ? selectRotationLineup(rotationEligible, rotationContext)
+    : rotationEligible.find((l) => sameRoster(l.player_ids, rotationLineupIds));
+  const recommended = rotationChoice ?? ranked[0];
+  const recommendedFirst = rotationChoice ? [rotationChoice, ...ranked.filter((l) => l !== rotationChoice)] : ranked;
   const rankedKeys = new Set(ranked.map((lineup) => JSON.stringify(lineup.player_ids)));
   const orderedCandidates = ranked.length
-    ? [...ranked, ...legal.filter((lineup) => !rankedKeys.has(JSON.stringify(lineup.player_ids)))]
+    ? [...recommendedFirst, ...legal.filter((lineup) => !rankedKeys.has(JSON.stringify(lineup.player_ids)))]
     : legal;
   const projected = ranked.length > 0;
-  const recommended = ranked[0];
+  const rotationApplied = rotationChoice !== undefined;
+  const rotationRepeated = !!(
+    rotationContext &&
+    rotationChoice &&
+    sameRoster(rotationChoice.player_ids, rotationContext.previousIds)
+  );
   const favored = ranked.filter((l) => {
     const pairing = l.projection.optimalPairing!;
     return pairing.score - pairing.opponentScore > 1e-9;
@@ -257,6 +291,8 @@ export function lineupPlanningModel({
     candidates: orderedCandidates,
     projected,
     blockedByEvidence,
+    rotationApplied,
+    rotationRepeated,
     recommended,
     favored,
     bestAverage,
