@@ -1,7 +1,7 @@
 import type { PlayerId, SnapshotTeam } from "../types/apa.ts";
 import type { Week } from "./SessionOutlookScreen";
 import { recordAppearances } from "./sessionRotation";
-import { skillLabel } from "./lineupCombinations";
+import { planningPlayer, skillLabel } from "./lineupCombinations";
 
 export function SessionPlayingTime({
   weeks,
@@ -52,7 +52,7 @@ export function SessionPlayingTime({
               return (
                 <tr key={id}>
                   <th scope="row">{player.name}</th>
-                  <td>{skillLabel(player)}</td>
+                  <td>{skillLabel(planningPlayer(player))}</td>
                   <td>{played}</td>
                   <td>{forecast}</td>
                   <td>

@@ -178,3 +178,17 @@ test("rotation obeys required and unavailable players and stale linked roster fa
   expect(stale.rotationApplied).toBe(false);
   expect(stale.recommended.player_ids).toEqual(rotated.recommended.player_ids);
 });
+
+test("rotation includes an unranked player without personal history", async () => {
+  const data = snapshot(true);
+  data.history_evidence!.history.scores = history.slice(0, 5);
+  const user = setup(data);
+  await user.selectOptions(await screen.findByLabelText("Session lineup approach"), "rotation");
+  await waitForWeeks();
+  expect(planningLinks().map(rosterFrom)[0]).toContain("6");
+  const row = within(screen.getByRole("region", { name: "Playing-time projection" })).getByRole("row", {
+    name: /Own 5/,
+  });
+  expect(within(row).getByText("3*")).toBeVisible();
+  expect(Number(row.children[3].textContent)).toBeGreaterThan(0);
+}, 30000);

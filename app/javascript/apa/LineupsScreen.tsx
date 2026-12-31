@@ -204,7 +204,7 @@ function StrategyWorkflow({
           <p className="apa-muted">
             {allowConditional
               ? "Conditional forecast: opponent-only history may be used. Unranked players are assumed SL3."
-              : "Unranked players are assumed SL3. Own-player match evidence takes priority."}
+              : "Unranked players are assumed SL3. Supported lineups are ranked by the selected strategy."}
           </p>
           {projection.blockedByEvidence && (
             <p role="status">

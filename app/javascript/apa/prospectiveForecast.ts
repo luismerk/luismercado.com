@@ -3,7 +3,7 @@ import { lineupPlanningModel } from "./lineupPlanningModel.ts";
 import { planningPlayer } from "./lineupCombinations.ts";
 import { convolveScores, summarizeScores } from "./lineupProjection.ts";
 
-export const FORECAST_MODEL_VERSION = "two-sided-empirical-v2-skill-distance";
+export const FORECAST_MODEL_VERSION = "two-sided-empirical-v3-objective-ranking";
 
 export type ForecastInput = {
   teams: SnapshotTeam[];
