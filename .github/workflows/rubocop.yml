@@ -21,3 +21,14 @@ jobs:
           gem install rubocop-rails -v 2.38.0 --no-document
       - name: RuboCop (initial enforced scope)
         run: rubocop app/services/apa/history_score_reconciliation.rb --format progress
+      - name: Inventory repository-wide Ruby offenses
+        if: always()
+        run: |
+          rubocop --format offenses --format json --out rubocop-inventory.json --fail-level fatal
+      - name: Upload Ruby offense inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubocop-inventory
+          path: rubocop-inventory.json
+          if-no-files-found: error
