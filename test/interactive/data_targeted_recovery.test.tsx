@@ -79,18 +79,19 @@ test("partial match recovery targets exact match rather than entire history", as
 });
 
 test("retry unresolved sends stable retry timestamp across batches", async () => {
-  const fetch = mock(batch({ status: "complete_batch", requests: 1 }), batch({ status: "complete_batch", requests: 0 }));
+  const started = "2026-12-30T12:00:00.123456Z";
+  const fetch = mock({ ...batch({ status: "complete_batch", requests: 1 }), retry_started_at: started }, batch({ status: "complete_batch", requests: 0 }));
   await launch(fetch, "Retry unresolved scores");
   expect(await screen.findByText("All currently eligible batches processed.", {}, { timeout: 3000 })).toBeVisible();
-  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, retry_started_at: expect.any(String) });
-  expect(posts(fetch)[1][1].body).toBe(posts(fetch)[0][1].body);
+  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, retry_unresolved: true });
+  expect(JSON.parse(posts(fetch)[1][1].body)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, retry_started_at: started });
 });
 
 test("partial recovery reports empty pass", async () => {
   const fetch = mock(batch({ status: "complete_batch", requests: 0 }));
   await launch(fetch, "Recover all partial imports", "Partial score imports (1)");
   expect(await screen.findByText(/0 attempted · 0 positions recovered · 0 failed · 1 partial matches remaining. Recovery pass complete/)).toBeVisible();
-  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, retry_started_at: expect.any(String), partial_only: true });
+  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, retry_unresolved: true, partial_only: true });
 });
 
 test("partial recovery accumulates progress across batches", async () => {
@@ -118,7 +119,7 @@ test("fill history gaps uses routine history scope", async () => {
   const fetch = mock(batch({ status: "complete_batch", requests: 0 }));
   await launch(fetch, "Fill history gaps");
   expect(await screen.findByText("All currently eligible batches processed.")).toBeVisible();
-  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true, sync_started_at: expect.any(String) });
+  expect(payload(fetch)).toEqual({ confirmed: true, temporary_token: "synthetic-token", history_only: true });
 });
 
 test.each([

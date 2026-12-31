@@ -126,6 +126,8 @@ export interface DivisionEvidence {
 }
 
 export interface LeagueSnapshot {
+  sync_started_at?: string | null;
+  retry_started_at?: string | null;
   division_evidence?: Record<string, DivisionEvidence>;
   source?: "apa_snapshot";
   teams: SnapshotTeam[];

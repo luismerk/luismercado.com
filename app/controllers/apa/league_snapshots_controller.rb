@@ -21,8 +21,8 @@ module Apa
         # Reuse the existing strict allowlist; the nil token is internal only.
         input = input.except("managed_authorization").merge("temporary_token" => nil)
       end
-      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token], %w[confirmed history_only sync_started_at temporary_token], %w[confirmed full_history history_only sync_started_at temporary_token], %w[confirmed full_history history_only temporary_token], %w[confirmed history_only retry_started_at temporary_token], %w[confirmed history_only match_external_id temporary_token], %w[confirmed history_only partial_only retry_started_at temporary_token]].include?(input.keys.sort) &&
-          input["confirmed"] == true && (!input.key?("partial_only") || input["partial_only"] == true) && (!input.key?("full_history") || input["full_history"] == true) && (!input.key?("history_only") || input["history_only"] == true) && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
+      unless request.query_parameters.empty? && [%w[confirmed temporary_token], %w[confirmed include_player_stats temporary_token], %w[confirmed history_only temporary_token], %w[confirmed history_only sync_started_at temporary_token], %w[confirmed full_history history_only sync_started_at temporary_token], %w[confirmed full_history history_only temporary_token], %w[confirmed history_only retry_started_at temporary_token], %w[confirmed history_only retry_unresolved temporary_token], %w[confirmed history_only partial_only retry_unresolved temporary_token], %w[confirmed history_only match_external_id temporary_token], %w[confirmed history_only partial_only retry_started_at temporary_token]].include?(input.keys.sort) &&
+          input["confirmed"] == true && (!input.key?("retry_unresolved") || input["retry_unresolved"] == true) && (!input.key?("partial_only") || input["partial_only"] == true) && (!input.key?("full_history") || input["full_history"] == true) && (!input.key?("history_only") || input["history_only"] == true) && (!input.key?("include_player_stats") || [true, false].include?(input["include_player_stats"]))
         return render json: { error: "Provide a fresh authorization value and confirm authorized use." }, status: :unprocessable_entity
       end
       if input.key?("match_external_id")
@@ -56,8 +56,10 @@ module Apa
       forget_temporary_authorization
       connection = managed ? TemporaryConnection.new(token_manager: ManagedAccessToken::SHARED) : TemporaryConnection.new
       if input["history_only"] == true
+        retry_started_at ||= Time.current if input["retry_unresolved"] == true
+        sync_started_at ||= Time.current unless retry_started_at || input["match_external_id"]
         history = ManualHistorySync.new(owner: current_user, connection: connection).call(token: input["temporary_token"], retry_started_at: retry_started_at, match_external_id: input["match_external_id"], full_history: input["full_history"] == true, partial_only: input["partial_only"] == true, sync_started_at: sync_started_at)
-        return render json: payload(LeagueSnapshot.find_by(owner: current_user)).merge(history_progress: history)
+        return render json: payload(LeagueSnapshot.find_by(owner: current_user)).merge(history_progress: history, sync_started_at: sync_started_at&.iso8601(6), retry_started_at: retry_started_at&.iso8601(6))
       end
       snapshot = ManualLeagueSync.new(owner: current_user, connection: connection).call(token: input["temporary_token"], include_player_stats: input["include_player_stats"] == true)
       render json: payload(snapshot)

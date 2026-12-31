@@ -47,17 +47,28 @@ export type SyncOptions = {
   includeStats: boolean;
 };
 
-function historyParameters(options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
+function historyParameters(options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string | null) {
   if (options.targetMatch) {
     return { match_external_id: String(options.targetMatch.id) };
   }
   if (retryStartedAt) {
     return { retry_started_at: retryStartedAt, ...(options.partialOnly ? { partial_only: true } : {}) };
   }
-  return { sync_started_at: syncStartedAt, ...(options.fullHistory ? { full_history: true } : {}) };
+  if (options.retryUnresolved || options.partialOnly) {
+    return { retry_unresolved: true, ...(options.partialOnly ? { partial_only: true } : {}) };
+  }
+  return {
+    ...(syncStartedAt ? { sync_started_at: syncStartedAt } : {}),
+    ...(options.fullHistory ? { full_history: true } : {}),
+  };
 }
 
-function syncBody(value: string | null, options: SyncOptions, retryStartedAt: string | null, syncStartedAt: string) {
+function syncBody(
+  value: string | null,
+  options: SyncOptions,
+  retryStartedAt: string | null,
+  syncStartedAt: string | null,
+) {
   const authorization =
     value === null ? { confirmed: true, managed_authorization: true } : { confirmed: true, temporary_token: value };
   if (options.historyOnly) {
@@ -206,8 +217,8 @@ export async function runSyncBatches({
   closeDialog: () => void;
 }) {
   const progress: BatchProgress = { batches: 0, previousReady: -1, stalled: 0, attempted: 0, recovered: 0, failed: 0 };
-  const syncStartedAt = new Date().toISOString();
-  const retryStartedAt = options.retryUnresolved || options.partialOnly ? syncStartedAt : null;
+  let syncStartedAt: string | null = null;
+  let retryStartedAt: string | null = null;
   do {
     const result = await snapshotRequest({
       method: "POST",
@@ -221,6 +232,8 @@ export async function runSyncBatches({
     if (signal.aborted) {
       break;
     }
+    syncStartedAt = result.sync_started_at ?? syncStartedAt;
+    retryStartedAt = result.retry_started_at ?? retryStartedAt;
     onSnapshot(result);
     if (!options.historyOnly) {
       closeDialog();
