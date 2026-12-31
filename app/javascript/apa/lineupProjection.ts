@@ -10,6 +10,7 @@ export type PredictionMatrix = ReadonlyMap<PlayerId, ReadonlyMap<PlayerId, Proje
 type ScorePair = [number, number];
 type ScoreSummary = ReturnType<typeof summarizeScores>;
 type BestPairing = ScoreSummary & { opponentIds: PlayerId[]; score: number; opponentScore: number };
+export type OptimalPairing = BestPairing & { coverage: number; sameLevelCoverage: number };
 const rankingKeys: Partial<
   Record<string, "margin" | "bestMargin" | "worstMargin" | "average" | "winProbability" | "avoidLoss">
 > = {
@@ -108,6 +109,7 @@ export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">
     worstPairing: BestPairing | null;
     representativePairing: BestPairing | null;
     strategyPairing: BestPairing | null;
+    optimalPairing: OptimalPairing | null;
     best: number;
     worst: number;
     scenarios: number;
@@ -152,6 +154,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       let bestPairing: BestPairing | null = null;
       let strategyPairing: BestPairing | null = null;
       let strategyValue = -Infinity;
+      let optimalPairing: OptimalPairing | null = null;
       let worstPairing: BestPairing | null = null;
       const evaluated: { order: PlayerId[]; score: number; opponentScore: number }[] = [];
       const scores = new Float64Array(256);
@@ -164,36 +167,47 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
         }
         let score = 0;
         let opponentScore = 0;
+        let pairingCovered = 0;
+        let pairingSameLevel = 0;
         lineup.player_ids.forEach((id, i) => {
           const p = predictions.get(id)?.get(order[i]);
           const outcomes = p?.scoreDistribution?.outcomes ?? neutral;
           score += outcomes.reduce((sum, o) => sum + o.points * o.probability, 0);
           opponentScore += outcomes.reduce((sum, o) => sum + o.opponentPoints * o.probability, 0);
           if ((p?.scoreDistribution?.sampleSize ?? 0) > 0) {
-            covered++;
+            pairingCovered++;
           }
           if ((p?.scoreDistribution?.sameLevelSampleSize ?? 0) > 0) {
-            sameLevelCovered++;
+            pairingSameLevel++;
           }
         });
+        covered += pairingCovered;
+        sameLevelCovered += pairingSameLevel;
         opponentTotal += opponentScore;
         const margin = score - opponentScore;
+        const summary = summarizeScores(distribution, 1);
+        const pairing = { opponentIds: order, score, opponentScore, ...summary };
         if (margin > 1e-9) {
           favorable++;
         }
         if (margin > bestMargin) {
           bestMargin = margin;
-          bestPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
+          bestPairing = pairing;
         }
         if (margin < worstMargin) {
           worstMargin = margin;
-          worstPairing = { opponentIds: order, score, opponentScore, ...summarizeScores(distribution, 1) };
+          worstPairing = pairing;
         }
-        const summary = summarizeScores(distribution, 1);
         const value = pairingStrategyValue(strategy, score, opponentScore, summary);
         if (value > strategyValue) {
           strategyValue = value;
-          strategyPairing = { opponentIds: order, score, opponentScore, ...summary };
+          strategyPairing = pairing;
+        }
+        if (pairingCovered > 0) {
+          const option = { ...pairing, coverage: pairingCovered / 5, sameLevelCoverage: pairingSameLevel / 5 };
+          if (!optimalPairing || compareOptimalPairings(option, optimalPairing, strategy) > 0) {
+            optimalPairing = option;
+          }
         }
         evaluated.push({ order, score, opponentScore });
         min = Math.min(min, score);
@@ -233,6 +247,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           worstPairing,
           representativePairing,
           strategyPairing: strategy === "margin" ? representativePairing : strategyPairing,
+          optimalPairing,
           best: max,
           worst: min,
           scenarios: orders.length,
@@ -249,11 +264,60 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
     );
 }
 
-export function formatProjectedScore(mode: ScorePair | ScorePair[], own: number, away: number) {
+// Weekly outlook: optimize the chosen five pairings, rather than the average
+// across every possible opponent lineup/order. An entirely prior-only pairing
+// is not a recommendation. For the safety strategy, select the lineup with the
+// strongest worst-case margin, then show its best evidence-backed pairing.
+function optimalValue(pairing: OptimalPairing, strategy: string) {
+  return pairingStrategyValue(strategy === "safe" ? "margin" : strategy, pairing.score, pairing.opponentScore, pairing);
+}
+
+function compareOptimalPairings(a: OptimalPairing, b: OptimalPairing, strategy: string) {
+  const difference = optimalValue(a, strategy) - optimalValue(b, strategy);
+  if (Math.abs(difference) > 1e-10) {
+    return difference;
+  }
+  const margin = a.score - a.opponentScore - (b.score - b.opponentScore);
+  if (Math.abs(margin) > 1e-10) {
+    return margin;
+  }
+  return a.coverage - b.coverage || a.sameLevelCoverage - b.sameLevelCoverage;
+}
+
+export function rankOptimalLineups<T extends Pick<Lineup, "player_ids" | "total_skill">>(
+  lineups: readonly ProjectedLineup<T>[],
+  strategy: string,
+) {
+  return lineups
+    .filter((lineup) => lineup.projection.optimalPairing !== null)
+    .sort((a, b) => {
+      if (strategy === "safe") {
+        const risk = b.projection.worstMargin - a.projection.worstMargin;
+        if (Math.abs(risk) > 1e-10) {
+          return risk;
+        }
+      }
+      return (
+        compareOptimalPairings(b.projection.optimalPairing!, a.projection.optimalPairing!, strategy) ||
+        b.projection.margin - a.projection.margin ||
+        b.total_skill - a.total_skill
+      );
+    });
+}
+
+// A score is an attainable integer outcome (or a tie between outcomes), not an expected value.
+export function formatProjectedScore(mode: ScorePair | ScorePair[]) {
   const isMultiple = (value: ScorePair | ScorePair[]): value is ScorePair[] => Array.isArray(value[0]);
   const modes = isMultiple(mode) ? mode : [mode];
-  return modes.map((pair) => pair.join(" – ")).join(" / ") + " (" + own.toFixed(2) + " – " + away.toFixed(2) + ")";
+  if (
+    !modes.length ||
+    modes.some((pair) => pair.length !== 2 || pair.some((n) => !Number.isInteger(n) || n < 0 || n > 15))
+  ) {
+    return "Score unavailable";
+  }
+  return modes.map((pair) => pair.join(" – ")).join(" / ");
 }
+
 export function matchupSummary(prediction: ProjectionPrediction | null | undefined) {
   const outcomes = prediction?.scoreDistribution?.outcomes ?? neutral;
   const max = Math.max(...outcomes.map((o) => o.probability));
@@ -277,16 +341,12 @@ export function projectionTone(value: number, baseline: number, tolerance: numbe
   return value > baseline ? "positive" : "negative";
 }
 export function formatMatchupScore(prediction: ProjectionPrediction | null | undefined) {
-  const { modes, own, away } = matchupSummary(prediction);
-  return (
-    (modes.length === 6 ? "No unique score" : modes.map((o) => o.points + " – " + o.opponentPoints).join(" / ")) +
-    " (" +
-    own.toFixed(2) +
-    " – " +
-    away.toFixed(2) +
-    ")"
-  );
+  const { modes } = matchupSummary(prediction);
+  return modes.length === 6
+    ? "No unique score"
+    : formatProjectedScore(modes.map((o): ScorePair => [o.points, o.opponentPoints]));
 }
+
 export function compareMatchups(
   a: { p?: ProjectionPrediction | null; sameLevel: number },
   b: { p?: ProjectionPrediction | null; sameLevel: number },

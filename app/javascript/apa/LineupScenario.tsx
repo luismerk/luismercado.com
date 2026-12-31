@@ -3,7 +3,7 @@ import type { PlayerId, LineupPlayer, ScoreOutcome } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
 import { skillLabel } from "./lineupCombinations";
 import { formatProjectedScore, conditionalScorePath, neutral, matchupSummary } from "./lineupProjection";
-import type { ProjectedLineup, PredictionMatrix, ProjectionPrediction } from "./lineupProjection.ts";
+import type { ProjectedLineup, PredictionMatrix, ProjectionPrediction, OptimalPairing } from "./lineupProjection.ts";
 
 export type ScenarioContext = {
   playerById: Map<PlayerId, LineupPlayer>;
@@ -16,9 +16,11 @@ export function LineupScenario({
   playerById,
   opponents,
   predictions,
-}: ScenarioContext & { lineup: ProjectedLineup<Lineup<PlayerId>> }) {
-  const [scenario, setScenario] = useState("representative");
+  recommendedPairing,
+}: ScenarioContext & { lineup: ProjectedLineup<Lineup<PlayerId>>; recommendedPairing?: OptimalPairing }) {
+  const [scenario, setScenario] = useState(recommendedPairing ? "recommended" : "representative");
   const pairings = {
+    recommended: recommendedPairing,
     representative: lineup.projection.representativePairing,
     best: lineup.projection.bestPairing,
     worst: lineup.projection.worstPairing,
@@ -32,14 +34,16 @@ export function LineupScenario({
       <label className="apa-live-select">
         Pairing scenario
         <select value={scenario} onChange={(event) => setScenario(event.target.value)}>
+          {recommendedPairing && <option value="recommended">Recommended pairing (selected strategy)</option>}
           <option value="representative">Representative pairing</option>
           <option value="best">Best expected margin</option>
           <option value="worst">Worst expected margin</option>
         </select>
       </label>
       <p className="apa-muted">
-        Scenario score: {formatProjectedScore(pairing.mostLikelyScore, pairing.score, pairing.opponentScore)} · Win{" "}
-        {(pairing.winProbability * 100).toFixed(1)}%
+        Scenario score: {formatProjectedScore(pairing.mostLikelyScores)} · Win{" "}
+        {(pairing.winProbability * 100).toFixed(1)}% · Exact score {(pairing.mostLikelyProbability * 100).toFixed(1)}%
+        {pairing.mostLikelyScores.length > 1 ? " each" : ""}
       </p>
       <ScenarioBreakdown
         lineup={lineup}
@@ -109,7 +113,7 @@ function ScenarioMatch({
   prediction: ProjectionPrediction | null | undefined;
   outcome: ScoreOutcome;
 }) {
-  const { winProbability, own: expectedOwn, away: expectedAway } = matchupSummary(prediction);
+  const { winProbability } = matchupSummary(prediction);
   const own = outcome.points > outcome.opponentPoints ? "W" : "L";
   const other = own === "W" ? "L" : "W";
   return (
@@ -119,9 +123,6 @@ function ScenarioMatch({
         <strong>
           {outcome.points} – {outcome.opponentPoints}
         </strong>
-        <small>
-          {expectedOwn.toFixed(2)} – {expectedAway.toFixed(2)}
-        </small>
         <small>{prediction?.scoreDistribution?.sampleSize ? "Historical evidence" : "Prior estimate"}</small>
       </div>
       <ScenarioPlayer player={opponent} result={other} probability={1 - winProbability} />

@@ -29,24 +29,19 @@ export function CurrentMatchOutlook({
   if (!outlook.best) {
     return null;
   }
+  if (completed.length === 5) {
+    return <h3>Final result</h3>;
+  }
   return (
     <div className="apa-player-suggestion">
       <h3>{outlookTitle(completed.length, outlook.margin, outlook.best.margin)}</h3>
       <div className="apa-strategy-metrics">
         <div>
-          <strong>
-            {formatProjectedScore(outlook.mostLikelyScores, outlook.expectedPoints, outlook.expectedOpponentPoints)}
-          </strong>
+          <strong>{formatProjectedScore(outlook.mostLikelyScores)}</strong>
           <span>Projected final</span>
         </div>
         <div>
-          <strong>
-            {formatProjectedScore(
-              outlook.best.mostLikelyScores,
-              outlook.best.expectedPoints,
-              outlook.best.expectedOpponentPoints,
-            )}
-          </strong>
+          <strong>{formatProjectedScore(outlook.best.mostLikelyScores)}</strong>
           <span>Best-case projection</span>
         </div>
         <div>
@@ -70,8 +65,8 @@ export function CurrentMatchOutlook({
         </details>
       )}
       <p className="apa-muted">
-        Most likely integer scores with expected scores in parentheses, across equally weighted legal pairings. Scenario
-        counts are not win probabilities. Opponent attendance and decisions unknown.
+        Most likely integer scores across equally weighted legal pairings. Scenario counts are not win probabilities.
+        Opponent attendance and decisions unknown.
       </p>
     </div>
   );
@@ -197,9 +192,7 @@ export function CounterRecommendations({
               {completions} legal full lineups · {predictionEvidence(prediction)}
             </small>
           </div>
-          <strong>
-            {formatProjectedScore(outlook.mostLikelyScores, outlook.expectedPoints, outlook.expectedOpponentPoints)}
-          </strong>
+          <strong>{formatProjectedScore(outlook.mostLikelyScores)}</strong>
         </li>
       ))}
     </ul>

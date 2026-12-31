@@ -181,13 +181,7 @@ function LineupRankingTable({
                     {"projection" in lineup && (
                       <>
                         <td>
-                          <strong>
-                            {formatProjectedScore(
-                              lineup.projection.mostLikelyScores,
-                              lineup.projection.average,
-                              lineup.projection.opponentAverage,
-                            )}
-                          </strong>
+                          <strong>{formatProjectedScore(lineup.projection.mostLikelyScores)}</strong>
                           <br />
                           <small>Win {(lineup.projection.winProbability * 100).toFixed(1)}%</small>
                         </td>

@@ -82,7 +82,7 @@ test("projects future match using historical evidence", async () => {
     teams: [{ ...team, schedule: { matches: [matches[2]] } }],
     history_evidence: { "99": { status: "complete", scores } },
   });
-  const summary = (await screen.findByText(/expected points$/)).closest("summary")!;
+  const summary = (await screen.findByText(/Most likely score.*% exact/)).closest("summary")!;
   expect(screen.getByText("Projected session points")).toBeTruthy();
   expect(
     screen.getByRole("img", { name: /cumulative covered points/i }).querySelector(".apa-outlook-projected-line"),
@@ -95,8 +95,10 @@ test("projects future match using historical evidence", async () => {
   details.open = true;
   fireEvent(details, new Event("toggle"));
   expect(await screen.findByText("Pairing scenario")).toBeTruthy();
+  expect(screen.getByLabelText("Pairing scenario")).toHaveValue("recommended");
+  expect(screen.getByText("All-pairings risk (same lineup)")).toBeVisible();
   expect(screen.getByText("Meets 23-rule (total SL: 15)")).toBeTruthy();
-  expect(screen.getByText("Expected team points")).toBeTruthy();
+  expect(screen.getByText("Most likely team score (recommended)")).toBeTruthy();
   expect(screen.getByText("Recommended lineup vs. Rival")).toBeTruthy();
 });
 
@@ -162,15 +164,71 @@ test("weekly projections respond to differing opponent histories at identical sk
   });
   const weakSummary = (await screen.findByText("Rival", { selector: "summary strong" })).closest("summary")!;
   const strongSummary = screen.getByText("Strong rival", { selector: "summary strong" }).closest("summary")!;
-  const expected = (summary: HTMLElement) =>
-    Number(
-      within(summary)
-        .getByText(/expected points$/)
-        .textContent?.split(" ")[0],
-    );
-  expect(expected(weakSummary)).toBeGreaterThan(expected(strongSummary));
-  expect(expected(weakSummary)).toBeGreaterThan(6.67);
-  expect(expected(strongSummary)).toBeLessThan(6.67);
-  expect(within(weakSummary).getByText(/Most likely:.*%/)).toBeVisible();
+  const probability = (summary: HTMLElement) =>
+    Number(summary.querySelector(".apa-outlook-probability")!.textContent!.match(/([0-9.]+)%/)?.[1]);
+  expect(probability(weakSummary)).toBeGreaterThan(probability(strongSummary));
+  for (const summary of [weakSummary, strongSummary]) {
+    expect(summary.querySelector(".apa-outlook-score")).toHaveTextContent(/^\d+ – \d+( \/ \d+ – \d+)*$/);
+  }
+  expect(within(weakSummary).getByText(/Most likely score.*% exact/)).toBeVisible();
   expect(within(strongSummary).getByText(/100% covered · 100% same-SL/)).toBeVisible();
+});
+
+test("weekly score, seasonal points and recommended matchup cards share the optimized pairing", async () => {
+  // Each focal player has strong head-to-head results against one distinct opponent.
+  const own = players.map((p) => ({ ...p, alias_external_id: "a" + p.external_id }));
+  const rival = opponents.map((p) => ({ ...p, alias_external_id: "a" + p.external_id }));
+  const scores = own.flatMap((p, i) =>
+    Array.from({ length: 12 }, (_, j) => ({
+      external_id: `score-${i}-${j}`,
+      match_external_id: `match-${i}-${j}`,
+      match_position: 1,
+      player_external_id: p.external_id,
+      alias_external_id: p.alias_external_id,
+      opponent_external_id: rival[i].external_id,
+      opponent_alias_external_id: rival[i].alias_external_id,
+      starts_at: "2026-11-01",
+      skill_level: 3,
+      opponent_skill_level: 3,
+      points: 3,
+      opponent_points: 0,
+      won: true,
+    })),
+  );
+  show({
+    teams: [
+      { ...team, players: own, opponent_rosters: { "13": { players: rival } }, schedule: { matches: [matches[2]] } },
+    ],
+    history_evidence: { "99": { status: "complete", scores } },
+  });
+  const text = await screen.findByText(/Most likely score.*% exact/);
+  const summary = text.closest("summary")!;
+  const score = summary.querySelector(".apa-outlook-score")!.textContent!;
+  expect(score).toMatch(/^\d+ – \d+( \/ \d+ – \d+)*$/);
+  expect(summary).not.toHaveTextContent(/\d+\.\d+ – \d+\.\d+/);
+  expect(screen.getByText("Projected session points")).toBeVisible();
+  const details = summary.parentElement as HTMLDetailsElement;
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  expect(await screen.findByLabelText("Pairing scenario")).toHaveValue("recommended");
+  const risk = screen.getByText("All-pairings risk (same lineup)").nextElementSibling!;
+  expect(risk).toHaveTextContent(/^\d+ – \d+( \/ \d+ – \d+)*$/);
+  const scenario = screen.getByText(/Scenario score:/);
+  expect(scenario).toHaveTextContent(score);
+  expect(scenario).not.toHaveTextContent(/\d+\.\d+ – \d+\.\d+/);
+  const individual = Array.from(details.querySelectorAll(".apa-individual-score strong"));
+  expect(individual).toHaveLength(5);
+  const sums = individual.reduce<[number, number]>(
+    (sum, element) => {
+      expect(element).toHaveTextContent(/^(3 – 0|2 – 0|2 – 1|1 – 2|0 – 2|0 – 3)$/);
+      const [own, away] = element.textContent!.split(" – ").map(Number);
+      return [sum[0] + own, sum[1] + away];
+    },
+    [0, 0],
+  );
+  expect(sums.join(" – ")).toBe(score.split(" / ")[0]);
+  expect(details).not.toHaveTextContent(/\d+\.\d+ – \d+\.\d+/);
+  fireEvent.change(screen.getByLabelText("Projection strategy"), { target: { value: "win" } });
+  expect(await screen.findByText(/Most likely score.*% exact/)).toBeVisible();
+  expect(screen.getByLabelText("Projection strategy")).toHaveValue("win");
 });

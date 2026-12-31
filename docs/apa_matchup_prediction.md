@@ -6,3 +6,9 @@ These are heuristic prior-weighted estimates, not calibrated probabilities. Cove
 
 Run: node --test test/javascript/apa_matchup_prediction_test.ts
 
+
+## Weekly lineup optimization
+
+Session Outlook selects the legal lineup and evidence-backed pairing that maximizes the chosen objective (expected points, margin, win probability, or probability of avoiding a loss). The safety objective instead maximizes the worst expected margin across legal opposing lineups and orders, then displays that lineup's best evidence-backed margin pairing. Entirely prior-only pairings cannot be recommended; uncovered individual matches still use the existing neutral prior and are identified by pairing coverage. The weekly mode, exact-score probability, expected points, win probability, individual score path, and session totals/range use the same recommended pairing. All-pairing averages, win probability and worst expected margin are secondary risk metrics. This is a conditional planning scenario, not a claim that the captain controls the opposing lineup. The standalone lineups planner retains its aggregate ranking.
+
+Actual and projected match scores are always integer score pairs. Match-facing score displays show the mode(s) of the legal joint distribution, never a pair of independently rounded means. The recommended matchup cards show one legal integer outcome path conditional on the displayed team mode; its five scores sum to that mode. Expected values remain fractional internally for ranking and in clearly labeled statistical metrics (e.g. expected margin and expected season points), not in final-score displays.

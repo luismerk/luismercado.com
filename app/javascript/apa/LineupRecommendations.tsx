@@ -103,8 +103,8 @@ export function TeamProjectionOutlook({
       </label>
       <h3>{strategyLabels[strategy]} · Pairing preview</h3>
       <p>
-        <strong>{formatProjectedScore(pairing.mostLikelyScore, pairing.score, pairing.opponentScore)}</strong> ·{" "}
-        {preview.total_skill}/23 skill · {preview.seniors}/2 seniors
+        <strong>{formatProjectedScore(pairing.mostLikelyScores)}</strong> · {preview.total_skill}/23 skill ·{" "}
+        {preview.seniors}/2 seniors
       </p>
       <p>
         Scenario win probability: <strong>{(pairing.winProbability * 100).toFixed(1)}%</strong>
@@ -176,13 +176,7 @@ export function RecommendedLineup({
       </div>
       <div className="apa-strategy-metrics">
         <div>
-          <strong>
-            {formatProjectedScore(
-              recommended.projection.mostLikelyScores,
-              recommended.projection.average,
-              recommended.projection.opponentAverage,
-            )}
-          </strong>
+          <strong>{formatProjectedScore(recommended.projection.mostLikelyScores)}</strong>
           <span>
             Most likely final score (us – them) · {(recommended.projection.mostLikelyProbability * 100).toFixed(1)}%
             {recommended.projection.mostLikelyScores.length > 1 ? " each" : ""}
