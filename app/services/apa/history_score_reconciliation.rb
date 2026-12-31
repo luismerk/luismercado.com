@@ -85,8 +85,8 @@ module Apa
       record_difference(totals[:distribution], stored, actual, missing)
       return if status == :matching && bonus_status != :unresolved
 
-      totals[:details] << discrepancy(match, stored, actual, status: status, missing: missing,
-                                                          bonus_status: bonus_status)
+      totals[:details] << discrepancy(match, stored, actual, status: status,
+                                                           missing: missing, bonus_status: bonus_status)
     end
 
     def tally_match(totals, status, positions, bonus_status)
