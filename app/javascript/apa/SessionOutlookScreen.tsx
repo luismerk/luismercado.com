@@ -147,9 +147,10 @@ function SessionForecast({
       <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
         <p className="apa-muted">
-          Unranked players are assumed SL3. Own-player evidence takes priority unless conditional scenarios are enabled. Scores assume
-          those pairings occur; expand a week to see risk across all eligible opposing lineups. Saved availability and
-          required players are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
+          Unranked players are assumed SL3. Own-player evidence takes priority unless conditional scenarios are enabled.
+          Scores assume those pairings occur; expand a week to see risk across all eligible opposing lineups. Saved
+          availability and required players are respected. Pairings are hypothetical; the opponent’s actual choices may
+          differ.
         </p>
         {balancedRotation && (
           <p className="apa-muted">
