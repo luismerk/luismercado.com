@@ -14,8 +14,8 @@ bundle install
 # The dedicated lint workflow installs RuboCop separately until the lockfile is updated.
 gem install rubocop rubocop-rails
 rubocop app/services/apa/history_score_reconciliation.rb --format progress
-bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format offenses
-bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format json > /tmp/rubocop-enforced.json
+rubocop app/services/apa/history_score_reconciliation.rb --format offenses
+rubocop app/services/apa/history_score_reconciliation.rb --format json > /tmp/rubocop-enforced.json
 ```
 
 To inspect **all** application Ruby for the remaining backlog without
@@ -39,5 +39,5 @@ historical-data reconciliation must remain unchanged.
 * Favor small named operations over deeply nested branches and repeated
   calculations. Don't hide code quality problems with global suppressions.
 
-Application CI runs the enforced RuboCop scope. The remaining codebase is
+The dedicated Ruby lint workflow runs the enforced RuboCop scope. The remaining codebase is
 a follow-up cleanup backlog, not automatically exempt from these standards.
