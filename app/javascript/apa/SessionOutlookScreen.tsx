@@ -62,6 +62,7 @@ async function projectWeek(
       required: plan.required_player_ids || [],
       preferred: plan.lineup_player_ids || [],
       strategy,
+      recommendationMode: "pairing",
     }),
   };
 }
@@ -116,9 +117,16 @@ function SessionForecast({
       <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
         <p className="apa-muted">
-          Independent weekly recommendations use both teams’ available historical evidence and respect saved
-          availability and required players. Coverage describes evidence, not calibrated confidence.
+          Each recommendation optimizes a legal lineup and five matchups for the selected strategy. Scores assume those
+          pairings occur; expand a week to see risk across all legal opposing lineups. Saved availability and required
+          players are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
         </p>
+        {strategy === "safe" && (
+          <p className="apa-muted">
+            Best worst-case margin prioritizes the lineup with the strongest downside protection; its best
+            evidence-backed pairing is shown.
+          </p>
+        )}
         {!matches.length ? <p>No synchronized schedule available.</p> : <WeeklyTable weeks={weeks} team={team} />}
       </section>
       <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
@@ -150,7 +158,7 @@ function WeeklyTable({ weeks, team }: { weeks: Week[]; team: SnapshotTeam }) {
 }
 
 function WeekScore({ row }: { row: Week }) {
-  const forecast = row.projection?.recommended?.projection;
+  const forecast = row.projection?.recommended?.projection.optimalPairing;
   if (completed(row)) {
     const known = row.actual !== undefined && row.opponentActual !== undefined;
     const tone = Math.sign((row.actual ?? 0) - (row.opponentActual ?? 0)) * Number(known);
@@ -168,12 +176,15 @@ function WeekScore({ row }: { row: Week }) {
   }
   return (
     <span className="apa-outlook-score-cell">
-      <strong className="apa-outlook-score" data-tone={Math.sign(forecast.margin)}>
-        {forecast.average.toFixed(2)} – {forecast.opponentAverage.toFixed(2)} expected points
+      <strong className="apa-outlook-score" data-tone={Math.sign(forecast.score - forecast.opponentScore)}>
+        {forecast.mostLikelyScores.map((pair) => pair.join(" – ")).join(" / ")}
       </strong>
       <small>
-        Most likely: {forecast.mostLikelyScores.map((pair) => pair.join(" – ")).join(" / ")} ·{" "}
-        {(forecast.mostLikelyProbability * 100).toFixed(1)}%{forecast.mostLikelyScores.length > 1 ? " each" : ""}
+        Most likely score · {(forecast.mostLikelyProbability * 100).toFixed(1)}% exact
+        {forecast.mostLikelyScores.length > 1 ? " each" : ""}
+      </small>
+      <small>
+        {forecast.score.toFixed(2)} – {forecast.opponentScore.toFixed(2)} expected points
       </small>
     </span>
   );
@@ -187,7 +198,7 @@ function weekNote(row: Week) {
     return "Completed";
   }
   if (row.projection?.recommended) {
-    return "Recommended lineup";
+    return "Recommended pairing";
   }
   return "Not projected";
 }
@@ -209,7 +220,7 @@ function WeekEvidence({ coverage, sameLevelCoverage }: { coverage: number; sameL
 function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
   const [open, setOpen] = useState(false);
   const recommended = row.projection?.recommended;
-  const forecast = recommended?.projection;
+  const forecast = recommended?.projection.optimalPairing;
   const projected = !completed(row) && forecast;
   return (
     <details className="apa-session-week" onToggle={(event) => setOpen(event.currentTarget.open)}>
@@ -220,7 +231,10 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
         </span>
         <strong>{row.opponent}</strong>
         <WeekScore row={row} />
-        <span className="apa-outlook-probability" data-tone={projected ? Math.sign(projected.margin) : 0}>
+        <span
+          className="apa-outlook-probability"
+          data-tone={projected ? Math.sign(projected.score - projected.opponentScore) : 0}
+        >
           <small className="apa-outlook-mobile-label">Win probability </small>
           {projected ? (projected.winProbability * 100).toFixed(1) + "%" : "—"}
         </span>
@@ -236,18 +250,26 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
       </summary>
       <div className="apa-outlook-expanded">
         {row.planError && <p role="alert">Unable to load saved match plan. Projection excluded.</p>}
-        {open && row.projection && recommended && (
+        {open && row.projection && recommended && projected && (
           <>
             <h3>Recommended lineup vs. {row.opponent}</h3>
             <div className="apa-outlook-pairing">
-              <LineupScenario {...row.projection} lineup={recommended} />
+              <LineupScenario {...row.projection} lineup={recommended} recommendedPairing={projected} />
               <aside className="apa-outlook-pairing-summary">
                 <small>Expected team points</small>
                 <strong>
+                  {projected.score.toFixed(2)} – {projected.opponentScore.toFixed(2)}
+                </strong>
+                <span>{(projected.winProbability * 100).toFixed(1)}% win probability (recommended)</span>
+                <span>Meets 23-rule (total SL: {recommended.total_skill})</span>
+                <hr />
+                <small>All-pairings risk (same lineup)</small>
+                <strong>
                   {recommended.projection.average.toFixed(2)} – {recommended.projection.opponentAverage.toFixed(2)}
                 </strong>
-                <span>{(recommended.projection.winProbability * 100).toFixed(1)}% win probability</span>
-                <span>Meets 23-rule (total SL: {recommended.total_skill})</span>
+                <span>{(recommended.projection.winProbability * 100).toFixed(1)}% win probability (all pairings)</span>
+                <span>Worst expected margin: {recommended.projection.worstMargin.toFixed(2)}</span>
+                <small>All legal opposing lineups and pairings weighted equally.</small>
               </aside>
             </div>
           </>
@@ -302,8 +324,7 @@ export default function SessionOutlookScreen() {
               <option value="margin">Highest projected margin</option>
               <option value="win">Highest win probability</option>
               <option value="loss">Lowest loss probability</option>
-              <option value="upside">Highest winning upside</option>
-              <option value="safe">Lowest downside</option>
+              <option value="safe">Best worst-case margin</option>
             </select>
           </label>
         )}

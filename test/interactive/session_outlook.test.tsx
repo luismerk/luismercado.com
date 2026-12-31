@@ -95,6 +95,8 @@ test("projects future match using historical evidence", async () => {
   details.open = true;
   fireEvent(details, new Event("toggle"));
   expect(await screen.findByText("Pairing scenario")).toBeTruthy();
+  expect(screen.getByLabelText("Pairing scenario")).toHaveValue("recommended");
+  expect(screen.getByText("All-pairings risk (same lineup)")).toBeVisible();
   expect(screen.getByText("Meets 23-rule (total SL: 15)")).toBeTruthy();
   expect(screen.getByText("Expected team points")).toBeTruthy();
   expect(screen.getByText("Recommended lineup vs. Rival")).toBeTruthy();
@@ -171,6 +173,51 @@ test("weekly projections respond to differing opponent histories at identical sk
   expect(expected(weakSummary)).toBeGreaterThan(expected(strongSummary));
   expect(expected(weakSummary)).toBeGreaterThan(6.67);
   expect(expected(strongSummary)).toBeLessThan(6.67);
-  expect(within(weakSummary).getByText(/Most likely:.*%/)).toBeVisible();
+  expect(within(weakSummary).getByText(/Most likely score.*% exact/)).toBeVisible();
   expect(within(strongSummary).getByText(/100% covered · 100% same-SL/)).toBeVisible();
+});
+
+test("weekly score, seasonal points and recommended matchup cards share the optimized pairing", async () => {
+  // Each focal player has strong head-to-head results against one distinct opponent.
+  const own = players.map((p) => ({ ...p, alias_external_id: "a" + p.external_id }));
+  const rival = opponents.map((p) => ({ ...p, alias_external_id: "a" + p.external_id }));
+  const scores = own.flatMap((p, i) =>
+    Array.from({ length: 12 }, (_, j) => ({
+      external_id: `score-${i}-${j}`,
+      match_external_id: `match-${i}-${j}`,
+      match_position: 1,
+      player_external_id: p.external_id,
+      alias_external_id: p.alias_external_id,
+      opponent_external_id: rival[i].external_id,
+      opponent_alias_external_id: rival[i].alias_external_id,
+      starts_at: "2026-11-01",
+      skill_level: 3,
+      opponent_skill_level: 3,
+      points: 3,
+      opponent_points: 0,
+      won: true,
+    })),
+  );
+  show({
+    teams: [
+      { ...team, players: own, opponent_rosters: { "13": { players: rival } }, schedule: { matches: [matches[2]] } },
+    ],
+    history_evidence: { "99": { status: "complete", scores } },
+  });
+  const text = await screen.findByText(/expected points$/);
+  const summary = text.closest("summary")!;
+  const expected = Number(text.textContent!.split(" ")[0]);
+  const sessionMetric = screen.getByText("Projected session points").closest("section")!;
+  expect(sessionMetric).toHaveTextContent(expected.toFixed(1));
+  const details = summary.parentElement as HTMLDetailsElement;
+  details.open = true;
+  fireEvent(details, new Event("toggle"));
+  expect(await screen.findByLabelText("Pairing scenario")).toHaveValue("recommended");
+  const risk = screen.getByText("All-pairings risk (same lineup)").nextElementSibling!;
+  expect(expected).toBeGreaterThan(Number(risk.textContent!.split(" ")[0]));
+  const scenario = screen.getByText(/Scenario score:/);
+  expect(scenario).toHaveTextContent(text.textContent!.replace(" expected points", ""));
+  fireEvent.change(screen.getByLabelText("Projection strategy"), { target: { value: "win" } });
+  expect(await screen.findByText(/expected points$/)).toBeVisible();
+  expect(screen.getByLabelText("Projection strategy")).toHaveValue("win");
 });

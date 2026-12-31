@@ -2,7 +2,7 @@ import type { SnapshotTeam, ScheduleMatch, EvidenceMap, PlayerId } from "../type
 import type { Lineup } from "./lineupCombinations.ts";
 import type { ProjectedLineup } from "./lineupProjection.ts";
 import { useEffect, useState } from "react";
-import { projectLineups, compareMatchups } from "./lineupProjection";
+import { projectLineups, compareMatchups, rankOptimalLineups } from "./lineupProjection";
 import { lineupMatchupPredictor } from "./lineupMatchupPredictions";
 import { filterLineups, lineupCombinations, knownSkill, planningPlayer } from "./lineupCombinations";
 
@@ -124,11 +124,13 @@ export function lineupPlanningModel({
   required,
   strategy,
   preferred,
+  recommendationMode = "aggregate",
 }: {
   team: SnapshotTeam;
   match?: ScheduleMatch;
   teams?: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
+  recommendationMode?: "aggregate" | "pairing";
 } & Pick<ReturnType<typeof useLineupPlan>, "players" | "unavailable" | "required" | "strategy" | "preferred">) {
   const playerById = new Map(players.map((player) => [player.id, player]));
   const legal = filterLineups(players, unavailable, required);
@@ -156,9 +158,12 @@ export function lineupPlanningModel({
   const candidates: (Lineup | ProjectedLineup<Lineup>)[] = hasEvidence
     ? projectLineups(legal, opposingLineups, predictions, strategy)
     : legal;
-  const ranked = candidates.filter(
+  const projectedCandidates = candidates.filter(
     (l): l is ProjectedLineup<Lineup> => "projection" in l && l.projection.bestPairing != null,
   );
+  const ranked =
+    recommendationMode === "pairing" ? rankOptimalLineups(projectedCandidates, strategy) : projectedCandidates;
+  const orderedCandidates = recommendationMode === "pairing" && ranked.length ? ranked : candidates;
   const projected = ranked.length > 0;
   const recommended = ranked[0];
   const favored = ranked.filter((l) => l.projection.margin > 1e-9).length;
@@ -175,7 +180,7 @@ export function lineupPlanningModel({
     loss: "Lowest loss probability",
   };
   const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
-  const selectedRank = candidates.findIndex(
+  const selectedRank = orderedCandidates.findIndex(
     (lineup) => preferred.length === 5 && lineup.player_ids.every((id) => preferred.includes(id)),
   );
   const matchupSuggestions = players
@@ -195,7 +200,7 @@ export function lineupPlanningModel({
     opponents,
     opposingLineups,
     predictions,
-    candidates,
+    candidates: orderedCandidates,
     projected,
     recommended,
     favored,

@@ -3,13 +3,13 @@ import type { Week } from "./SessionOutlookScreen";
 import { divisionStandings } from "./DivisionStandings";
 
 function forecast(row: Week) {
-  return row.projection?.recommended?.projection;
+  return row.projection?.recommended?.projection.optimalPairing;
 }
 
 function totals(weeks: Week[], count: number) {
   const covered = weeks.filter((row) => row.actual !== undefined || forecast(row)).length;
   const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
-  const expected = weeks.reduce((sum, row) => sum + (forecast(row)?.average ?? 0), 0);
+  const expected = weeks.reduce((sum, row) => sum + (forecast(row)?.score ?? 0), 0);
   return { covered, actual, expected, full: count > 0 && covered === count };
 }
 
@@ -73,7 +73,7 @@ export function SessionMetrics({ weeks, matchCount }: { weeks: Week[]; matchCoun
       <Metric
         label="Evidence coverage"
         value={evidence}
-        note={`${covered} / ${matchCount} matches covered · mean projected pairing coverage`}
+        note={`${covered} / ${matchCount} matches covered · recommended matchup coverage`}
       />
     </div>
   );
@@ -96,7 +96,7 @@ function chartPoints(weeks: Week[]) {
   const points: (ChartPoint | null)[] = [{ index: 0, value: 0, lower: 0, upper: 0, projected: false }];
   weeks.forEach((row, index) => {
     const prediction = forecast(row);
-    const value = row.actual ?? prediction?.average;
+    const value = row.actual ?? prediction?.score;
     if (value === undefined) {
       points.push(null);
       return;
@@ -184,8 +184,8 @@ export function SessionForecastPanel({
         <dd>Unavailable</dd>
       </dl>
       <p className="apa-muted">
-        Synced standings are provisional; official tiebreakers are not applied. Forecast assumes independent outcomes
-        and fixed skill levels.
+        Synced standings are provisional; official tiebreakers are not applied. Forecast is conditional on the
+        recommended pairings occurring; it assumes independent outcomes and fixed skill levels.
       </p>
     </section>
   );
@@ -289,7 +289,7 @@ export function CumulativePoints({ weeks, matchCount }: { weeks: Week[]; matchCo
         </span>
         <span>
           <i />
-          Projected points
+          Recommended-pairing projection
         </span>
         <span>
           <i />
