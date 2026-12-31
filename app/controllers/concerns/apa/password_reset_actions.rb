@@ -15,14 +15,7 @@ module Apa
     end
 
     def request_reset
-      user = User.find_by(email_address: params[:email_address].to_s)
-      if user && (!pool_reset? || user.practice_only?)
-        PasswordResetDelivery.call(user: user, pool: pool_reset?, token: PasswordReset.issue(user))
-      end
-      redirect_to '/forgot-password', status: :see_other,
-                                      notice: 'If an eligible account exists, a reset link will be sent.'
-    rescue InvitationDelivery::DeliveryError
-      Rails.logger.warn('Password reset email delivery failed')
+      PasswordResetRequestJob.perform_later(params[:email_address].to_s.first(254), pool_reset?)
       redirect_to '/forgot-password', status: :see_other,
                                       notice: 'If an eligible account exists, a reset link will be sent.'
     end
