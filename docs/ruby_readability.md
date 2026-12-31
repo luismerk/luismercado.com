@@ -12,7 +12,8 @@ cop exclusions.
 ```sh
 bundle install
 # The dedicated lint workflow installs RuboCop separately until the lockfile is updated.
-gem install rubocop rubocop-rails
+gem install rubocop -v 1.93.0 --no-document
+gem install rubocop-rails -v 2.38.0 --no-document
 rubocop app/services/apa/history_score_reconciliation.rb --format progress
 rubocop app/services/apa/history_score_reconciliation.rb --format offenses
 rubocop app/services/apa/history_score_reconciliation.rb --format json > /tmp/rubocop-enforced.json
@@ -22,8 +23,8 @@ To inspect **all** application Ruby for the remaining backlog without
 blocking unrelated pull requests:
 
 ```sh
-rubocop --ignore-unrecognized-cops \
-  app config lib script test --format offenses
+rubocop --format offenses
+rubocop --format json --out rubocop-inventory.json
 ```
 
 The broad audit is informational and does not use a generated baseline of disabled cops. Review its findings, add characterization
@@ -41,3 +42,8 @@ historical-data reconciliation must remain unchanged.
 
 The dedicated Ruby lint workflow runs the enforced RuboCop scope. The remaining codebase is
 a follow-up cleanup backlog, not automatically exempt from these standards.
+
+CI also publishes a repository-wide JSON inventory as the `rubocop-inventory`
+artifact. Ordinary legacy offenses are informational in this audit; fatal
+errors still fail the workflow. The separately enforced service must pass all
+configured cops.
