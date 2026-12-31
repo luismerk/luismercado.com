@@ -178,8 +178,8 @@ test("weekly projections respond to differing opponent histories at identical sk
     ],
     history_evidence: { "99": { status: "complete", scores } },
   });
-  await screen.findByLabelText("Allow provisional and less-supported lineups");
-  fireEvent.click(screen.getByLabelText("Allow provisional and less-supported lineups"));
+  await screen.findByLabelText("Allow less-supported lineups");
+  fireEvent.click(screen.getByLabelText("Allow less-supported lineups"));
   const weakSummary = (await screen.findByText("Rival", { selector: "summary strong" })).closest("summary")!;
   const strongSummary = screen.getByText("Strong rival", { selector: "summary strong" }).closest("summary")!;
   const probability = (summary: HTMLElement) =>
