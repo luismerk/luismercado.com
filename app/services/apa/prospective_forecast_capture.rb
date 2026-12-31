@@ -3,7 +3,7 @@ require "time"
 module Apa
   # Internal service only. No endpoint, job, callback or scheduler invokes this.
   class ProspectiveForecastCapture
-    MODEL_VERSION = "two-sided-empirical-v2-skill-distance"
+    MODEL_VERSION = "two-sided-empirical-v3-objective-ranking"
     class Ineligible < StandardError; end
 
     def initialize(owner:, runner: ProspectiveForecastRunner.new)
