@@ -44,6 +44,9 @@ test("shows actual points and excludes unavailable weeks", async () => {
   expect(await screen.findByText("Actual score incomplete")).toBeTruthy();
   expect(screen.getAllByText("Projection unavailable")).toHaveLength(2);
   expect(screen.getByText("Covered points only")).toBeTruthy();
+  expect(screen.getByText("Projected session record").closest("section")?.querySelector("strong")).toHaveTextContent(
+    "1 – 1 – 0",
+  );
   expect(screen.getByText(/2 \/ 5 matches covered/)).toBeTruthy();
   expect(screen.getByText("Projected finish").closest("section")).toHaveTextContent("forecast unavailable");
   const chart = screen.getByRole("img", { name: /cumulative covered points/i });
@@ -83,7 +86,20 @@ test("projects future match using historical evidence", async () => {
     history_evidence: { "99": { status: "complete", scores } },
   });
   const summary = (await screen.findByText(/Most likely score.*% exact/)).closest("summary")!;
-  expect(screen.getByText("Projected session points")).toBeTruthy();
+  const metric = screen.getByText("Projected session points").closest("section")!;
+  expect(metric.querySelector("strong")?.textContent).toMatch(/^\d+$/);
+  const record = screen.getByText("Projected session record").closest("section")!;
+  const modes = record.querySelector("strong")!.textContent!.split(" / ");
+  for (const mode of modes) {
+    expect(mode).toMatch(/^\d+ – \d+ – \d+$/);
+    expect(
+      mode
+        .split(" – ")
+        .map(Number)
+        .reduce((a, b) => a + b, 0),
+    ).toBe(1);
+  }
+  expect(record).toHaveTextContent("W – L – T");
   expect(
     screen.getByRole("img", { name: /cumulative covered points/i }).querySelector(".apa-outlook-projected-line"),
   ).toBeTruthy();
