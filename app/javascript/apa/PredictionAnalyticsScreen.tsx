@@ -2,6 +2,7 @@ import type { PredictionDataset } from "../types/apaAnalytics.ts";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./compactProjections.css";
+import ProspectiveForecastPanel from "./ProspectiveForecastPanel";
 import BacktestPanel from "./BacktestPanel";
 import PlayerEvidencePanel from "./PlayerEvidencePanel";
 import DatasetCoveragePanel from "./DatasetCoveragePanel";
@@ -55,6 +56,7 @@ export default function PredictionAnalyticsScreen() {
         </p>
       )}
       {!snapshot && !error && <p>Loading historical evidence…</p>}
+      {snapshot?.prospective_forecasts && <ProspectiveForecastPanel report={snapshot.prospective_forecasts} />}
       {snapshot && <DatasetCoveragePanel broad={snapshot.coverage} focused={snapshot.focused_coverage} />}
       {snapshot && (
         <details className="apa-card">
