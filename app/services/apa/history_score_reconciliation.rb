@@ -82,9 +82,7 @@ module Apa
       bonus_status = self.class.bonus_classify(stored, actual, missing.size)
 
       totals[:counts][status] += 1
-      if status == :matching && positions.uniq.sort != EXPECTED_POSITIONS
-        totals[:counts][:partial_matching] += 1
-      end
+      totals[:counts][:partial_matching] += 1 if status == :matching && positions.uniq.sort != EXPECTED_POSITIONS
       totals[:bonus_counts][bonus_status] += 1
       record_difference(totals[:distribution], stored, actual, missing)
       return if status == :matching && bonus_status != :unresolved
