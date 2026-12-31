@@ -9,7 +9,6 @@ import type { predictTwoSided } from "./twoSidedPrediction";
 import { knownSkill, planningPlayer, skillLabel } from "./lineupCombinations";
 
 const percent = (value: number) => Math.round(value * 100) + "%";
-const points = (value: number) => value.toFixed(2);
 const shortName = (player: RosterPlayer) => {
   const parts = player.name.trim().split(/\\s+/);
   return parts.length > 1 ? parts[0][0] + ". " + parts.slice(1).join(" ") : player.name;
@@ -74,9 +73,11 @@ export default function MatchupMatrix({
           </div>
           <details className="apa-muted">
             <summary>About these estimates</summary>Click a cell for evidence. Provisional estimates use current own
-            skill level and opponent-side results at the matchup skill levels. Neutral joint prior: 1.33 points per side
-            and 50% win probability. Undated and future matches excluded. Historical evidence decays with a provisional
-            365-day half-life. Missing data is not a loss. Opponent results are reversed into our scoring perspective.
+            skill level and opponent-side results at the matchup skill levels. The historical score prior uses earlier
+            results at these skill levels, excluding both players. Without eligible population history, the neutral
+            prior weights all six legal integer scores equally, with 50% win probability. Undated and future matches
+            excluded. Historical evidence decays with a provisional 365-day half-life. Missing data is not a loss.
+            Opponent results are reversed into our scoring perspective.
           </details>
           {auditRow && audit?.prediction && (
             <MatchupEvidence auditRow={auditRow} audit={audit} setSelected={setSelected} />
@@ -199,12 +200,12 @@ function MatchupEvidence({
         {audit.prediction.headToHeadMatches} direct same-SL · {audit.prediction.coverage} coverage
       </p>
       <p>
-        Expected points:{" "}
-        {audit.prediction.pointsSampleSize ? points(matchupSummary(audit.prediction).own) : "No evidence"} · Win
+        Most likely score:{" "}
+        {audit.prediction.scoreDistribution.sampleSize ? formatMatchupScore(audit.prediction) : "No evidence"} · Win
         probability:{" "}
-        {audit.prediction.sampleSize ? percent(matchupSummary(audit.prediction).winProbability) : "No evidence"} ·
-        Expected conceded:{" "}
-        {audit.prediction.opponentPointsSampleSize ? points(matchupSummary(audit.prediction).away) : "No evidence"}
+        {audit.prediction.scoreDistribution.sampleSize
+          ? percent(matchupSummary(audit.prediction).winProbability)
+          : "No evidence"}
       </p>
       <div style={{ overflowX: "auto" }}>
         <table className="apa-scout-table">

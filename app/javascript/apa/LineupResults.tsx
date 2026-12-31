@@ -84,12 +84,13 @@ export function LineupResults({
         <details className="apa-muted">
           <summary>How projections work</summary>All {opposingLineups.length} legal opposing lineups and their pairings
           are equally weighted. Both players’ eligible historical results contribute, with shared encounters counted
-          once. Unknown matchups use a uniform prior over six legal score pairs. Range shows extremes of expected score
-          margins, not actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid
-          points result against that opponent skill level. Integer score probabilities are convolved assuming
-          independent individual results conditional on each pairing. The displayed final score is the mode; margins are
-          expected values. Ties refer to equal points before any tiebreak. Bonus points excluded; attendance and captain
-          decisions unknown. Estimates are provisional.
+          once. The skill-conditioned prior uses historical population scores excluding both players. Without eligible
+          history, the prior is uniform over six legal score pairs. Range shows extremes of expected score margins, not
+          actual outcome bounds. Same-SL evidence measures the share of pairings with at least one valid points result
+          against that opponent skill level. Integer score probabilities are convolved assuming independent individual
+          results conditional on each pairing. The displayed final score is the mode; margins are expected values. Ties
+          refer to equal points before any tiebreak. Bonus points excluded; attendance and captain decisions unknown.
+          Estimates are provisional.
         </details>
       )}
       {!candidates.length ? (

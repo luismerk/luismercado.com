@@ -1,4 +1,10 @@
-import type { ScoreObservation, SkillPlayer, PredictionOptions, ScoreDistribution } from "../types/apa.ts";
+import type {
+  ScoreObservation,
+  SkillPlayer,
+  PredictionOptions,
+  ScoreDistribution,
+  HistoricalScorePrior,
+} from "../types/apa.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
 
 export type PredictionPlayer = SkillPlayer & { alias_external_id?: string | null };
@@ -105,7 +111,7 @@ function observations(
 
 // Symmetric Dirichlet prior across legal APA 8-ball score pairs.
 // Partial or contradictory score records cannot establish a joint outcome.
-const SCORE_PAIRS = [
+export const SCORE_PAIRS = [
   [3, 0],
   [2, 0],
   [2, 1],
@@ -113,8 +119,12 @@ const SCORE_PAIRS = [
   [0, 2],
   [0, 3],
 ];
-function scoreDistribution(evidence: readonly WeightedObservation[], priorWeight: number): ScoreDistribution {
-  const counts = SCORE_PAIRS.map(() => priorWeight / SCORE_PAIRS.length);
+function scoreDistribution(
+  evidence: readonly WeightedObservation[],
+  priorWeight: number,
+  scorePrior: HistoricalScorePrior | null,
+): ScoreDistribution {
+  const counts = SCORE_PAIRS.map((_, i) => priorWeight * (scorePrior?.probabilities[i] ?? 1 / SCORE_PAIRS.length));
   let sampleSize = 0;
   let sameLevelSampleSize = 0;
   let directSampleSize = 0;
@@ -144,6 +154,7 @@ function scoreDistribution(evidence: readonly WeightedObservation[], priorWeight
   }));
   return {
     outcomes,
+    ...(scorePrior ? { historicalPrior: scorePrior, priorWeight } : {}),
     sampleSize,
     sameLevelSampleSize,
     directSampleSize,
@@ -163,6 +174,7 @@ export function predictMatchup(
     asOf = null,
     halfLifeDays = DEFAULT_HALF_LIFE_DAYS,
     priorWeight = PRIOR_WEIGHT,
+    scorePrior = null,
     skillDistanceDecay = null,
     evidenceMultipliers = null,
   }: PredictionOptions = {},
@@ -173,6 +185,7 @@ export function predictMatchup(
   if (!validOptions({ asOf, halfLifeDays, priorWeight, skillDistanceDecay })) {
     return null;
   }
+  if (scorePrior && !validScorePrior(scorePrior)) return null;
   const evidence = observations(
     { ...player, skill_level: player.skill_level },
     { ...opponent, skill_level: opponent.skill_level },
@@ -191,11 +204,14 @@ export function predictMatchup(
   );
   const concededWeight = conceded.reduce((sum, item) => sum + item.weight, 0);
   const concededTotal = conceded.reduce((sum, item) => sum + item.weight * item.row.opponent_points, 0);
+  const priorWin = scorePrior?.probabilities.slice(0, 3).reduce((sum, p) => sum + p, 0) ?? 0.5;
+  const priorPoints = (side: number) =>
+    scorePrior ? SCORE_PAIRS.reduce((sum, pair, i) => sum + pair[side] * scorePrior.probabilities[i], 0) : 1.5;
   return {
-    winProbability: (priorWeight * 0.5 + wins) / (priorWeight + weight),
-    expectedPoints: (priorWeight * 1.5 + pointTotal) / (priorWeight + pointWeight),
-    expectedOpponentPoints: (priorWeight * 1.5 + concededTotal) / (priorWeight + concededWeight),
-    scoreDistribution: scoreDistribution(evidence, priorWeight),
+    winProbability: (priorWeight * priorWin + wins) / (priorWeight + weight),
+    expectedPoints: (priorWeight * priorPoints(0) + pointTotal) / (priorWeight + pointWeight),
+    expectedOpponentPoints: (priorWeight * priorPoints(1) + concededTotal) / (priorWeight + concededWeight),
+    scoreDistribution: scoreDistribution(evidence, priorWeight, scorePrior),
     sampleSize: evidence.length,
     sameLevelMatches: evidence.filter((item) => item.sameLevel).length,
     headToHeadMatches: evidence.filter((item) => item.direct).length,
@@ -238,4 +254,12 @@ function validOptions({
     return false;
   }
   return true;
+}
+
+function validScorePrior(prior: HistoricalScorePrior) {
+  return (
+    prior.probabilities.length === SCORE_PAIRS.length &&
+    prior.probabilities.every((p) => Number.isFinite(p) && p > 0) &&
+    Math.abs(prior.probabilities.reduce((sum, p) => sum + p, 0) - 1) < 1e-9
+  );
 }

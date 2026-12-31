@@ -146,7 +146,16 @@ export interface ScoreOutcome {
   probability: number;
 }
 
+export interface HistoricalScorePrior {
+  probabilities: readonly number[];
+  populationSampleSize: number;
+  skillGapSampleSize: number;
+  exactSkillSampleSize: number;
+}
+
 export interface ScoreDistribution {
+  historicalPrior?: HistoricalScorePrior;
+  priorWeight?: number;
   outcomes: ScoreOutcome[];
   sampleSize: number;
   sameLevelSampleSize: number;
@@ -162,6 +171,7 @@ export interface PredictionOptions {
   asOf?: Nullable<number>;
   halfLifeDays?: Nullable<number>;
   priorWeight?: number;
+  scorePrior?: HistoricalScorePrior | null;
   skillDistanceDecay?: Nullable<number>;
   opponentWeight?: number;
   evidenceMultipliers?: Nullable<ReadonlyMap<string, number>>;

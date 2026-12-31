@@ -151,3 +151,22 @@ test("opponent losses provide positive focal evidence with a source label", asyn
   expect(panel.getByText(/Opponent history \(reversed\)/)).toBeVisible();
   expect(panel.getByRole("cell", { name: "3 / 0" })).toBeVisible();
 });
+
+test("the shared matchup forecast uses a separate skill-conditioned population prior", async () => {
+  const panel = await audit([
+    row,
+    {
+      ...row,
+      external_id: "population:b",
+      match_external_id: "b",
+      alias_external_id: "303",
+      player_external_id: "3",
+      opponent_alias_external_id: "404",
+      points: 2,
+      opponent_points: 1,
+    },
+  ]);
+  expect(panel.getByText(/Skill-conditioned prior \(1 exact-SL population results\)/)).toBeVisible();
+  expect(panel.getByText(/1 observations · effective N/)).toBeVisible();
+  expect(panel.getByText(/Most likely score:/)).toBeVisible();
+});
