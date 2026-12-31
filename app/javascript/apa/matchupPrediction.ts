@@ -32,7 +32,7 @@ function observationWeight(direct: boolean, sameLevel: boolean, decay: number | 
   if (sameLevel) {
     return direct ? 2 : 1;
   }
-  return decay === null ? 0.25 : decay ** distance;
+  return (decay ?? 0.25) ** distance;
 }
 
 function coverageLabel(evidence: readonly WeightedObservation[]) {
@@ -56,11 +56,13 @@ function observations(
   const seen = new Set();
   return (rows || [])
     .filter((row): row is ScoreObservation & { skill_level: number; opponent_skill_level: number } => {
+      const key = JSON.stringify([row.match_external_id, row.match_position]);
+      const reverse = evidenceMultipliers?.has(key);
       if (
         !row.external_id ||
         !validSkill(row.skill_level) ||
         !validSkill(row.opponent_skill_level) ||
-        row.skill_level !== player.skill_level ||
+        (!reverse && row.skill_level !== player.skill_level) ||
         typeof row.won !== "boolean"
       ) {
         return false;
@@ -71,23 +73,23 @@ function observations(
       ) {
         return false;
       }
-      const key =
-        row.match_external_id && row.match_position != null
-          ? JSON.stringify([row.match_external_id, row.match_position])
-          : row.external_id;
-      if (seen.has(key)) {
+      const identity = row.match_external_id && row.match_position != null ? key : row.external_id;
+      if (seen.has(identity)) {
         return false;
       }
-      seen.add(key);
+      seen.add(identity);
       return true;
     })
     .map((row) => {
       const direct = Boolean(
         opponent.alias_external_id && row.opponent_alias_external_id === opponent.alias_external_id,
       );
-      const sameLevel = row.opponent_skill_level === opponent.skill_level;
+      const reverse = evidenceMultipliers?.has(JSON.stringify([row.match_external_id, row.match_position]));
+      const distance = reverse
+        ? Math.abs(row.skill_level - player.skill_level)
+        : Math.abs(row.opponent_skill_level - opponent.skill_level);
+      const sameLevel = distance === 0;
       // Mutually exclusive weights: no observation is counted twice.
-      const distance = Math.abs(row.opponent_skill_level - opponent.skill_level);
       const baseWeight = observationWeight(direct, sameLevel, skillDistanceDecay, distance);
       const recency =
         asOf == null || halfLifeDays === null
