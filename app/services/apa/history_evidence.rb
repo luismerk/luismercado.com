@@ -4,7 +4,7 @@ module Apa
       @owner = owner
     end
 
-    def call(teams: [], all: false, focused: false)
+    def call(teams: [], all: false, focused: false, verified_before: nil)
       aliases = teams.flat_map do |team|
         Array(team["players"]) + (team["opponent_rosters"] || {}).values.flat_map { |roster| Array(roster["players"]) }
       end.filter_map { |player| player["alias_external_id"].presence }.uniq
@@ -15,6 +15,13 @@ module Apa
       rows = rows.where(home_membership_id: memberships).or(rows.where(away_membership_id: memberships)) unless all
       rows = HistorySyncScope.new(owner: @owner).evidence_rows(rows) if focused
       rows = rows.includes(team_match: :session, home_membership: [:player, :team], away_membership: [:player, :team])
+      if verified_before
+        rows = rows.where("apa_history_player_matches.updated_at <= ?", verified_before).to_a.select do |row|
+          row.team_match.starts_at && row.team_match.starts_at < verified_before &&
+            row.team_match.updated_at <= verified_before &&
+            HistoryIntegrity.problems(row, owner_id: @owner.id).empty?
+        end
+      end
       if all
         counts = Hash.new(0)
         rows = rows.to_a.select do |row|
