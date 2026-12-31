@@ -1,6 +1,7 @@
 import type { DivisionEvidence, SnapshotTeam } from "../types/apa.ts";
 import type { Week } from "./SessionOutlookScreen";
 import { divisionStandings } from "./DivisionStandings";
+import { convolvePoints, modalPoints, mostLikelyRecords } from "./sessionOutlookMath";
 
 function forecast(row: Week) {
   return row.projection?.recommended?.projection.optimalPairing;
@@ -9,28 +10,28 @@ function forecast(row: Week) {
 function totals(weeks: Week[], count: number) {
   const covered = weeks.filter((row) => row.actual !== undefined || forecast(row)).length;
   const actual = weeks.reduce((sum, row) => sum + (row.actual ?? 0), 0);
-  const expected = weeks.reduce((sum, row) => sum + (forecast(row)?.score ?? 0), 0);
-  return { covered, actual, expected, full: count > 0 && covered === count };
+  const total =
+    chartPoints(weeks)
+      .filter((point) => point !== null)
+      .at(-1)?.value ?? 0;
+  return { covered, actual, total, full: count > 0 && covered === count };
 }
 
 function record(weeks: Week[]) {
-  const result = { wins: 0, losses: 0, ties: 0, count: 0 };
-  for (const row of weeks) {
-    const prediction = forecast(row);
+  const outcomes = weeks.flatMap((row) => {
     if (row.actual !== undefined && row.opponentActual !== undefined) {
-      result.wins += Number(row.actual > row.opponentActual);
-      result.losses += Number(row.actual < row.opponentActual);
-      result.ties += Number(row.actual === row.opponentActual);
-    } else if (prediction) {
-      result.wins += prediction.winProbability;
-      result.losses += prediction.lossProbability;
-      result.ties += prediction.tieProbability;
-    } else {
-      continue;
+      return [
+        {
+          winProbability: Number(row.actual > row.opponentActual),
+          lossProbability: Number(row.actual < row.opponentActual),
+          tieProbability: Number(row.actual === row.opponentActual),
+        },
+      ];
     }
-    result.count++;
-  }
-  return result;
+    const prediction = forecast(row);
+    return prediction ? [prediction] : [];
+  });
+  return { modes: mostLikelyRecords(outcomes), count: outcomes.length };
 }
 
 function Metric({ label, value, note }: { label: string; value: string; note: string }) {
@@ -44,7 +45,7 @@ function Metric({ label, value, note }: { label: string; value: string; note: st
 }
 
 export function SessionMetrics({ weeks, matchCount }: { weeks: Week[]; matchCount: number }) {
-  const { covered, actual, expected, full } = totals(weeks, matchCount);
+  const { covered, actual, total, full } = totals(weeks, matchCount);
   const results = record(weeks);
   const projected = weeks.flatMap((row) => {
     const prediction = forecast(row);
@@ -57,16 +58,18 @@ export function SessionMetrics({ weeks, matchCount }: { weeks: Week[]; matchCoun
     <div className="apa-session-metrics">
       <Metric
         label={full ? "Projected session points" : "Covered points only"}
-        value={covered ? (actual + expected).toFixed(1) : "—"}
-        note={covered ? `${actual} actual · ${expected.toFixed(1)} expected remaining` : "No covered scores"}
+        value={covered ? String(total) : "—"}
+        note={covered ? `${actual} actual · ${total - actual} most likely remaining` : "No covered scores"}
       />
       <Metric
-        label="Expected session record"
-        value={results.count ? `${results.wins.toFixed(1)} – ${results.losses.toFixed(1)}` : "—"}
-        note={
+        label="Projected session record"
+        value={
           results.count
-            ? `${results.ties.toFixed(1)} ties · ${results.count}/${matchCount} matches`
-            : "Wins / losses unavailable"
+            ? results.modes.map(({ wins, losses, ties }) => [wins, losses, ties].join(" – ")).join(" / ")
+            : "—"
+        }
+        note={
+          results.count ? `W – L – T · ${results.count}/${matchCount} matches covered` : "Wins / losses unavailable"
         }
       />
       <Metric label="Projected finish" value="—" note="Division finish forecast unavailable" />
@@ -90,33 +93,23 @@ function quantile(distribution: number[], target: number) {
 }
 
 function chartPoints(weeks: Week[]) {
-  let total = 0;
   let actual = 0;
   let distribution = [1];
   const points: (ChartPoint | null)[] = [{ index: 0, value: 0, lower: 0, upper: 0, projected: false }];
   weeks.forEach((row, index) => {
     const prediction = forecast(row);
-    const value = row.actual ?? prediction?.score;
-    if (value === undefined) {
+    if (row.actual === undefined && !prediction) {
       points.push(null);
       return;
     }
-    total += value;
     if (row.actual !== undefined) {
       actual += row.actual;
     } else if (prediction) {
-      const probabilities = prediction.pointProbabilities;
-      const next = Array<number>(distribution.length + probabilities.length - 1).fill(0);
-      distribution.forEach((weight, i) => {
-        probabilities.forEach((probability, j) => {
-          next[i + j] += weight * probability;
-        });
-      });
-      distribution = next;
+      distribution = convolvePoints(distribution, prediction.pointProbabilities);
     }
     points.push({
       index: index + 1,
-      value: total,
+      value: actual + modalPoints(distribution),
       lower: actual + quantile(distribution, 0.1),
       upper: actual + quantile(distribution, 0.9),
       projected: distribution.length > 1,
@@ -163,7 +156,7 @@ export function SessionForecastPanel({
   evidence?: DivisionEvidence;
 }) {
   const count = team.schedule?.matches?.length ?? 0;
-  const { covered, actual, expected, full } = totals(weeks, count);
+  const { covered, total, full } = totals(weeks, count);
   return (
     <section className="apa-card apa-outlook-forecast">
       <h2>Session forecast</h2>
@@ -175,7 +168,7 @@ export function SessionForecastPanel({
         <dt>Synced points position</dt>
         <dd>{standing(team, evidence)}</dd>
         <dt>{full ? "Projected final points" : "Covered points"}</dt>
-        <dd>{covered ? (actual + expected).toFixed(1) : "—"}</dd>
+        <dd>{covered ? total : "—"}</dd>
         <dt>Central 80% range (covered)</dt>
         <dd>
           <ForecastRange points={chartPoints(weeks)} />
@@ -184,8 +177,9 @@ export function SessionForecastPanel({
         <dd>Unavailable</dd>
       </dl>
       <p className="apa-muted">
-        Synced standings are provisional; official tiebreakers are not applied. Forecast is conditional on the
-        recommended pairings occurring; it assumes independent outcomes and fixed skill levels.
+        Synced standings are provisional; official tiebreakers are not applied. Projected points and the record are the
+        most likely whole-number totals, not rounded averages. Forecast assumes independent outcomes, fixed skill levels
+        and recommended pairings occurring.
       </p>
     </section>
   );
@@ -252,7 +246,7 @@ function PointsChart({ weeks, matchCount }: { weeks: Week[]; matchCount: number 
           point && index > 0 ? (
             <circle key={index} className="apa-outlook-dot" cx={x(index)} cy={y(point.value)} r="4">
               <title>
-                {point.projected ? "Projected" : "Actual"}: {point.value.toFixed(1)} covered points
+                {point.projected ? "Projected" : "Actual"}: {point.value} covered points
               </title>
             </circle>
           ) : null,
