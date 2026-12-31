@@ -11,7 +11,9 @@ cop exclusions.
 
 ```sh
 bundle install
-bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format progress
+# Until Gemfile.lock is regenerated, the dedicated lint CI installs RuboCop separately.
+gem install rubocop rubocop-rails
+rubocop app/services/apa/history_score_reconciliation.rb --format progress
 bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format offenses
 bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format json > /tmp/rubocop-enforced.json
 ```
@@ -20,7 +22,7 @@ To inspect **all** application Ruby for the remaining backlog without
 blocking unrelated pull requests:
 
 ```sh
-bundle exec rubocop --ignore-unrecognized-cops \
+rubocop --ignore-unrecognized-cops \
   app config lib script test --format offenses
 ```
 
