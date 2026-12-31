@@ -11,7 +11,7 @@ cop exclusions.
 
 ```sh
 bundle install
-# Until Gemfile.lock is regenerated, the dedicated lint CI installs RuboCop separately.
+# The dedicated lint workflow installs RuboCop separately until the lockfile is updated.
 gem install rubocop rubocop-rails
 rubocop app/services/apa/history_score_reconciliation.rb --format progress
 bundle exec rubocop app/services/apa/history_score_reconciliation.rb --format offenses
