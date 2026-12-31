@@ -81,13 +81,18 @@ module Apa
       missing = EXPECTED_POSITIONS - positions
       bonus_status = self.class.bonus_classify(stored, actual, missing.size)
 
-      totals[:counts][status] += 1
-      totals[:counts][:partial_matching] += 1 if status == :matching && positions.uniq.sort != EXPECTED_POSITIONS
-      totals[:bonus_counts][bonus_status] += 1
+      tally_match(totals, status, positions, bonus_status)
       record_difference(totals[:distribution], stored, actual, missing)
       return if status == :matching && bonus_status != :unresolved
 
-      totals[:details] << discrepancy(match, stored, actual, status: status, missing: missing, bonus_status: bonus_status)
+      totals[:details] << discrepancy(match, stored, actual, status: status, missing: missing,
+                                                          bonus_status: bonus_status)
+    end
+
+    def tally_match(totals, status, positions, bonus_status)
+      totals[:counts][status] += 1
+      totals[:counts][:partial_matching] += 1 if status == :matching && positions.uniq.sort != EXPECTED_POSITIONS
+      totals[:bonus_counts][bonus_status] += 1
     end
 
     def record_difference(distribution, stored, actual, missing)
@@ -97,7 +102,7 @@ module Apa
       distribution[[missing.empty? ? 'complete' : 'partial', *delta]] += 1
     end
 
-    def discrepancy(match, stored, actual, status:, missing:, bonus_status:)
+    def discrepancy(match, stored, actual, **context)
       {
         id: match.external_id,
         home: match.home_team.name,
@@ -105,9 +110,9 @@ module Apa
         starts_at: match.starts_at,
         stored: stored,
         individual: actual,
-        status: status,
-        missing_positions: missing,
-        bonus_status: bonus_status
+        status: context.fetch(:status),
+        missing_positions: context.fetch(:missing),
+        bonus_status: context.fetch(:bonus_status)
       }
     end
 
