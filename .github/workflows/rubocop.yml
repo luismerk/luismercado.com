@@ -1,0 +1,20 @@
+name: Ruby lint
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rubocop:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.4.13
+          bundler-cache: true
+      - name: RuboCop (enforced scope)
+        run: bundle exec rubocop --format progress
