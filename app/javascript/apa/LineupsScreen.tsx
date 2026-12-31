@@ -199,16 +199,16 @@ function StrategyWorkflow({
               checked={allowConditional}
               onChange={(event) => setAllowConditional(event.target.checked)}
             />
-            Allow provisional and less-supported lineups
+            Allow less-supported lineups
           </label>
           <p className="apa-muted">
             {allowConditional
-              ? "Conditional forecast: provisional skill levels and opponent-only history may be used. Confirm eligibility before play."
-              : "Verified skill levels and own-player match evidence take priority. Legal provisional lineups remain selectable manually."}
+              ? "Conditional forecast: opponent-only history may be used. Unranked players are assumed SL3."
+              : "Unranked players are assumed SL3. Own-player match evidence takes priority."}
           </p>
           {projection.blockedByEvidence && (
             <p role="status">
-              No supported recommendation under these settings. Enable conditional scenarios to explore unverified
+              No supported recommendation under these settings. Enable conditional scenarios to explore less-supported
               lineups.
             </p>
           )}
