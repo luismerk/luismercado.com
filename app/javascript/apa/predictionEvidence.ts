@@ -7,8 +7,12 @@ export function predictionEvidence(prediction?: PredictionEvidenceInput | null) 
   const d = prediction?.scoreDistribution;
   const n = d?.sampleSize || 0;
   const same = d?.sameLevelSampleSize || 0;
+  const prior = d?.historicalPrior;
+  const priorLabel = prior
+    ? `Skill-conditioned prior (${prior.exactSkillSampleSize} exact-SL population results)`
+    : null;
   if (!n) {
-    return "No historical points evidence · Prior only";
+    return ["No historical points evidence · Prior only", priorLabel].filter(Boolean).join(" · ");
   }
   const details = [n + " results", same + " same-SL"];
   if (same < 3) {
@@ -20,5 +24,6 @@ export function predictionEvidence(prediction?: PredictionEvidenceInput | null) 
   if (isInteger(d?.directSampleSize)) {
     details.push(d.directSampleSize + " direct same-SL");
   }
+  if (priorLabel) details.push(priorLabel);
   return details.join(" · ");
 }

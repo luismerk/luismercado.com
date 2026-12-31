@@ -263,7 +263,12 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
                 <strong>{formatProjectedScore(recommended.projection.mostLikelyScores)}</strong>
                 <small>Most likely team score across pairings</small>
                 <span>{(recommended.projection.winProbability * 100).toFixed(1)}% win probability (all pairings)</span>
-                <span>Worst expected margin: {recommended.projection.worstMargin.toFixed(2)}</span>
+                {recommended.projection.worstPairing && (
+                  <span>
+                    Worst-margin pairing score:{" "}
+                    {formatProjectedScore(recommended.projection.worstPairing.mostLikelyScores)}
+                  </span>
+                )}
                 <small>All legal opposing lineups and pairings weighted equally.</small>
               </aside>
             </div>

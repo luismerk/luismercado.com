@@ -4,17 +4,62 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, test, vi } from "vitest";
 import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.tsx";
 
-const players = Array.from({ length: 6 }, (_, i) => ({ name: "Own " + (i + 1), external_id: String(i + 1), alias_external_id: String(101 + i), skill_level: 3 }));
-const opponents = Array.from({ length: 5 }, (_, i) => ({ name: "Rival " + (i + 1), external_id: String(21 + i), alias_external_id: String(201 + i), skill_level: 3 }));
-const team = { external_id: "12", name: "Own", players, opponent_rosters: { "13": { name: "Rival", players: opponents } } };
-const match = { external_id: "99", starts_at: "2099-01-01", home: { external_id: "12", name: "Own" }, away: { external_id: "13", name: "Rival" } };
+const players = Array.from({ length: 6 }, (_, i) => ({
+  name: "Own " + (i + 1),
+  external_id: String(i + 1),
+  alias_external_id: String(101 + i),
+  skill_level: 3,
+}));
+const opponents = Array.from({ length: 5 }, (_, i) => ({
+  name: "Rival " + (i + 1),
+  external_id: String(21 + i),
+  alias_external_id: String(201 + i),
+  skill_level: 3,
+}));
+const team = {
+  external_id: "12",
+  name: "Own",
+  players,
+  opponent_rosters: { "13": { name: "Rival", players: opponents } },
+};
+const match = {
+  external_id: "99",
+  starts_at: "2099-01-01",
+  home: { external_id: "12", name: "Own" },
+  away: { external_id: "13", name: "Rival" },
+};
 const empty = { availability: {}, required_player_ids: [], lineup_player_ids: [] };
-const history = { a: { status: "complete", scores: [{ external_id: "history:a", match_external_id: "a", match_position: 1, player_external_id: "1", alias_external_id: "101", skill_level: 3, opponent_skill_level: 3, won: true, points: 3, opponent_points: 0, starts_at: "2026-01-01" }] } };
+const history = {
+  a: {
+    status: "complete",
+    scores: [
+      {
+        external_id: "history:a",
+        match_external_id: "a",
+        match_position: 1,
+        player_external_id: "1",
+        alias_external_id: "101",
+        skill_level: 3,
+        opponent_skill_level: 3,
+        won: true,
+        points: 3,
+        opponent_points: 0,
+        starts_at: "2026-01-01",
+      },
+    ],
+  },
+};
 const response = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
 async function setup(evidence: React.ComponentProps<typeof TeamLineups>["normalizedHistory"] = history, roster = team) {
-  const fetch = vi.fn<(url: string, opts: {method?: string; body: string}) => Promise<ReturnType<typeof response>>>(() => Promise.resolve(response(empty)));
+  const fetch = vi.fn<(url: string, opts: { method?: string; body: string }) => Promise<ReturnType<typeof response>>>(
+    () => Promise.resolve(response(empty)),
+  );
   vi.stubGlobal("fetch", fetch);
-  render(<MemoryRouter><TeamLineups team={roster} match={match} teams={[roster]} normalizedHistory={evidence} /></MemoryRouter>);
+  render(
+    <MemoryRouter>
+      <TeamLineups team={roster} match={match} teams={[roster]} normalizedHistory={evidence} />
+    </MemoryRouter>,
+  );
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Continue to matchup strategy" }));
   return { user, fetch };
@@ -23,12 +68,12 @@ const section = (name: string) => within(screen.getByRole("heading", { name }).c
 const recommendation = () => section("Recommended lineup");
 const ranking = () => screen.getByLabelText("Ranking strategy");
 test.each([
-  ["margin","Highest projected margin"],
-  ["upside","Highest winning upside"],
-  ["safe","Lowest downside"],
-  ["points","Highest projected points"],
-  ["win","Highest win probability"],
-  ["loss","Lowest loss probability"]
+  ["margin", "Highest projected margin"],
+  ["upside", "Highest winning upside"],
+  ["safe", "Lowest downside"],
+  ["points", "Highest projected points"],
+  ["win", "Highest win probability"],
+  ["loss", "Lowest loss probability"],
 ])("ranking strategy %s updates recommendation label", async (value, label) => {
   const { user } = await setup();
   await user.selectOptions(ranking(), value);
@@ -46,8 +91,10 @@ test("recommended roster includes player with positive evidence", async () => {
 });
 test("recommendation displays win tie and loss probabilities", async () => {
   await setup();
-  for (const label of ["Win probability","Tie probability","Loss probability"]) {
-    expect(recommendation().getByText(label).parentElement!.querySelector("strong")!.textContent).toMatch(/^\d+(\.\d+)?%$/);
+  for (const label of ["Win probability", "Tie probability", "Loss probability"]) {
+    expect(recommendation().getByText(label).parentElement!.querySelector("strong")!.textContent).toMatch(
+      /^\d+(\.\d+)?%$/,
+    );
   }
 });
 test("recommendation explicitly distinguishes coverage from confidence", async () => {
@@ -57,7 +104,10 @@ test("recommendation explicitly distinguishes coverage from confidence", async (
 test("recommended lineup can be selected and saved", async () => {
   const { user, fetch } = await setup();
   await user.click(recommendation().getByRole("button", { name: "Use recommended lineup" }));
-  expect(recommendation().getByRole("button", { name: "Recommended lineup selected" })).toHaveAttribute("aria-pressed", "true");
+  expect(recommendation().getByRole("button", { name: "Recommended lineup selected" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await user.click(recommendation().getByRole("button", { name: "Save current plan" }));
   expect(await recommendation().findByText("Match plan saved.")).toBeVisible();
   const body = JSON.parse(fetch.mock.calls.find(([, opts]) => opts.method === "PUT")![1].body);
@@ -70,18 +120,24 @@ test("strategy pairing lists five distinct opponent targets", async () => {
   const breakdown = outlook.getByText(/One most probable outcome path/).parentElement!;
   const rows = [...breakdown.querySelectorAll(".apa-match-card-list .apa-individual-match-grid")];
   expect(rows).toHaveLength(5);
-  expect(new Set(rows.map(row => row.querySelectorAll(".apa-individual-player span")[1].textContent)).size).toBe(5);
-  const totals = rows.reduce(([own, away], row) => {
-    const [a, b] = row.querySelector(".apa-individual-score strong")!.textContent!.split("–").map(Number);
-    return [own + a, away + b];
-  }, [0, 0]);
+  expect(new Set(rows.map((row) => row.querySelectorAll(".apa-individual-player span")[1].textContent)).size).toBe(5);
+  const totals = rows.reduce(
+    ([own, away], row) => {
+      const [a, b] = row.querySelector(".apa-individual-score strong")!.textContent!.split("–").map(Number);
+      return [own + a, away + b];
+    },
+    [0, 0],
+  );
   expect(outlook.getByText(new RegExp(`Total: ${totals.join(" – ")}`))).toBeVisible();
 });
 test("strategy lineup selection updates workflow", async () => {
   const { user } = await setup();
   await user.click(section("Team outlook").getByRole("button", { name: "Select strategy lineup" }));
   expect(section("Match workflow").getByText(/Lineup selected/)).toBeVisible();
-  expect(section("Team outlook").getByRole("button", { name: "Strategy lineup selected" })).toHaveAttribute("aria-pressed", "true");
+  expect(section("Team outlook").getByRole("button", { name: "Strategy lineup selected" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   expect(section("Team outlook").getByText(/Selected lineup #/)).toBeVisible();
   expect(section("Team outlook").getByRole("button", { name: "Save strategy plan" })).toBeEnabled();
 });
@@ -99,7 +155,7 @@ test("evidence-backed player has additional opponent suggestions", async () => {
 test("projection methodology explains prior and bonus exclusion", async () => {
   const { user } = await setup();
   await user.click(screen.getByText("How projections work"));
-  expect(screen.getByText(/Unknown matchups use a uniform prior/)).toBeVisible();
+  expect(screen.getByText(/the prior is uniform over six legal score pairs/)).toBeVisible();
 });
 test("no historical evidence falls back to skill ranking", async () => {
   await setup({});
