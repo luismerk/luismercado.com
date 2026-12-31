@@ -4,8 +4,8 @@ import { predictionEvidence } from "./predictionEvidence";
 import { formatMatchupScore, matchupSummary, projectionTone } from "./lineupProjection";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { crossSessionEvidence } from "./historyEvidence";
-import { predictMatchup } from "./matchupPrediction";
+import { lineupMatchupPredictor } from "./lineupMatchupPredictions";
+import type { predictTwoSided } from "./twoSidedPrediction";
 import { knownSkill, planningPlayer, skillLabel } from "./lineupCombinations";
 
 const percent = (value: number) => Math.round(value * 100) + "%";
@@ -74,9 +74,9 @@ export default function MatchupMatrix({
           </div>
           <details className="apa-muted">
             <summary>About these estimates</summary>Click a cell for evidence. Provisional estimates use current own
-            skill level, not opponent-side form. Neutral joint prior: 1.33 points per side and 50% win probability.
-            Undated and future matches excluded. Historical evidence decays with a provisional 365-day half-life.
-            Missing data is not a loss.
+            skill level and opponent-side results at the matchup skill levels. Neutral joint prior: 1.33 points per side
+            and 50% win probability. Undated and future matches excluded. Historical evidence decays with a provisional
+            365-day half-life. Missing data is not a loss. Opponent results are reversed into our scoring perspective.
           </details>
           {auditRow && audit?.prediction && (
             <MatchupEvidence auditRow={auditRow} audit={audit} setSelected={setSelected} />
@@ -87,7 +87,7 @@ export default function MatchupMatrix({
   );
 }
 
-type MatchupCell = { other: RosterPlayer & { skill_level: number }; prediction: ReturnType<typeof predictMatchup> };
+type MatchupCell = { other: RosterPlayer & { skill_level: number }; prediction: ReturnType<typeof predictTwoSided> };
 type MatchupRow = { player: LineupPlayer; cells: MatchupCell[] };
 function ProjectionTable({
   opponents,
@@ -189,6 +189,10 @@ function MatchupEvidence({
         </button>
       </div>
       <p>Joint-score projection: {predictionEvidence(audit.prediction)}</p>
+      <p className="apa-muted">
+        Scores and results are shown from our side’s perspective; recorded opponent refers to the original historical
+        record.
+      </p>
       <p>
         All eligible observations: {audit.prediction.sampleSize} observations · effective N{" "}
         {audit.prediction.effectiveSampleSize.toFixed(1)} · {audit.prediction.sameLevelMatches} same opponent SL ·{" "}
@@ -206,11 +210,19 @@ function MatchupEvidence({
         <table className="apa-scout-table">
           <thead>
             <tr>
-              {["Date", "Opponent", "SL", "Result", "Points", "Base weight", "Recency", "Weight", "Source"].map(
-                (label) => (
-                  <th key={label}>{label}</th>
-                ),
-              )}
+              {[
+                "Date",
+                "Recorded opponent",
+                "SL",
+                "Result",
+                "Points",
+                "Base weight",
+                "Recency",
+                "Weight",
+                "Source",
+              ].map((label) => (
+                <th key={label}>{label}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -229,6 +241,7 @@ function MatchupEvidence({
                 <td>{(row.recency * 100).toFixed(1)}%</td>
                 <td>{row.weight.toFixed(3)}</td>
                 <td>
+                  {row.evidencePerspective === "opponent" && <small>Opponent history (reversed) · </small>}
                   {row.match_external_id ? (
                     <a
                       href={
@@ -270,15 +283,12 @@ function matchupMatrixModel({
   const side = [match.home, match.away].find((entry) => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
   const opponents = (opponent?.players || []).map(planningPlayer).filter(knownSkill);
-  const { entries } = crossSessionEvidence(teams || [team], players, normalizedHistory);
-  const histories = new Map(entries.map(({ player, history }) => [player.id, history?.scores || []]));
-  const cutoff = timestamp(match.starts_at);
-  const options = Number.isFinite(cutoff) ? { asOf: Math.min(cutoff, Date.now()) } : { asOf: Date.now() };
+  const predict = lineupMatchupPredictor({ teams: teams || [team], players, opponents, normalizedHistory, match });
   const matrix = players.map((player) => ({
     player,
     cells: opponents.map((other) => ({
       other,
-      prediction: predictMatchup(player, other, histories.get(player.id), options),
+      prediction: predict(player, other),
     })),
   }));
   const auditRow = matrix.find((row) => row.player.id === selected?.playerId);

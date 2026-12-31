@@ -1,11 +1,9 @@
 import type { SnapshotTeam, ScheduleMatch, EvidenceMap, PlayerId } from "../types/apa.ts";
-import { timestamp } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
 import type { ProjectedLineup } from "./lineupProjection.ts";
 import { useEffect, useState } from "react";
 import { projectLineups, compareMatchups } from "./lineupProjection";
-import { crossSessionEvidence } from "./historyEvidence";
-import { predictMatchup } from "./matchupPrediction";
+import { lineupMatchupPredictor } from "./lineupMatchupPredictions";
 import { filterLineups, lineupCombinations, knownSkill, planningPlayer } from "./lineupCombinations";
 
 export async function readJson<T extends { error?: string }>(path: string, signal: AbortSignal): Promise<T> {
@@ -140,23 +138,17 @@ export function lineupPlanningModel({
     .filter(knownSkill)
     .map((player, id) => ({ ...player, id }));
   const opposingLineups = lineupCombinations(opponents);
-  const histories = new Map(
-    crossSessionEvidence(teams || [team], players, normalizedHistory).entries.map(({ player, history }) => [
-      player.id,
-      history?.scores || [],
-    ]),
-  );
-  const cutoff = timestamp(match?.starts_at);
-  const asOf = Number.isFinite(cutoff) ? Math.min(cutoff, Date.now()) : Date.now();
+  const predict = lineupMatchupPredictor({
+    teams: teams || [team],
+    players,
+    opponents,
+    normalizedHistory,
+    match,
+  });
   const predictions = new Map(
     players
       .filter(knownSkill)
-      .map((player) => [
-        player.id,
-        new Map(
-          opponents.map((other) => [other.id, predictMatchup(player, other, histories.get(player.id), { asOf })]),
-        ),
-      ]),
+      .map((player) => [player.id, new Map(opponents.map((other) => [other.id, predict(player, other)]))]),
   );
   const hasEvidence = [...predictions.values()].some((row) =>
     [...row.values()].some((p) => (p?.scoreDistribution?.sampleSize ?? 0) > 0),

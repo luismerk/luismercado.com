@@ -115,7 +115,10 @@ function SessionForecast({
       </div>
       <section className="apa-outlook-weekly">
         <h2>Weekly lineup projections</h2>
-        <p className="apa-muted">Independent weekly recommendations respect saved availability and required players.</p>
+        <p className="apa-muted">
+          Independent weekly recommendations use both teams’ available historical evidence and respect saved
+          availability and required players. Coverage describes evidence, not calibrated confidence.
+        </p>
         {!matches.length ? <p>No synchronized schedule available.</p> : <WeeklyTable weeks={weeks} team={team} />}
       </section>
       <DivisionStandings evidence={snapshot.division_evidence?.[team.external_id]} />
@@ -166,10 +169,11 @@ function WeekScore({ row }: { row: Week }) {
   return (
     <span className="apa-outlook-score-cell">
       <strong className="apa-outlook-score" data-tone={Math.sign(forecast.margin)}>
-        {forecast.mostLikelyScores.map((pair) => pair.join(" – ")).join(" / ")}
+        {forecast.average.toFixed(2)} – {forecast.opponentAverage.toFixed(2)} expected points
       </strong>
       <small>
-        Projected · {forecast.average.toFixed(1)} – {forecast.opponentAverage.toFixed(1)} expected points
+        Most likely: {forecast.mostLikelyScores.map((pair) => pair.join(" – ")).join(" / ")} ·{" "}
+        {(forecast.mostLikelyProbability * 100).toFixed(1)}%{forecast.mostLikelyScores.length > 1 ? " each" : ""}
       </small>
     </span>
   );
@@ -186,6 +190,20 @@ function weekNote(row: Week) {
     return "Recommended lineup";
   }
   return "Not projected";
+}
+
+function WeekEvidence({ coverage, sameLevelCoverage }: { coverage: number; sameLevelCoverage: number }) {
+  let label = "Evidence available";
+  if (coverage === 0) {
+    label = "Prior only";
+  } else if (coverage < 1 || sameLevelCoverage < 1) {
+    label = "Limited evidence";
+  }
+  return (
+    <small className="apa-outlook-week-evidence">
+      {label} · {(coverage * 100).toFixed(0)}% covered · {(sameLevelCoverage * 100).toFixed(0)}% same-SL
+    </small>
+  );
 }
 
 function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
@@ -210,7 +228,10 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
           <small className="apa-outlook-mobile-label">Lineup SL </small>
           {recommended?.total_skill ?? "—"}
         </span>
-        <span className="apa-outlook-note">{weekNote(row)}</span>
+        <span className="apa-outlook-note">
+          {weekNote(row)}
+          {projected && <WeekEvidence coverage={projected.coverage} sameLevelCoverage={projected.sameLevelCoverage} />}
+        </span>
         <span aria-hidden="true" className="apa-outlook-chevron" />
       </summary>
       <div className="apa-outlook-expanded">
@@ -223,7 +244,7 @@ function WeekPreview({ row, team }: { row: Week; team: SnapshotTeam }) {
               <aside className="apa-outlook-pairing-summary">
                 <small>Expected team points</small>
                 <strong>
-                  {recommended.projection.average.toFixed(1)} – {recommended.projection.opponentAverage.toFixed(1)}
+                  {recommended.projection.average.toFixed(2)} – {recommended.projection.opponentAverage.toFixed(2)}
                 </strong>
                 <span>{(recommended.projection.winProbability * 100).toFixed(1)}% win probability</span>
                 <span>Meets 23-rule (total SL: {recommended.total_skill})</span>

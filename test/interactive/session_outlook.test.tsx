@@ -67,6 +67,8 @@ test("shows snapshot request failure", async () => {
 test("projects future match using historical evidence", async () => {
   const scores = players.map((p, i) => ({
     external_id: String(i + 100),
+    match_external_id: "99",
+    match_position: i + 1,
     player_external_id: p.external_id,
     opponent_external_id: opponents[i].external_id,
     starts_at: "2025-01-01",
@@ -127,4 +129,48 @@ test("shows only synchronized standings and never invents session odds", async (
   expect(screen.getByText("Projected finish").closest("section")).toHaveTextContent("—");
   expect(screen.getByText("Session win probability").nextElementSibling).toHaveTextContent("Unavailable");
   expect(screen.getByText("Central 80% range (covered)").nextElementSibling).toHaveTextContent("—");
+});
+
+test("weekly projections respond to differing opponent histories at identical skill levels", async () => {
+  const strong = { external_id: "14", name: "Strong rival" };
+  const strongPlayers = opponents.map((p, i) => ({ ...p, external_id: String(i + 41) }));
+  const scores = [opponents, strongPlayers].flatMap((roster, index) =>
+    roster.flatMap((p, i) =>
+      Array.from({ length: 4 }, (_, j) => ({
+        external_id: `score-${index}-${i}-${j}`,
+        match_external_id: `match-${index}-${i}-${j}`,
+        match_position: 1,
+        player_external_id: p.external_id,
+        starts_at: "2025-12-01",
+        skill_level: 3,
+        opponent_skill_level: 3,
+        points: index ? 3 : 0,
+        opponent_points: index ? 0 : 3,
+        won: Boolean(index),
+      })),
+    ),
+  );
+  show({
+    teams: [
+      {
+        ...team,
+        schedule: { matches: [matches[2], { ...matches[2], external_id: "6", week: 4, away: strong }] },
+        opponent_rosters: { "13": { players: opponents }, "14": { players: strongPlayers } },
+      },
+    ],
+    history_evidence: { "99": { status: "complete", scores } },
+  });
+  const weakSummary = (await screen.findByText("Rival", { selector: "summary strong" })).closest("summary")!;
+  const strongSummary = screen.getByText("Strong rival", { selector: "summary strong" }).closest("summary")!;
+  const expected = (summary: HTMLElement) =>
+    Number(
+      within(summary)
+        .getByText(/expected points$/)
+        .textContent?.split(" ")[0],
+    );
+  expect(expected(weakSummary)).toBeGreaterThan(expected(strongSummary));
+  expect(expected(weakSummary)).toBeGreaterThan(6.67);
+  expect(expected(strongSummary)).toBeLessThan(6.67);
+  expect(within(weakSummary).getByText(/Most likely:.*%/)).toBeVisible();
+  expect(within(strongSummary).getByText(/100% covered · 100% same-SL/)).toBeVisible();
 });
