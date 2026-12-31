@@ -88,3 +88,6 @@
   .apa-session-week summary > :last-child { grid-column: 4; grid-row: 1; }
   .apa-outlook-mobile-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; color: var(--apa-muted); font-weight: normal; }
 }
+
+
+.apa-outlook-week-evidence { display: block; font-size: .73rem; line-height: 1.25; margin-top: 2px; }

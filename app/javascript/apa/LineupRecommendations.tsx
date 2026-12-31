@@ -183,7 +183,10 @@ export function RecommendedLineup({
               recommended.projection.opponentAverage,
             )}
           </strong>
-          <span>Most likely final score (us – them)</span>
+          <span>
+            Most likely final score (us – them) · {(recommended.projection.mostLikelyProbability * 100).toFixed(1)}%
+            {recommended.projection.mostLikelyScores.length > 1 ? " each" : ""}
+          </span>
         </div>
         <div>
           <strong>{recommended.total_skill}/23</strong>

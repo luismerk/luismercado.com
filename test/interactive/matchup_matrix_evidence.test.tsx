@@ -7,12 +7,35 @@ import MatchupMatrix from "../../app/javascript/apa/MatchupMatrix.tsx";
 const player = { id: "1", external_id: "1", alias_external_id: "101", name: "Player One", skill_level: 3 };
 const opponent = { external_id: "2", alias_external_id: "202", name: "Opponent One", skill_level: 3 };
 import type { ScoreObservation } from "../../app/javascript/types/apa.ts";
-const row = { external_id: "history:a", match_external_id: "a", match_position: 1, player_external_id: "1", alias_external_id: "101", opponent_alias_external_id: "202", opponent_name: "Historical Rival", skill_level: 3, opponent_skill_level: 3, won: true, points: 3, opponent_points: 0, starts_at: "2026-01-01" };
+const row = {
+  external_id: "history:a",
+  match_external_id: "a",
+  match_position: 1,
+  player_external_id: "1",
+  alias_external_id: "101",
+  opponent_alias_external_id: "202",
+  opponent_name: "Historical Rival",
+  skill_level: 3,
+  opponent_skill_level: 3,
+  won: true,
+  points: 3,
+  opponent_points: 0,
+  starts_at: "2026-01-01",
+};
 function setup(rows: ScoreObservation[] = [row], players = [player], opponents = [opponent], starts_at = "2099-01-01") {
   const team = { external_id: "12", name: "Own", players, opponent_rosters: { "13": { players: opponents } } };
-  const match = { external_id: "99", home: { external_id: "12", name: "Own" }, away: { external_id: "13", name: "Rival" }, starts_at };
+  const match = {
+    external_id: "99",
+    home: { external_id: "12", name: "Own" },
+    away: { external_id: "13", name: "Rival" },
+    starts_at,
+  };
   const normalizedHistory = { a: { scores: rows } };
-  render(<MemoryRouter><MatchupMatrix team={team} match={match} normalizedHistory={normalizedHistory} players={players} /></MemoryRouter>);
+  render(
+    <MemoryRouter>
+      <MatchupMatrix team={team} match={match} normalizedHistory={normalizedHistory} players={players} />
+    </MemoryRouter>,
+  );
   return userEvent.setup();
 }
 const cell = () => screen.getByRole("button", { name: /Player One versus Opponent One:/ });
@@ -31,7 +54,10 @@ test("losing evidence produces negative points tone", () => {
   expect(cell()).toHaveAttribute("data-tone", "negative");
 });
 test("balanced evidence produces neutral win probability tone", async () => {
-  const user = setup([row, { ...row, external_id: "history:b", match_external_id: "b", won: false, points: 0, opponent_points: 3 }]);
+  const user = setup([
+    row,
+    { ...row, external_id: "history:b", match_external_id: "b", won: false, points: 0, opponent_points: 3 },
+  ]);
   await user.click(screen.getByRole("button", { name: "Win %" }));
   expect(cell()).toHaveAttribute("data-tone", "even");
 });
@@ -52,7 +78,10 @@ test("audit exposes direct same-skill evidence", async () => {
 });
 test("audit links to original official match", async () => {
   const panel = await audit();
-  expect(panel.getByRole("link", { name: "APA #a" })).toHaveAttribute("href", "https://league.poolplayers.com/Philadelphia/match/a");
+  expect(panel.getByRole("link", { name: "APA #a" })).toHaveAttribute(
+    "href",
+    "https://league.poolplayers.com/Philadelphia/match/a",
+  );
 });
 test("audit displays recorded opponent and score", async () => {
   const panel = await audit();
@@ -78,9 +107,9 @@ test("duplicate match position counted only once", async () => {
   const panel = await audit([row, { ...row, external_id: "duplicate" }]);
   expect(panel.getByText(/1 observations/)).toBeVisible();
 });
-test("missing source match ID is explicit", async () => {
-  const panel = await audit([{ ...row, match_external_id: null }]);
-  expect(panel.getByRole("cell", { name: "Unavailable" })).toBeVisible();
+test("missing source match ID is excluded because it cannot be deduplicated", () => {
+  setup([{ ...row, match_external_id: null }]);
+  expect(cell()).toHaveAttribute("data-tone", "unknown");
 });
 test("missing opponent name falls back to unknown", async () => {
   const panel = await audit([{ ...row, opponent_name: null }]);
@@ -90,7 +119,7 @@ test.each([
   ["undated", { starts_at: null }],
   ["future", { starts_at: "2099-02-01" }],
   ["different own skill", { skill_level: 4 }],
-  ["contradictory points", { points: 0, opponent_points: 3 }]
+  ["contradictory points", { points: 0, opponent_points: 3 }],
 ])("%s evidence does not populate score cell", (_label, changes) => {
   setup([{ ...row, ...changes }]);
   expect(cell()).toHaveAttribute("data-tone", "unknown");
@@ -104,4 +133,21 @@ test("verified identities link to player profiles", () => {
   setup();
   expect(screen.getByTitle("Player One")).toHaveAttribute("href", "/players/101");
   expect(screen.getByTitle("Opponent One")).toHaveAttribute("href", "/players/202");
+});
+
+test("opponent losses provide positive focal evidence with a source label", async () => {
+  const panel = await audit([
+    {
+      ...row,
+      player_external_id: "2",
+      alias_external_id: "202",
+      opponent_alias_external_id: "999",
+      points: 0,
+      opponent_points: 3,
+      won: false,
+    },
+  ]);
+  expect(cell()).toHaveAttribute("data-tone", "positive");
+  expect(panel.getByText(/Opponent history \(reversed\)/)).toBeVisible();
+  expect(panel.getByRole("cell", { name: "3 / 0" })).toBeVisible();
 });

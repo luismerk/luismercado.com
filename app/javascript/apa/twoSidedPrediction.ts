@@ -58,7 +58,19 @@ export function predictTwoSided(
       rows.push(reverse ? reverseObservation(row, player, opponent) : row);
     }
   }
-  return predictMatchup(player, opponent, rows, { ...options, evidenceMultipliers: multipliers });
+  const prediction = predictMatchup(player, opponent, rows, { ...options, evidenceMultipliers: multipliers });
+  if (!prediction) {
+    return null;
+  }
+  return {
+    ...prediction,
+    contributingMatches: prediction.contributingMatches.map((row) => ({
+      ...row,
+      evidencePerspective: multipliers.has(JSON.stringify([row.match_external_id, row.match_position]))
+        ? ("opponent" as const)
+        : ("own" as const),
+    })),
+  };
 }
 
 function validObservation(row: ScoreObservation, asOf: PredictionOptions["asOf"]) {
