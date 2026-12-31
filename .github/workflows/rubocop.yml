@@ -17,7 +17,7 @@ jobs:
           ruby-version: 3.4.13
       - name: Install lint dependencies
         run: |
-          gem install rubocop -v '~> 1.70' --no-document
-          gem install rubocop-rails -v '~> 2.31' --no-document
+          gem install rubocop -v 1.93.0 --no-document
+          gem install rubocop-rails -v 2.38.0 --no-document
       - name: RuboCop (initial enforced scope)
         run: rubocop app/services/apa/history_score_reconciliation.rb --format progress
