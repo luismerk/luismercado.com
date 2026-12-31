@@ -13,6 +13,8 @@ const pageNames: Record<string, string | undefined> = {
   "/practice": "Practice Tracker",
   "/admin/practice-invitations": "Invite Practice Players",
   "/login": "Sign In",
+  "/forgot-password": "Forgot Password",
+  "/reset-password": "Reset Password",
   "/activate": "Activate Your Account",
 };
 
