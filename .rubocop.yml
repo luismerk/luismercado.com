@@ -1,6 +1,4 @@
-# Rails-aware RuboCop defaults, with explicit maintainability targets.
-# First pass is scoped to a refactored service and the lint configuration itself.
-# Expand Include alongside behavior-preserving refactors, not via blanket disables.
+# Rails-aware RuboCop: enforce maintainability rules in a focused initial scope.
 plugins:
   - rubocop-rails
 
