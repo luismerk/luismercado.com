@@ -3,7 +3,7 @@ Rails.application.routes.draw do
     request.host == ENV.fetch('APA_HOST', Rails.env.production? ? 'apa.luismercado.com' : 'apa.localhost')
   }
   pool_host = lambda { |request|
-    (Rails.env.production? ? ENV['POOL_ENABLED'] == 'true' : ENV['POOL_PREVIEW_ENABLED'] == 'true') && request.host == ENV.fetch(
+    request.host == ENV.fetch(
       'POOL_HOST', Rails.env.production? ? 'pool.luismercado.com' : 'pool.localhost'
     )
   }
@@ -17,6 +17,10 @@ Rails.application.routes.draw do
     get 'admin/practice-invitations', to: 'pool/practice_invitations#index', as: :pool_practice_invitations,
                                       constraints: pool_host
     post 'admin/practice-invitations', to: 'pool/practice_invitations#create', constraints: pool_host
+    get 'forgot-password', to: 'pool/password_resets#new'
+    post 'forgot-password', to: 'pool/password_resets#request_reset'
+    get 'reset-password', to: 'pool/password_resets#edit'
+    post 'reset-password', to: 'pool/password_resets#update'
     get 'login', to: 'pool/sessions#new', as: :pool_login, constraints: pool_host
     post 'login', to: 'pool/sessions#create', constraints: pool_host
     delete 'logout', to: 'pool/sessions#destroy', as: :pool_logout, constraints: pool_host
@@ -37,6 +41,10 @@ Rails.application.routes.draw do
       post 'activate', to: 'invitations#create'
       get 'admin/practice-invitations', to: 'practice_invitations#index', as: :practice_invitations
       post 'admin/practice-invitations', to: 'practice_invitations#create'
+      get 'forgot-password', to: 'password_resets#new'
+      post 'forgot-password', to: 'password_resets#request_reset'
+      get 'reset-password', to: 'password_resets#edit'
+      post 'reset-password', to: 'password_resets#update'
       get 'login', to: 'sessions#new', as: :login
       post 'login', to: 'sessions#create'
       delete 'logout', to: 'sessions#destroy', as: :logout

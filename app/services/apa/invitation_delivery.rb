@@ -38,6 +38,10 @@ module Apa
           }, Html: { Data: html, Charset: 'UTF-8' } }
         } }
       }
+      deliver(payload, runner: runner)
+    end
+
+    def self.deliver(payload, runner: Open3.method(:capture3))
       # Use a private temporary payload file instead of /dev/stdin, whose
       # availability can depend on the execution environment. Never place the
       # activation token in argv or logs. Tempfile removes the file on exit.

@@ -29,7 +29,7 @@ document.querySelectorAll("[data-pool-theme-toggle]").forEach((button) => {
   });
 });
 
-const invitationToken = document.querySelector<HTMLInputElement>("#apa-invitation-token");
+const invitationToken = document.querySelector<HTMLInputElement>("#apa-invitation-token, #apa-password-reset-token");
 if (invitationToken && window.location.hash) {
   const token = new URLSearchParams(window.location.hash.slice(1)).get("token");
   if (token) {
