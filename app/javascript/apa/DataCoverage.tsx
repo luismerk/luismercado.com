@@ -1,5 +1,6 @@
 import type { LeagueSnapshot, RosterPlayer } from "../types/apa.ts";
 import type { OpponentCoverage, CoverageMatch } from "../types/apaSync.ts";
+import PlayerHistoryCoverageTable from "./PlayerHistoryCoverageTable";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -89,6 +90,7 @@ export default function DataCoverage({
         </ul>
         <p className="apa-muted">No imported results does not establish that a player has played before.</p>
       </details>
+      {data.player_coverage && <PlayerHistoryCoverageTable players={data.player_coverage} />}
       <MissingOpponentRosters onlyGaps={onlyGaps} setOnlyGaps={setOnlyGaps} data={data} />
       <details>
         <summary>Missing team schedules ({data.missing_schedules.length})</summary>
