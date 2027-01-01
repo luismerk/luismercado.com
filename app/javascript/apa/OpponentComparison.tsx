@@ -3,6 +3,7 @@ import { isInteger } from "../types/apa.ts";
 import { Link } from "react-router-dom";
 import { lineupCombinations } from "./lineupCombinations";
 import { HistoryEvidence } from "./OpponentEvidence";
+import { isByeMatch } from "./byeMatch";
 
 function RosterColumn({
   name,
@@ -72,6 +73,14 @@ export default function OpponentComparison({
   teams?: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
 }) {
+  if (isByeMatch(match)) {
+    return (
+      <section className="apa-card apa-scout">
+        <h2>Bye week — no opponent to scout</h2>
+        <p>No opponent roster synchronization is needed.</p>
+      </section>
+    );
+  }
   const side = [match.home, match.away].find((entry) => entry && entry.external_id !== team.external_id);
   const opponent = side && team.opponent_rosters?.[side.external_id];
   const statuses: Record<string, string> = {
