@@ -2,6 +2,7 @@ import type { EvidenceMap } from "../types/apa.ts";
 import { historicalOpponentAppearances, opponentLineupWeights } from "./opponentLineupWeights.ts";
 import { lineupCombinations } from "./lineupCombinations.ts";
 import { teamReplayEvidence } from "./teamReplayEvidence.ts";
+import type { ScoreObservation } from "../types/apa.ts";
 
 export type OpponentUsageBacktest = {
   count: number;
@@ -42,7 +43,7 @@ export function backtestOpponentUsage(
       if (playedAliases.size !== 5) continue;
       const combinations = lineupCombinations(roster);
       const target = combinations.findIndex((lineup) => lineup.player_ids.every((id) =>
-        playedAliases.has(roster[id].alias_external_id)));
+        playedAliases.has(roster.find((player) => player.id === id)?.alias_external_id ?? "")));
       if (target < 0) continue;
       const usage = opponentLineupWeights(combinations, roster, appearances, team, match.time);
       if (!usage.sampleSize) continue;
