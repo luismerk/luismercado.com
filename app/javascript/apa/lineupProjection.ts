@@ -136,10 +136,12 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
     return lineups;
   }
   const orders: { ids: PlayerId[]; weight: number }[] = [];
-  const weights = weighting?.weights.length === opponentLineups.length &&
+  const weights =
+    weighting?.weights.length === opponentLineups.length &&
     weighting.weights.every((weight) => Number.isFinite(weight) && weight >= 0) &&
     Math.abs(weighting.weights.reduce((sum, weight) => sum + weight, 0) - 1) < 1e-8
-    ? weighting.weights : opponentLineups.map(() => 1 / opponentLineups.length);
+      ? weighting.weights
+      : opponentLineups.map(() => 1 / opponentLineups.length);
   let lineupWeight = 0;
   function permute(prefix: PlayerId[], rest: PlayerId[]) {
     if (!rest.length) {
@@ -280,8 +282,10 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           scenarios: orders.length,
           coverage: covered / 5,
           sameLevelCoverage: sameLevelCovered / 5,
-          opponentWeightSource: weighting?.source === "historical" && weights === weighting.weights ? "historical" : "uniform",
-          opponentWeightSamples: weighting?.source === "historical" && weights === weighting.weights ? weighting.sampleSize : 0,
+          opponentWeightSource:
+            weighting?.source === "historical" && weights === weighting.weights ? "historical" : "uniform",
+          opponentWeightSamples:
+            weighting?.source === "historical" && weights === weighting.weights ? weighting.sampleSize : 0,
         },
       };
     })
