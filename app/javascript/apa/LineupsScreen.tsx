@@ -320,7 +320,7 @@ function selectedMatchPlan(selected: SnapshotTeam | undefined, search: URLSearch
             item.scored !== true,
         )
         .sort((a, b) => timestamp(a.starts_at) - timestamp(b.starts_at))[0];
-  const planningClosed = isPlanningClosed(selected, match);
+  const planningClosed = match && isByeMatch(match) ? false : isPlanningClosed(selected, match);
   return { match, planningClosed };
 }
 
