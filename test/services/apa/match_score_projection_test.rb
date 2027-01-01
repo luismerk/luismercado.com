@@ -167,6 +167,25 @@ class Apa::MatchScoreProjectionTest < ActiveSupport::TestCase
     end
   end
 
+  test 'paired score diagnostics preserve strict prediction eligibility' do
+    home = score(11, 101, 1, true, 2)
+    away = score(21, 201, 1, false, 1)
+    cases = [
+      [away.merge('matchForfeited' => true), 'contain excluded play'],
+      [away.merge('player' => nil), 'have invalid identities'],
+      [away.merge('skillLevel' => 1), 'have invalid skills'],
+      [away.except('matchForfeited'), 'have invalid play flags'],
+      [away.merge('winLoss' => 'W'), 'have invalid winners'],
+      [away.merge('eightBallWins' => -1), 'have invalid racks'],
+      [away.merge('eightBallMatchPointsEarned' => 2), 'have invalid points']
+    ]
+    cases.each do |invalid, reason|
+      match = finalized_match([home], [invalid])
+      assert_empty project(match)
+      assert_equal "Historical paired scores #{reason}.", Apa::MatchScoreProjection.empty_score_reason(match)
+    end
+  end
+
   test 'preserves unrated players on either side of completed matches' do
     [[0, 3], [3, 0], [0, 0]].each do |home_skill, away_skill|
       [true, false].each do |home_wins|
