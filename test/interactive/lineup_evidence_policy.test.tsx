@@ -145,3 +145,22 @@ test("session outlook carries explicit conditional scenarios into the match plan
   expect(screen.getByLabelText("Allow less-supported lineups")).toBeChecked();
   expect(screen.getByText(/Own-player evidence: 3\/5/)).toBeVisible();
 }, 20000);
+
+test("planner skips upcoming byes but explicitly selected byes show no planning controls", async () => {
+  sessionStorage.clear();
+  const bye = { ...match, external_id: "98", starts_at: "2098-01-01", away: { external_id: "14", name: " BYE " } };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+    ok: true,
+    status: 200,
+    json: async () => url === "/api/league-snapshot"
+      ? { teams: [{ ...team, schedule: { matches: [bye, match] } }], history_evidence: normalizedHistory }
+      : empty,
+  })));
+  const first = render(<MemoryRouter initialEntries={["/lineups"]}><LineupsScreen /></MemoryRouter>);
+  expect(await screen.findByText(/Planning week 2/)).toBeVisible();
+  first.unmount();
+  render(<MemoryRouter initialEntries={["/lineups?team=12&match=98"]}><LineupsScreen /></MemoryRouter>);
+  expect(await screen.findByText("Bye week — no match to plan")).toBeVisible();
+  expect(screen.queryByText("Match workflow")).not.toBeInTheDocument();
+  expect(screen.queryByText(/unsupported opponent roster/)).not.toBeInTheDocument();
+});

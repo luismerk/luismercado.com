@@ -1,5 +1,6 @@
 import type { LeagueSnapshot, SnapshotTeam, ScheduleMatch, EvidenceMap } from "../types/apa.ts";
 import { timestamp } from "../types/apa.ts";
+import { isByeMatch } from "./byeMatch";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./compactProjections.css";
@@ -312,6 +313,7 @@ function selectedMatchPlan(selected: SnapshotTeam | undefined, search: URLSearch
     : matches
         .filter(
           (item) =>
+            !isByeMatch(item) &&
             item.starts_at &&
             Date.parse(item.starts_at) >= Date.now() &&
             item.status !== "COMPLETED" &&
@@ -343,6 +345,15 @@ function MatchPlannerContent({
   teams: SnapshotTeam[];
   snapshot: LeagueSnapshot | null;
 }) {
+  if (match && isByeMatch(match)) {
+    return (
+      <section className="apa-card">
+        <h2>Bye week — no match to plan</h2>
+        <p>No opposing team is scheduled for this week.</p>
+        <Link to="/matches">View schedule</Link>
+      </section>
+    );
+  }
   return (
     <>
       <>
