@@ -10,9 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_093000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_235900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "apa_password_reset_limits", force: :cascade do |t|
+    t.string "bucket", null: false
+    t.datetime "expires_at", null: false
+    t.integer "attempts", default: 0, null: false
+    t.index ["bucket"], name: "index_apa_password_reset_limits_on_bucket", unique: true
+    t.index ["expires_at"], name: "index_apa_password_reset_limits_on_expires_at"
+  end
 
   create_table "apa_history_discovery_checkpoints", force: :cascade do |t|
     t.bigint "owner_id", null: false
