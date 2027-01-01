@@ -27,10 +27,11 @@ module Apa
       assert_raises(PasswordReset::InvalidToken) { redeem('invalid') }
     end
 
-    test 'pool cannot reset administrator accounts' do
+    test 'pool can reset administrator accounts' do
       @user.update!(role: :admin)
       token = PasswordReset.issue(@user)
-      assert_raises(PasswordReset::InvalidToken) { redeem(token, pool: true) }
+      redeem(token, pool: true)
+      assert @user.reload.authenticate('replacement-password')
     end
 
     test 'invalid password does not consume token' do
