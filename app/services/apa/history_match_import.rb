@@ -32,6 +32,7 @@ module Apa
                 else
                   pending.where(scores_imported_at: nil).or(pending.where('scores_attempted_at < ?', 7.days.ago))
                 end
+      pending = pending.without_forfeit_exclusions unless match_external_id
       pending = pending.where('starts_at >= ?', cutoff) if cutoff && !match_external_id
       pending = if match_external_id
                   pending.where(external_id: match_external_id)
