@@ -17,7 +17,10 @@ function CoverageSummary({ players }: { players: PlayerHistoryCoverage[] }) {
   return (
     <div className="apa-team-summary">
       {metrics.map(([label, value]) => (
-        <div key={label}><small>{label}</small><strong>{value}</strong></div>
+        <div key={label}>
+          <small>{label}</small>
+          <strong>{value}</strong>
+        </div>
       ))}
     </div>
   );
@@ -27,11 +30,19 @@ export default function PlayerHistoryCoverageTable({ players }: { players: Playe
   const [search, setSearch] = useState("");
   const [onlyGaps, setOnlyGaps] = useState(false);
   const [sort, setSort] = useState("name");
-  const visible = players.filter((p) => (!onlyGaps || hasGap(p)) && p.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const visible = players.filter(
+    (p) => (!onlyGaps || hasGap(p)) && p.name.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   visible.sort((a, b) => {
-    if (sort === "scores") { return b.pending_team_matches - a.pending_team_matches; }
-    if (sort === "schedules") { return b.missing_schedules - a.missing_schedules; }
-    if (sort === "evidence") { return a.eligible_matches - b.eligible_matches; }
+    if (sort === "scores") {
+      return b.pending_team_matches - a.pending_team_matches;
+    }
+    if (sort === "schedules") {
+      return b.missing_schedules - a.missing_schedules;
+    }
+    if (sort === "evidence") {
+      return a.eligible_matches - b.eligible_matches;
+    }
     return a.name.localeCompare(b.name);
   });
   return (
@@ -42,18 +53,31 @@ export default function PlayerHistoryCoverageTable({ players }: { players: Playe
         unavailable; completed discovery and zero known gaps do not establish complete APA history.
       </p>
       <CoverageSummary players={players} />
-      <p className="apa-muted">Schedule gaps indicate missing import confirmations, not necessarily missing matches. Shared team gaps can affect multiple players. Use Fill history gaps or Retry unresolved scores above to recover known gaps.</p>
+      <p className="apa-muted">
+        Schedule gaps indicate missing import confirmations, not necessarily missing matches. Shared team gaps can affect
+        multiple players. Use Fill history gaps or Retry unresolved scores above to recover known gaps.
+      </p>
       <div className="apa-roster-actions">
-        <label>Search players <input value={search} onChange={(e) => setSearch(e.target.value)} /></label>
-        <label><input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only players with gaps</label>
-        <label>Sort by <select value={sort} onChange={(e) => setSort(e.target.value)}>
-          <option value="name">Name</option>
-          <option value="scores">Most pending scores</option>
-          <option value="schedules">Most missing schedules</option>
-          <option value="evidence">Least eligible evidence</option>
-        </select></label>
+        <label>
+          Search players <input value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        <label>
+          <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only players with
+          gaps
+        </label>
+        <label>
+          Sort by{" "}
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="name">Name</option>
+            <option value="scores">Most pending scores</option>
+            <option value="schedules">Most missing schedules</option>
+            <option value="evidence">Least eligible evidence</option>
+          </select>
+        </label>
       </div>
-      <p>Showing {visible.length} of {players.length} players</p>
+      <p>
+        Showing {visible.length} of {players.length} players
+      </p>
       <div className="apa-coverage-table-wrap">
         <table className="apa-scout-table">
           <thead>
