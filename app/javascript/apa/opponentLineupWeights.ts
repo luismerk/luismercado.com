@@ -21,9 +21,7 @@ export function historicalOpponentAppearances(
   history: EvidenceMap = {},
 ): Appearance[] {
   const { matchEntries } = crossSessionEvidence(teams, [], history);
-  const consolidated = Object.fromEntries(
-    matchEntries.map((entry, index) => [String(index), entry]),
-  );
+  const consolidated = Object.fromEntries(matchEntries.map((entry, index) => [String(index), entry]));
   const complete = teamReplayEvidence(consolidated, Infinity).complete;
   const appearances: Appearance[] = [];
   for (const match of complete) {
@@ -56,25 +54,32 @@ export function opponentLineupWeights(
 ): OpponentLineupWeights {
   const uniform = Array.from({ length: lineups.length }, () => 1 / lineups.length);
   const fallback: OpponentLineupWeights = { weights: uniform, source: "uniform", sampleSize: 0 };
-  if (!lineups.length || !teamId || !Number.isFinite(cutoff)) return fallback;
+  if (!lineups.length || !teamId || !Number.isFinite(cutoff)) {
+    return fallback;
+  }
   const identities = new Map(opponents.map((opponent) => [opponent.id, opponent.alias_external_id]));
   const validLineups = lineups.map((lineup) => lineup.player_ids.map((id) => identities.get(id)));
   const counts = new Array<number>(lineups.length).fill(0);
   let sampleSize = 0;
   for (const appearance of appearances) {
-    if (appearance.team !== teamId || appearance.time >= cutoff || appearance.time < cutoff - 365 * DAY_MS) continue;
-    const index = validLineups.findIndex(
-      (aliases) => aliases.every((alias) => alias && appearance.aliases.has(alias)),
-    );
-    if (index < 0) continue; // Different roster/session or a lineup no longer legal.
+    if (appearance.team !== teamId || appearance.time >= cutoff || appearance.time < cutoff - 365 * DAY_MS) {
+      continue;
+    }
+    const index = validLineups.findIndex((aliases) => aliases.every((alias) => alias && appearance.aliases.has(alias)));
+    if (index < 0) {
+      continue; // Different roster/session or a lineup no longer legal.
+    }
     const ageDays = (cutoff - appearance.time) / DAY_MS;
     counts[index] += Math.pow(0.5, ageDays / HALF_LIFE_DAYS);
     sampleSize++;
   }
-  if (!sampleSize) return fallback;
+  if (!sampleSize) {
+    return fallback;
+  }
   const observed = counts.reduce((sum, count) => sum + count, 0);
   // A twelve-match uniform pseudocount prevents single observations from dominating.
-  const weights = counts.map((count, index) => (count + OPPONENT_LINEUP_PRIOR_MATCHES * uniform[index]) /
-    (observed + OPPONENT_LINEUP_PRIOR_MATCHES));
+  const weights = counts.map(
+    (count, index) => (count + OPPONENT_LINEUP_PRIOR_MATCHES * uniform[index]) / (observed + OPPONENT_LINEUP_PRIOR_MATCHES),
+  );
   return { weights, source: "historical", sampleSize };
 }
