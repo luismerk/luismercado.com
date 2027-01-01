@@ -100,7 +100,7 @@ export function summarizeScores(scores: Float64Array, scenarios: number) {
     expectedOpponentPoints,
   };
 }
-// All legal opponent lineups and bijective pairings are equally weighted.
+// Legal opponent lineups receive empirical weights when reliable history exists; pairing orders stay uniform.
 // Extremes are of expected scores, not actual outcome bounds.
 export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">> = T & {
   projection: ScoreSummary & {
@@ -121,6 +121,8 @@ export type ProjectedLineup<T extends Pick<Lineup, "player_ids" | "total_skill">
     scenarios: number;
     coverage: number;
     sameLevelCoverage: number;
+    opponentWeightSource: "historical" | "uniform";
+    opponentWeightSamples: number;
   };
 };
 export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skill">>(
@@ -128,14 +130,21 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
   opponentLineups: readonly Pick<Lineup, "player_ids">[],
   predictions: PredictionMatrix,
   strategy = "margin",
+  weighting?: { weights: readonly number[]; source: "historical" | "uniform"; sampleSize: number },
 ): (T | ProjectedLineup<T>)[] {
   if (!opponentLineups.length) {
     return lineups;
   }
-  const orders: PlayerId[][] = [];
+  const orders: { ids: PlayerId[]; weight: number }[] = [];
+  const weights = weighting?.weights.length === opponentLineups.length &&
+    weighting.weights.every((weight) => Number.isFinite(weight) && weight >= 0) &&
+    Math.abs(weighting.weights.reduce((sum, weight) => sum + weight, 0) - 1) < 1e-8
+    ? weighting.weights : opponentLineups.map(() => 1 / opponentLineups.length);
+  let lineupIndex = 0;
+  let lineupWeight = 0;
   function permute(prefix: PlayerId[], rest: PlayerId[]) {
     if (!rest.length) {
-      orders.push(prefix);
+      orders.push({ ids: prefix, weight: lineupWeight / 120 });
       return;
     }
     rest.forEach((id, i) =>
@@ -145,7 +154,11 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       ),
     );
   }
-  opponentLineups.forEach((lineup) => permute([], lineup.player_ids));
+  opponentLineups.forEach((lineup, index) => {
+    lineupIndex = index;
+    lineupWeight = weights[lineupIndex];
+    permute([], lineup.player_ids);
+  });
   return lineups
     .map((lineup) => {
       let min = Infinity;
@@ -162,14 +175,14 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       let strategyValue = -Infinity;
       let optimalPairing: OptimalPairing | null = null;
       let worstPairing: BestPairing | null = null;
-      const evaluated: { order: PlayerId[]; score: number; opponentScore: number }[] = [];
+      const evaluated: { order: PlayerId[]; score: number; opponentScore: number; weight: number }[] = [];
       const scores = new Float64Array(256);
-      for (const order of orders) {
+      for (const { ids: order, weight } of orders) {
         const distribution = convolveScores(
           lineup.player_ids.map((id, i) => predictions.get(id)?.get(order[i])?.scoreDistribution?.outcomes ?? neutral),
         );
         for (let i = 0; i < 256; i++) {
-          scores[i] += distribution[i];
+          scores[i] += distribution[i] * weight;
         }
         let score = 0;
         let opponentScore = 0;
@@ -191,14 +204,14 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
             pairingSameLevel++;
           }
         });
-        covered += pairingCovered;
-        sameLevelCovered += pairingSameLevel;
-        opponentTotal += opponentScore;
+        covered += pairingCovered * weight;
+        sameLevelCovered += pairingSameLevel * weight;
+        opponentTotal += opponentScore * weight;
         const margin = score - opponentScore;
         const summary = summarizeScores(distribution, 1);
         const pairing = { opponentIds: order, score, opponentScore, ...summary };
         if (margin > 1e-9) {
-          favorable++;
+          favorable += weight;
         }
         if (margin > bestMargin) {
           bestMargin = margin;
@@ -225,13 +238,13 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
             optimalPairing = option;
           }
         }
-        evaluated.push({ order, score, opponentScore });
+        evaluated.push({ order, score, opponentScore, weight });
         min = Math.min(min, score);
         max = Math.max(max, score);
-        total += score;
+        total += score * weight;
       }
-      const average = total / orders.length;
-      const opponentAverage = opponentTotal / orders.length;
+      const average = total;
+      const opponentAverage = opponentTotal;
       const distance = (p: (typeof evaluated)[number]) =>
         Math.abs(p.score - average) + Math.abs(p.opponentScore - opponentAverage);
       const representative = evaluated.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
@@ -251,11 +264,11 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       return {
         ...lineup,
         projection: {
-          ...summarizeScores(scores, orders.length),
-          jointScoreProbabilities: Array.from(scores, (weight) => weight / orders.length),
-          average: total / orders.length,
-          opponentAverage: opponentTotal / orders.length,
-          margin: (total - opponentTotal) / orders.length,
+          ...summarizeScores(scores, 1),
+          jointScoreProbabilities: Array.from(scores),
+          average: total,
+          opponentAverage: opponentTotal,
+          margin: total - opponentTotal,
           bestMargin,
           worstMargin,
           favorable,
@@ -267,8 +280,10 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           best: max,
           worst: min,
           scenarios: orders.length,
-          coverage: covered / (orders.length * 5),
-          sameLevelCoverage: sameLevelCovered / (orders.length * 5),
+          coverage: covered / 5,
+          sameLevelCoverage: sameLevelCovered / 5,
+          opponentWeightSource: weighting?.source === "historical" && weights === weighting.weights ? "historical" : "uniform",
+          opponentWeightSamples: weighting?.source === "historical" && weights === weighting.weights ? weighting.sampleSize : 0,
         },
       };
     })
