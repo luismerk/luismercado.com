@@ -21,7 +21,7 @@ module Apa
 
       user.with_lock do
         verified = User.find_signed(proof, purpose: purpose(user))
-        raise InvalidToken unless verified == user && (!pool || user.practice_only?)
+        raise InvalidToken unless verified == user
 
         if password.blank? || password.bytesize > 72 || password != password_confirmation
           user.errors.add(:password, 'must be present, at most 72 bytes, and match confirmation')
