@@ -53,18 +53,19 @@ export default function PlayerHistoryCoverageTable({ players }: { players: Playe
       </p>
       <CoverageSummary players={players} />
       <p className="apa-muted">
-        Schedule gaps indicate missing import confirmations, not necessarily missing matches. Shared team gaps can affect
-        multiple players. Use Fill history gaps or Retry unresolved scores above to recover known gaps.
+        Schedule gaps are unconfirmed imports, not necessarily missing matches. Shared team gaps can affect multiple
+        players. Use Fill history gaps or Retry unresolved scores above to recover known gaps.
       </p>
       <div className="apa-roster-actions">
         <label>
           Search players <input value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <label>
-          <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only players with gaps
+          <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only players with
+          gaps
         </label>
         <label>
-          Sort by{" "}
+          Sort by
           <select value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="name">Name</option>
             <option value="scores">Most pending scores</option>
