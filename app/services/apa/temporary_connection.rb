@@ -218,6 +218,7 @@ module Apa
       return { deferred: true } if match['isFinalized'] == false || match['isScored'] == false
 
       scores = MatchScoreProjection.call(match, match_id: id, team_id: home_team_id)
+      raise UnexpectedResponse, MatchScoreProjection.empty_score_reason(match) if scores.empty?
       rosters = %w[home away].to_h do |side|
         rows = match.dig(side, 'roster')
         raise UnexpectedResponse, 'Missing historical roster.' unless rows.is_a?(Array)

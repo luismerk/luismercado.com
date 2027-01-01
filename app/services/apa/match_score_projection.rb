@@ -49,6 +49,18 @@ module Apa
       end
     end
 
+    # Called only after the result structure has passed projection validation.
+    def self.empty_score_reason(match)
+      rows = match.fetch('results').flat_map { |side| side.fetch('scores') }
+      return 'Missing historical scoresheet.' if rows.empty?
+      return 'Historical scores contain only forfeits.' if rows.all? { |row| row['matchForfeited'] == true }
+      return 'Historical scores contain only incomplete or doubles matches.' if rows.all? do |row|
+        row['incompleteMatch'] == true || row['doublesMatch'] == true
+      end
+
+      'No valid historical individual scores.'
+    end
+
     def self.valid_score?(row)
       row['player'].is_a?(Hash) &&
         [row['id'], row.dig('player', 'id')].all? { |id| id.to_s.match?(/\A[1-9][0-9]{0,19}\z/) } &&
