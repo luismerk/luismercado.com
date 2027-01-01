@@ -62,8 +62,42 @@ module Apa
         match.fetch('results').all? { |side| side.fetch('scores').count { |row| row['matchPositionNumber'] == position } == 1 }
       end
 
-      'No valid historical individual scores.'
+      groups = match.fetch('results').map { |side| side.fetch('scores').group_by { |row| row['matchPositionNumber'] } }
+      reasons = (1..5).filter_map do |position|
+        pair = groups.map { |group| group[position] }
+        next unless pair.all? { |entries| entries&.one? }
+
+        paired_score_reason(pair.map(&:first))
+      end.uniq
+      reasons.one? ? reasons.first : 'Historical scores have mixed validation failures.'
     end
+
+    def self.paired_score_reason(pair)
+      return 'Historical paired scores contain excluded play.' if pair.any? do |row|
+        %w[matchForfeited incompleteMatch doublesMatch].any? { |key| row[key] == true }
+      end
+      return 'Historical paired scores have invalid identities.' unless pair.all? do |row|
+        row['player'].is_a?(Hash) &&
+          [row['id'], row.dig('player', 'id')].all? { |id| id.to_s.match?(/\A[1-9][0-9]{0,19}\z/) }
+      end
+      if pair.map { |row| row['id'].to_s }.uniq.one? || pair.map { |row| row.dig('player', 'id').to_s }.uniq.one?
+        return 'Historical paired scores have invalid identities.'
+      end
+      return 'Historical paired scores have invalid skills.' unless pair.all? do |row|
+        skill = row['skillLevel']
+        skill.is_a?(Integer) && (skill.zero? || skill.between?(2, 7))
+      end
+      return 'Historical paired scores have invalid play flags.' unless pair.all? do |row|
+        %w[matchForfeited incompleteMatch doublesMatch].all? { |key| row[key] == false }
+      end
+      return 'Historical paired scores have invalid winners.' unless pair.map { |row| row['winLoss'] }.sort_by(&:to_s) == %w[L W]
+      return 'Historical paired scores have invalid racks.' unless pair.all? do |row|
+        row['eightBallWins'].is_a?(Integer) && row['eightBallWins'] >= 0
+      end
+
+      'Historical paired scores have invalid points.'
+    end
+    private_class_method :paired_score_reason
 
     def self.valid_score?(row)
       row['player'].is_a?(Hash) &&
