@@ -39,6 +39,8 @@ class ApaPasswordResetsTest < ActionDispatch::IntegrationTest
     assert @user.reload.authenticate('original-password')
   end
   test 'pool reset forms and request use the pool account scope' do
+    previous_preview = ENV['POOL_PREVIEW_ENABLED']
+    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     host! ENV.fetch('POOL_HOST', 'pool.localhost')
     get '/login'
     assert_select 'a[href="/forgot-password"]'
@@ -52,5 +54,7 @@ class ApaPasswordResetsTest < ActionDispatch::IntegrationTest
     get '/reset-password'
     assert_response :success
     assert_select '#apa-password-reset-token'
+  ensure
+    ENV['POOL_PREVIEW_ENABLED'] = previous_preview
   end
 end
