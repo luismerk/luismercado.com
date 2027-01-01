@@ -1,6 +1,18 @@
 require 'test_helper'
 
 class ApaTemporaryConnectionTest < ActiveSupport::TestCase
+  test 'opponent candidates skip explicit byes but retain unknown names' do
+    now = Time.current
+    own = { external_id: '12', name: 'Own' }
+    matches = [
+      { home: own, away: { external_id: '13', name: ' BYE ' } },
+      { home: { external_id: '12', name: 'Bye' }, away: { external_id: '14', name: 'Other' } },
+      { home: own, away: { external_id: '15', name: nil } }
+    ].map { |match| match.merge(starts_at: (now + 1.day).iso8601) }
+
+    assert_equal ['15'], Apa::TemporaryConnection.scheduled_opponent_candidates({ '12' => matches }, now: now).pluck(:external_id)
+  end
+
   def response(teams = [{ 'id' => 12, 'name' => 'Example Team', 'division' => { 'type' => 'EIGHT' } }])
     JSON.generate([{ data: { viewer: { __typename: 'Member', teams: teams } } }])
   end
