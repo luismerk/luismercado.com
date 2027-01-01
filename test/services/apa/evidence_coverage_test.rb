@@ -27,7 +27,25 @@ class ApaEvidenceCoverageTest < ActiveSupport::TestCase
     assert_equal([['30', 2, 1, true], ['31', 1, 2, false]], scores.map do |row|
       row.values_at(:alias_external_id, :points, :opponent_points, :won)
     end)
+    Apa::LeagueSnapshot.create!(owner: owner, synced_at: Time.current, teams: [
+      { 'players' => [{ 'name' => 'Player 0', 'alias_external_id' => '30', 'skill_level' => 3 }],
+        'opponent_rosters' => { '21' => { 'players' => [
+          { 'name' => 'Player 1', 'alias_external_id' => '31', 'skill_level' => 4 },
+          { 'name' => 'New player', 'alias_external_id' => '32', 'skill_level' => nil }
+        ] } } }
+    ])
     coverage = Apa::DataCoverage.new(owner: owner).call
+    by_alias = coverage.fetch(:player_coverage).index_by { |row| row[:alias_external_id] }
+    assert_equal %w[30 31 32], by_alias.keys.sort
+    %w[30 31].each do |id|
+      assert_equal [3, 3, 1, 1, 1], by_alias.fetch(id).values_at(
+        :imported_matches, :current_skill_matches, :eligible_matches, :eligible_current_skill_matches, :missing_schedules
+      )
+      assert_nil by_alias.fetch(id)[:official_matches]
+    end
+    assert_equal 0, by_alias.fetch('32')[:imported_matches]
+    assert_nil by_alias.fetch('32')[:pending_sessions]
+    assert_not by_alias.fetch('32')[:discovery_checked]
     assert_equal [3, 3, 0, 3],
                  coverage.values_at(:eligible_matches, :imported_matches, :pending_matches, :partial_matches)
     assert_equal %w[20 21], coverage[:missing_schedules].map { |row| row[:id] }.sort

@@ -8,7 +8,24 @@ export interface CoverageMatch {
   attempted_at: string | null;
   imported_positions?: number;
 }
+export interface PlayerHistoryCoverage {
+  alias_external_id: string;
+  name: string;
+  skill_level: number | null;
+  imported_matches: number;
+  current_skill_matches: number | null;
+  eligible_matches: number;
+  eligible_current_skill_matches: number | null;
+  earliest: string | null;
+  latest: string | null;
+  discovery_checked: boolean;
+  pending_sessions: number | null;
+  missing_schedules: number;
+  pending_team_matches: number;
+  official_matches: number | null;
+}
 export interface DataCoverageResult {
+  player_coverage?: PlayerHistoryCoverage[];
   bye_matches: number;
   eligible_matches: number;
   imported_matches: number;
