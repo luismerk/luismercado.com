@@ -24,7 +24,12 @@ export function opponentCoverage(teams: readonly SnapshotTeam[], now = Date.now(
   const entries = new Map<string, { name: string | null; ready: boolean }>();
   for (const team of teams.filter((t) => t.in_latest_sync)) {
     for (const match of team.schedule?.matches || []) {
-      if (isByeMatch(match) || !(timestamp(match.starts_at) >= now) || match.status === "COMPLETED" || match.scored === true) {
+      if (
+        isByeMatch(match) ||
+        !(timestamp(match.starts_at) >= now) ||
+        match.status === "COMPLETED" ||
+        match.scored === true
+      ) {
         continue;
       }
       const other = [match.home, match.away].find((side) => side && side.external_id !== team.external_id);
