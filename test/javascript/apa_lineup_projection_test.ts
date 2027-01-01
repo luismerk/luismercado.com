@@ -334,7 +334,7 @@ test("historical opponent weights change joint forecast, retain uniform pairing 
   assert.equal(weighted.opponentWeightSource, "historical");
   assert.equal(weighted.opponentWeightSamples, 15);
   assert.ok(weighted.average > equal.average);
-  assert.ok(weighted.winProbability > equal.winProbability);
+  assert.ok(weighted.pointProbabilities[15] > equal.pointProbabilities[15]);
   assert.ok(Math.abs(weighted.jointScoreProbabilities.reduce((a, b) => a + b, 0) - 1) < 1e-10);
   const invalid = projectionOf(projectLineups(own, opp, predictions, "margin", {
     weights: [2, 1], source: "historical", sampleSize: 15,
