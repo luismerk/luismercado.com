@@ -84,7 +84,11 @@ export function LineupResults({
         <details className="apa-muted">
           <summary>How projections work</summary>Each lineup is ranked using its evidence-backed recommended pairing for
           the selected strategy, just like Session Outlook. The score and win probability assume that pairing occurs.
-          All-pairings risk uses {opponentWeights.source === "historical" ? "smoothed historical usage from " + opponentWeights.sampleSize + " prior complete matches" : "equal weighting because usable opponent lineup history is unavailable"} across {opposingLineups.length} legal opposing lineups. Pairing order stays uniform.
+          All-pairings risk uses{" "}
+          {opponentWeights.source === "historical"
+            ? "smoothed historical usage from " + opponentWeights.sampleSize + " prior complete matches"
+            : "equal weighting because usable opponent lineup history is unavailable"}{" "}
+          across {opposingLineups.length} legal opposing lineups. Pairing order stays uniform.
           Worst-margin pairing is selected by lowest expected margin, not the worst possible actual outcome. Both
           players’ eligible historical results contribute, with shared encounters counted once. The skill-conditioned
           prior uses historical population scores excluding both players. Without eligible history, the prior is uniform
