@@ -1,0 +1,29 @@
+name: Rails security (Brakeman)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  brakeman:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.4.13
+          bundler-cache: true
+      - name: Scan Rails application
+        run: bundle exec brakeman --no-pager --format json --output brakeman-report.json
+      - name: Upload Brakeman findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brakeman-report
+          path: brakeman-report.json
+          if-no-files-found: warn
