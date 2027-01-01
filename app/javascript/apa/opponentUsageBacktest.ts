@@ -1,5 +1,6 @@
-import type { EvidenceMap, ScoreObservation } from "../types/apa.ts";
+import type { EvidenceMap } from "../types/apa.ts";
 import { historicalOpponentAppearances, opponentLineupWeights } from "./opponentLineupWeights.ts";
+import { lineupCombinations } from "./lineupCombinations.ts";
 import { teamReplayEvidence } from "./teamReplayEvidence.ts";
 
 export type OpponentUsageBacktest = {
@@ -18,7 +19,7 @@ export type OpponentUsageBacktest = {
  */
 export function backtestOpponentUsage(
   history: EvidenceMap,
-  rosterByTeam: ReadonlyMap<string, readonly { id: number; alias_external_id: string }[]>,
+  rosterByTeam: ReadonlyMap<string, readonly { id: number; alias_external_id: string; name: string; skill_level: number }[]>,
   now = Date.now(),
 ): OpponentUsageBacktest {
   const evidence = teamReplayEvidence(history, now);
@@ -39,7 +40,7 @@ export function backtestOpponentUsage(
       if (!roster || roster.length < 5 || roster.length > 8) continue;
       const playedAliases = new Set<string>(played);
       if (playedAliases.size !== 5) continue;
-      const combinations = combinationsOfFive(roster);
+      const combinations = lineupCombinations(roster);
       const target = combinations.findIndex((lineup) => lineup.player_ids.every((id) =>
         playedAliases.has(roster[id].alias_external_id)));
       if (target < 0) continue;
@@ -69,15 +70,3 @@ function brierUniform(n: number) {
   return 1 - 1 / n;
 }
 
-function combinationsOfFive(roster: readonly { id: number; alias_external_id: string }[]) {
-  const result: { player_ids: number[] }[] = [];
-  function visit(start: number, ids: number[]) {
-    if (ids.length === 5) {
-      result.push({ player_ids: ids });
-      return;
-    }
-    for (let i = start; i < roster.length; i++) visit(i + 1, [...ids, roster[i].id]);
-  }
-  visit(0, []);
-  return result;
-}
