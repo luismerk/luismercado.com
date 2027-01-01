@@ -2,7 +2,6 @@ import type { EvidenceMap } from "../types/apa.ts";
 import { historicalOpponentAppearances, opponentLineupWeights } from "./opponentLineupWeights.ts";
 import { lineupCombinations } from "./lineupCombinations.ts";
 import { teamReplayEvidence } from "./teamReplayEvidence.ts";
-import type { ScoreObservation } from "../types/apa.ts";
 
 export type OpponentUsageBacktest = {
   count: number;
