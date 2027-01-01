@@ -19,6 +19,11 @@ module Apa
       players = scope.players
       discovery = HistoryDiscovery.new(owner: @owner, connection: @connection).call(token: token, players: players,
                                                                                     max_requests: 12, time_budget: 8, cutoff: cutoff, sync_started_at: sync_started_at)
+      if %w[authorization_expired authorization_rejected].include?(discovery.dig(:interruption, :reason))
+        return progress.merge(batch: { discovery: discovery,
+                                       schedules: { imported_teams: 0, requests: 0, status: 'interrupted' },
+                                       matches: { requests: 0, status: 'interrupted' } })
+      end
       if discovery[:status] != 'interrupted'
         recovery = HistoryDivisionRecovery.new(owner: @owner, connection: @connection).call(token: token,
                                                                                             players: players, cutoff: cutoff)
