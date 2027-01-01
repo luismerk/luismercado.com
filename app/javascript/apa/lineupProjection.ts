@@ -140,7 +140,6 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
     weighting.weights.every((weight) => Number.isFinite(weight) && weight >= 0) &&
     Math.abs(weighting.weights.reduce((sum, weight) => sum + weight, 0) - 1) < 1e-8
     ? weighting.weights : opponentLineups.map(() => 1 / opponentLineups.length);
-  let lineupIndex = 0;
   let lineupWeight = 0;
   function permute(prefix: PlayerId[], rest: PlayerId[]) {
     if (!rest.length) {
@@ -155,8 +154,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
     );
   }
   opponentLineups.forEach((lineup, index) => {
-    lineupIndex = index;
-    lineupWeight = weights[lineupIndex];
+    lineupWeight = weights[index];
     permute([], lineup.player_ids);
   });
   return lineups
