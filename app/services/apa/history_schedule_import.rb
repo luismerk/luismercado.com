@@ -7,17 +7,17 @@ module Apa
       @connection = connection
     end
 
-    # Only membership-discovered teams are eligible; schedule opponents do not
-    # expand the discovery frontier.
+    # Explicit roster scope includes teams discovered indirectly through scores.
+    # Without a scope, retain the membership-discovered frontier.
     def call(token:, max_requests: 20, time_budget: 20, cutoff: nil, team_ids: nil)
       raise TemporaryConnection::Disabled, 'History import requires admin access.' unless @owner.admin?
 
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + time_budget
       requests = 0
       imported = 0
-      teams = HistoryTeam.where(owner: @owner).where.not(membership_discovered_at: nil)
-                         .joins(:session).order(Arel.sql('apa_history_teams.schedule_imported_at ASC NULLS FIRST'), 'apa_history_sessions.year DESC, apa_history_sessions.external_id DESC', :id)
-      teams = teams.where(id: team_ids) if team_ids
+      teams = HistoryTeam.where(owner: @owner)
+      teams = team_ids ? teams.where(id: team_ids) : teams.where.not(membership_discovered_at: nil)
+      teams = teams.joins(:session).order(Arel.sql('apa_history_teams.schedule_imported_at ASC NULLS FIRST'), 'apa_history_sessions.year DESC, apa_history_sessions.external_id DESC', :id)
       teams = teams.where('apa_history_sessions.year >= ?', cutoff.year) if cutoff
       teams.each do |team|
         next if team.schedule_imported_at && team.schedule_imported_at > 1.day.ago
