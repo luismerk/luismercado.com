@@ -150,7 +150,8 @@ function SessionForecast({
           Unranked players are assumed SL3. The selected strategy ranks supported lineups. Scores assume those pairings
           occur; expand a week to see risk across all eligible opposing lineups. Saved availability and required players
           are respected. Historical lineup frequencies are smoothed when eligible earlier appearances exist; otherwise
-          lineups are weighted equally. Pairing order remains uniform. Pairings are hypothetical; actual choices may differ.
+          lineups are weighted equally. Pairing order remains uniform. Pairings are hypothetical; actual choices may
+          differ.
         </p>
         {balancedRotation && (
           <p className="apa-muted">
