@@ -27,6 +27,7 @@ export interface PlayerHistoryCoverage {
 export interface DataCoverageResult {
   player_coverage?: PlayerHistoryCoverage[];
   bye_matches: number;
+  forfeit_only_matches?: number;
   eligible_matches: number;
   imported_matches: number;
   pending_matches: number;
