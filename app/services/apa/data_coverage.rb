@@ -16,6 +16,7 @@ module Apa
       session_imported = eligible.where.not(scores_imported_at: nil).group(:session_id).count
       session_failed = pending.where.not(scores_failure: nil).group(:session_id).count
       {
+        player_coverage: PlayerHistoryCoverage.new(owner: @owner).call,
         bye_matches: matches.count - matches.without_byes.count,
         eligible_matches: eligible.count,
         imported_matches: eligible.where.not(scores_imported_at: nil).count,
