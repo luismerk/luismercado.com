@@ -19,7 +19,10 @@ export type OpponentUsageBacktest = {
  */
 export function backtestOpponentUsage(
   history: EvidenceMap,
-  rosterByTeam: ReadonlyMap<string, readonly { id: number; alias_external_id: string; name: string; skill_level: number }[]>,
+  rosterByTeam: ReadonlyMap<
+    string,
+    readonly { id: number; alias_external_id: string; name: string; skill_level: number }[]
+  >,
   now = Date.now(),
 ): OpponentUsageBacktest {
   const evidence = teamReplayEvidence(history, now);
@@ -37,15 +40,26 @@ export function backtestOpponentUsage(
     ] as const;
     for (const [team, played] of sides) {
       const roster = rosterByTeam.get(team);
-      if (!roster || roster.length < 5 || roster.length > 8) continue;
+      if (!roster || roster.length < 5 || roster.length > 8) {
+        continue;
+      }
       const playedAliases = new Set<string>(played);
-      if (playedAliases.size !== 5) continue;
+      if (playedAliases.size !== 5) {
+        continue;
+      }
       const combinations = lineupCombinations(roster);
-      const target = combinations.findIndex((lineup) => lineup.player_ids.every((id) =>
-        playedAliases.has(roster.find((player) => player.id === id)?.alias_external_id ?? "")));
-      if (target < 0) continue;
+      const target = combinations.findIndex((lineup) =>
+        lineup.player_ids.every((id) =>
+          playedAliases.has(roster.find((player) => player.id === id)?.alias_external_id ?? ""),
+        ),
+      );
+      if (target < 0) {
+        continue;
+      }
       const usage = opponentLineupWeights(combinations, roster, appearances, team, match.time);
-      if (!usage.sampleSize) continue;
+      if (!usage.sampleSize) {
+        continue;
+      }
       const baseline = 1 / combinations.length;
       const modeled = usage.weights[target];
       uniformLoss -= Math.log(Math.max(baseline, 1e-15));
@@ -69,4 +83,3 @@ export function backtestOpponentUsage(
 function brierUniform(n: number) {
   return 1 - 1 / n;
 }
-
