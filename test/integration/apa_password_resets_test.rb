@@ -38,4 +38,19 @@ class ApaPasswordResetsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert @user.reload.authenticate('original-password')
   end
+  test 'pool reset forms and request use the pool account scope' do
+    host! ENV.fetch('POOL_HOST', 'pool.localhost')
+    get '/login'
+    assert_select 'a[href="/forgot-password"]'
+    get '/forgot-password'
+    assert_response :success
+    assert_includes response.headers['Cache-Control'], 'no-store'
+    assert_enqueued_with(job: Apa::PasswordResetRequestJob, args: [@user.email_address, true]) do
+      post '/forgot-password', params: { email_address: @user.email_address }
+    end
+    assert_redirected_to '/forgot-password'
+    get '/reset-password'
+    assert_response :success
+    assert_select '#apa-password-reset-token'
+  end
 end
