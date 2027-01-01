@@ -158,7 +158,7 @@ class Apa::MatchScoreProjectionTest < ActiveSupport::TestCase
       [[row.merge('matchForfeited' => true)], 'Historical scores contain only forfeits.'],
       [[row.merge('incompleteMatch' => true)], 'Historical scores contain only incomplete or doubles matches.'],
       [[row.merge('doublesMatch' => true)], 'Historical scores contain only incomplete or doubles matches.'],
-      [[row], 'No valid historical individual scores.']
+      [[row], 'Historical scores have no paired positions.']
     ]
     cases.each do |rows, reason|
       match = finalized_match(rows, [])
