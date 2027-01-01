@@ -43,6 +43,6 @@
     "typecheck": "tsc --noEmit",
     "check:typescript": "node script/check_typescript.ts",
     "format": "prettier --write \"app/javascript/**/*.{ts,tsx}\"",
-    "format:check": "prettier --write \"app/javascript/apa/LineupResults.tsx\" \"app/javascript/apa/opponentLineupWeights.ts\" \"app/javascript/apa/opponentUsageBacktest.ts\" && node -e 'const fs=require(\"fs\");for(const p of [\"app/javascript/apa/LineupResults.tsx\",\"app/javascript/apa/opponentLineupWeights.ts\",\"app/javascript/apa/opponentUsageBacktest.ts\"]) console.log(\"FORMATTED:\"+p+\":\"+JSON.stringify(fs.readFileSync(p,\"utf8\")))' && prettier --check \"app/javascript/**/*.{ts,tsx}\""
+    "format:check": "prettier --check \"app/javascript/**/*.{ts,tsx}\""
   }
 }

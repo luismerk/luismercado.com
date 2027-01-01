@@ -16,10 +16,7 @@ const DAY_MS = 86_400_000;
 type Appearance = { team: string; time: number; aliases: Set<string> };
 
 /** Count a completed five-player match once; don't treat its five positions as five independent observations. */
-export function historicalOpponentAppearances(
-  teams: readonly SnapshotTeam[],
-  history: EvidenceMap = {},
-): Appearance[] {
+export function historicalOpponentAppearances(teams: readonly SnapshotTeam[], history: EvidenceMap = {}): Appearance[] {
   const { matchEntries } = crossSessionEvidence(teams, [], history);
   const consolidated = Object.fromEntries(matchEntries.map((entry, index) => [String(index), entry]));
   const complete = teamReplayEvidence(consolidated, Infinity).complete;
@@ -79,7 +76,8 @@ export function opponentLineupWeights(
   const observed = counts.reduce((sum, count) => sum + count, 0);
   // A twelve-match uniform pseudocount prevents single observations from dominating.
   const weights = counts.map(
-    (count, index) => (count + OPPONENT_LINEUP_PRIOR_MATCHES * uniform[index]) / (observed + OPPONENT_LINEUP_PRIOR_MATCHES),
+    (count, index) =>
+      (count + OPPONENT_LINEUP_PRIOR_MATCHES * uniform[index]) / (observed + OPPONENT_LINEUP_PRIOR_MATCHES),
   );
   return { weights, source: "historical", sampleSize };
 }

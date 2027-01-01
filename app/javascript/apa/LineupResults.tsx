@@ -88,14 +88,14 @@ export function LineupResults({
           {opponentWeights.source === "historical"
             ? "smoothed historical usage from " + opponentWeights.sampleSize + " prior complete matches"
             : "equal weighting because usable opponent lineup history is unavailable"}{" "}
-          across {opposingLineups.length} legal opposing lineups. Pairing order stays uniform.
-          Worst-margin pairing is selected by lowest expected margin, not the worst possible actual outcome. Both
-          players’ eligible historical results contribute, with shared encounters counted once. The skill-conditioned
-          prior uses historical population scores excluding both players. Without eligible history, the prior is uniform
-          over six legal score pairs. Own and opponent evidence counts refer to the recommended five individual matches.
-          Integer score probabilities are convolved assuming independent individual results conditional on each pairing.
-          Ties refer to equal points before any tiebreak. Bonus points excluded; attendance and captain decisions
-          unknown. Estimates are provisional.
+          across {opposingLineups.length} legal opposing lineups. Pairing order stays uniform. Worst-margin pairing is
+          selected by lowest expected margin, not the worst possible actual outcome. Both players’ eligible historical
+          results contribute, with shared encounters counted once. The skill-conditioned prior uses historical
+          population scores excluding both players. Without eligible history, the prior is uniform over six legal score
+          pairs. Own and opponent evidence counts refer to the recommended five individual matches. Integer score
+          probabilities are convolved assuming independent individual results conditional on each pairing. Ties refer to
+          equal points before any tiebreak. Bonus points excluded; attendance and captain decisions unknown. Estimates
+          are provisional.
         </details>
       )}
       {!candidates.length ? (
