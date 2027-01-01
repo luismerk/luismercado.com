@@ -151,6 +151,22 @@ class Apa::MatchScoreProjectionTest < ActiveSupport::TestCase
     assert_empty project(match)
   end
 
+  test 'empty score diagnostics distinguish explicit exclusions from ambiguous results' do
+    row = score(11, 101, 1, true, 3)
+    cases = [
+      [[], 'Missing historical scoresheet.'],
+      [[row.merge('matchForfeited' => true)], 'Historical scores contain only forfeits.'],
+      [[row.merge('incompleteMatch' => true)], 'Historical scores contain only incomplete or doubles matches.'],
+      [[row.merge('doublesMatch' => true)], 'Historical scores contain only incomplete or doubles matches.'],
+      [[row], 'No valid historical individual scores.']
+    ]
+    cases.each do |rows, reason|
+      match = finalized_match(rows, [])
+      assert_empty project(match)
+      assert_equal reason, Apa::MatchScoreProjection.empty_score_reason(match)
+    end
+  end
+
   test 'preserves unrated players on either side of completed matches' do
     [[0, 3], [3, 0], [0, 0]].each do |home_skill, away_skill|
       [true, false].each do |home_wins|
