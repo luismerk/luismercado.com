@@ -211,7 +211,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
         const summary = summarizeScores(distribution, 1);
         const pairing = { opponentIds: order, score, opponentScore, ...summary };
         if (margin > 1e-9) {
-          favorable += weight;
+          favorable++;
         }
         if (margin > bestMargin) {
           bestMargin = margin;
