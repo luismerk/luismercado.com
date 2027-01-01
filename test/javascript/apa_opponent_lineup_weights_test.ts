@@ -30,7 +30,6 @@ function from(...rows: ScoreObservation[][]) {
   return Object.fromEntries(rows.map((r) => [r[0].match_external_id!, { scores: r }])) as EvidenceMap;
 }
 const earlier = scores("earlier", "2026-12-01T19:00:00Z", first.player_ids);
-const other = scores("other", "2026-12-05T19:00:00Z", second.player_ids);
 const target = scores("target", "2026-12-15T19:00:00Z", first.player_ids);
 const future = scores("future", "2027-01-01T19:00:00Z", second.player_ids);
 
