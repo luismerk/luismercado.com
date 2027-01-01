@@ -145,7 +145,7 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
   let lineupWeight = 0;
   function permute(prefix: PlayerId[], rest: PlayerId[]) {
     if (!rest.length) {
-      orders.push({ ids: prefix, weight: lineupWeight / 120 });
+      orders.push({ ids: prefix, weight: lineupWeight * opponentLineups.length });
       return;
     }
     rest.forEach((id, i) =>
@@ -243,8 +243,8 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
         max = Math.max(max, score);
         total += score * weight;
       }
-      const average = total;
-      const opponentAverage = opponentTotal;
+      const average = total / orders.length;
+      const opponentAverage = opponentTotal / orders.length;
       const distance = (p: (typeof evaluated)[number]) =>
         Math.abs(p.score - average) + Math.abs(p.opponentScore - opponentAverage);
       const representative = evaluated.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
@@ -264,11 +264,11 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
       return {
         ...lineup,
         projection: {
-          ...summarizeScores(scores, 1),
-          jointScoreProbabilities: Array.from(scores),
-          average: total,
-          opponentAverage: opponentTotal,
-          margin: total - opponentTotal,
+          ...summarizeScores(scores, orders.length),
+          jointScoreProbabilities: Array.from(scores, (weight) => weight / orders.length),
+          average: total / orders.length,
+          opponentAverage: opponentTotal / orders.length,
+          margin: (total - opponentTotal) / orders.length,
           bestMargin,
           worstMargin,
           favorable,
@@ -280,8 +280,8 @@ export function projectLineups<T extends Pick<Lineup, "player_ids" | "total_skil
           best: max,
           worst: min,
           scenarios: orders.length,
-          coverage: covered / 5,
-          sameLevelCoverage: sameLevelCovered / 5,
+          coverage: covered / (orders.length * 5),
+          sameLevelCoverage: sameLevelCovered / (orders.length * 5),
           opponentWeightSource:
             weighting?.source === "historical" && weights === weighting.weights ? "historical" : "uniform",
           opponentWeightSamples:
