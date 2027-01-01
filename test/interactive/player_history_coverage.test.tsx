@@ -64,3 +64,23 @@ test("missing discovery and unknown skill are not represented as verified zero c
   expect(within(checked).getByText("Unknown")).toBeVisible();
   expect(within(checked).queryByText("Unavailable")).not.toBeInTheDocument();
 });
+
+test("coverage controls prioritize gaps and narrow the displayed roster", async () => {
+  const clean = { ...known, alias_external_id: "2", name: "Alpha", missing_schedules: 0 };
+  const pending = { ...known, alias_external_id: "3", name: "Zulu", pending_team_matches: 5, imported_matches: 2, eligible_matches: 2 };
+  render(<MemoryRouter><PlayerHistoryCoverageTable players={[known, clean, pending]} /></MemoryRouter>);
+  const user = userEvent.setup();
+  await user.click(screen.getByText("Per-player historical coverage (3)"));
+  const sort = screen.getByLabelText("Sort by");
+  for (const option of ["scores", "schedules", "evidence", "name"]) {
+    await user.selectOptions(sort, option);
+    expect(screen.getAllByRole("link")).toHaveLength(3);
+  }
+  await user.selectOptions(sort, "scores");
+  expect(screen.getAllByRole("link")[0]).toHaveTextContent("Zulu");
+  await user.click(screen.getByLabelText("Only players with gaps"));
+  expect(screen.queryByRole("link", { name: "Alpha" })).not.toBeInTheDocument();
+  await user.type(screen.getByLabelText("Search players"), "known");
+  expect(screen.getAllByRole("link")).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "Known player" })).toBeVisible();
+});
