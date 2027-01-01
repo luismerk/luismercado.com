@@ -104,11 +104,12 @@ module Apa
             next
           end
 
+          next if [match[:home], match[:away]].compact.any? { |side| side[:name].to_s.strip.casecmp?('bye') }
+
           opponent = [match[:home], match[:away]].compact.find { |side| side[:external_id] != own_id }
           unless opponent && opponent[:external_id].match?(/\A[1-9][0-9]{0,9}\z/) && opponent[:external_id].to_i <= 2_147_483_647
             next
           end
-          next if opponent[:name].to_s.strip.casecmp('Bye').zero?
 
           [opponent, Time.iso8601(match[:starts_at])]
         end
