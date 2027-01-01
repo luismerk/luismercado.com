@@ -1,10 +1,8 @@
 require 'test_helper'
 
 class PoolPreviewTest < ActionDispatch::IntegrationTest
-  test 'preview host is opt in and does not expose practice APIs' do
-    previous = ENV.fetch('POOL_PREVIEW_ENABLED', nil)
+  test 'pool host is enabled by default and protects practice APIs' do
     previous_host = ENV.fetch('POOL_HOST', nil)
-    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     ENV['POOL_HOST'] = 'pool.localhost'
     host! 'pool.localhost'
     get '/analytics'
@@ -16,13 +14,10 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     get '/api/practice-matches'
     assert_response :unauthorized
   ensure
-    ENV['POOL_PREVIEW_ENABLED'] = previous
     ENV['POOL_HOST'] = previous_host
   end
   test 'existing accounts sign in independently and logout revokes pool access' do
-    previous = ENV.fetch('POOL_PREVIEW_ENABLED', nil)
     previous_host = ENV.fetch('POOL_HOST', nil)
-    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     ENV['POOL_HOST'] = 'pool.localhost'
     user = Apa::User.create!(email_address: 'pool-preview@example.test', password: 'example-passphrase')
     credentials = { email_address: user.email_address, password: 'example-passphrase' }
@@ -55,13 +50,10 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     get '/practice'
     assert_response :success
   ensure
-    ENV['POOL_PREVIEW_ENABLED'] = previous
     ENV['POOL_HOST'] = previous_host
   end
   test 'pool API shares own matches but denies access to another account' do
-    previous = ENV.fetch('POOL_PREVIEW_ENABLED', nil)
     previous_host = ENV.fetch('POOL_HOST', nil)
-    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     ENV['POOL_HOST'] = 'pool.localhost'
     user = Apa::User.create!(email_address: 'pool-api@example.test', password: 'example-passphrase')
     other = Apa::User.create!(email_address: 'pool-other@example.test', password: 'example-passphrase')
@@ -90,13 +82,10 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal([match['id']], response.parsed_body['matches'].map { |item| item['id'] })
   ensure
-    ENV['POOL_PREVIEW_ENABLED'] = previous
     ENV['POOL_HOST'] = previous_host
   end
   test 'official comparison requires login and returns only owner eight ball statistics' do
-    previous = ENV.fetch('POOL_PREVIEW_ENABLED', nil)
     previous_host = ENV.fetch('POOL_HOST', nil)
-    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     ENV['POOL_HOST'] = 'pool.localhost'
     host! 'pool.localhost'
     get '/api/official-comparison'
@@ -128,14 +117,11 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     assert_equal [{ 'team_id' => '1', 'team_name' => 'Own', 'synced_at' => now.iso8601,
                     'players' => [{ 'name' => 'Example', 'matches_played' => nil, 'matches_won' => nil }] }], response.parsed_body.fetch('teams')
   ensure
-    ENV['POOL_PREVIEW_ENABLED'] = previous
     ENV['POOL_HOST'] = previous_host
   end
 
   test 'pool activation accepts only practice invitations' do
-    previous = ENV.fetch('POOL_PREVIEW_ENABLED', nil)
     previous_host = ENV.fetch('POOL_HOST', nil)
-    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     ENV['POOL_HOST'] = 'pool.localhost'
     host! 'pool.localhost'
     get '/activate'
@@ -158,13 +144,10 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
       end
     end
   ensure
-    ENV['POOL_PREVIEW_ENABLED'] = previous
     ENV['POOL_HOST'] = previous_host
   end
   test 'only administrators can manage pool invitations' do
-    previous = ENV.fetch('POOL_PREVIEW_ENABLED', nil)
     previous_host = ENV.fetch('POOL_HOST', nil)
-    ENV['POOL_PREVIEW_ENABLED'] = 'true'
     ENV['POOL_HOST'] = 'pool.localhost'
     host! 'pool.localhost'
     get '/admin/practice-invitations'
@@ -188,7 +171,6 @@ class PoolPreviewTest < ActionDispatch::IntegrationTest
     end
     assert_not Apa::Invitation.exists?(email_address: 'blocked@example.test')
   ensure
-    ENV['POOL_PREVIEW_ENABLED'] = previous
     ENV['POOL_HOST'] = previous_host
   end
 end
