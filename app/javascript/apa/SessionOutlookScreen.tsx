@@ -149,7 +149,9 @@ function SessionForecast({
         <p className="apa-muted">
           Unranked players are assumed SL3. The selected strategy ranks supported lineups. Scores assume those pairings
           occur; expand a week to see risk across all eligible opposing lineups. Saved availability and required players
-          are respected. Pairings are hypothetical; the opponent’s actual choices may differ.
+          are respected. Historical lineup frequencies are smoothed when eligible earlier appearances exist; otherwise
+          lineups are weighted equally. Pairing order remains uniform. Pairings are hypothetical; actual choices may
+          differ.
         </p>
         {balancedRotation && (
           <p className="apa-muted">
@@ -366,7 +368,11 @@ function WeekPreview({
                     {formatProjectedScore(recommended.projection.worstPairing.mostLikelyScores)}
                   </span>
                 )}
-                <small>All eligible opposing lineups and pairings weighted equally.</small>
+                <small>
+                  {row.projection.opponentWeights.source === "historical"
+                    ? `Smoothed opponent lineup usage (${row.projection.opponentWeights.sampleSize} historical matches); pairing orders uniform.`
+                    : "No usable prior opponent lineups; equal weighting across legal lineups and orders."}
+                </small>
               </aside>
             </div>
           </>

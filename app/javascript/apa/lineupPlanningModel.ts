@@ -3,6 +3,8 @@ import type { Lineup } from "./lineupCombinations.ts";
 import type { ProjectedLineup } from "./lineupProjection.ts";
 import { projectLineups, compareMatchups, rankOptimalLineups } from "./lineupProjection.ts";
 import { lineupMatchupPredictor } from "./lineupMatchupPredictions.ts";
+import { historicalOpponentAppearances, opponentLineupWeights } from "./opponentLineupWeights.ts";
+import { timestamp } from "../types/apa.ts";
 import { filterLineups, lineupCombinations, knownSkill, planningPlayer } from "./lineupCombinations.ts";
 import { sameRoster, selectRotationLineup } from "./sessionRotation.ts";
 import type { RotationContext } from "./sessionRotation.ts";
@@ -59,6 +61,16 @@ export function lineupPlanningModel({
     .map((player, id) => ({ ...player, id }));
   const forecastLegal = legal;
   const opposingLineups = lineupCombinations(opponents);
+  const opposingTeam = side?.external_id;
+  const scheduled = timestamp(match?.starts_at);
+  const cutoff = Math.min(Number.isFinite(scheduled) ? scheduled : Infinity, asOf ?? Date.now());
+  const opponentWeights = opponentLineupWeights(
+    opposingLineups,
+    opponents,
+    historicalOpponentAppearances(teams || [team], normalizedHistory),
+    opposingTeam,
+    cutoff,
+  );
   const predict = lineupMatchupPredictor({
     teams: teams || [team],
     players,
@@ -76,7 +88,7 @@ export function lineupPlanningModel({
     [...row.values()].some((p) => (p?.scoreDistribution?.sampleSize ?? 0) > 0),
   );
   const candidates: (Lineup | ProjectedLineup<Lineup>)[] = hasEvidence
-    ? projectLineups(forecastLegal, opposingLineups, predictions, strategy)
+    ? projectLineups(forecastLegal, opposingLineups, predictions, strategy, opponentWeights)
     : legal;
   const projectedCandidates = candidates.filter(
     (l): l is ProjectedLineup<Lineup> => "projection" in l && l.projection.bestPairing != null,
@@ -136,6 +148,7 @@ export function lineupPlanningModel({
     playerById,
     opponents,
     opposingLineups,
+    opponentWeights,
     predictions,
     candidates: orderedCandidates,
     projected,
