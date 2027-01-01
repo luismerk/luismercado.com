@@ -114,6 +114,7 @@ module Apa
             'Unresolved historical score identities.' => 'unresolved_score_identities',
             'APA response exceeds the temporary probe limit.' => 'response_too_large',
             'APA did not return the expected team data.' => 'graphql_response_rejected',
+            'Historical scores have no paired positions.' => 'unpaired_positions',
             'Missing historical scoresheet.' => 'missing_scoresheet',
             'Historical scores contain only forfeits.' => 'forfeits_only',
             'Historical scores contain only incomplete or doubles matches.' => 'incomplete_or_doubles_only',
