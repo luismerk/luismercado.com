@@ -83,6 +83,18 @@ class Apa::HistoryScheduleImportTest < ActiveSupport::TestCase
     assert_not_nil selected.reload.schedule_imported_at
   end
 
+  test 'explicit scope recovers indirectly discovered teams without expanding to unrelated teams' do
+    selected = create_team('20', discovered: false)
+    unrelated = create_team('21', discovered: false)
+    @responses['20'] = []
+
+    assert_equal 1, import(team_ids: [selected.id])[:imported_teams]
+    assert_equal ['20'], @requests
+    assert_not_nil selected.reload.schedule_imported_at
+    assert_nil unrelated.reload.schedule_imported_at
+    assert_nil selected.membership_discovered_at
+  end
+
   test 'skips pre-cutoff and missing opponent fixtures while preserving zero scores' do
     team = create_team('20')
     @responses['20'] = [
