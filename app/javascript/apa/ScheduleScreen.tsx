@@ -1,3 +1,4 @@
+import { isByeMatch } from "./byeMatch";
 import { matchOutcome } from "./homeDashboard";
 import type { LeagueSnapshot, ScheduleMatch, SnapshotTeam } from "../types/apa.ts";
 import { isInteger, timestamp } from "../types/apa.ts";
@@ -57,7 +58,7 @@ function MatchDetails({ match, team }: { match: ScheduleMatch; team: SnapshotTea
 }
 
 function finalResult(match: ScheduleMatch, team: SnapshotTeam) {
-  if (match.status !== "COMPLETED" || match.scored !== true) {
+  if (isByeMatch(match) || match.status !== "COMPLETED" || match.scored !== true) {
     return null;
   }
   const { home, away } = match.scores || {};
@@ -126,7 +127,7 @@ function MatchRow({ match, team }: { match: ScheduleMatch; team: SnapshotTeam })
       <span className="apa-match-venue">
         {home ? "Home" : "Away"} · {match.venue || "Venue unavailable"}
       </span>
-      <span className="apa-match-status">{match.status || "Status unavailable"}</span>
+      <span className="apa-match-status">{isByeMatch(match) ? "Bye week" : match.status || "Status unavailable"}</span>
       {result && <MatchResult result={result} />}
     </li>
   );
