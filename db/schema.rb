@@ -373,6 +373,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_235900) do
     t.check_constraint "role::text = 'member'::text OR role::text = 'admin'::text OR role::text = 'practice_only'::text OR role::text = 'captain'::text", name: "apa_users_valid_role"
   end
 
+  create_table "solid_cache_entries", force: :cascade do |t|
+    t.binary "key", null: false
+    t.binary "value", null: false
+    t.datetime "created_at", null: false
+    t.bigint "key_hash", null: false
+    t.integer "byte_size", null: false
+    t.index ["byte_size"], name: "index_solid_cache_entries_on_byte_size"
+    t.index ["key_hash", "byte_size"], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
+    t.index ["key_hash"], name: "index_solid_cache_entries_on_key_hash", unique: true
+  end
+
   add_foreign_key "apa_history_discovery_checkpoints", "apa_users", column: "owner_id"
   add_foreign_key "apa_history_games", "apa_history_player_matches", column: "player_match_id"
   add_foreign_key "apa_history_memberships", "apa_history_players", column: "player_id"
