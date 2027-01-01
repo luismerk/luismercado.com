@@ -15,6 +15,7 @@ group :test do
 end
 
 group :development, :test do
+  gem 'brakeman', '~> 8.1', require: false
   gem 'rubocop', '~> 1.93', require: false
   gem 'rubocop-rails', '~> 2.38', require: false
 end
