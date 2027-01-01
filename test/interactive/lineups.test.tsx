@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { expect, test } from "vitest";
+import { isByeMatch } from "../../app/javascript/apa/byeMatch";
 import { TeamLineups } from "../../app/javascript/apa/LineupsScreen.tsx";
 
 function setup() {
@@ -29,4 +30,10 @@ test("expands and collapses ranked lineup results", async () => {
   expect(screen.getByRole("button", { name: "Show top 5" })).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Show top 5" }));
   expect(screen.getByRole("button", { name: "Show all 6 lineups" })).toBeInTheDocument();
+});
+
+test("explicit byes are distinct from unknown opponents", () => {
+  const match = { external_id: "1", home: { external_id: "12", name: "Own" } };
+  expect(isByeMatch({ ...match, away: { external_id: "13", name: " BYE " } })).toBe(true);
+  expect(isByeMatch({ ...match, away: { external_id: "13", name: null } })).toBe(false);
 });
