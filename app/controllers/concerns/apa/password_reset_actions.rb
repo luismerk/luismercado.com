@@ -4,10 +4,8 @@ module Apa
 
     included do
       before_action -> { response.headers['Referrer-Policy'] = 'same-origin' }
-      rate_limit to: 5, within: 15.minutes, only: :request_reset,
-                 store: ActiveSupport::Cache::MemoryStore.new
-      rate_limit to: 10, within: 3.minutes, only: :update,
-                 store: ActiveSupport::Cache::MemoryStore.new
+      before_action :limit_reset_request, only: :request_reset
+      before_action :limit_reset_redemption, only: :update
     end
 
     def new
@@ -41,6 +39,21 @@ module Apa
     rescue ActiveRecord::RecordInvalid
       flash.now[:alert] = 'Choose a password of at least 12 characters (maximum 72 bytes) and confirm it.'
       render 'apa/password_resets/edit', status: :unprocessable_content
+    end
+    private
+
+    def limit_reset_request
+      limit_reset_attempts('request', 5, 15.minutes)
+    end
+
+    def limit_reset_redemption
+      limit_reset_attempts('redeem', 10, 3.minutes)
+    end
+
+    def limit_reset_attempts(scope, limit, window)
+      return if PasswordResetLimit.allow?(scope: scope, identity: request.remote_ip, limit: limit, window: window)
+
+      render plain: 'Too many password reset attempts. Try again later.', status: :too_many_requests
     end
   end
 end
