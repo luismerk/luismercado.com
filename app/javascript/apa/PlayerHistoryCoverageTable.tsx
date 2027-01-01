@@ -30,9 +30,8 @@ export default function PlayerHistoryCoverageTable({ players }: { players: Playe
   const [search, setSearch] = useState("");
   const [onlyGaps, setOnlyGaps] = useState(false);
   const [sort, setSort] = useState("name");
-  const visible = players.filter(
-    (p) => (!onlyGaps || hasGap(p)) && p.name.toLowerCase().includes(search.trim().toLowerCase()),
-  );
+  const query = search.trim().toLowerCase();
+  const visible = players.filter((p) => (!onlyGaps || hasGap(p)) && p.name.toLowerCase().includes(query));
   visible.sort((a, b) => {
     if (sort === "scores") {
       return b.pending_team_matches - a.pending_team_matches;
@@ -62,8 +61,7 @@ export default function PlayerHistoryCoverageTable({ players }: { players: Playe
           Search players <input value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
         <label>
-          <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only players with
-          gaps
+          <input type="checkbox" checked={onlyGaps} onChange={(e) => setOnlyGaps(e.target.checked)} /> Only players with gaps
         </label>
         <label>
           Sort by{" "}
