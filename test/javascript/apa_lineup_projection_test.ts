@@ -315,3 +315,30 @@ test("score formatting never converts fractional expectations to match scores", 
   );
   assert.equal(formatMatchupScore(null), "No unique score");
 });
+
+test("historical opponent weights change joint forecast, retain uniform pairing permutations", () => {
+  const own = [{ player_ids: [1, 2, 3, 4, 5], total_skill: 15 }];
+  const opp = [{ player_ids: [11, 12, 13, 14, 15] }, { player_ids: [11, 12, 13, 14, 16] }];
+  const predictions = new Map(
+    own[0].player_ids.map((id) => [
+      id,
+      new Map([11, 12, 13, 14, 15, 16].map((other) => [other, joint([other === 16 ? [0, 3, 1] : [3, 0, 1]])])),
+    ]),
+  );
+  const equal = projectionOf(projectLineups(own, opp, predictions)[0]);
+  const weighted = projectionOf(projectLineups(own, opp, predictions, "margin", {
+    weights: [0.9, 0.1], source: "historical", sampleSize: 15,
+  })[0]);
+  assert.equal(equal.scenarios, 240);
+  assert.equal(weighted.scenarios, 240);
+  assert.equal(weighted.opponentWeightSource, "historical");
+  assert.equal(weighted.opponentWeightSamples, 15);
+  assert.ok(weighted.average > equal.average);
+  assert.ok(weighted.winProbability > equal.winProbability);
+  assert.ok(Math.abs(weighted.jointScoreProbabilities.reduce((a, b) => a + b, 0) - 1) < 1e-10);
+  const invalid = projectionOf(projectLineups(own, opp, predictions, "margin", {
+    weights: [2, 1], source: "historical", sampleSize: 15,
+  })[0]);
+  assert.equal(invalid.opponentWeightSource, "uniform");
+  assert.ok(Math.abs(invalid.average - equal.average) < 1e-10);
+});
