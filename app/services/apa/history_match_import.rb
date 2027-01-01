@@ -118,6 +118,14 @@ module Apa
             'Missing historical scoresheet.' => 'missing_scoresheet',
             'Historical scores contain only forfeits.' => 'forfeits_only',
             'Historical scores contain only incomplete or doubles matches.' => 'incomplete_or_doubles_only',
+            'Historical scores have mixed validation failures.' => 'mixed_validation_failures',
+            'Historical paired scores contain excluded play.' => 'excluded_play',
+            'Historical paired scores have invalid identities.' => 'invalid_score_identities',
+            'Historical paired scores have invalid skills.' => 'invalid_score_skills',
+            'Historical paired scores have invalid play flags.' => 'invalid_play_flags',
+            'Historical paired scores have invalid winners.' => 'invalid_score_winners',
+            'Historical paired scores have invalid racks.' => 'invalid_score_racks',
+            'Historical paired scores have invalid points.' => 'invalid_score_points',
             'No valid historical individual scores.' => 'no_valid_scores'
           }.fetch(e.message, 'unsupported_response')
           match.update!(scores_failure: reason)
