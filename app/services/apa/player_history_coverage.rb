@@ -26,7 +26,7 @@ module Apa
       checkpoints = HistoryDiscoveryCheckpoint.where(owner: @owner).index_by(&:alias_external_id)
       teams = memberships.map(&:team).uniq
       pending = HistoryTeamMatch.without_byes.where(session_id: HistorySession.where(owner: @owner).select(:id))
-                                .where(scores_imported_at: nil)
+                                .where(scores_imported_at: nil).without_forfeit_exclusions
                                 .where('starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)', Time.current)
       ids = teams.map(&:id)
       pending_by_team = Hash.new { |hash, key| hash[key] = [] }

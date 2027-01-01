@@ -32,6 +32,7 @@ module Apa
                 else
                   pending.where(scores_imported_at: nil).or(pending.where('scores_attempted_at < ?', 7.days.ago))
                 end
+      pending = pending.without_forfeit_exclusions unless match_external_id
       pending = pending.where('starts_at >= ?', cutoff) if cutoff && !match_external_id
       pending = if match_external_id
                   pending.where(external_id: match_external_id)
@@ -113,6 +114,7 @@ module Apa
             'Unresolved historical score identities.' => 'unresolved_score_identities',
             'APA response exceeds the temporary probe limit.' => 'response_too_large',
             'APA did not return the expected team data.' => 'graphql_response_rejected',
+            'Historical scores have no paired positions.' => 'unpaired_positions',
             'Missing historical scoresheet.' => 'missing_scoresheet',
             'Historical scores contain only forfeits.' => 'forfeits_only',
             'Historical scores contain only incomplete or doubles matches.' => 'incomplete_or_doubles_only',

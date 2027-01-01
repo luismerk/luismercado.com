@@ -58,6 +58,10 @@ module Apa
         row['incompleteMatch'] == true || row['doublesMatch'] == true
       end
 
+      return 'Historical scores have no paired positions.' if (1..5).none? do |position|
+        match.fetch('results').all? { |side| side.fetch('scores').count { |row| row['matchPositionNumber'] == position } == 1 }
+      end
+
       'No valid historical individual scores.'
     end
 

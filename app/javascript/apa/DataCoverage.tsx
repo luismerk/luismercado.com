@@ -35,8 +35,8 @@ export default function DataCoverage({
     <section className="apa-card apa-team-coverage">
       <h2>Data coverage</h2>
       <p className="apa-muted">
-        Coverage of known records, not all APA history. Byes and future matches are excluded from historical score gaps;
-        partial imports may reflect forfeits or incomplete play.
+        Coverage of known records, not all APA history. Byes, future matches and confirmed forfeit-only matches are
+        excluded from historical score gaps; partial imports may reflect forfeits or incomplete play.
       </p>
       <div className="apa-team-summary">
         {[
@@ -45,6 +45,7 @@ export default function DataCoverage({
           ["Historical scores", data.imported_matches + "/" + data.eligible_matches],
           ["Missing schedules", data.missing_schedules.length],
           ["Scheduled byes", data.bye_matches ?? 0],
+          ["Confirmed forfeit-only matches", data.forfeit_only_matches ?? 0],
           ["Partial score imports", data.partial_matches],
         ].map(([label, value]) => (
           <div key={label}>

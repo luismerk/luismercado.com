@@ -10,6 +10,8 @@ module Apa
       matches = HistoryTeamMatch.where(session_id: sessions.select(:id))
       eligible = matches.without_byes.where('starts_at <= ? OR (home_points IS NOT NULL AND away_points IS NOT NULL)',
                                             Time.current)
+      excluded = eligible.where(scores_imported_at: nil, scores_failure: 'forfeits_only')
+      eligible = eligible.without_forfeit_exclusions.or(eligible.where.not(scores_imported_at: nil))
       pending = eligible.where(scores_imported_at: nil)
       counts = HistoryPlayerMatch.where(team_match_id: matches.select(:id)).group(:team_match_id).count
       session_totals = eligible.group(:session_id).count
@@ -17,6 +19,7 @@ module Apa
       session_failed = pending.where.not(scores_failure: nil).group(:session_id).count
       {
         player_coverage: PlayerHistoryCoverage.new(owner: @owner).call,
+        forfeit_only_matches: excluded.count,
         bye_matches: matches.count - matches.without_byes.count,
         eligible_matches: eligible.count,
         imported_matches: eligible.where.not(scores_imported_at: nil).count,

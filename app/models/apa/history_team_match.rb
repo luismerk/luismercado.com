@@ -10,6 +10,8 @@ module Apa
       where.not(home_team_id: bye_ids).where.not(away_team_id: bye_ids)
     }
 
+    scope :without_forfeit_exclusions, -> { where(scores_failure: nil).or(where.not(scores_failure: 'forfeits_only')) }
+
     def bye?
       [home_team, away_team].compact.any? { |team| team.name.to_s.strip.casecmp?('bye') }
     end
