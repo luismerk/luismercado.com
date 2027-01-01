@@ -3,7 +3,7 @@ Rails.application.routes.draw do
     request.host == ENV.fetch('APA_HOST', Rails.env.production? ? 'apa.luismercado.com' : 'apa.localhost')
   }
   pool_host = lambda { |request|
-    (!Rails.env.production? || ENV['POOL_ENABLED'] == 'true') && request.host == ENV.fetch(
+    request.host == ENV.fetch(
       'POOL_HOST', Rails.env.production? ? 'pool.luismercado.com' : 'pool.localhost'
     )
   }
