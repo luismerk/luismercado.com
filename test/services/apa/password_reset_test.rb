@@ -42,6 +42,17 @@ module Apa
       assert @user.reload.authenticate('replacement-password')
     end
 
+    test 'empty or mismatched passwords cannot redeem a token' do
+      token = PasswordReset.issue(@user)
+      [['', ''], ['replacement-password', nil], ['a' * 73, 'a' * 73]].each do |password, confirmation|
+        assert_raises(ActiveRecord::RecordInvalid) do
+          PasswordReset.redeem!(token: token, password: password, password_confirmation: confirmation)
+        end
+        assert @user.reload.authenticate('original-password')
+      end
+      redeem(token)
+    end
+
     private
 
     def redeem(token, pool: false)
