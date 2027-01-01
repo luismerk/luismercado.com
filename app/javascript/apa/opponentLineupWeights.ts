@@ -1,7 +1,7 @@
 import type { EvidenceMap, PlayerId, RosterPlayer, SnapshotTeam } from "../types/apa.ts";
-import { timestamp } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
 import { crossSessionEvidence } from "./historyEvidence.ts";
+import { teamReplayEvidence } from "./teamReplayEvidence.ts";
 
 export type OpponentLineupWeights = {
   weights: number[];
@@ -21,32 +21,23 @@ export function historicalOpponentAppearances(
   history: EvidenceMap = {},
 ): Appearance[] {
   const { matchEntries } = crossSessionEvidence(teams, [], history);
-  const matches = new Map<string, Map<string, Map<string, Set<string>>>>();
-  for (const entry of matchEntries) {
-    for (const row of entry.scores || []) {
-      const time = timestamp(row.starts_at);
-      if (!row.match_external_id || !Number.isFinite(time) || !row.team_external_id || !row.alias_external_id ||
-          !Number.isInteger(row.match_position) || row.match_position! < 1 || row.match_position! > 5 ||
-          row.points == null || row.opponent_points == null) continue;
-      const key = JSON.stringify([row.match_external_id, time]);
-      const match = matches.get(key) ?? new Map<string, Map<string, Set<string>>>();
-      const side = match.get(row.team_external_id) ?? new Map<string, Set<string>>();
-      const position = String(row.match_position);
-      const aliases = side.get(position) ?? new Set<string>();
-      aliases.add(row.alias_external_id);
-      side.set(position, aliases);
-      match.set(row.team_external_id, side);
-      matches.set(key, match);
-    }
-  }
+  const consolidated = Object.fromEntries(
+    matchEntries.map((entry, index) => [String(index), entry]),
+  );
+  const complete = teamReplayEvidence(consolidated, Infinity).complete;
   const appearances: Appearance[] = [];
-  for (const [key, sides] of matches) {
-    const [, time] = JSON.parse(key) as [string, number];
-    for (const [team, positions] of sides) {
-      if (positions.size !== 5 || [...positions.values()].some((aliases) => aliases.size !== 1)) continue;
-      const aliases = new Set([...positions.values()].map((ids) => [...ids][0]));
-      if (aliases.size === 5) appearances.push({ team, time, aliases });
-    }
+  for (const match of complete) {
+    const first = match.positions[0];
+    appearances.push({
+      team: first.team_external_id,
+      time: match.time,
+      aliases: new Set(match.positions.map((row) => row.alias_external_id)),
+    });
+    appearances.push({
+      team: first.opponent_team_external_id,
+      time: match.time,
+      aliases: new Set(match.positions.map((row) => row.opponent_alias_external_id)),
+    });
   }
   return appearances;
 }
