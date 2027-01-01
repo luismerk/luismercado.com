@@ -1,8 +1,9 @@
 require 'uri'
+require 'open3'
 
 module Apa
   class PasswordResetDelivery
-    def self.call(user:, pool: false, token: nil)
+    def self.call(user:, pool: false, token: nil, runner: Open3.method(:capture3))
       sender = ENV['APA_INVITATION_FROM_EMAIL'].to_s
       host = pool ? ENV.fetch('POOL_HOST', 'pool.luismercado.com') : ENV['APA_HOST'].to_s
       unless URI::MailTo::EMAIL_REGEXP.match?(sender) && host.match?(/\A[a-z0-9-]+(?:\.[a-z0-9-]+)+\z/)
@@ -34,7 +35,7 @@ module Apa
           }
         } }
       }
-      InvitationDelivery.deliver(payload)
+      InvitationDelivery.deliver(payload, runner: runner)
     end
   end
 end
