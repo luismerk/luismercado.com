@@ -1,5 +1,6 @@
 import type { LeagueSnapshot, SnapshotTeam } from "../types/apa.ts";
 import type { CoverageMatch, OpponentCoverage, SyncBatchStage } from "../types/apaSync.ts";
+import { isByeMatch } from "./byeMatch";
 import { timestamp } from "../types/apa.ts";
 
 export async function snapshotRequest(options: RequestInit = {}): Promise<LeagueSnapshot> {
@@ -23,7 +24,7 @@ export function opponentCoverage(teams: readonly SnapshotTeam[], now = Date.now(
   const entries = new Map<string, { name: string | null; ready: boolean }>();
   for (const team of teams.filter((t) => t.in_latest_sync)) {
     for (const match of team.schedule?.matches || []) {
-      if (!(timestamp(match.starts_at) >= now) || match.status === "COMPLETED" || match.scored === true) {
+      if (isByeMatch(match) || !(timestamp(match.starts_at) >= now) || match.status === "COMPLETED" || match.scored === true) {
         continue;
       }
       const other = [match.home, match.away].find((side) => side && side.external_id !== team.external_id);
