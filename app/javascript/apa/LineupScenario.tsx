@@ -130,6 +130,11 @@ function PairingSensitivity({ predictions }: { predictions: readonly (Projection
 
 function SensitivityGroups({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
   const baseline = pairingSensitivity(predictions, 1)?.winProbability;
+  const readingHelp =
+    "The score is the most probable exact team score, not an average. " +
+    "It can stay unchanged while the combined probability of all winning scores changes. " +
+    "Percentage points (pp) measure the absolute difference from the current win probability. " +
+    "These tests hold the lineup and pairings fixed; they do not establish prediction accuracy or a confidence interval.";
   return (
     <div className="apa-sensitivity-content">
       <p className="apa-muted">
@@ -159,9 +164,7 @@ function SensitivityGroups({ predictions }: { predictions: readonly (ProjectionP
           baseline={baseline}
         />
       </div>
-      <SensitivityHelp label="Reading the results">
-        {"The score is the most probable exact team score, not an average. It can stay unchanged while the combined probability of all winning scores changes. Percentage points (pp) measure the absolute difference from the current win probability. These tests hold the lineup and pairings fixed; they do not establish prediction accuracy or a confidence interval."}
-      </SensitivityHelp>
+      <SensitivityHelp label="Reading the results">{readingHelp}</SensitivityHelp>
       <p className="apa-muted">Assumption sensitivity, not a confidence interval or a new lineup ranking.</p>
     </div>
   );
@@ -198,11 +201,10 @@ function SensitivityGroup({
 }
 
 function SensitivityHelp({ label, children }: { label: string; children: string }) {
+  const heading = label === "Reading the results" ? label : "What does this mean?";
   return (
     <details className="apa-sensitivity-help">
-      <summary aria-label={`Explain ${label}`}>
-        ⓘ {label === "Reading the results" ? label : "What does this mean?"}
-      </summary>
+      <summary aria-label={`Explain ${label}`}>ⓘ {heading}</summary>
       <p>{children}</p>
     </details>
   );
