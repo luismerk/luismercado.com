@@ -21,7 +21,9 @@ test("fixed pairing stability is opt-in and reports all seven assumptions and ti
   fireEvent(details, new Event("toggle"));
   expect(await within(details).findByText("Current")).toBeVisible();
   expect(within(details).getAllByText("Recommended lineup leads or ties")).toHaveLength(7);
-  expect(within(details).getAllByText("Recommended win: 50.0%")).toHaveLength(7);
+  expect(within(details).getAllByText("50.0%")).toHaveLength(14);
+  expect(within(details).getAllByText("+0.0 pp")).toHaveLength(7);
+  expect(details.querySelectorAll(".apa-stability-card[data-current=true]")).toHaveLength(1);
   expect(within(details).getAllByText("#2: 2")).toHaveLength(7);
 });
 
