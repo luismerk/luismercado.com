@@ -1195,3 +1195,30 @@
 @container (max-width: 350px) {
   .apa-body .apa-evidence-skill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Fixed-pairing prediction sensitivity */
+.apa-sensitivity { margin: 12px 0; border: 1px solid var(--apa-rail); border-radius: 12px; background: var(--apa-next); }
+.apa-sensitivity > summary { cursor: pointer; padding: 12px 14px; font-weight: 700; color: var(--apa-accent); }
+.apa-sensitivity-content { padding: 0 12px 12px; }
+.apa-sensitivity-content > p { margin: 8px 0 12px; }
+.apa-sensitivity-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px; }
+.apa-sensitivity-group { min-width: 0; padding: 10px; border: 1px solid var(--apa-border); border-radius: 10px; background: var(--apa-card); }
+.apa-sensitivity-group h3 { font-size: .95rem; margin: 0 0 8px; }
+.apa-sensitivity-row { padding: 8px; border: 1px solid transparent; border-radius: 8px; font-size: .85rem; }
+.apa-sensitivity-row[data-current="true"] { background: var(--apa-next); border-color: var(--apa-rail); }
+.apa-sensitivity-row-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.apa-sensitivity-row-heading strong { margin-left: auto; white-space: nowrap; }
+.apa-sensitivity-row-heading small { color: var(--apa-accent); font-weight: 600; }
+.apa-sensitivity-probability { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.apa-sensitivity-probability progress { flex: 1; min-width: 24px; width: 100%; height: 7px; appearance: none; border: 0; border-radius: 10px; background: var(--apa-surface); overflow: hidden; }
+.apa-sensitivity-probability progress::-webkit-progress-bar { background: var(--apa-surface); }
+.apa-sensitivity-probability progress::-webkit-progress-value { background: var(--apa-rail); border-radius: 10px; }
+.apa-sensitivity-probability progress::-moz-progress-bar { background: var(--apa-rail); border-radius: 10px; }
+.apa-sensitivity-row[data-current="true"] progress::-webkit-progress-value { background: var(--apa-accent); }
+.apa-sensitivity-row[data-current="true"] progress::-moz-progress-bar { background: var(--apa-accent); }
+.apa-sensitivity-probability strong, .apa-sensitivity-probability small { white-space: nowrap; }
+.apa-sensitivity-probability small { color: var(--apa-muted); min-width: 44px; text-align: right; }
+
+.apa-sensitivity-help { margin: 4px 0 10px; font-size: .82rem; }
+.apa-sensitivity-help > summary { cursor: pointer; color: var(--apa-accent); font-weight: 600; padding: 5px 0; }
+.apa-sensitivity-help > p { margin: 6px 0; padding: 8px; border-radius: 6px; background: var(--apa-surface); color: var(--apa-text); }

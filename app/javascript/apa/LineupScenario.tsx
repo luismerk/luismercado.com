@@ -116,57 +116,128 @@ export function ScenarioBreakdown({
 function PairingSensitivity({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
-      <summary>Prior strength sensitivity</summary>
-      {expanded && (
-        <>
-          <p className="apa-muted">
-            Same players and pairings, varying only the prior weight. This is an assumption check, not a confidence
-            interval or a new lineup ranking.
-          </p>
-          <ul>
-            {([0.5, 1, 2] as const).map((factor) => {
-              const result = pairingSensitivity(predictions, factor);
-              return (
-                <li key={factor}>
-                  {factor === 1 ? "Current prior" : factor === 0.5 ? "Half prior weight" : "Double prior weight"}:{" "}
-                  {result
-                    ? `${formatProjectedScore(result.mostLikelyScores)} · ${(result.winProbability * 100).toFixed(1)}% win`
-                    : "Unavailable"}
-                </li>
-              );
-            })}
-          </ul>
-          <EvidenceSensitivity predictions={predictions} />
-        </>
-      )}
+    <details
+      className="apa-sensitivity"
+      onToggle={(event) => {
+        if (event.target === event.currentTarget) setExpanded(event.currentTarget.open);
+      }}
+    >
+      <summary>Prediction sensitivity analysis</summary>
+      {expanded && <SensitivityGroups predictions={predictions} />}
     </details>
   );
 }
 
-function EvidenceSensitivity({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
+function SensitivityGroups({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
+  const baseline = pairingSensitivity(predictions, 1)?.winProbability;
+  const readingHelp =
+    "The score is the most probable exact team score, not an average. " +
+    "It can stay unchanged while the combined probability of all winning scores changes. " +
+    "Percentage points (pp) measure the absolute difference from the current win probability. " +
+    "These tests hold the lineup and pairings fixed; they do not establish prediction accuracy or a confidence interval.";
   return (
-    <>
-      <p className="apa-muted">Historical evidence sensitivity · Population prior held fixed.</p>
-      {(["recency", "opponent"] as const).map((mode) => (
-        <div key={mode}>
-          <strong>{mode === "recency" ? "Historical half-life" : "Opponent evidence weight"}</strong>
-          <ul>
-            {[0.5, 1, 2].map((factor) => {
-              const result = evidenceSensitivity(predictions, mode, factor);
-              return (
-                <li key={factor}>
-                  {factor}× current:{" "}
-                  {result
-                    ? `${formatProjectedScore(result.mostLikelyScores)} · ${(result.winProbability * 100).toFixed(1)}% win`
-                    : "Unavailable"}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+    <div className="apa-sensitivity-content">
+      <p className="apa-muted">
+        Same players and pairings. Change one assumption at a time; the population prior stays fixed when reweighting
+        historical evidence.
+      </p>
+      <div className="apa-sensitivity-groups">
+        <SensitivityGroup
+          title="Prior strength"
+          explanation="How much general APA score history influences the estimate relative to the players’ own and opponent evidence. A stronger prior pulls estimates toward the population model."
+          labels={["Half prior weight", "Current prior", "Double prior weight"]}
+          results={[0.5, 1, 2].map((factor) => pairingSensitivity(predictions, factor))}
+          baseline={baseline}
+        />
+        <SensitivityGroup
+          title="Historical half-life"
+          explanation="After this many days, a historical result receives half its original recency weight. Shorter half-lives emphasize recent results; longer ones retain older evidence."
+          labels={["182.5 days", "365 days", "730 days"]}
+          results={[0.5, 1, 2].map((factor) => evidenceSensitivity(predictions, "recency", factor))}
+          baseline={baseline}
+        />
+        <SensitivityGroup
+          title="Opponent evidence weight"
+          explanation="Changes the weight of opponent-sourced results relative to our players’ results. Shared historical matches are counted only once."
+          labels={["0.5× current", "1× current", "2× current"]}
+          results={[0.5, 1, 2].map((factor) => evidenceSensitivity(predictions, "opponent", factor))}
+          baseline={baseline}
+        />
+      </div>
+      <SensitivityHelp label="Reading the results">{readingHelp}</SensitivityHelp>
+      <p className="apa-muted">Assumption sensitivity, not a confidence interval or a new lineup ranking.</p>
+    </div>
+  );
+}
+
+function SensitivityGroup({
+  title,
+  explanation,
+  labels,
+  results,
+  baseline,
+}: {
+  title: string;
+  explanation: string;
+  labels: string[];
+  results: ReturnType<typeof pairingSensitivity>[];
+  baseline: number | undefined;
+}) {
+  return (
+    <section className="apa-sensitivity-group">
+      <h3>{title}</h3>
+      <SensitivityHelp label={title}>{explanation}</SensitivityHelp>
+      {results.map((result, index) => (
+        <SensitivityRow
+          key={labels[index]}
+          label={labels[index]}
+          result={result}
+          current={index === 1}
+          baseline={baseline}
+        />
       ))}
-    </>
+    </section>
+  );
+}
+
+function SensitivityHelp({ label, children }: { label: string; children: string }) {
+  const heading = label === "Reading the results" ? label : "What does this mean?";
+  return (
+    <details className="apa-sensitivity-help">
+      <summary aria-label={`Explain ${label}`}>ⓘ {heading}</summary>
+      <p>{children}</p>
+    </details>
+  );
+}
+
+function SensitivityRow({
+  label,
+  result,
+  current,
+  baseline,
+}: {
+  label: string;
+  result: ReturnType<typeof pairingSensitivity>;
+  current: boolean;
+  baseline: number | undefined;
+}) {
+  const probability = result ? result.winProbability * 100 : null;
+  const delta = probability !== null && baseline !== undefined ? probability - baseline * 100 : null;
+  return (
+    <div className="apa-sensitivity-row" data-current={current}>
+      <div className="apa-sensitivity-row-heading">
+        <span>{label}</span>
+        {current && <small>Current</small>}
+        <strong>{result ? formatProjectedScore(result.mostLikelyScores) : "Unavailable"}</strong>
+      </div>
+      {probability !== null && (
+        <div className="apa-sensitivity-probability">
+          <progress max={100} value={probability} aria-label={`${label} win probability`} />
+          <strong>{probability.toFixed(1)}% win</strong>
+          {delta !== null && <small>{`${delta > 0.05 ? "+" : ""}${delta.toFixed(1)} pp`}</small>}
+        </div>
+      )}
+    </div>
   );
 }
 
