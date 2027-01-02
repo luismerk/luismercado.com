@@ -28,6 +28,10 @@ export function predictionEvidence(prediction?: PredictionEvidenceInput | null) 
   if (isInteger(d?.directSampleSize)) {
     details.push(d.directSampleSize + " direct same-SL");
   }
+  if (typeof d?.priorWeight === "number" && typeof d.evidenceWeight === "number") {
+    const total = d.priorWeight + d.evidenceWeight;
+    if (total > 0) details.push(`${Math.round((100 * d.priorWeight) / total)}% prior weight`);
+  }
   if (priorLabel) details.push(priorLabel);
   return details.join(" · ");
 }

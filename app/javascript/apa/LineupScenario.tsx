@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PlayerId, LineupPlayer, ScoreOutcome } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
+import { predictionEvidence } from "./predictionEvidence";
 import { skillLabel } from "./lineupCombinations";
 import { formatProjectedScore, conditionalScorePath, neutral, matchupSummary } from "./lineupProjection";
 import type { ProjectedLineup, PredictionMatrix, ProjectionPrediction, OptimalPairing } from "./lineupProjection.ts";
@@ -70,6 +71,9 @@ export function ScenarioBreakdown({
   lineup: ProjectedLineup<Lineup<PlayerId>>;
   pairing: NonNullable<ProjectedLineup<Lineup<PlayerId>>["projection"]["bestPairing"]>;
 }) {
+  const evidence = lineup.player_ids.map((id, index) => predictions.get(id)?.get(pairing.opponentIds[index]));
+  const supported = evidence.filter((p) => (p?.scoreDistribution?.sampleSize ?? 0) > 0).length;
+  const sameLevel = evidence.filter((p) => (p?.scoreDistribution?.sameLevelSampleSize ?? 0) > 0).length;
   const distributions = lineup.player_ids.map(
     (id, index) => predictions.get(id)?.get(pairing.opponentIds[index])?.scoreDistribution?.outcomes ?? neutral,
   );
@@ -79,6 +83,11 @@ export function ScenarioBreakdown({
   }
   return (
     <div className="apa-lineup-scenario">
+      <p className="apa-muted">
+        Historical evidence: {supported}/{lineup.player_ids.length} matchups · Same-SL evidence: {sameLevel}/
+        {lineup.player_ids.length} · Prior only: {lineup.player_ids.length - supported}. These are evidence counts, not
+        calibrated confidence levels.
+      </p>
       <div className="apa-individual-match-grid apa-match-column-labels">
         <span>Our lineup</span>
         <span>Points</span>
@@ -124,6 +133,7 @@ function ScenarioMatch({
           {outcome.points} – {outcome.opponentPoints}
         </strong>
         <small>{scenarioEvidence(prediction)}</small>
+        <small>{predictionEvidence(prediction)}</small>
       </div>
       <ScenarioPlayer player={opponent} result={other} probability={1 - winProbability} />
     </div>
