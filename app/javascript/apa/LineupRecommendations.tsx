@@ -6,6 +6,7 @@ import { predictionEvidence } from "./predictionEvidence";
 import { predictMatchup } from "./matchupPrediction";
 import { skillLabel } from "./lineupCombinations";
 import { ScenarioBreakdown } from "./LineupScenario";
+import { LineupStability } from "./LineupStability";
 
 function lineupOutlook(favored: number, margin: number) {
   if (favored) {
@@ -98,6 +99,14 @@ export function TeamProjectionOutlook({
         Pairing preview assumes the opposing players and suggested matchups occur. Best worst-case margin chooses the
         lineup with the strongest downside protection and shows its best evidence-backed pairing. Bonus points excluded.
       </p>
+      <LineupStability
+        candidates={candidates.filter(
+          (candidate): candidate is ProjectedLineup<Lineup<PlayerId>> =>
+            "projection" in candidate && candidate.projection.optimalPairing !== null,
+        )}
+        predictions={predictions}
+        playerById={playerById}
+      />
       <details className="apa-muted">
         <summary>All-pairings risk and alternatives</summary>
         <p>
