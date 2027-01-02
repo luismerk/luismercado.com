@@ -14,6 +14,7 @@ function setup(body: unknown=snapshot,status=200){
 }
 test("dataset selection updates backtest counts and resets prior run",async()=>{
  const user=setup();const select=await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(select,"focused");
  expect(screen.getByText("Normalized database matches: 10 · Eligible: 8 · Excluded: 2")).toBeVisible();
  await user.click(screen.getByRole("button",{name:"Run historical backtest"}));
  expect(screen.getByText("Not enough dated historical evidence.")).toBeVisible();
