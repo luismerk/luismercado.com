@@ -284,7 +284,11 @@ function OptimizationResults({
           improvementLabel(optimized.ranked[0].validation.scoreLogLoss, optimized.current.validation.scoreLogLoss)}
       </p>
       <OptimizationRanking optimized={optimized} number={number} />
-      <UncertaintyPanel reference={optimized.current} candidate={optimized.ranked[0]} />
+      <UncertaintyPanel
+        reference={optimized.current}
+        candidate={optimized.ranked[0]}
+        description="Best validation candidate versus legacy one-sided model."
+      />
       <CalibrationChart models={[optimized.current, ...optimized.ranked].filter((m) => m != null)} />
     </>
   );
