@@ -11,6 +11,7 @@ export type ProjectionPrediction = {
             | "sameLevelSampleSize"
             | "ownSampleSize"
             | "opponentSampleSize"
+            | "historicalPrior"
             | "priorWeight"
             | "evidenceWeight"
           >
