@@ -58,7 +58,9 @@ export function StrategyStability({ inputs, playerById }: { inputs: Inputs; play
               <h3>{scenarios[selected].label} · Leading lineup</h3>
               <p>{winner.player_ids.map((id) => playerById.get(id)?.name ?? id).join(", ")}</p>
               <strong>{formatProjectedScore(pairing.mostLikelyScores)}</strong>
-              <p>{(pairing.winProbability * 100).toFixed(1)}% win · {result.length} ranked lineups</p>
+              <p>
+                {(pairing.winProbability * 100).toFixed(1)}% win · {result.length} ranked lineups
+              </p>
             </section>
           ) : (
             <p role="status">No supported ranking available.</p>
