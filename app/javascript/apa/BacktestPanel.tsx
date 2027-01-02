@@ -4,7 +4,7 @@ import FreshHoldout from "./FreshHoldout";
 import UncertaintyPanel from "./UncertaintyPanel";
 import CalibrationChart from "./CalibrationChart";
 import { optimizeModels } from "./modelOptimization";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { evaluateSnapshot } from "./backtestEvidence";
 type BacktestPanelProps = {
   teams: readonly SnapshotTeam[];
@@ -30,14 +30,37 @@ export default function BacktestPanel({ teams, normalizedHistory, coverage, data
   const [result, setResult] = useState<Evaluation | null>(null);
   const [ran, setRan] = useState(false);
   const [error, setError] = useState("");
+  const worker = useRef<Worker | null>(null);
+  const [running, setRunning] = useState(false);
+  useEffect(() => () => worker.current?.terminate(), []);
+  function stop() {
+    worker.current?.terminate();
+    worker.current = null;
+    setRunning(false);
+  }
   function run() {
+    setResult(null);
+    setError("");
+    setRan(false);
     try {
-      setResult(evaluateSnapshot(teams, normalizedHistory ?? {}));
-      setError("");
+      const task = new Worker(new URL("./historicalBacktest.worker.ts", import.meta.url), { type: "module" });
+      worker.current = task;
+      setRunning(true);
+      task.onmessage = (event: MessageEvent<{ result?: Evaluation | null; error?: string }>) => {
+        setResult(event.data.result ?? null);
+        setError(event.data.error ?? "");
+        setRan(true);
+        stop();
+      };
+      task.onerror = (event) => {
+        setError(event.message || "Historical backtest worker failed.");
+        stop();
+      };
+      task.postMessage({ teams, history: normalizedHistory ?? {} });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      stop();
     }
-    setRan(true);
   }
   const number = (n: number | null | undefined) => (n == null ? "—" : n.toFixed(3));
   return (
@@ -65,10 +88,18 @@ export default function BacktestPanel({ teams, normalizedHistory, coverage, data
         Evaluate imported player histories using only earlier matches. The last approximately 20% of distinct match
         dates form the test period. No production settings change.
       </p>
-      <button type="button" className="apa-secondary" onClick={run}>
-        Run historical backtest
+      <button type="button" className="apa-secondary" disabled={running} onClick={run}>
+        {running ? "Running historical backtest…" : "Run historical backtest"}
       </button>{" "}
-      <button type="button" className="apa-secondary" onClick={optimize}>
+      {running && (
+        <>
+          <p role="status">Evaluating historical matches in the background. This may take several minutes.</p>
+          <button type="button" className="apa-secondary" onClick={stop}>
+            Cancel backtest
+          </button>
+        </>
+      )}
+      <button type="button" className="apa-secondary" disabled={running} onClick={optimize}>
         Optimize model
       </button>
       {optimizationError && <p role="alert">{optimizationError}</p>}
