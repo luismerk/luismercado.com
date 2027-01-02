@@ -52,7 +52,6 @@ export function reweightPrior(prediction: ProjectionPrediction | null | undefine
   return d.outcomes.map((o, i) => ({
     ...o,
     probability:
-      (o.probability * (prior + evidence) + (factor - 1) * prior * priorProbabilities[i]) /
-      (factor * prior + evidence),
+      (o.probability * (prior + evidence) + (factor - 1) * prior * priorProbabilities[i]) / (factor * prior + evidence),
   }));
 }
