@@ -4,7 +4,17 @@ import type { Lineup } from "./lineupCombinations.ts";
 export type ProjectionPrediction = {
   scoreDistribution?:
     | (Pick<ScoreDistribution, "outcomes"> &
-        Partial<Pick<ScoreDistribution, "sampleSize" | "sameLevelSampleSize" | "ownSampleSize" | "opponentSampleSize">>)
+        Partial<
+          Pick<
+            ScoreDistribution,
+            | "sampleSize"
+            | "sameLevelSampleSize"
+            | "ownSampleSize"
+            | "opponentSampleSize"
+            | "priorWeight"
+            | "evidenceWeight"
+          >
+        >)
     | null;
 };
 export type PredictionMatrix = ReadonlyMap<PlayerId, ReadonlyMap<PlayerId, ProjectionPrediction | null>>;
