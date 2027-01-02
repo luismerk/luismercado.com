@@ -107,14 +107,20 @@ async function assertPlanner(score: string, win: string, strategy: string, cards
     scenario.getAllByText(/Prior estimate|Own history|Own \+ opponent history|Opponent-only history/),
   ).toHaveLength(5);
   expect(matchupCards(detail)).toEqual(cards);
-  const sensitivity = scenario.getByText("Prior strength sensitivity").closest("details")!;
+  const sensitivity = scenario.getByText("Prediction sensitivity analysis").closest("details")!;
+  expect(within(sensitivity).queryByRole("progressbar")).not.toBeInTheDocument();
   sensitivity.open = true;
   fireEvent(sensitivity, new Event("toggle"));
-  expect(await within(sensitivity).findByText(/Current prior:/)).toHaveTextContent(win);
-  expect(within(sensitivity).getByText(/Half prior weight:/)).toBeVisible();
-  expect(within(sensitivity).getByText(/Double prior weight:/)).toBeVisible();
-  expect(within(sensitivity).getAllByText(/1× current:/)).toHaveLength(2);
-  for (const row of within(sensitivity).getAllByText(/1× current:/)) expect(row).toHaveTextContent(win);
+  expect(await within(sensitivity).findByText("Current prior")).toBeVisible();
+  expect(within(sensitivity).getByText("Half prior weight")).toBeVisible();
+  expect(within(sensitivity).getByText("Double prior weight")).toBeVisible();
+  expect(within(sensitivity).getAllByRole("progressbar")).toHaveLength(9);
+  for (const label of ["Current prior", "365 days", "1× current"]) {
+    const row = within(sensitivity).getByText(label).closest(".apa-sensitivity-row")!;
+    expect(row).toHaveAttribute("data-current", "true");
+    expect(row).toHaveTextContent(win);
+    expect(row).toHaveTextContent("0.0 pp");
+  }
 }
 
 test.each(["points", "win"])(
