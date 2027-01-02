@@ -12,7 +12,7 @@ import TeamPredictionReplayPanel from "./TeamPredictionReplayPanel";
 export default function PredictionAnalyticsScreen() {
   const [snapshot, setSnapshot] = useState<PredictionDataset | null>(null);
   const [error, setError] = useState("");
-  const [dataset, setDataset] = useState("focused");
+  const [dataset, setDataset] = useState("broad");
   useEffect(() => {
     const abort = new AbortController();
     async function load() {
@@ -73,8 +73,8 @@ export default function PredictionAnalyticsScreen() {
           <section className="apa-card">
             <label htmlFor="prediction-dataset">Model evaluation dataset</label>
             <select id="prediction-dataset" value={dataset} onChange={(event) => setDataset(event.target.value)}>
-              <option value="focused">Division-focused (recommended)</option>
-              <option value="broad">Broad historical evidence</option>
+              <option value="focused">Division-focused</option>
+              <option value="broad">Broad historical evidence (recommended)</option>
             </select>
             <p className="apa-muted">
               Backtests and optimization use the selected dataset. Production predictions are unchanged.

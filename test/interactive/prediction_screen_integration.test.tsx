@@ -58,14 +58,15 @@ test("lineup planner return link remains available during errors",async()=>{
  await screen.findByRole("alert");
  expect(screen.getByRole("link",{name:"Back to lineup planner"})).toHaveAttribute("href","/lineups");
 });
-test("focused dataset is selected by default",async()=>{
+test("broad dataset is selected by default",async()=>{
  setup();
- expect(await screen.findByLabelText("Model evaluation dataset")).toHaveValue("focused");
- expect(validation().getByText("Normalized database matches: 4 · Eligible: 3 · Excluded: 1")).toBeVisible();
+ expect(await screen.findByLabelText("Model evaluation dataset")).toHaveValue("broad");
+ expect(validation().getByText("Normalized database matches: 10 · Eligible: 8 · Excluded: 2")).toBeVisible();
 });
 test("broad dataset switches displayed coverage",async()=>{
  const {user}=setup();
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  await user.selectOptions(dataset(),"broad");
  expect(validation().getByText("Normalized database matches: 10 · Eligible: 8 · Excluded: 2")).toBeVisible();
 });
@@ -79,6 +80,7 @@ test("switching back restores focused coverage",async()=>{
 test("dataset switch clears previous backtest state",async()=>{
  const {user}=setup();
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  await user.click(validation().getByRole("button",{name:"Run historical backtest"}));
  expect(validation().getByText("Not enough dated historical evidence.")).toBeVisible();
  await user.selectOptions(dataset(),"broad");
@@ -88,24 +90,28 @@ test("dataset switching does not refetch snapshot",async()=>{
  const fetcher=vi.fn(async()=>response(snapshot));
  const {user}=setup(snapshot,fetcher);
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  await user.selectOptions(dataset(),"broad");
  await user.selectOptions(dataset(),"focused");
  expect(fetcher).toHaveBeenCalledTimes(1);
 });
 test("missing focused coverage does not fabricate database counts",async()=>{
- setup({...snapshot,focused_coverage:null});
+ const {user}=setup({...snapshot,focused_coverage:null});
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  expect(validation().queryByText(/Normalized database matches:/)).not.toBeInTheDocument();
 });
 test("player evidence uses broad history even when focused evaluation is selected",async()=>{
  const {user}=setup();
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  await user.click(screen.getByText("Player evidence coverage",{selector:"summary"}));
  expect(screen.getByText("1 identified players · 1 with results · 1 match appearances")).toBeVisible();
 });
 test("player evidence stays unchanged after dataset switch",async()=>{
  const {user}=setup();
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  await user.click(screen.getByText("Player evidence coverage",{selector:"summary"}));
  await user.selectOptions(dataset(),"broad");
  expect(screen.getByText("1 identified players · 1 with results · 1 match appearances")).toBeVisible();
@@ -114,6 +120,7 @@ test("focused frozen candidate is restored independently of broad dataset",async
  localStorage.setItem("apa-prediction-frozen-candidate-v1-focused",JSON.stringify({cutoff:0,model:{priorWeight:4,halfLifeDays:90,skillDistanceDecay:null,opponentWeight:1}}));
  const {user}=setup();
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  expect(validation().getByRole("button",{name:"Evaluate new matches"})).toBeVisible();
  await user.selectOptions(dataset(),"broad");
  expect(validation().getByRole("button",{name:"Freeze optimized candidate"})).toBeDisabled();
@@ -122,6 +129,7 @@ test("broad frozen candidate is restored only after switching dataset",async()=>
  localStorage.setItem("apa-prediction-frozen-candidate-v1",JSON.stringify({cutoff:0,model:{priorWeight:8,halfLifeDays:365,skillDistanceDecay:null,opponentWeight:1}}));
  const {user}=setup();
  await screen.findByLabelText("Model evaluation dataset");
+ await user.selectOptions(dataset(),"focused");
  expect(validation().getByRole("button",{name:"Freeze optimized candidate"})).toBeDisabled();
  await user.selectOptions(dataset(),"broad");
  expect(validation().getByRole("button",{name:"Evaluate new matches"})).toBeVisible();
