@@ -1218,3 +1218,7 @@
 .apa-sensitivity-row[data-current="true"] progress::-moz-progress-bar { background: var(--apa-accent); }
 .apa-sensitivity-probability strong, .apa-sensitivity-probability small { white-space: nowrap; }
 .apa-sensitivity-probability small { color: var(--apa-muted); min-width: 44px; text-align: right; }
+
+.apa-sensitivity-help { margin: 4px 0 10px; font-size: .82rem; }
+.apa-sensitivity-help > summary { cursor: pointer; color: var(--apa-accent); font-weight: 600; padding: 5px 0; }
+.apa-sensitivity-help > p { margin: 6px 0; padding: 8px; border-radius: 6px; background: var(--apa-surface); color: var(--apa-text); }
