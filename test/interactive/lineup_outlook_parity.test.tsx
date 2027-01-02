@@ -115,6 +115,9 @@ async function assertPlanner(score: string, win: string, strategy: string, cards
   expect(within(sensitivity).getByText("Half prior weight")).toBeVisible();
   expect(within(sensitivity).getByText("Double prior weight")).toBeVisible();
   expect(within(sensitivity).getAllByRole("progressbar")).toHaveLength(9);
+  for (const label of ["Prior strength", "Historical half-life", "Opponent evidence weight", "Reading the results"]) {
+    expect(within(sensitivity).getByLabelText(`Explain ${label}`)).toBeVisible();
+  }
   for (const label of ["Current prior", "365 days", "1× current"]) {
     const row = within(sensitivity).getByText(label).closest(".apa-sensitivity-row")!;
     expect(row).toHaveAttribute("data-current", "true");
