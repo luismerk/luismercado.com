@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PlayerId, LineupPlayer, ScoreOutcome } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
-import { pairingSensitivity } from "./pairingSensitivity";
+import { evidenceSensitivity, pairingSensitivity } from "./pairingSensitivity";
 import { predictionEvidence } from "./predictionEvidence";
 import { skillLabel } from "./lineupCombinations";
 import { formatProjectedScore, conditionalScorePath, neutral, matchupSummary } from "./lineupProjection";
@@ -137,9 +137,36 @@ function PairingSensitivity({ predictions }: { predictions: readonly (Projection
               );
             })}
           </ul>
+          <EvidenceSensitivity predictions={predictions} />
         </>
       )}
     </details>
+  );
+}
+
+function EvidenceSensitivity({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
+  return (
+    <>
+      <p className="apa-muted">Historical evidence sensitivity · Population prior held fixed.</p>
+      {(["recency", "opponent"] as const).map((mode) => (
+        <div key={mode}>
+          <strong>{mode === "recency" ? "Historical half-life" : "Opponent evidence weight"}</strong>
+          <ul>
+            {[0.5, 1, 2].map((factor) => {
+              const result = evidenceSensitivity(predictions, mode, factor);
+              return (
+                <li key={factor}>
+                  {factor}× current:{" "}
+                  {result
+                    ? `${formatProjectedScore(result.mostLikelyScores)} · ${(result.winProbability * 100).toFixed(1)}% win`
+                    : "Unavailable"}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </>
   );
 }
 
