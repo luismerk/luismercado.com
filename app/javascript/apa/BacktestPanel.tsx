@@ -3,9 +3,7 @@ import type { SnapshotTeam, EvidenceMap } from "../types/apa.ts";
 import FreshHoldout from "./FreshHoldout";
 import UncertaintyPanel from "./UncertaintyPanel";
 import CalibrationChart from "./CalibrationChart";
-import { optimizeModels } from "./modelOptimization";
 import { useEffect, useRef, useState } from "react";
-import { evaluateSnapshot } from "./backtestEvidence";
 type BacktestPanelProps = {
   teams: readonly SnapshotTeam[];
   normalizedHistory?: EvidenceMap;
@@ -17,15 +15,7 @@ export default function BacktestPanel({ teams, normalizedHistory, coverage, data
   const [optimized, setOptimized] = useState<Optimization | null>(null);
   const [optimizationError, setOptimizationError] = useState("");
   function optimize() {
-    try {
-      setOptimized(
-        optimizeModels((configurations) => evaluateSnapshot(teams, normalizedHistory ?? {}, { configurations })),
-      );
-      setOptimizationError("");
-    } catch (e) {
-      setOptimized(null);
-      setOptimizationError(e instanceof Error ? e.message : String(e));
-    }
+    run(true);
   }
   const [result, setResult] = useState<Evaluation | null>(null);
   const [ran, setRan] = useState(false);
@@ -38,27 +28,39 @@ export default function BacktestPanel({ teams, normalizedHistory, coverage, data
     worker.current = null;
     setRunning(false);
   }
-  function run() {
-    setResult(null);
-    setError("");
-    setRan(false);
+  function run(optimizing = false) {
+    if (optimizing) {
+      setOptimized(null);
+      setOptimizationError("");
+    } else {
+      setResult(null);
+      setError("");
+      setRan(false);
+    }
+    const reportError = optimizing ? setOptimizationError : setError;
     try {
       const task = new Worker(new URL("./historicalBacktest.worker.ts", import.meta.url), { type: "module" });
       worker.current = task;
       setRunning(true);
-      task.onmessage = (event: MessageEvent<{ result?: Evaluation | null; error?: string }>) => {
-        setResult(event.data.result ?? null);
-        setError(event.data.error ?? "");
-        setRan(true);
+      task.onmessage = (
+        event: MessageEvent<{ result?: Evaluation | null; optimized?: Optimization | null; error?: string }>,
+      ) => {
+        if (optimizing) {
+          setOptimized(event.data.optimized ?? null);
+        } else {
+          setResult(event.data.result ?? null);
+          setRan(true);
+        }
+        reportError(event.data.error ?? "");
         stop();
       };
       task.onerror = (event) => {
-        setError(event.message || "Historical backtest worker failed.");
+        reportError(event.message || "Historical evaluation worker failed.");
         stop();
       };
-      task.postMessage({ teams, history: normalizedHistory ?? {} });
+      task.postMessage({ teams, history: normalizedHistory ?? {}, optimizing });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      reportError(e instanceof Error ? e.message : String(e));
       stop();
     }
   }
@@ -88,7 +90,7 @@ export default function BacktestPanel({ teams, normalizedHistory, coverage, data
         Evaluate imported player histories using only earlier matches. The last approximately 20% of distinct match
         dates form the test period. No production settings change.
       </p>
-      <button type="button" className="apa-secondary" disabled={running} onClick={run}>
+      <button type="button" className="apa-secondary" disabled={running} onClick={() => run()}>
         {running ? "Running historical backtest…" : "Run historical backtest"}
       </button>{" "}
       {running && (
@@ -185,7 +187,7 @@ function BacktestPeriodResults({
           <tbody>
             {result.models.map(({ model, [period]: m }) => (
               <tr key={model.name}>
-                <td>{model.name}</td>
+                <td>{model.name === "current" ? "legacy one-sided" : model.name}</td>
                 <td>{number(m.brier)}</td>
                 <td>{number(m.logLoss)}</td>
                 <td>{number(m.scoreLogLoss)}</td>
@@ -274,7 +276,7 @@ function OptimizationResults({
         fresh confirmation.
       </p>
       <p>
-        Current score log loss: {number(optimized.current?.validation.scoreLogLoss)} · Best:{" "}
+        Legacy one-sided score log loss: {number(optimized.current?.validation.scoreLogLoss)} · Best:{" "}
         {number(optimized.ranked[0].validation.scoreLogLoss)}
         {optimized.current &&
           optimized.current.validation.scoreLogLoss != null &&
