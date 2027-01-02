@@ -5,7 +5,10 @@ import { reweightEvidence, reweightPrior } from "./pairingSensitivity";
 
 export type SensitivityAssumption = { mode: "prior" | "recency" | "opponent"; factor: number };
 
-export function reweightMatrix(predictions: PredictionMatrix, assumption: SensitivityAssumption): PredictionMatrix | null {
+export function reweightMatrix(
+  predictions: PredictionMatrix,
+  assumption: SensitivityAssumption,
+): PredictionMatrix | null {
   if (assumption.factor === 1) return predictions;
   const matrix = new Map();
   for (const [id, row] of predictions) {
