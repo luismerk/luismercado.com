@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
-import { pairingSensitivity } from "../../app/javascript/apa/pairingSensitivity";
+import { evidenceSensitivity, pairingSensitivity } from "../../app/javascript/apa/pairingSensitivity";
 import { neutral } from "../../app/javascript/apa/lineupProjection";
 import SessionOutlookScreen from "../../app/javascript/apa/SessionOutlookScreen";
 import LineupsScreen from "../../app/javascript/apa/LineupsScreen";
@@ -113,6 +113,8 @@ async function assertPlanner(score: string, win: string, strategy: string, cards
   expect(await within(sensitivity).findByText(/Current prior:/)).toHaveTextContent(win);
   expect(within(sensitivity).getByText(/Half prior weight:/)).toBeVisible();
   expect(within(sensitivity).getByText(/Double prior weight:/)).toBeVisible();
+  expect(within(sensitivity).getAllByText(/1× current:/)).toHaveLength(2);
+  for (const row of within(sensitivity).getAllByText(/1× current:/)) expect(row).toHaveTextContent(win);
 }
 
 test.each(["points", "win"])(
@@ -166,4 +168,20 @@ test("prior sensitivity preserves neutral estimates and rejects missing weights"
   expect(pairingSensitivity([prediction], 1)?.winProbability).toBeCloseTo(0.7);
   expect(pairingSensitivity([prediction], 0.5)?.winProbability).toBeCloseTo(0.7666667);
   expect(pairingSensitivity([prediction], 2)?.winProbability).toBeCloseTo(0.6333333);
+});
+
+test("historical sensitivity reweights only the selected evidence assumption", () => {
+  const prediction = {
+    scoreDistribution: { outcomes: neutral, priorWeight: 6 },
+    contributingMatches: [
+      { points: 3, opponent_points: 0, won: true, weight: 1, recency: 0.5, evidencePerspective: "own" as const },
+      { points: 0, opponent_points: 3, won: false, weight: 2, recency: 1, evidencePerspective: "opponent" as const },
+    ],
+  };
+  expect(evidenceSensitivity([prediction], "recency", 1)?.winProbability).toBeCloseTo(4 / 9);
+  expect(evidenceSensitivity([prediction], "recency", 0.5)?.winProbability).toBeCloseTo(3.5 / 8.5);
+  expect(evidenceSensitivity([prediction], "opponent", 0.5)?.winProbability).toBeCloseTo(0.5);
+  expect(evidenceSensitivity([prediction], "opponent", 2)?.winProbability).toBeCloseTo(4 / 11);
+  expect(evidenceSensitivity([null], "recency", 2)?.winProbability).toBeCloseTo(0.5);
+  expect(evidenceSensitivity([{ scoreDistribution: { outcomes: neutral } }], "opponent", 2)).toBeNull();
 });
