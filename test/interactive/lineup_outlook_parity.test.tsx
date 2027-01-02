@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
+import { pairingSensitivity } from "../../app/javascript/apa/pairingSensitivity";
+import { neutral } from "../../app/javascript/apa/lineupProjection";
 import SessionOutlookScreen from "../../app/javascript/apa/SessionOutlookScreen";
 import LineupsScreen from "../../app/javascript/apa/LineupsScreen";
 
@@ -105,6 +107,12 @@ async function assertPlanner(score: string, win: string, strategy: string, cards
     scenario.getAllByText(/Prior estimate|Own history|Own \+ opponent history|Opponent-only history/),
   ).toHaveLength(5);
   expect(matchupCards(detail)).toEqual(cards);
+  const sensitivity = scenario.getByText("Prior strength sensitivity").closest("details")!;
+  sensitivity.open = true;
+  fireEvent(sensitivity, new Event("toggle"));
+  expect(await within(sensitivity).findByText(/Current prior:/)).toHaveTextContent(win);
+  expect(within(sensitivity).getByText(/Half prior weight:/)).toBeVisible();
+  expect(within(sensitivity).getByText(/Double prior weight:/)).toBeVisible();
 }
 
 test.each(["points", "win"])(
@@ -144,3 +152,18 @@ test.each(["", "&strategy=invalid"])(
   },
   15000,
 );
+
+test("prior sensitivity preserves neutral estimates and rejects missing weights", () => {
+  expect(pairingSensitivity([null], 2)?.winProbability).toBeCloseTo(0.5);
+  expect(pairingSensitivity([{ scoreDistribution: { outcomes: neutral } }], 2)).toBeNull();
+  const prediction = {
+    scoreDistribution: {
+      outcomes: neutral.map((o, i) => ({ ...o, probability: i === 0 ? 0.5 : 0.1 })),
+      priorWeight: 6,
+      evidenceWeight: 6,
+    },
+  };
+  expect(pairingSensitivity([prediction], 1)?.winProbability).toBeCloseTo(0.7);
+  expect(pairingSensitivity([prediction], 0.5)?.winProbability).toBeCloseTo(0.7666667);
+  expect(pairingSensitivity([prediction], 2)?.winProbability).toBeCloseTo(0.6333333);
+});
