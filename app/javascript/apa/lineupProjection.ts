@@ -2,6 +2,14 @@ import type { PlayerId, ScoreOutcome, ScoreDistribution } from "../types/apa.ts"
 import type { Lineup } from "./lineupCombinations.ts";
 
 export type ProjectionPrediction = {
+  contributingMatches?: readonly {
+    points?: number | null;
+    opponent_points?: number | null;
+    won?: boolean | null;
+    weight: number;
+    recency: number;
+    evidencePerspective?: "own" | "opponent";
+  }[];
   scoreDistribution?:
     | (Pick<ScoreDistribution, "outcomes"> &
         Partial<
