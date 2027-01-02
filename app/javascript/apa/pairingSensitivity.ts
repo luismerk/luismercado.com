@@ -2,20 +2,7 @@ import { convolveScores, neutral, summarizeScores } from "./lineupProjection";
 import type { ProjectionPrediction } from "./lineupProjection";
 
 export function pairingSensitivity(predictions: readonly (ProjectionPrediction | null | undefined)[], factor: number) {
-  const distributions = predictions.map((prediction) => {
-    const d = prediction?.scoreDistribution;
-    if (!d) return neutral;
-    const prior = d.priorWeight;
-    const evidence = d.evidenceWeight;
-    if (prior == null || evidence == null || prior <= 0 || evidence < 0) return null;
-    const priorProbabilities = d.historicalPrior?.probabilities ?? neutral.map((o) => o.probability);
-    return d.outcomes.map((o, i) => ({
-      ...o,
-      probability:
-        (o.probability * (prior + evidence) + (factor - 1) * prior * priorProbabilities[i]) /
-        (factor * prior + evidence),
-    }));
-  });
+  const distributions = predictions.map((prediction) => reweightPrior(prediction, factor));
   if (distributions.some((d) => d === null)) return null;
   return summarizeScores(convolveScores(distributions.filter((d) => d !== null)), 1);
 }
@@ -30,7 +17,7 @@ export function evidenceSensitivity(
   return summarizeScores(convolveScores(distributions.filter((d) => d !== null)), 1);
 }
 
-function reweightEvidence(
+export function reweightEvidence(
   prediction: ProjectionPrediction | null | undefined,
   mode: "recency" | "opponent",
   factor: number,
@@ -53,4 +40,19 @@ function reweightEvidence(
   }
   const total = counts.reduce((sum, count) => sum + count, 0);
   return d.outcomes.map((o, i) => ({ ...o, probability: counts[i] / total }));
+}
+
+export function reweightPrior(prediction: ProjectionPrediction | null | undefined, factor: number) {
+  const d = prediction?.scoreDistribution;
+  if (!d) return neutral;
+  const prior = d.priorWeight;
+  const evidence = d.evidenceWeight;
+  if (prior == null || evidence == null || prior <= 0 || evidence < 0) return null;
+  const priorProbabilities = d.historicalPrior?.probabilities ?? neutral.map((o) => o.probability);
+  return d.outcomes.map((o, i) => ({
+    ...o,
+    probability:
+      (o.probability * (prior + evidence) + (factor - 1) * prior * priorProbabilities[i]) /
+      (factor * prior + evidence),
+  }));
 }
