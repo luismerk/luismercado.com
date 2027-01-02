@@ -230,6 +230,7 @@ function evaluateModels({
   splitAt: number;
   production: ReturnType<typeof currentMatchupModel>;
 }) {
+  const opponentRows = [...(byAlias.get(opponent.alias_external_id)?.values() || [])];
   for (const result of results) {
     const options = {
       asOf: time,
@@ -238,7 +239,6 @@ function evaluateModels({
       skillDistanceDecay: result.model.skillDistanceDecay,
       opponentWeight: result.model.opponentWeight,
     };
-    const opponentRows = [...(byAlias.get(opponent.alias_external_id)?.values() || [])];
     const prediction = result.model.production
       ? production(player, opponent, rows, opponentRows, time)
       : result.model.twoSided

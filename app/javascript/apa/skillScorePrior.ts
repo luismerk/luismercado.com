@@ -38,16 +38,50 @@ export function scorePriorPopulation(history: EvidenceMap = {}) {
     }
   }
   const population = [...positions.values()].filter((value): value is Position => value !== null);
+  const indexed = indexPopulation(population);
   return (player: PredictionPlayer, opponent: PredictionPlayer, asOf: number) =>
-    historicalPrior(population, player, opponent, asOf);
+    historicalPrior(indexed, player, opponent, asOf);
 }
 
 const zeros = () => SCORE_PAIRS.map(() => 0);
 const total = (values: number[]) => values.reduce((sum, value) => sum + value, 0);
 
-function addOrientations(counts: number[], index: number, direct: boolean, reverse: boolean) {
-  if (direct) counts[index] += reverse ? 0.5 : 1;
-  if (reverse) counts[5 - index] += direct ? 0.5 : 1;
+type Bucket = { skills: [number, number]; index: number; times: number[]; participants: Map<string, number[]> };
+
+function participantKeys(own: string, other: string) {
+  return [JSON.stringify([own]), JSON.stringify([other]), JSON.stringify([own, other].sort())];
+}
+
+function indexPopulation(population: Position[]) {
+  const buckets = new Map<string, Bucket>();
+  for (const { aliases, skills, time, index } of population.sort((a, b) => a.time - b.time)) {
+    const key = JSON.stringify([skills, index]);
+    const bucket = buckets.get(key) ?? { skills, index, times: [], participants: new Map<string, number[]>() };
+    bucket.times.push(time);
+    for (const participant of participantKeys(...aliases)) {
+      const times = bucket.participants.get(participant) ?? [];
+      times.push(time);
+      bucket.participants.set(participant, times);
+    }
+    buckets.set(key, bucket);
+  }
+  return [...buckets.values()];
+}
+
+function countBefore(times: readonly number[] = [], cutoff: number) {
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (times[mid] < cutoff) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+function addOrientations(counts: number[], index: number, direct: boolean, reverse: boolean, count: number) {
+  if (direct) counts[index] += reverse ? count / 2 : count;
+  if (reverse) counts[5 - index] += direct ? count / 2 : count;
 }
 
 function smooth(counts: number[], prior: number[], weight: number) {
@@ -56,7 +90,7 @@ function smooth(counts: number[], prior: number[], weight: number) {
 }
 
 function historicalPrior(
-  population: Position[],
+  population: Bucket[],
   player: PredictionPlayer,
   opponent: PredictionPlayer,
   asOf: number,
@@ -69,16 +103,17 @@ function historicalPrior(
   const pooled = zeros();
   const gap = zeros();
   const pair = zeros();
-  for (const {
-    aliases,
-    skills: [x, y],
-    time,
-    index,
-  } of population) {
-    if (time >= asOf || aliases.includes(own) || aliases.includes(other)) continue;
-    addOrientations(pooled, index, true, true);
-    addOrientations(gap, index, x - y === a - b, y - x === a - b);
-    addOrientations(pair, index, x === a && y === b, x === b && y === a);
+  const [ownKey, otherKey, pairKey] = participantKeys(own, other);
+  for (const { skills: [x, y], index, times, participants } of population) {
+    const count =
+      countBefore(times, asOf) -
+      countBefore(participants.get(ownKey), asOf) -
+      countBefore(participants.get(otherKey), asOf) +
+      countBefore(participants.get(pairKey), asOf);
+    if (!count) continue;
+    addOrientations(pooled, index, true, true, count);
+    addOrientations(gap, index, x - y === a - b, y - x === a - b, count);
+    addOrientations(pair, index, x === a && y === b, x === b && y === a, count);
   }
   const populationSampleSize = total(pooled);
   if (!populationSampleSize) return null;
