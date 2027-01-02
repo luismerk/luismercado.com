@@ -242,13 +242,8 @@ function evaluateModels({
     const prediction = result.model.production
       ? production(player, opponent, rows, opponentRows, time)
       : result.model.twoSided
-      ? predictTwoSided(
-          player,
-          opponent,
-          { ownRows: rows, opponentRows },
-          options,
-        )
-      : predictMatchup(player, opponent, result.model.baseline ? [] : rows, options);
+        ? predictTwoSided(player, opponent, { ownRows: rows, opponentRows }, options)
+        : predictMatchup(player, opponent, result.model.baseline ? [] : rows, options);
     if (!prediction) {
       throw new Error("Unable to predict a validated matchup.");
     }
