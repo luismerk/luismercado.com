@@ -116,9 +116,12 @@ export function ScenarioBreakdown({
 function PairingSensitivity({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <details className="apa-sensitivity" onToggle={(event) => {
+    <details
+      className="apa-sensitivity"
+      onToggle={(event) => {
         if (event.target === event.currentTarget) setExpanded(event.currentTarget.open);
-      }}>
+      }}
+    >
       <summary>Prediction sensitivity analysis</summary>
       {expanded && <SensitivityGroups predictions={predictions} />}
     </details>
@@ -159,8 +162,8 @@ function SensitivityGroups({ predictions }: { predictions: readonly (ProjectionP
       <SensitivityHelp label="Reading the results">
         The score is the most probable exact team score, not an average. It can stay unchanged while the combined
         probability of all winning scores changes. Percentage points (pp) measure the absolute difference from the
-        current win probability. These tests hold the lineup and pairings fixed; they do not establish prediction
-        accuracy or a confidence interval.
+        current win probability. These tests hold the lineup and pairings fixed; they do not establish prediction accuracy
+        or a confidence interval.
       </SensitivityHelp>
       <p className="apa-muted">Assumption sensitivity, not a confidence interval or a new lineup ranking.</p>
     </div>
@@ -200,7 +203,9 @@ function SensitivityGroup({
 function SensitivityHelp({ label, children }: { label: string; children: string }) {
   return (
     <details className="apa-sensitivity-help">
-      <summary aria-label={`Explain ${label}`}>ⓘ {label === "Reading the results" ? label : "What does this mean?"}</summary>
+      <summary aria-label={`Explain ${label}`}>
+        ⓘ {label === "Reading the results" ? label : "What does this mean?"}
+      </summary>
       <p>{children}</p>
     </details>
   );
