@@ -21,3 +21,21 @@ test("deduplicates official positions and rejects invalid outcomes",()=>{
  assert.equal(r.models[0].test.brier,null);
  assert.ok(Math.abs(r.models[0].validation.exactScoreAccuracy!-1/6)<1e-12);
 });
+
+test("production replay matches the shared model and excludes later evidence", async () => {
+ const {currentMatchupModel}=await import("../../app/javascript/apa/currentMatchupModel.ts");
+ const own={alias_external_id:"a",opponent_alias_external_id:"b"};
+ const target=row("target","2026-02-01",own);
+ const earlier=row("earlier","2026-01-01",own);
+ const population=row("population","2026-01-02",{alias_external_id:"c",opponent_alias_external_id:"d"});
+ const future=row("future","2026-03-01",{alias_external_id:"e",opponent_alias_external_id:"f",points:0,opponent_points:3,won:false});
+ const histories=[{rows:[earlier,target]},{rows:[population]},{rows:[future]}];
+ const options={splitAt,evaluationIds:new Set([JSON.stringify(["target",1])]),configurations:[{name:"production",halfLifeDays:365,production:true}]};
+ const result=backtestMatchups(histories,options).models[1].test;
+ const model=currentMatchupModel({own:{scores:[earlier,target]},population:{scores:[population]},future:{scores:[future]}});
+ const expected=model({alias_external_id:"a",skill_level:3},{alias_external_id:"b",skill_level:4},[earlier,target],[],splitAt)!;
+ assert.equal(result.count,1);
+ assert.ok(expected.scoreDistribution.historicalPrior);
+ assert.ok(Math.abs(result.brier!-(expected.scoreDistribution.winProbability-1)**2)<1e-12);
+ assert.deepEqual(result,backtestMatchups(histories.slice(0,2),options).models[1].test);
+});
