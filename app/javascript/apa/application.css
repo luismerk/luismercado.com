@@ -1222,3 +1222,16 @@
 .apa-sensitivity-help { margin: 4px 0 10px; font-size: .82rem; }
 .apa-sensitivity-help > summary { cursor: pointer; color: var(--apa-accent); font-weight: 600; padding: 5px 0; }
 .apa-sensitivity-help > p { margin: 6px 0; padding: 8px; border-radius: 6px; background: var(--apa-surface); color: var(--apa-text); }
+
+.apa-stability-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.apa-stability-card { min-width: 0; padding: 12px; border: 1px solid var(--apa-border); border-radius: 10px; background: var(--apa-card); }
+.apa-stability-card[data-current="true"] { border-color: var(--apa-accent); }
+.apa-stability-card h3 { margin: 0 0 8px; font-size: .95rem; }
+.apa-stability-status { font-size: .8rem; font-weight: 600; color: var(--apa-muted); }
+.apa-stability-status[data-leads="true"] { color: var(--apa-accent); }
+.apa-stability-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.apa-stability-metrics > div { display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 8px; background: var(--apa-surface); font-variant-numeric: tabular-nums; }
+.apa-stability-metrics strong { font-size: 1.25rem; }
+.apa-stability-metrics small, .apa-stability-metrics span { font-size: .75rem; }
+.apa-stability-rosters { border-top: 1px solid var(--apa-border); padding-top: 6px; }
+.apa-stability-rosters p { margin: 4px 0; font-size: .8rem; overflow-wrap: anywhere; }
