@@ -6,6 +6,7 @@ export interface ModelConfiguration extends PredictionOptions {
   name: string;
   baseline?: boolean;
   twoSided?: boolean;
+  production?: boolean;
 }
 export interface BacktestOptions {
   splitAt?: number;
@@ -19,6 +20,7 @@ type LegalScore = ScoreObservation & { points: number; opponent_points: number }
 
 import { predictMatchup } from "./matchupPrediction.ts";
 import { predictTwoSided } from "./twoSidedPrediction.ts";
+import { currentMatchupModel } from "./currentMatchupModel.ts";
 
 const legal = (row: ScoreObservation): row is LegalScore =>
   isInteger(row.points) &&
@@ -97,6 +99,7 @@ function finish(m: ReturnType<typeof metrics>) {
 // Evaluate one perspective per official match position across all groups.
 const defaultConfigurations: ModelConfiguration[] = [
   { name: "current", halfLifeDays: 365 },
+  { name: "production", halfLifeDays: 365, production: true },
   { name: "no decay", halfLifeDays: null },
   { name: "90 days", halfLifeDays: 90 },
   { name: "180 days", halfLifeDays: 180 },
@@ -127,6 +130,9 @@ export function backtestMatchups(
   const models: ModelConfiguration[] = [{ name: "neutral", baseline: true }, ...configurations];
   const results = models.map((model) => ({ model, validation: metrics(), test: metrics() }));
   const byAlias = indexByAlias(histories);
+  const production = currentMatchupModel(
+    Object.fromEntries(histories.map(({ rows }, index) => [String(index), { scores: [...rows] }])),
+  );
   const seen = new Set();
   const exclusions = { missingPosition: 0, invalidDate: 0, invalidScore: 0, invalidSkill: 0, duplicate: 0 };
   for (const { rows } of histories) {
@@ -159,7 +165,7 @@ export function backtestMatchups(
       }
       const player = { skill_level: row.skill_level, alias_external_id: row.alias_external_id };
       const opponent = { skill_level: row.opponent_skill_level, alias_external_id: row.opponent_alias_external_id };
-      evaluateModels({ results, rows, row, time, player, opponent, byAlias, splitAt });
+      evaluateModels({ results, rows, row, time, player, opponent, byAlias, splitAt, production });
     }
   }
   return {
@@ -212,6 +218,7 @@ function evaluateModels({
   opponent,
   byAlias,
   splitAt,
+  production,
 }: {
   results: { model: ModelConfiguration; validation: ReturnType<typeof metrics>; test: ReturnType<typeof metrics> }[];
   rows: readonly ScoreObservation[];
@@ -221,6 +228,7 @@ function evaluateModels({
   opponent: { skill_level: number; alias_external_id?: string | null };
   byAlias: ReadonlyMap<string | null | undefined, Map<string, ScoreObservation>>;
   splitAt: number;
+  production: ReturnType<typeof currentMatchupModel>;
 }) {
   for (const result of results) {
     const options = {
@@ -230,11 +238,14 @@ function evaluateModels({
       skillDistanceDecay: result.model.skillDistanceDecay,
       opponentWeight: result.model.opponentWeight,
     };
-    const prediction = result.model.twoSided
+    const opponentRows = [...(byAlias.get(opponent.alias_external_id)?.values() || [])];
+    const prediction = result.model.production
+      ? production(player, opponent, rows, opponentRows, time)
+      : result.model.twoSided
       ? predictTwoSided(
           player,
           opponent,
-          { ownRows: rows, opponentRows: [...(byAlias.get(opponent.alias_external_id)?.values() || [])] },
+          { ownRows: rows, opponentRows },
           options,
         )
       : predictMatchup(player, opponent, result.model.baseline ? [] : rows, options);
