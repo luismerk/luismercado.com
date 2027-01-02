@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { PlayerId, LineupPlayer, ScoreOutcome } from "../types/apa.ts";
 import type { Lineup } from "./lineupCombinations.ts";
+import { pairingSensitivity } from "./pairingSensitivity";
 import { predictionEvidence } from "./predictionEvidence";
 import { skillLabel } from "./lineupCombinations";
 import { formatProjectedScore, conditionalScorePath, neutral, matchupSummary } from "./lineupProjection";
@@ -88,6 +89,7 @@ export function ScenarioBreakdown({
         {lineup.player_ids.length} · Prior only: {lineup.player_ids.length - supported}. These are evidence counts, not
         calibrated confidence levels.
       </p>
+      <PairingSensitivity predictions={evidence} />
       <div className="apa-individual-match-grid apa-match-column-labels">
         <span>Our lineup</span>
         <span>Points</span>
@@ -108,6 +110,36 @@ export function ScenarioBreakdown({
         Bubble colors show scenario outcomes; win percentages are individual estimates.
       </p>
     </div>
+  );
+}
+
+function PairingSensitivity({ predictions }: { predictions: readonly (ProjectionPrediction | null | undefined)[] }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
+      <summary>Prior strength sensitivity</summary>
+      {expanded && (
+        <>
+          <p className="apa-muted">
+            Same players and pairings, varying only the prior weight. This is an assumption check, not a confidence
+            interval or a new lineup ranking.
+          </p>
+          <ul>
+            {([0.5, 1, 2] as const).map((factor) => {
+              const result = pairingSensitivity(predictions, factor);
+              return (
+                <li key={factor}>
+                  {factor === 1 ? "Current prior" : factor === 0.5 ? "Half prior weight" : "Double prior weight"}:{" "}
+                  {result
+                    ? `${formatProjectedScore(result.mostLikelyScores)} · ${(result.winProbability * 100).toFixed(1)}% win`
+                    : "Unavailable"}
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </details>
   );
 }
 
