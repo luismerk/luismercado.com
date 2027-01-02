@@ -132,11 +132,19 @@ function ScenarioMatch({
         <strong>
           {outcome.points} – {outcome.opponentPoints}
         </strong>
+        <small>{scenarioEvidence(prediction)}</small>
         <small>{predictionEvidence(prediction)}</small>
       </div>
       <ScenarioPlayer player={opponent} result={other} probability={1 - winProbability} />
     </div>
   );
+}
+
+function scenarioEvidence(prediction: ProjectionPrediction | null | undefined) {
+  const d = prediction?.scoreDistribution;
+  if (!d?.sampleSize) return "Prior estimate";
+  if (!d.ownSampleSize) return "Opponent-only history";
+  return d.opponentSampleSize ? "Own + opponent history" : "Own history";
 }
 
 function ScenarioPlayer({
