@@ -13,6 +13,8 @@ import { knownSkill } from "./lineupCombinations";
 import { PlanningWorkflow, AvailabilityPanel } from "./LineupPreparation";
 import { TeamProjectionOutlook, RecommendedLineup, MatchupSuggestions } from "./LineupRecommendations";
 import { LineupResults } from "./LineupResults";
+import { StrategyStability } from "./StrategyStability";
+import { filterLineups } from "./lineupCombinations";
 import { readJson, useLineupPlan, lineupPlanningModel } from "./lineupPlanning";
 
 export function TeamLineups({
@@ -225,6 +227,20 @@ function StrategyWorkflow({
         />
       )}
 
+      {recommended && (
+        <StrategyStability
+          key={JSON.stringify([plan.strategy, allowConditional, unavailable, plan.required, match?.external_id])}
+          inputs={{
+            lineups: filterLineups(players, unavailable, plan.required),
+            opponentLineups: projection.opposingLineups,
+            predictions: projection.predictions,
+            strategy: plan.strategy,
+            weighting: projection.opponentWeights,
+            allowConditional,
+          }}
+          playerById={projection.playerById}
+        />
+      )}
       {recommended && <RecommendedLineup {...plan} {...projection} match={match} recommended={recommended} />}
       {match && opponents.length > 0 && <MatchupSuggestions {...plan} {...projection} />}
       <LineupResults {...plan} {...projection} match={match} />
