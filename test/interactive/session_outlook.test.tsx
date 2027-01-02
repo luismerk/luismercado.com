@@ -181,7 +181,7 @@ test("weekly projections respond to differing opponent histories at identical sk
   await screen.findByLabelText("Allow less-supported lineups");
   fireEvent.click(screen.getByLabelText("Allow less-supported lineups"));
   const weakSummary = (await screen.findByText("Rival", { selector: "summary strong" })).closest("summary")!;
-  const strongSummary = screen.getByText("Strong rival", { selector: "summary strong" }).closest("summary")!;
+  const strongSummary = (await screen.findByText("Strong rival", { selector: "summary strong" })).closest("summary")!;
   const probability = (summary: HTMLElement) =>
     Number(summary.querySelector(".apa-outlook-probability")!.textContent!.match(/([0-9.]+)%/)?.[1]);
   expect(probability(weakSummary)).toBeGreaterThan(probability(strongSummary));
