@@ -156,7 +156,8 @@ function scoreDistribution(
   }));
   return {
     outcomes,
-    ...(scorePrior ? { historicalPrior: scorePrior, priorWeight } : {}),
+    priorWeight,
+    ...(scorePrior ? { historicalPrior: scorePrior } : {}),
     sampleSize,
     ownSampleSize: sampleSize,
     opponentSampleSize: 0,
