@@ -160,10 +160,7 @@ function SensitivityGroups({ predictions }: { predictions: readonly (ProjectionP
         />
       </div>
       <SensitivityHelp label="Reading the results">
-        The score is the most probable exact team score, not an average. It can stay unchanged while the combined
-        probability of all winning scores changes. Percentage points (pp) measure the absolute difference from the
-        current win probability. These tests hold the lineup and pairings fixed; they do not establish prediction accuracy
-        or a confidence interval.
+        {"The score is the most probable exact team score, not an average. It can stay unchanged while the combined probability of all winning scores changes. Percentage points (pp) measure the absolute difference from the current win probability. These tests hold the lineup and pairings fixed; they do not establish prediction accuracy or a confidence interval."}
       </SensitivityHelp>
       <p className="apa-muted">Assumption sensitivity, not a confidence interval or a new lineup ranking.</p>
     </div>
