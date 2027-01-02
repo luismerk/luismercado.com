@@ -43,7 +43,8 @@ function reweightEvidence(
   const counts = probabilities.map((p) => p * prior);
   for (const row of prediction.contributingMatches) {
     const index = d.outcomes.findIndex(
-      (o) => o.points === row.points && o.opponentPoints === row.opponent_points && row.won === (o.points > o.opponentPoints),
+      (o) =>
+        o.points === row.points && o.opponentPoints === row.opponent_points && row.won === o.points > o.opponentPoints,
     );
     if (index < 0) continue;
     const multiplier =
